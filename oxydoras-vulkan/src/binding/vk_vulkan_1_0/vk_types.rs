@@ -163,11 +163,11 @@ pub struct VkRect2D {
 
 impl VkRect2D {
     pub fn new(extent: &VkExtent2D) -> Self {
-        VkRect2D { offset: Default::default(), extent: extent.clone() }
+        VkRect2D { offset: Default::default(), extent: *extent }
     }
 
     pub fn with_offset(offset: VkOffset2D, extent: &VkExtent2D) -> Self {
-        VkRect2D { offset, extent: extent.clone() }
+        VkRect2D { offset, extent: *extent }
     }
 }
 
@@ -179,8 +179,7 @@ pub struct VkPushConstantRange {
     pub size: u32,
 }
 
-/// C FFI union: `color` and `depth_stencil` occupy the **same** 16 bytes.
-/// Must be `union` (not `struct`) to match the C ABI.
+/// Union, comme en C : `color` et `depth_stencil` occupent les mêmes 16 octets.
 #[repr(C)]
 #[derive(Copy, Clone)]
 pub union VkClearValue {
@@ -190,20 +189,19 @@ pub union VkClearValue {
 
 impl Default for VkClearValue {
     fn default() -> Self {
-        // Neutral grey clear colour used by the built-in examples.
-        Self { color: VkClearColorValue { float32: [0.3, 0.3, 0.3, 1.0] } }
+        Self { color: VkClearColorValue::default() }
     }
 }
 
 impl std::fmt::Debug for VkClearValue {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        // SAFETY: interpreting as float32 is always valid for display purposes.
-        unsafe { write!(f, "VkClearValue {{ color: {:?} }}", self.color) }
+        // Rien n'indique quel champ est rempli. Lire `color` après avoir écrit `depth_stencil`, deux fois plus petit,
+        // lirait des octets non initialisés.
+        f.debug_struct("VkClearValue").finish_non_exhaustive()
     }
 }
 
-/// C FFI union: `float32`, `int32` and `uint32` all start at offset 0.
-/// Must be `union` (not `struct`) to match the C ABI.
+/// Union, comme en C : `float32`, `int32` et `uint32` occupent les mêmes octets.
 #[repr(C)]
 #[derive(Copy, Clone)]
 pub union VkClearColorValue {
@@ -220,6 +218,7 @@ impl Default for VkClearColorValue {
 
 impl std::fmt::Debug for VkClearColorValue {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // SAFETY: tous les octets sont initialisés, et n'importe quels bits forment un `f32` valide.
         unsafe { write!(f, "VkClearColorValue {{ float32: {:?} }}", self.float32) }
     }
 }

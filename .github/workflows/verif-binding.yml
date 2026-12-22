@@ -40,8 +40,13 @@ jobs:
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
+      # Version fixée : une nouvelle version de clippy ajoute des conseils, qui feraient échouer un code inchangé.
       - name: Tester le vérificateur
-        run: cargo test --locked --manifest-path tools/verif-binding/Cargo.toml
+        run: |
+          rustup toolchain install 1.100.0 --profile minimal --component rustfmt,clippy
+          cargo +1.100.0 fmt --manifest-path tools/verif-binding/Cargo.toml --check
+          cargo +1.100.0 clippy --locked --manifest-path tools/verif-binding/Cargo.toml --all-targets -- -D warnings
+          cargo test --locked --manifest-path tools/verif-binding/Cargo.toml
 
       - name: Comparer le binding
         run: >

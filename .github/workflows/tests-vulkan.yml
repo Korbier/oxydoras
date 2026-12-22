@@ -30,6 +30,13 @@ jobs:
         with:
           persist-credentials: false
 
+      # Version fixée : une nouvelle version de clippy ajoute des conseils, qui feraient échouer un code inchangé.
+      - name: Vérifier le format et les conseils de clippy
+        run: |
+          rustup toolchain install 1.100.0 --profile minimal --component rustfmt,clippy
+          cargo +1.100.0 fmt --all --check
+          cargo +1.100.0 clippy --locked --workspace --all-targets -- -D warnings
+
       - name: Installer lavapipe et les validation layers
         run: |
           sudo apt-get update

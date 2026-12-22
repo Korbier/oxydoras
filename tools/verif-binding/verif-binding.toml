@@ -1,10 +1,9 @@
 # Réglages du vérificateur. À modifier quand le binding s'écarte volontairement de Vulkan.
 
 # Types dont le nom Rust n'est pas celui de Vulkan. Un simple préfixe « Vk » manquant
-# (AllocationCallbacks pour VkAllocationCallbacks) est reconnu sans rien écrire ici.
+# (Buffer pour VkBuffer) est reconnu sans rien écrire ici.
 [types]
 VkInfoStructureType = "VkStructureType"
-VkPipelineMultisampleCreateInfo = "VkPipelineMultisampleStateCreateInfo"
 VkHandle = "@dispatchable"                    # VkInstance, VkDevice, VkQueue...
 VkNonDispatchableHandle = "@non-dispatchable" # VkImage, VkBuffer, VkFence...
 
@@ -17,6 +16,10 @@ VK_VERSION_1_3 = "VK_API_VERSION_1_3"
 VK_VERSION_1_4 = "VK_API_VERSION_1_4"
 
 # Éléments à ne pas vérifier, avec la raison (obligatoire).
+[[exception]]
+element = "VkName"
+raison = "remplace `const char*` dans les listes de noms, avec sa durée de vie"
+
 [[exception]]
 element = "VkResult::ERR_EXTENT_IS_ZERO"
 raison = "code d'erreur propre au moteur, absent de Vulkan"

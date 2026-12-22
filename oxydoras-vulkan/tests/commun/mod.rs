@@ -23,14 +23,17 @@ use oxydoras_vulkan::binding::vk_library::VkLibrary;
 use oxydoras_vulkan::binding::vk_vulkan::VkVulkan;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::VkResult;
 
-#[cfg(windows)]
-const BIBLIOTHEQUE_VULKAN: &str = "vulkan-1.dll";
-#[cfg(not(windows))]
-const BIBLIOTHEQUE_VULKAN: &str = "libvulkan.so.1";
-
 /// Charge la bibliothèque Vulkan du système et les fonctions du binding.
+///
+/// La variable d'environnement `OXYDORAS_VULKAN` donne le chemin d'une autre bibliothèque, pour essayer une autre
+/// version de Vulkan. Elle ne sert qu'aux tests et à l'exemple.
 pub fn charger_vulkan() -> VkVulkan {
-    let bibliotheque = VkLibrary::new(BIBLIOTHEQUE_VULKAN).expect("installer le loader Vulkan, voir oxydoras-vulkan/tests/README.md");
+    let bibliotheque = match std::env::var("OXYDORAS_VULKAN") {
+        // SAFETY: celui qui lance les tests a choisi cette bibliothèque.
+        Ok(chemin) => unsafe { VkLibrary::new(&chemin) },
+        Err(_) => VkLibrary::system(),
+    };
+    let bibliotheque = bibliotheque.expect("installer le loader Vulkan, voir oxydoras-vulkan/tests/README.md");
 
     VkVulkan::new(bibliotheque).expect("une fonction du binding est absente du loader Vulkan")
 }
@@ -47,10 +50,7 @@ pub fn verifier(resultat: VkResult, action: &str) {
 /// ignoré sans que personne ne le voie ne protège plus rien.
 pub fn extension_disponible(vulkan: &VkVulkan, extension: &CStr) -> bool {
     let extensions = vulkan.v1_0().vk_enumerate_instance_extension_properties().expect("liste des extensions");
-    let disponible = extensions.iter().any(|propriete| {
-        // SAFETY: Vulkan garantit un nom terminé par un zéro.
-        unsafe { CStr::from_ptr(propriete.extension_name.as_ptr()) == extension }
-    });
+    let disponible = extensions.iter().any(|propriete| propriete.name() == extension);
     if !disponible {
         let test = std::thread::current().name().unwrap_or("test").to_owned();
         let message = format!("{test} ignoré : ce pilote ne propose pas {}", extension.to_string_lossy());

@@ -51,21 +51,21 @@ impl Display for VkHandle {
     }
 }
 
-/// Allows constructing a VkHandle from a raw pointer (e.g. returned by Vulkan FFI).
+/// Depuis le pointeur brut donné par Vulkan.
 impl From<*mut u8> for VkHandle {
     fn from(raw: *mut u8) -> Self {
         VkHandle(raw)
     }
 }
 
-/// Allows constructing a VkHandle from a u64 (Vulkan handle representation on 64-bit platforms).
+/// Depuis la valeur du handle sur 64 bits.
 impl From<u64> for VkHandle {
     fn from(val: u64) -> Self {
         VkHandle(val as usize as *mut u8)
     }
 }
 
-/// Allows converting a VkHandle back to a u64 (e.g. for storing or comparing handles).
+/// La valeur du handle sur 64 bits, pour le ranger ou le comparer.
 impl From<VkHandle> for u64 {
     fn from(handle: VkHandle) -> Self {
         handle.0 as usize as u64

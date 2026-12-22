@@ -7,7 +7,7 @@ use crate::binding::vk_chain::{VkExtends, chain_next};
 
 #[repr(C)]
 #[derive(Debug)]
-pub struct VkPipelineMultisampleCreateInfo<'a> {
+pub struct VkPipelineMultisampleStateCreateInfo<'a> {
     pub s_type: VkInfoStructureType,
     p_next: *const c_void,
     pub flags: VkPipelineMultisampleStateCreateFlags,
@@ -20,7 +20,7 @@ pub struct VkPipelineMultisampleCreateInfo<'a> {
     _marker: PhantomData<&'a ()>,
 }
 
-impl<'a> VkPipelineMultisampleCreateInfo<'a> {
+impl<'a> VkPipelineMultisampleStateCreateInfo<'a> {
     pub fn flags(mut self, flags: VkPipelineMultisampleStateCreateFlags) -> Self {
         self.flags = flags;
         self
@@ -64,9 +64,9 @@ impl<'a> VkPipelineMultisampleCreateInfo<'a> {
     }
 }
 
-impl Default for VkPipelineMultisampleCreateInfo<'_> {
+impl Default for VkPipelineMultisampleStateCreateInfo<'_> {
     fn default() -> Self {
-        VkPipelineMultisampleCreateInfo {
+        VkPipelineMultisampleStateCreateInfo {
             s_type: VkInfoStructureType::VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,
             p_next: std::ptr::null(),
             flags: VkPipelineMultisampleStateCreateFlags::empty(),

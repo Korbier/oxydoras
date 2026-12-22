@@ -21,6 +21,7 @@ impl<'a> VkLoader<'a> {
 
     /// Demande les fonctions de device à `device`, ce qui évite le relais.
     pub(crate) fn for_device(library: &'a VkLibrary, device: &VkHandle) -> Result<Self, VkLoadError> {
+        // SAFETY: le type est la signature de la fonction, et `VkVulkan` garde la bibliothèque chargée.
         let get_proc_addr = unsafe { library.get::<VkGetDeviceProcAddr>(c"vkGetDeviceProcAddr")? };
         Ok(Self { library, device: Some((get_proc_addr, *device)) })
     }
@@ -32,6 +33,7 @@ impl<'a> VkLoader<'a> {
     /// # Safety
     /// Mêmes conditions que `VkLibrary::get`.
     pub(crate) unsafe fn get<T: Copy>(&self, name: &'static CStr) -> Result<T, VkLoadError> {
+        // SAFETY: mêmes conditions, garanties par l'appelant.
         unsafe { self.library.get(name) }
     }
 
@@ -44,10 +46,12 @@ impl<'a> VkLoader<'a> {
         const { assert!(size_of::<T>() == size_of::<unsafe extern "system" fn()>(), "T doit être un pointeur de fonction") };
 
         let Some((get_proc_addr, device)) = self.device else {
+            // SAFETY: mêmes conditions, garanties par l'appelant.
             let function = unsafe { self.library.get(name)? };
             return Ok(VkDeviceFn::relayed(function, name));
         };
 
+        // SAFETY: `name` est une chaîne C valide, et l'appelant de `for_device` a donné un device valide.
         let function = unsafe { get_proc_addr(device.raw_ptr(), name.as_ptr()) }.ok_or(VkLoadError::Command { name })?;
 
         // SAFETY: les tailles sont égales, et l'appelant garantit la signature.

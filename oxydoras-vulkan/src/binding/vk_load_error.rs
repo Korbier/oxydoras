@@ -24,4 +24,13 @@ impl Display for VkLoadError {
         }
     }
 }
-impl std::error::Error for VkLoadError {}
+
+impl std::error::Error for VkLoadError {
+    /// Le détail donné par le système : fichier absent, dépendance manquante, mauvaise architecture...
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Library { source, .. } | Self::Symbol { source, .. } => Some(source),
+            Self::Command { .. } | Self::Extension { .. } => None,
+        }
+    }
+}

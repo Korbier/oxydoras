@@ -1,5 +1,5 @@
 use crate::binding::two_step_call;
-use crate::binding::vk_allocator::AllocationCallbacks;
+use crate::binding::vk_allocator::VkAllocationCallbacks;
 use crate::binding::vk_extension::vk_khr_surface::vk_surface_capabilities_khr::VkSurfaceCapabilitiesKHR;
 use crate::binding::vk_extension::vk_khr_surface::vk_surface_format_khr::VkSurfaceFormatKHR;
 use crate::binding::vk_extension::vk_khr_surface::vk_types::VkPresentModeKHR;
@@ -15,7 +15,7 @@ use std::ptr;
 
 /// Les fonctions de `VK_KHR_surface`, communes à tous les systèmes.
 #[derive(Debug)]
-pub struct VkExtension {
+pub struct VkKhrSurface {
     vk_destroy_surface_khr: VkDestroySurfaceKHR,
     vk_get_physical_device_surface_support_khr: VkGetPhysicalDeviceSurfaceSupportKHR,
     vk_get_physical_device_surface_capabilities_khr: VkGetPhysicalDeviceSurfaceCapabilitiesKHR,
@@ -23,8 +23,8 @@ pub struct VkExtension {
     vk_get_physical_device_surface_present_modes_khr: VkGetPhysicalDeviceSurfacePresentModesKHR,
 }
 
-impl VkExtension {
-    pub(crate) fn new(vulkan: &vk_vulkan_1_0::vk_vulkan::VkVulkan, instance: &VkHandle) -> Result<Self, VkLoadError> {
+impl VkKhrSurface {
+    pub(crate) fn new(vulkan: &vk_vulkan_1_0::vk_vulkan::VkVulkan10, instance: &VkHandle) -> Result<Self, VkLoadError> {
         // SAFETY: chaque type est la signature de la fonction demandée.
         unsafe {
             Ok(Self {
@@ -38,7 +38,7 @@ impl VkExtension {
     }
 }
 
-type VkDestroySurfaceKHR = unsafe extern "system" fn(instance: VkHandle, surface: VkNonDispatchableHandle, p_allocator: *const AllocationCallbacks);
+type VkDestroySurfaceKHR = unsafe extern "system" fn(instance: VkHandle, surface: VkNonDispatchableHandle, p_allocator: *const VkAllocationCallbacks);
 
 type VkGetPhysicalDeviceSurfaceSupportKHR = unsafe extern "system" fn(physical_device: VkHandle, queue_family_index: u32, surface: VkNonDispatchableHandle, p_supported: *mut VkBool32) -> VkResult;
 
@@ -48,7 +48,10 @@ type VkGetPhysicalDeviceSurfaceFormatsKHR = unsafe extern "system" fn(physical_d
 
 type VkGetPhysicalDeviceSurfacePresentModesKHR = unsafe extern "system" fn(physical_device: VkHandle, surface: VkNonDispatchableHandle, p_present_mode_count: *mut u32, p_present_modes: *mut VkPresentModeKHR) -> VkResult;
 
-impl VkExtension {
+// SAFETY (tous les appels de ce bloc) : chaque fonction vient de `new`, avec sa signature, et la bibliothèque reste
+// chargée tant que `VkVulkan` existe. Les pointeurs viennent de références ou de slices valides pendant l'appel. La
+// validité des handles et l'ordre des appels restent à la charge de l'appelant : les validation layers les vérifient.
+impl VkKhrSurface {
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroySurfaceKHR.html>"]
     pub fn vk_destroy_surface_khr(&self, instance: &VkHandle, surface: VkNonDispatchableHandle) {
         unsafe { (self.vk_destroy_surface_khr)(*instance, surface, ptr::null()) }
@@ -64,43 +67,27 @@ impl VkExtension {
         unsafe { (self.vk_get_physical_device_surface_capabilities_khr)(*physical_device, surface, surface_capabilities) }
     }
 
-    /// Ajoute à `surface_formats` les formats acceptés par la surface.
+    /// Les formats acceptés par la surface.
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetPhysicalDeviceSurfaceFormatsKHR.html>"]
-    pub fn vk_get_physical_device_surface_formats_khr(&self, physical_device: &VkHandle, surface: VkNonDispatchableHandle, surface_formats: &mut Vec<VkSurfaceFormatKHR>) -> VkResult {
-        let result = two_step_call(|count, data| unsafe { (self.vk_get_physical_device_surface_formats_khr)(*physical_device, surface, count, data) });
-
-        match result {
-            Ok(formats) => {
-                surface_formats.extend(formats);
-                VkResult::VK_SUCCESS
-            }
-            Err(error) => error,
-        }
+    pub fn vk_get_physical_device_surface_formats_khr(&self, physical_device: &VkHandle, surface: VkNonDispatchableHandle) -> Result<Vec<VkSurfaceFormatKHR>, VkResult> {
+        two_step_call(|count, data| unsafe { (self.vk_get_physical_device_surface_formats_khr)(*physical_device, surface, count, data) })
     }
 
-    /// Ajoute à `present_modes` les modes de présentation acceptés par la surface.
+    /// Les modes de présentation acceptés par la surface.
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetPhysicalDeviceSurfacePresentModesKHR.html>"]
-    pub fn vk_get_physical_device_surface_present_modes_khr(&self, physical_device: &VkHandle, surface: VkNonDispatchableHandle, present_modes: &mut Vec<VkPresentModeKHR>) -> VkResult {
-        let result = two_step_call(|count, data| unsafe { (self.vk_get_physical_device_surface_present_modes_khr)(*physical_device, surface, count, data) });
-
-        match result {
-            Ok(modes) => {
-                present_modes.extend(modes);
-                VkResult::VK_SUCCESS
-            }
-            Err(error) => error,
-        }
+    pub fn vk_get_physical_device_surface_present_modes_khr(&self, physical_device: &VkHandle, surface: VkNonDispatchableHandle) -> Result<Vec<VkPresentModeKHR>, VkResult> {
+        two_step_call(|count, data| unsafe { (self.vk_get_physical_device_surface_present_modes_khr)(*physical_device, surface, count, data) })
     }
 }
 
 /// La fonction de `VK_KHR_win32_surface`, qui crée une surface pour une fenêtre Windows.
 #[derive(Debug)]
-pub struct VkWin32Extension {
+pub struct VkKhrWin32Surface {
     vk_create_win32_surface_khr: VkCreateWin32SurfaceKHR,
 }
 
-impl VkWin32Extension {
-    pub(crate) fn new(vulkan: &vk_vulkan_1_0::vk_vulkan::VkVulkan, instance: &VkHandle) -> Result<Self, VkLoadError> {
+impl VkKhrWin32Surface {
+    pub(crate) fn new(vulkan: &vk_vulkan_1_0::vk_vulkan::VkVulkan10, instance: &VkHandle) -> Result<Self, VkLoadError> {
         Ok(Self {
             // SAFETY: le type est la signature de la fonction demandée.
             vk_create_win32_surface_khr: unsafe { vulkan.vk_get_instance_proc(instance, c"vkCreateWin32SurfaceKHR")? },
@@ -108,9 +95,12 @@ impl VkWin32Extension {
     }
 }
 
-type VkCreateWin32SurfaceKHR = unsafe extern "system" fn(instance: VkHandle, p_create_info: *const VkWin32SurfaceCreateInfoKHR, p_allocator: *const AllocationCallbacks, p_surface: *mut VkNonDispatchableHandle) -> VkResult;
+type VkCreateWin32SurfaceKHR = unsafe extern "system" fn(instance: VkHandle, p_create_info: *const VkWin32SurfaceCreateInfoKHR, p_allocator: *const VkAllocationCallbacks, p_surface: *mut VkNonDispatchableHandle) -> VkResult;
 
-impl VkWin32Extension {
+// SAFETY (tous les appels de ce bloc) : chaque fonction vient de `new`, avec sa signature, et la bibliothèque reste
+// chargée tant que `VkVulkan` existe. Les pointeurs viennent de références ou de slices valides pendant l'appel. La
+// validité des handles et l'ordre des appels restent à la charge de l'appelant : les validation layers les vérifient.
+impl VkKhrWin32Surface {
     /// `hinstance` est celui du programme (`GetModuleHandleW(null)`), `hwnd` la fenêtre.
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateWin32SurfaceKHR.html>"]
     pub fn vk_create_win32_surface_khr(&self, instance: &VkHandle, hinstance: *mut c_void, hwnd: *mut c_void, surface: &mut VkNonDispatchableHandle) -> VkResult {

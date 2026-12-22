@@ -1,4 +1,4 @@
-//! Vulkan 1.3 core function pointer bindings, dynamic-rendering types, and constants.
+//! Vulkan 1.3 : fonctions, types de dynamic rendering et constantes.
 pub mod vk_vulkan;
 pub mod vk_constants;
 pub mod vk_flags;

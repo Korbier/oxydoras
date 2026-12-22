@@ -3,6 +3,7 @@ use std::ffi::CStr;
 use oxydoras_vulkan::binding::constants::extensions::extension::EXT_DEBUG_UTILS_NAME;
 use oxydoras_vulkan::binding::constants::layers::LAYER_KHRONOS_VALIDATION_NAME;
 use oxydoras_vulkan::binding::constants::versions::VK_VERSION_1_3;
+use oxydoras_vulkan::binding::vk_name::VkName;
 use oxydoras_vulkan::binding::vk_vulkan::VkVulkan;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_application_info::VkApplicationInfo;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_command_buffer_allocate_info::VkCommandBufferAllocateInfo;
@@ -53,9 +54,9 @@ impl Contexte {
 
         // Instance, avec les validation layers et l'extension qui transmet leurs messages.
         let application = VkApplicationInfo::default().application_name(c"tests oxydoras").api_version(VK_VERSION_1_3);
-        let layers = [LAYER_KHRONOS_VALIDATION_NAME.as_ptr()];
-        let mut extensions = vec![EXT_DEBUG_UTILS_NAME.as_ptr(), VALIDATION_FEATURES_NAME.as_ptr()];
-        extensions.extend(extensions_instance.iter().map(|nom| nom.as_ptr()));
+        let layers = [VkName::new(LAYER_KHRONOS_VALIDATION_NAME)];
+        let mut extensions = vec![VkName::new(EXT_DEBUG_UTILS_NAME), VkName::new(VALIDATION_FEATURES_NAME)];
+        extensions.extend(extensions_instance.iter().map(|nom| VkName::new(nom)));
         let mut controles = ValidationFeatures::synchronisation();
         let info = VkInstanceCreateInfo::default().application_info(&application).set_enabled_layer_names(&layers).set_enabled_extension_names(&extensions).push_next(&mut controles);
 
@@ -69,18 +70,16 @@ impl Contexte {
         let messages = Messages::ecouter(&global, &instance);
 
         // Premier device de la liste, et sa première famille de queues graphiques.
-        let mut physical_devices = Vec::new();
-        verifier(global.v1_0().vk_enumerate_physical_devices(&instance, &mut physical_devices), "vkEnumeratePhysicalDevices");
+        let physical_devices = global.v1_0().vk_enumerate_physical_devices(&instance).expect("vkEnumeratePhysicalDevices");
         let physical_device = *physical_devices.first().expect("aucun pilote Vulkan trouvé");
-        let mut familles = Vec::new();
-        global.v1_0().vk_get_physical_device_queue_family_properties(&physical_device, &mut familles);
+        let familles = global.v1_0().vk_get_physical_device_queue_family_properties(&physical_device);
         let famille = familles.iter().position(|famille| famille.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
 
         let priorites = [1.0];
         let queues = [VkDeviceQueueCreateInfo::default().queue_family_index(famille).queue_priorities(&priorites)];
         let mut dynamic_rendering = VkPhysicalDeviceDynamicRenderingFeatures::enabled();
         let mut synchronization2 = VkPhysicalDeviceSynchronization2Features::enabled();
-        let extensions: Vec<_> = extensions_device.iter().map(|nom| nom.as_ptr()).collect();
+        let extensions: Vec<_> = extensions_device.iter().map(|nom| VkName::new(nom)).collect();
         let info = VkDeviceCreateInfo::default().queue_create_infos(&queues).enabled_extension_names(&extensions).push_next(&mut dynamic_rendering).push_next(&mut synchronization2);
 
         let mut device = VkHandle::null();

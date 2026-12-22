@@ -9,7 +9,8 @@ bitflags = "2.13.1"
 
 [dependencies.tracing]
 version = "0.1.43"
-features = ["attributes"]
+default-features = false
+features = ["std"]
 
 # Affiche les messages `tracing` dans les tests.
 [dev-dependencies]

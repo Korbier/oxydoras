@@ -21,7 +21,7 @@ use crate::binding::{vk_vulkan_1_0, vk_vulkan_1_1, vk_vulkan_1_2, vk_vulkan_1_3,
 /// # use oxydoras_vulkan::binding::{vk_library::VkLibrary, vk_load_error::VkLoadError, vk_vulkan::VkVulkan};
 /// # use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_handle::VkHandle;
 /// # fn exemple(instance: VkHandle, device: VkHandle) -> Result<(), VkLoadError> {
-/// let vulkan = VkVulkan::new(VkLibrary::new("vulkan-1.dll")?)?;
+/// let vulkan = VkVulkan::new(VkLibrary::system()?)?;
 /// // ... vk_create_instance
 /// let vulkan = vulkan.for_instance(&instance)?; // khr_surface(), khr_win32_surface(), ext_debug_utils()
 /// // ... vk_create_device
@@ -31,13 +31,13 @@ use crate::binding::{vk_vulkan_1_0, vk_vulkan_1_1, vk_vulkan_1_2, vk_vulkan_1_3,
 /// ```
 #[derive(Debug)]
 pub struct VkVulkan {
-    vk_vulkan_1_0: vk_vulkan_1_0::vk_vulkan::VkVulkan,
-    vk_vulkan_1_1: vk_vulkan_1_1::vk_vulkan::VkVulkan,
-    vk_vulkan_1_2: vk_vulkan_1_2::vk_vulkan::VkVulkan,
-    vk_vulkan_1_3: vk_vulkan_1_3::vk_vulkan::VkVulkan,
-    vk_vulkan_1_4: vk_vulkan_1_4::vk_vulkan::VkVulkan,
+    vk_vulkan_1_0: vk_vulkan_1_0::vk_vulkan::VkVulkan10,
+    vk_vulkan_1_1: vk_vulkan_1_1::vk_vulkan::VkVulkan11,
+    vk_vulkan_1_2: vk_vulkan_1_2::vk_vulkan::VkVulkan12,
+    vk_vulkan_1_3: vk_vulkan_1_3::vk_vulkan::VkVulkan13,
+    vk_vulkan_1_4: vk_vulkan_1_4::vk_vulkan::VkVulkan14,
     instance_extensions: Arc<InstanceExtensions>,
-    khr_swapchain: Option<vk_khr_swapchain::vk_extension::VkExtension>,
+    khr_swapchain: Option<vk_khr_swapchain::vk_extension::VkKhrSwapchain>,
     library: Arc<VkLibrary>,
 }
 
@@ -47,9 +47,9 @@ pub struct VkVulkan {
 /// sortir de `VkVulkan`, qui garde la bibliothèque chargée.
 #[derive(Debug, Default)]
 struct InstanceExtensions {
-    khr_surface: Option<vk_khr_surface::vk_extension::VkExtension>,
-    khr_win32_surface: Option<vk_khr_surface::vk_extension::VkWin32Extension>,
-    ext_debug_utils: Option<vk_debug_utils::vk_extension::VkExtension>,
+    khr_surface: Option<vk_khr_surface::vk_extension::VkKhrSurface>,
+    khr_win32_surface: Option<vk_khr_surface::vk_extension::VkKhrWin32Surface>,
+    ext_debug_utils: Option<vk_debug_utils::vk_extension::VkExtDebugUtils>,
 }
 
 impl VkVulkan {
@@ -65,9 +65,9 @@ impl VkVulkan {
     pub fn for_instance(&self, instance: &VkHandle) -> Result<Self, VkLoadError> {
         // Une extension non activée n'a pas de fonctions : l'erreur devient `None`, et l'accesseur la signale.
         let extensions = InstanceExtensions {
-            khr_surface: vk_khr_surface::vk_extension::VkExtension::new(&self.vk_vulkan_1_0, instance).ok(),
-            khr_win32_surface: vk_khr_surface::vk_extension::VkWin32Extension::new(&self.vk_vulkan_1_0, instance).ok(),
-            ext_debug_utils: vk_debug_utils::vk_extension::VkExtension::new(&self.vk_vulkan_1_0, instance).ok(),
+            khr_surface: vk_khr_surface::vk_extension::VkKhrSurface::new(&self.vk_vulkan_1_0, instance).ok(),
+            khr_win32_surface: vk_khr_surface::vk_extension::VkKhrWin32Surface::new(&self.vk_vulkan_1_0, instance).ok(),
+            ext_debug_utils: vk_debug_utils::vk_extension::VkExtDebugUtils::new(&self.vk_vulkan_1_0, instance).ok(),
         };
         Self::load(&VkLoader::new(&self.library), &self.library, Arc::new(extensions))
     }
@@ -81,60 +81,60 @@ impl VkVulkan {
     pub fn for_device(&self, device: &VkHandle) -> Result<Self, VkLoadError> {
         let loader = VkLoader::for_device(&self.library, device)?;
         let mut vulkan = Self::load(&loader, &self.library, Arc::clone(&self.instance_extensions))?;
-        vulkan.khr_swapchain = vk_khr_swapchain::vk_extension::VkExtension::new(&loader).ok();
+        vulkan.khr_swapchain = vk_khr_swapchain::vk_extension::VkKhrSwapchain::new(&loader).ok();
         Ok(vulkan)
     }
 
     fn load(loader: &VkLoader, library: &Arc<VkLibrary>, instance_extensions: Arc<InstanceExtensions>) -> Result<Self, VkLoadError> {
         Ok(Self {
-            vk_vulkan_1_0: vk_vulkan_1_0::vk_vulkan::VkVulkan::new(loader)?,
-            vk_vulkan_1_1: vk_vulkan_1_1::vk_vulkan::VkVulkan::new(loader)?,
-            vk_vulkan_1_2: vk_vulkan_1_2::vk_vulkan::VkVulkan::new(loader)?,
-            vk_vulkan_1_3: vk_vulkan_1_3::vk_vulkan::VkVulkan::new(loader)?,
-            vk_vulkan_1_4: vk_vulkan_1_4::vk_vulkan::VkVulkan::new(loader)?,
+            vk_vulkan_1_0: vk_vulkan_1_0::vk_vulkan::VkVulkan10::new(loader)?,
+            vk_vulkan_1_1: vk_vulkan_1_1::vk_vulkan::VkVulkan11::new(loader)?,
+            vk_vulkan_1_2: vk_vulkan_1_2::vk_vulkan::VkVulkan12::new(loader)?,
+            vk_vulkan_1_3: vk_vulkan_1_3::vk_vulkan::VkVulkan13::new(loader)?,
+            vk_vulkan_1_4: vk_vulkan_1_4::vk_vulkan::VkVulkan14::new(loader)?,
             instance_extensions,
             khr_swapchain: None,
             library: Arc::clone(library),
         })
     }
 
-    pub fn v1_0(&self) -> &vk_vulkan_1_0::vk_vulkan::VkVulkan {
+    pub fn v1_0(&self) -> &vk_vulkan_1_0::vk_vulkan::VkVulkan10 {
         &self.vk_vulkan_1_0
     }
 
-    pub fn v1_1(&self) -> &vk_vulkan_1_1::vk_vulkan::VkVulkan {
+    pub fn v1_1(&self) -> &vk_vulkan_1_1::vk_vulkan::VkVulkan11 {
         &self.vk_vulkan_1_1
     }
 
-    pub fn v1_2(&self) -> &vk_vulkan_1_2::vk_vulkan::VkVulkan {
+    pub fn v1_2(&self) -> &vk_vulkan_1_2::vk_vulkan::VkVulkan12 {
         &self.vk_vulkan_1_2
     }
 
-    pub fn v1_3(&self) -> &vk_vulkan_1_3::vk_vulkan::VkVulkan {
+    pub fn v1_3(&self) -> &vk_vulkan_1_3::vk_vulkan::VkVulkan13 {
         &self.vk_vulkan_1_3
     }
 
-    pub fn v1_4(&self) -> &vk_vulkan_1_4::vk_vulkan::VkVulkan {
+    pub fn v1_4(&self) -> &vk_vulkan_1_4::vk_vulkan::VkVulkan14 {
         &self.vk_vulkan_1_4
     }
 
     /// `VK_KHR_surface`, après `for_instance`.
-    pub fn khr_surface(&self) -> Result<&vk_khr_surface::vk_extension::VkExtension, VkLoadError> {
+    pub fn khr_surface(&self) -> Result<&vk_khr_surface::vk_extension::VkKhrSurface, VkLoadError> {
         extension(&self.instance_extensions.khr_surface, KHR_SURFACE_NAME)
     }
 
     /// `VK_KHR_win32_surface`, après `for_instance`.
-    pub fn khr_win32_surface(&self) -> Result<&vk_khr_surface::vk_extension::VkWin32Extension, VkLoadError> {
+    pub fn khr_win32_surface(&self) -> Result<&vk_khr_surface::vk_extension::VkKhrWin32Surface, VkLoadError> {
         extension(&self.instance_extensions.khr_win32_surface, KHR_WIN32_SURFACE_NAME)
     }
 
     /// `VK_EXT_debug_utils`, après `for_instance`.
-    pub fn ext_debug_utils(&self) -> Result<&vk_debug_utils::vk_extension::VkExtension, VkLoadError> {
+    pub fn ext_debug_utils(&self) -> Result<&vk_debug_utils::vk_extension::VkExtDebugUtils, VkLoadError> {
         extension(&self.instance_extensions.ext_debug_utils, EXT_DEBUG_UTILS_NAME)
     }
 
     /// `VK_KHR_swapchain`, après `for_device`.
-    pub fn khr_swapchain(&self) -> Result<&vk_khr_swapchain::vk_extension::VkExtension, VkLoadError> {
+    pub fn khr_swapchain(&self) -> Result<&vk_khr_swapchain::vk_extension::VkKhrSwapchain, VkLoadError> {
         extension(&self.khr_swapchain, KHR_SWAPCHAIN_EXTENSION_NAME)
     }
 }

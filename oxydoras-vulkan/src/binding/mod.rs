@@ -7,6 +7,7 @@ pub mod vk_library;
 pub mod vk_vulkan;
 pub mod vk_allocator;
 pub mod vk_chain;
+pub mod vk_name;
 pub mod vk_extension;
 
 pub mod vk_vulkan_1_0;

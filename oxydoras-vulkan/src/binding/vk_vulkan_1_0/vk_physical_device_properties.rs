@@ -1,8 +1,9 @@
 use crate::binding::vk_vulkan_1_0::vk_flags::VkSampleCountFlags;
 use crate::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkDeviceSize};
-use std::ffi::c_char;
+use std::ffi::{CStr, c_char};
 use std::fmt::{Display, Formatter};
 use crate::binding::constants::limits;
+use crate::binding::vk_name::read_name;
 
 #[repr(C)]
 #[derive(Clone, Debug)]
@@ -16,6 +17,13 @@ pub struct VkPhysicalDeviceProperties {
     pub pipeline_cache_uuid: [u8; limits::UUID_SIZE],
     pub limits: VkPhysicalDeviceLimits,
     pub sparse_properties: VkPhysicalDeviceSparseProperties,
+}
+
+impl VkPhysicalDeviceProperties {
+    /// Le nom du GPU. Vide si le zéro final manque.
+    pub fn name(&self) -> &CStr {
+        read_name(&self.device_name)
+    }
 }
 
 impl Default for VkPhysicalDeviceProperties {
@@ -44,7 +52,7 @@ impl Display for VkPhysicalDeviceProperties {
             self.vendor_id,
             self.device_id,
             self.device_type,
-            unsafe { std::ffi::CStr::from_ptr(self.device_name.as_ptr()) }
+            self.name()
         )
     }
 }
