@@ -94,9 +94,9 @@ fn libere_un_descriptor_set() {
     let layouts = [layout];
     let info = VkDescriptorSetAllocateInfo::default().descriptor_pool(pool).set_layouts(&layouts);
     for _ in 0..2 {
-        let mut set = VkNonDispatchableHandle::null();
-        verifier(vk.vk_allocate_descriptor_sets(device, &info, &mut set), "vkAllocateDescriptorSets");
-        verifier(vk.vk_free_descriptor_sets(device, pool, &[set]), "vkFreeDescriptorSets");
+        let mut sets = [VkNonDispatchableHandle::null()];
+        verifier(vk.vk_allocate_descriptor_sets(device, &info, &mut sets), "vkAllocateDescriptorSets");
+        verifier(vk.vk_free_descriptor_sets(device, pool, &sets), "vkFreeDescriptorSets");
     }
 
     vk.vk_destroy_descriptor_pool(device, pool);
