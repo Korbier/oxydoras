@@ -4,6 +4,8 @@ use crate::binding::vk_vulkan_1_0::vk_constants::VkResult;
 pub mod constants;
 pub mod vk_load_error;
 pub mod vk_library;
+mod vk_loader;
+mod vk_device_fn;
 pub mod vk_vulkan;
 pub mod vk_allocator;
 pub mod vk_extension;

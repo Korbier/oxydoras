@@ -1,4 +1,5 @@
-use crate::binding::vk_library::VkLibrary;
+use crate::binding::vk_device_fn::VkDeviceFn;
+use crate::binding::vk_loader::VkLoader;
 use crate::binding::vk_load_error::VkLoadError;
 use crate::binding::vk_vulkan_1_0::vk_handle::VkHandle;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
@@ -7,17 +8,17 @@ use crate::binding::vk_vulkan_1_3::vk_rendering_info::VkRenderingInfo;
 
 #[derive(Debug)]
 pub struct VkVulkan {
-    vk_cmd_begin_rendering: VkCmdBeginRendering,
-    vk_cmd_end_rendering: VkCmdEndRendering,
-    vk_cmd_write_timestamp: VkCmdWriteTimestamp2
+    vk_cmd_begin_rendering: VkDeviceFn<VkCmdBeginRendering>,
+    vk_cmd_end_rendering: VkDeviceFn<VkCmdEndRendering>,
+    vk_cmd_write_timestamp: VkDeviceFn<VkCmdWriteTimestamp2>
 }
 
 impl VkVulkan {
-    pub(crate) fn new(vk_library: &VkLibrary) -> Result<Self, VkLoadError> {
+    pub(crate) fn new(loader: &VkLoader) -> Result<Self, VkLoadError> {
         Ok(Self {
-            vk_cmd_begin_rendering: unsafe { vk_library.get(c"vkCmdBeginRendering")? },
-            vk_cmd_end_rendering: unsafe { vk_library.get(c"vkCmdEndRendering")? },
-            vk_cmd_write_timestamp: unsafe { vk_library.get(c"vkCmdWriteTimestamp")? }
+            vk_cmd_begin_rendering: unsafe { loader.get_device(c"vkCmdBeginRendering")? },
+            vk_cmd_end_rendering: unsafe { loader.get_device(c"vkCmdEndRendering")? },
+            vk_cmd_write_timestamp: unsafe { loader.get_device(c"vkCmdWriteTimestamp")? }
         })
     }
 }

@@ -1,4 +1,4 @@
-use crate::binding::vk_library::VkLibrary;
+use crate::binding::vk_loader::VkLoader;
 use crate::binding::vk_load_error::VkLoadError;
 use crate::binding::vk_vulkan_1_0::vk_handle::VkHandle;
 use crate::binding::vk_vulkan_1_1::vk_physical_device_features_2::VkPhysicalDeviceFeatures2;
@@ -14,11 +14,11 @@ pub struct VkVulkan {
 }
 
 impl VkVulkan {
-    pub(crate) fn new(vk_library: &VkLibrary) -> Result<Self, VkLoadError> {
+    pub(crate) fn new(loader: &VkLoader) -> Result<Self, VkLoadError> {
         Ok(Self {
-            vk_get_physical_device_properties_2: unsafe { vk_library.get(c"vkGetPhysicalDeviceProperties2")? },
-            vk_get_physical_device_features_2: unsafe { vk_library.get(c"vkGetPhysicalDeviceFeatures2")? },
-            vk_get_physical_device_queue_family_properties_2: unsafe { vk_library.get(c"vkGetPhysicalDeviceQueueFamilyProperties2")? },
+            vk_get_physical_device_properties_2: unsafe { loader.get(c"vkGetPhysicalDeviceProperties2")? },
+            vk_get_physical_device_features_2: unsafe { loader.get(c"vkGetPhysicalDeviceFeatures2")? },
+            vk_get_physical_device_queue_family_properties_2: unsafe { loader.get(c"vkGetPhysicalDeviceQueueFamilyProperties2")? },
         })
     }
 }

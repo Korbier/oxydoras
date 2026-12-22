@@ -146,7 +146,7 @@ impl Binding {
                 Shape::Struct(fields) => fields
                     .iter()
                     .find(|f| f.name.as_ref() == Some(&load.field))
-                    .map(|f| (f.ty.clone(), def.module.clone())),
+                    .map(|f| (unwrap_generic(&f.ty).clone(), def.module.clone())),
                 _ => None,
             });
             if let Some((ty, module)) = ty {
@@ -366,6 +366,18 @@ impl<'ast> Visit<'ast> for Reader<'_> {
         }
         visit::visit_expr_method_call(self, node);
     }
+}
+
+/// Type contenu dans une enveloppe à un seul paramètre : `VkDeviceFn<VkCmdDraw>` donne `VkCmdDraw`.
+fn unwrap_generic(ty: &Type) -> &Type {
+    if let Type::Path(path) = ty
+        && let Some(syn::PathArguments::AngleBracketed(generics)) = path.path.segments.last().map(|s| &s.arguments)
+        && generics.args.len() == 1
+        && let Some(syn::GenericArgument::Type(inner)) = generics.args.first()
+    {
+        return inner;
+    }
+    ty
 }
 
 /// Dernier segment d'un chemin de type : `a::b::VkFoo<'x>` donne `VkFoo`.
