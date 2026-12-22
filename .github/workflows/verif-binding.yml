@@ -4,14 +4,7 @@ name: Conformité Vulkan
 # croix rouge sur le commit ou la pull request, et courriel de GitHub à l'auteur du push.
 
 on:
-  push:
-    branches: [main]
-    paths: &surveilles
-      - "oxydoras-vulkan/**"
-      - "tools/verif-binding/**"
-      - ".github/workflows/verif-binding.yml"
-  pull_request:
-    paths: *surveilles
+  workflow_call: # appelé par ci.yml, à chaque push sur main et sur chaque pull request
   workflow_dispatch: # bouton « Run workflow » de l'onglet Actions
 
 permissions:
