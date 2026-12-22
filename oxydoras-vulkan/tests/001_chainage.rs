@@ -9,7 +9,6 @@ use oxydoras_vulkan::binding::vk_vulkan_1_3::vk_physical_device_dynamic_renderin
 
 /// Suit les `p_next` comme le ferait un pilote, et renvoie le type de chaque structure trouvée.
 fn chaine<T>(structure: &T) -> Vec<VkInfoStructureType> {
-
     let mut types = Vec::new();
 
     // SAFETY: les structures passées ici commencent toutes par `s_type` puis `p_next`.
@@ -21,7 +20,6 @@ fn chaine<T>(structure: &T) -> Vec<VkInfoStructureType> {
         }
     }
     types
-
 }
 
 /// Ne compile que si `T` peut entrer dans une chaîne.
@@ -29,7 +27,6 @@ fn est_chainable<T: VkTaggedStructure>(_: &T) {}
 
 #[test]
 fn la_derniere_structure_ajoutee_est_en_tete() {
-
     let mut dynamic_rendering = VkPhysicalDeviceDynamicRenderingFeatures::enabled();
     let mut descriptor_indexing = VkPhysicalDeviceDescriptorIndexingFeatures::default();
     est_chainable(&dynamic_rendering);
@@ -37,12 +34,10 @@ fn la_derniere_structure_ajoutee_est_en_tete() {
     let info = VkDeviceCreateInfo::default().push_next(&mut dynamic_rendering).push_next(&mut descriptor_indexing);
 
     assert_eq!(chaine(&info), [VkInfoStructureType::VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_FEATURES, VkInfoStructureType::VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DYNAMIC_RENDERING_FEATURES]);
-
 }
 
 #[test]
 fn une_chaine_peut_en_contenir_une_autre() {
-
     let mut descriptor_indexing = VkPhysicalDeviceDescriptorIndexingFeatures::default();
     let mut dynamic_rendering = VkPhysicalDeviceDynamicRenderingFeatures::enabled();
     let mut features = VkPhysicalDeviceFeatures2::default().push_next(&mut descriptor_indexing);
@@ -51,12 +46,10 @@ fn une_chaine_peut_en_contenir_une_autre() {
 
     // `features` arrive avec sa propre chaîne, et rien n'est perdu.
     assert_eq!(chaine(&info).len(), 3);
-
 }
 
 #[test]
 fn une_structure_peut_resservir_dans_une_autre_chaine() {
-
     let mut dynamic_rendering = VkPhysicalDeviceDynamicRenderingFeatures::enabled();
     {
         let mut descriptor_indexing = VkPhysicalDeviceDescriptorIndexingFeatures::default();
@@ -67,5 +60,4 @@ fn une_structure_peut_resservir_dans_une_autre_chaine() {
     // `descriptor_indexing` n'existe plus : `dynamic_rendering` ne doit plus pointer dessus.
     let info = VkDeviceCreateInfo::default().push_next(&mut dynamic_rendering);
     assert_eq!(chaine(&info).len(), 1);
-
 }

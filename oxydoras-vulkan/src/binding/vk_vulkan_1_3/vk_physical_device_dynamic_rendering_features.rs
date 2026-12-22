@@ -24,10 +24,7 @@ impl VkPhysicalDeviceDynamicRenderingFeatures<'_> {
 
 impl VkPhysicalDeviceDynamicRenderingFeatures<'_> {
     pub fn enabled() -> Self {
-        Self {
-            dynamic_rendering: VkBool32::VK_TRUE,
-            ..Self::default()
-        }
+        Self { dynamic_rendering: VkBool32::VK_TRUE, ..Self::default() }
     }
 }
 

@@ -20,7 +20,7 @@ pub struct VkDeviceCreateInfo<'a> {
     pub flags: VkDeviceCreateFlags,
     queue_create_info_count: u32,
     p_queue_create_infos: *const VkDeviceQueueCreateInfo<'a>,
-    enabled_layer_count: u32, //Deprecated and ignored
+    enabled_layer_count: u32,                     //Deprecated and ignored
     pp_enabled_layer_names: *const *const c_char, //Deprecated and ignored
     enabled_extension_count: u32,
     pp_enabled_extension_names: *const *const c_char,

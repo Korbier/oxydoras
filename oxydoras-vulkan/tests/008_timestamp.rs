@@ -12,7 +12,6 @@ use oxydoras_vulkan::binding::vk_vulkan_1_3::vk_flags::VkPipelineStageFlags2;
 
 #[test]
 fn mesure_une_copie() {
-
     let contexte = Contexte::new();
     let (vk, device) = (contexte.vulkan.v1_0(), &contexte.device);
 
@@ -47,9 +46,8 @@ fn mesure_une_copie() {
     let mut temps = [0u64; 2];
 
     // SAFETY: `temps` a la place des deux valeurs de 64 bits demandées.
-    let resultat = unsafe {
-        vk.vk_get_query_pool_results(device, mesures, 0, 2, size_of_val(&temps), temps.as_mut_ptr().cast(), size_of::<u64>() as u64, VkQueryResultFlags::VK_QUERY_RESULT_64_BIT | VkQueryResultFlags::VK_QUERY_RESULT_WAIT_BIT)
-    };
+    let resultat =
+        unsafe { vk.vk_get_query_pool_results(device, mesures, 0, 2, size_of_val(&temps), temps.as_mut_ptr().cast(), size_of::<u64>() as u64, VkQueryResultFlags::VK_QUERY_RESULT_64_BIT | VkQueryResultFlags::VK_QUERY_RESULT_WAIT_BIT) };
     verifier(resultat, "vkGetQueryPoolResults");
     assert!(temps[1] > temps[0], "la copie doit prendre du temps : {temps:?}");
 
@@ -62,5 +60,4 @@ fn mesure_une_copie() {
     vk.vk_destroy_query_pool(device, mesures);
     source.detruire(&contexte);
     destination.detruire(&contexte);
-
 }

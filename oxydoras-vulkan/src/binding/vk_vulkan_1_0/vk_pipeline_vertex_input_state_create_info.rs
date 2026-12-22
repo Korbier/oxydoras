@@ -76,11 +76,6 @@ pub struct VkVertexInputAttributeDescription {
 
 impl VkVertexInputAttributeDescription {
     pub fn new(binding: u32, location: u32, format: VkFormat, offset: u32) -> Self {
-        VkVertexInputAttributeDescription {
-            location,
-            binding,
-            format,
-            offset
-        }
+        VkVertexInputAttributeDescription { location, binding, format, offset }
     }
 }

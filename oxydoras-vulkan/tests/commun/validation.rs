@@ -58,7 +58,6 @@ pub struct Messages {
 impl Messages {
     /// `vulkan` doit venir de `for_instance`, avec `VK_EXT_debug_utils` activée.
     pub fn ecouter(vulkan: &VkVulkan, instance: &VkHandle) -> Self {
-
         let recus = Arc::new(Mutex::new(Vec::new()));
         let mut info = VkDebugUtilsMessengerCreateInfoEXT::default()
             .message_severity(VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT)
@@ -72,7 +71,6 @@ impl Messages {
         let debug = vulkan.ext_debug_utils().expect("VK_EXT_debug_utils n'est pas activée");
         super::verifier(debug.vk_create_debug_utils_messenger_ext(instance, &info, &mut messager), "vkCreateDebugUtilsMessengerEXT");
         Self { recus, messager }
-
     }
 
     /// Renvoie les messages reçus depuis le dernier appel, et vide la liste.
@@ -89,7 +87,6 @@ impl Messages {
 
 /// Appelée par les validation layers, pendant l'appel Vulkan fautif.
 unsafe extern "system" fn recevoir(_severite: VkDebugUtilsMessageSeverityFlagBitsEXT, _type: VkDebugUtilsMessageTypeFlagBitsEXT, donnees: *const VkDebugUtilsMessengerCallbackDataEXT, p_user_data: *mut c_void) -> VkBool32 {
-
     let texte = |chaine: *const c_char| {
         if chaine.is_null() {
             return String::new();
@@ -110,5 +107,4 @@ unsafe extern "system" fn recevoir(_severite: VkDebugUtilsMessageSeverityFlagBit
         recus.push(message);
     }
     VkBool32::VK_FALSE // VK_TRUE ferait échouer l'appel Vulkan en cours
-
 }

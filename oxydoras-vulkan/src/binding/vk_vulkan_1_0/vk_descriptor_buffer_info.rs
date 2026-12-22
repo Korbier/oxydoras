@@ -8,4 +8,3 @@ pub struct VkDescriptorBufferInfo {
     pub offset: VkDeviceSize,
     pub range: VkDeviceSize,
 }
-

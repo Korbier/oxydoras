@@ -23,7 +23,6 @@ impl Image {
     pub const FORMAT: VkFormat = VkFormat::VK_FORMAT_R8G8B8A8_UNORM;
 
     pub fn new(contexte: &Contexte, taille: VkExtent2D) -> Self {
-
         let vk = contexte.vulkan.v1_0();
         let device = &contexte.device;
 
@@ -40,32 +39,23 @@ impl Image {
         let info = VkImageViewCreateInfo {
             image: handle.0,
             format: Self::FORMAT,
-            subresource_range: VkImageSubresourceRange {
-                aspect_mask: VkImageAspectFlags::VK_IMAGE_ASPECT_COLOR_BIT,
-                ..Default::default()
-            },
+            subresource_range: VkImageSubresourceRange { aspect_mask: VkImageAspectFlags::VK_IMAGE_ASPECT_COLOR_BIT, ..Default::default() },
             ..Default::default()
         };
         let mut view = VkNonDispatchableHandle::null();
         verifier(vk.vk_create_image_view(device, &info, &mut view), "vkCreateImageView");
 
         Self { handle, view, taille, memoire }
-
     }
 
     /// Relit les pixels RVBA, ligne par ligne depuis le haut.
     ///
     /// L'image doit être dans la disposition `TRANSFER_SRC_OPTIMAL`.
     pub fn lire_pixels(&self, contexte: &Contexte) -> Vec<[u8; 4]> {
-
         let (largeur, hauteur) = (self.taille.width(), self.taille.height());
         let buffer = Buffer::new(contexte, u64::from(largeur) * u64::from(hauteur) * 4, VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_DST_BIT);
         let region = VkBufferImageCopy {
-            image_subresource: VkImageSubresourceLayers {
-                aspect_mask: VkImageAspectFlags::VK_IMAGE_ASPECT_COLOR_BIT,
-                layer_count: 1,
-                ..Default::default()
-            },
+            image_subresource: VkImageSubresourceLayers { aspect_mask: VkImageAspectFlags::VK_IMAGE_ASPECT_COLOR_BIT, layer_count: 1, ..Default::default() },
             image_extent: VkExtent3D::from(self.taille),
             ..Default::default()
         };
@@ -85,7 +75,6 @@ impl Image {
         let pixels = buffer.lire().chunks_exact(4).map(|pixel| [pixel[0], pixel[1], pixel[2], pixel[3]]).collect();
         buffer.detruire(contexte);
         pixels
-
     }
 
     pub fn detruire(self, contexte: &Contexte) {
@@ -96,26 +85,16 @@ impl Image {
     }
 }
 
-type CmdCopyImageToBuffer = unsafe extern "system" fn(
-    VkHandle,
-    VkNonDispatchableHandle,
-    VkImageLayout,
-    VkNonDispatchableHandle,
-    u32,
-    *const VkBufferImageCopy,
-);
+type CmdCopyImageToBuffer = unsafe extern "system" fn(VkHandle, VkNonDispatchableHandle, VkImageLayout, VkNonDispatchableHandle, u32, *const VkBufferImageCopy);
 
 /// `vkCmdCopyImageToBuffer`, que le binding ne propose pas encore : elle est chargée à la main.
 fn copier_image_vers_buffer(contexte: &Contexte, commandes: &VkHandle, image: VkNonDispatchableHandle, buffer: VkNonDispatchableHandle, region: &VkBufferImageCopy) {
-
     let fonction = contexte.vulkan.v1_0().vk_get_instance_proc_addr(&contexte.instance, c"vkCmdCopyImageToBuffer");
 
     // SAFETY: le type est la signature de la commande, et `region` vit pendant l'appel.
     unsafe {
-        let fonction = std::mem::transmute::<VkVoidResult, Option<CmdCopyImageToBuffer>>(fonction)
-            .expect("vkCmdCopyImageToBuffer est absente");
+        let fonction = std::mem::transmute::<VkVoidResult, Option<CmdCopyImageToBuffer>>(fonction).expect("vkCmdCopyImageToBuffer est absente");
 
         fonction(*commandes, image, VkImageLayout::VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, buffer, 1, region);
     }
-
 }

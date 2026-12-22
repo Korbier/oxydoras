@@ -31,7 +31,6 @@ use winit::window::{Window, WindowId};
 use crate::commun::{Contexte, Triangle, verifier};
 
 pub fn ouvrir() {
-
     let boucle = EventLoop::new().expect("boucle d'événements");
     let mut application = Application::default();
     boucle.run_app(&mut application).expect("boucle d'événements");
@@ -40,7 +39,6 @@ pub fn ouvrir() {
     if let Some((_fenetre, rendu)) = application.0.take() {
         rendu.detruire();
     }
-
 }
 
 /// La fenêtre et son rendu, créés quand Windows est prêt.
@@ -50,9 +48,7 @@ struct Application(Option<(Window, Rendu)>);
 impl ApplicationHandler for Application {
     fn resumed(&mut self, boucle: &ActiveEventLoop) {
         if self.0.is_none() {
-            let attributs = Window::default_attributes()
-                .with_title("Oxydoras : triangle")
-                .with_inner_size(PhysicalSize::new(800, 600));
+            let attributs = Window::default_attributes().with_title("Oxydoras : triangle").with_inner_size(PhysicalSize::new(800, 600));
 
             let fenetre = boucle.create_window(attributs).expect("fenêtre");
             let rendu = Rendu::new(&fenetre);
@@ -108,7 +104,6 @@ struct Rendu {
 
 impl Rendu {
     fn new(fenetre: &Window) -> Self {
-
         let contexte = Contexte::avec_extensions(&[KHR_SURFACE_NAME, KHR_WIN32_SURFACE_NAME], &[KHR_SWAPCHAIN_EXTENSION_NAME]);
         let vk = contexte.vulkan.v1_0();
         let device = &contexte.device;
@@ -131,12 +126,7 @@ impl Rendu {
         verifier(khr_surface.vk_get_physical_device_surface_formats_khr(&contexte.physical_device, surface, &mut formats), "vkGetPhysicalDeviceSurfaceFormatsKHR");
 
         // UNORM affiche les mêmes couleurs que le test. À défaut, le premier format proposé.
-        let format = *formats
-            .iter()
-            .find(|format| {
-                [VkFormat::VK_FORMAT_B8G8R8A8_UNORM, VkFormat::VK_FORMAT_R8G8B8A8_UNORM].contains(&format.format)
-            })
-            .unwrap_or(&formats[0]);
+        let format = *formats.iter().find(|format| [VkFormat::VK_FORMAT_B8G8R8A8_UNORM, VkFormat::VK_FORMAT_R8G8B8A8_UNORM].contains(&format.format)).unwrap_or(&formats[0]);
 
         // 3. De quoi enregistrer une image à la fois, en réutilisant le même command buffer.
         let info = VkCommandPoolCreateInfo {
@@ -169,12 +159,10 @@ impl Rendu {
         };
         rendu.recreer_swapchain();
         rendu
-
     }
 
     /// Crée le swapchain à la taille actuelle de la fenêtre, à la place du précédent.
     fn recreer_swapchain(&mut self) {
-
         let vk = self.contexte.vulkan.v1_0();
         let device = &self.contexte.device;
         let khr_swapchain = self.contexte.vulkan.khr_swapchain().expect("activée à la création");
@@ -219,10 +207,7 @@ impl Rendu {
                 let info = VkImageViewCreateInfo {
                     image: handle.0,
                     format: self.format.format,
-                    subresource_range: VkImageSubresourceRange {
-                        aspect_mask: VkImageAspectFlags::VK_IMAGE_ASPECT_COLOR_BIT,
-                        ..Default::default()
-                    },
+                    subresource_range: VkImageSubresourceRange { aspect_mask: VkImageAspectFlags::VK_IMAGE_ASPECT_COLOR_BIT, ..Default::default() },
                     ..Default::default()
                 };
                 let mut view = VkNonDispatchableHandle::null();
@@ -233,12 +218,10 @@ impl Rendu {
         if !ancien.is_null() {
             khr_swapchain.vk_destroy_swapchain_khr(device, ancien);
         }
-
     }
 
     /// Dessine et présente une image. Renvoie `false` si la fenêtre est réduite.
     fn dessiner(&mut self) -> bool {
-
         if self.swapchain.is_null() {
             return false;
         }
@@ -265,10 +248,7 @@ impl Rendu {
         self.enregistrer(image);
         let (attendus, signales) = ([self.acquise], [image.dessinee]);
         let etapes = [VkPipelineStageFlags::VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT];
-        let soumission = VkSubmitInfo::default()
-            .wait_semaphores(&attendus, &etapes)
-            .command_buffers(&self.commandes)
-            .signal_semaphores(&signales);
+        let soumission = VkSubmitInfo::default().wait_semaphores(&attendus, &etapes).command_buffers(&self.commandes).signal_semaphores(&signales);
 
         verifier(vk.vk_queue_submit(&self.contexte.queue, &[soumission], self.terminee), "vkQueueSubmit");
 
@@ -288,11 +268,9 @@ impl Rendu {
             erreur => panic!("échec : vkQueuePresentKHR, {erreur}"),
         }
         true
-
     }
 
     fn enregistrer(&self, image: &ImageEcran) {
-
         let vk = self.contexte.vulkan.v1_0();
         let commandes = &self.commandes[0];
         let barriere = |avant, apres, src_stage, dst_stage, src_access_mask, dst_access_mask| {
@@ -325,7 +303,6 @@ impl Rendu {
             VkAccessFlags::empty(),
         );
         verifier(vk.vk_end_command_buffer(commandes), "vkEndCommandBuffer");
-
     }
 
     /// Détruit tout, dans l'ordre inverse de la création. `Contexte` détruit ensuite le device et l'instance,
@@ -339,21 +316,13 @@ impl Rendu {
             vk.vk_destroy_semaphore(device, image.dessinee);
         }
         if !self.swapchain.is_null() {
-            self.contexte
-                .vulkan
-                .khr_swapchain()
-                .expect("activée à la création")
-                .vk_destroy_swapchain_khr(device, self.swapchain);
+            self.contexte.vulkan.khr_swapchain().expect("activée à la création").vk_destroy_swapchain_khr(device, self.swapchain);
         }
         self.triangle.detruire(&self.contexte);
         vk.vk_destroy_fence(device, self.terminee);
         vk.vk_destroy_semaphore(device, self.acquise);
         vk.vk_destroy_command_pool(device, self.command_pool);
-        self.contexte
-            .vulkan
-            .khr_surface()
-            .expect("activée à la création")
-            .vk_destroy_surface_khr(&self.contexte.instance, self.surface);
+        self.contexte.vulkan.khr_surface().expect("activée à la création").vk_destroy_surface_khr(&self.contexte.instance, self.surface);
     }
 }
 

@@ -24,10 +24,7 @@ impl VkPhysicalDeviceSynchronization2Features<'_> {
 
 impl VkPhysicalDeviceSynchronization2Features<'_> {
     pub fn enabled() -> Self {
-        Self {
-            synchronization2: VkBool32::VK_TRUE,
-            ..Self::default()
-        }
+        Self { synchronization2: VkBool32::VK_TRUE, ..Self::default() }
     }
 }
 

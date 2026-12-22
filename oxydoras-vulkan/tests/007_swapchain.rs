@@ -43,22 +43,17 @@ use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkExtent2D};
 
 /// Garde les messages des validation layers dans le `Mutex` donné par `p_user_data`.
 unsafe extern "system" fn recevoir(_: VkDebugUtilsMessageSeverityFlagBitsEXT, _: VkDebugUtilsMessageTypeFlagBitsEXT, donnees: *const VkDebugUtilsMessengerCallbackDataEXT, p_user_data: *mut c_void) -> VkBool32 {
-
     // SAFETY: Vulkan donne des pointeurs valides, et `p_user_data` vise le `Mutex` du test.
-    let (recus, message) = unsafe {
-        (&*(p_user_data as *const Mutex<Vec<String>>), CStr::from_ptr((*donnees).p_message))
-    };
+    let (recus, message) = unsafe { (&*(p_user_data as *const Mutex<Vec<String>>), CStr::from_ptr((*donnees).p_message)) };
 
     // Pas de `unwrap` : une panique ne doit pas traverser le code C qui nous appelle.
     if let Ok(mut recus) = recus.lock() {
         recus.push(message.to_string_lossy().into_owned());
     }
     VkBool32::VK_FALSE
-
 }
 
 fn ecoute(recus: &Mutex<Vec<String>>) -> VkDebugUtilsMessengerCreateInfoEXT<'static> {
-
     let mut info = VkDebugUtilsMessengerCreateInfoEXT::default()
         .message_severity(VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT)
         .message_type(VkDebugUtilsMessageTypeFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT)
@@ -66,26 +61,19 @@ fn ecoute(recus: &Mutex<Vec<String>>) -> VkDebugUtilsMessengerCreateInfoEXT<'sta
 
     info.p_user_data = recus as *const _ as *mut c_void;
     info
-
 }
 
 const EXT_HEADLESS_SURFACE_NAME: &CStr = c"VK_EXT_headless_surface";
 
 /// `VK_EXT_headless_surface` ne sert qu'aux tests : ses déclarations restent ici.
 fn creer_surface_sans_fenetre(vulkan: &VkVulkan, instance: &VkHandle) -> VkNonDispatchableHandle {
-
     #[repr(C)]
     struct HeadlessSurfaceCreateInfo {
         s_type: VkInfoStructureType,
         p_next: *const c_void,
         flags: u32,
     }
-    type Creer = unsafe extern "system" fn(
-        VkHandle,
-        *const HeadlessSurfaceCreateInfo,
-        *const c_void,
-        *mut VkNonDispatchableHandle,
-    ) -> VkResult;
+    type Creer = unsafe extern "system" fn(VkHandle, *const HeadlessSurfaceCreateInfo, *const c_void, *mut VkNonDispatchableHandle) -> VkResult;
 
     let creer = vulkan.v1_0().vk_get_instance_proc_addr(instance, c"vkCreateHeadlessSurfaceEXT");
 
@@ -97,12 +85,10 @@ fn creer_surface_sans_fenetre(vulkan: &VkVulkan, instance: &VkHandle) -> VkNonDi
     // SAFETY: les pointeurs sont valides pendant l'appel.
     verifier(unsafe { creer(*instance, &info, ptr::null(), &mut surface) }, "vkCreateHeadlessSurfaceEXT");
     surface
-
 }
 
 #[test]
 fn presente_une_image_et_recree_le_swapchain() {
-
     let recus = Mutex::new(Vec::new());
     let vulkan = charger_vulkan();
     if !extension_disponible(&vulkan, EXT_HEADLESS_SURFACE_NAME) {
@@ -114,11 +100,7 @@ fn presente_une_image_et_recree_le_swapchain() {
     let layers = [LAYER_KHRONOS_VALIDATION_NAME.as_ptr()];
     let extensions = [KHR_SURFACE_NAME.as_ptr(), EXT_HEADLESS_SURFACE_NAME.as_ptr(), EXT_DEBUG_UTILS_NAME.as_ptr()];
     let mut messages = ecoute(&recus);
-    let info = VkInstanceCreateInfo::default()
-        .application_info(&application)
-        .set_enabled_layer_names(&layers)
-        .set_enabled_extension_names(&extensions)
-        .push_next(&mut messages);
+    let info = VkInstanceCreateInfo::default().application_info(&application).set_enabled_layer_names(&layers).set_enabled_extension_names(&extensions).push_next(&mut messages);
 
     let mut instance = VkHandle::null();
     verifier(vulkan.v1_0().vk_create_instance(&info, &mut instance), "vkCreateInstance");
@@ -167,7 +149,6 @@ fn presente_une_image_et_recree_le_swapchain() {
     // 5. Le swapchain, recréé une fois comme après un changement de taille de la fenêtre.
     let mut swapchain = VkNonDispatchableHandle::null();
     for cote in [64, 128] {
-
         let ancien = swapchain;
         let info = VkSwapchainCreateInfoKHR::default()
             .surface(surface)
@@ -187,7 +168,6 @@ fn presente_une_image_et_recree_le_swapchain() {
         if !ancien.is_null() {
             khr_swapchain.vk_destroy_swapchain_khr(&device, ancien);
         }
-
     }
     let mut images = Vec::new();
     verifier(khr_swapchain.vk_get_swapchain_images_khr(&device, swapchain, &mut images), "vkGetSwapchainImagesKHR");
@@ -214,10 +194,7 @@ fn presente_une_image_et_recree_le_swapchain() {
 
     let (attendus, signales) = ([acquise], [prete]);
     let etapes = [VkPipelineStageFlags::VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT];
-    let soumission = VkSubmitInfo::default()
-        .wait_semaphores(&attendus, &etapes)
-        .command_buffers(&commandes)
-        .signal_semaphores(&signales);
+    let soumission = VkSubmitInfo::default().wait_semaphores(&attendus, &etapes).command_buffers(&commandes).signal_semaphores(&signales);
 
     verifier(vk.vk_queue_submit(&queue, &[soumission], VkNonDispatchableHandle::null()), "vkQueueSubmit");
 
@@ -238,12 +215,10 @@ fn presente_une_image_et_recree_le_swapchain() {
 
     let recus = recus.into_inner().unwrap();
     assert!(recus.is_empty(), "les validation layers signalent :\n{}", recus.join("\n"));
-
 }
 
 #[test]
 fn signale_une_extension_non_activee() {
-
     let vulkan = charger_vulkan();
     let application = VkApplicationInfo::default().api_version(VK_VERSION_1_3);
     let info = VkInstanceCreateInfo::default().application_info(&application);
@@ -269,5 +244,4 @@ fn signale_une_extension_non_activee() {
 
     vulkan.v1_0().vk_destroy_device(&device);
     vulkan.v1_0().vk_destroy_instance(&instance);
-
 }

@@ -8,4 +8,3 @@ pub struct VkDescriptorImageInfo {
     pub image_view: VkNonDispatchableHandle,
     pub image_layout: VkImageLayout,
 }
-

@@ -9,7 +9,6 @@ unsafe impl Send for VkNonDispatchableHandle {}
 unsafe impl Sync for VkNonDispatchableHandle {}
 
 impl VkNonDispatchableHandle {
-
     pub(crate) fn raw_ptr(&self) -> *mut u64 {
         self.0
     }
@@ -25,7 +24,6 @@ impl VkNonDispatchableHandle {
     pub fn is_null(&self) -> bool {
         self.0.is_null()
     }
-    
 }
 
 impl Default for VkNonDispatchableHandle {

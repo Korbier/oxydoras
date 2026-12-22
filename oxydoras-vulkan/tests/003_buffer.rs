@@ -9,7 +9,6 @@ use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::VkBufferCopy;
 
 #[test]
 fn copie_un_buffer() {
-
     let contexte = Contexte::new();
     let vk = contexte.vulkan.v1_0();
 
@@ -37,5 +36,4 @@ fn copie_un_buffer() {
 
     source.detruire(&contexte);
     destination.detruire(&contexte);
-
 }

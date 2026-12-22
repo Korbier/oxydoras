@@ -23,10 +23,6 @@ impl Default for VkQueueFamilyProperties2 {
 
 impl Clone for VkQueueFamilyProperties2 {
     fn clone(&self) -> Self {
-        VkQueueFamilyProperties2 {
-            s_type: self.s_type,
-            p_next: ptr::null_mut(),
-            properties: self.properties.clone(),
-        }
+        VkQueueFamilyProperties2 { s_type: self.s_type, p_next: ptr::null_mut(), properties: self.properties.clone() }
     }
 }

@@ -44,7 +44,6 @@ pub unsafe trait VkExtends<Parent>: VkTaggedStructure {
 /// Le `p_next` que `next` garde d'un ajout précédent peut viser une structure détruite depuis : il est écrasé
 /// sans être lu, sauf si `KEEPS_CHAIN` garantit qu'il est encore valable.
 pub(crate) fn chain_next<Parent, T: VkExtends<Parent>>(p_next: *const c_void, next: &mut T) -> *mut c_void {
-
     let next_base = next as *mut T as *mut VkBaseOutStructure;
 
     // SAFETY: `T: VkTaggedStructure` garantit l'en-tête `VkBaseOutStructure`. Avec `KEEPS_CHAIN`, les `p_next`
@@ -57,7 +56,6 @@ pub(crate) fn chain_next<Parent, T: VkExtends<Parent>>(p_next: *const c_void, ne
         (*last).p_next = p_next as *mut VkBaseOutStructure;
     }
     next_base as *mut c_void
-
 }
 
 /// Déclare `VkTaggedStructure` pour des structures paramétrées par une durée de vie.

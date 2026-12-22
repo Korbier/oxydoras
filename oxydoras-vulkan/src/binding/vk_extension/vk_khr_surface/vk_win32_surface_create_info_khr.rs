@@ -14,7 +14,6 @@ pub struct VkWin32SurfaceCreateInfoKHR {
 }
 
 impl VkWin32SurfaceCreateInfoKHR {
-
     pub fn from(hinstance: *mut c_void, hwnd: *mut c_void) -> Self {
         Self {
             s_type: VkInfoStructureType::VK_WIN32_SURFACE_CREATE_INFO_KHR,

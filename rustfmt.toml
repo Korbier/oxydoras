@@ -1,4 +1,14 @@
-# Le code est mis en forme à la main : appels de fonction sur une seule ligne (jusqu'à 240 colonnes) et lignes
-# vides au début et à la fin des fonctions longues. rustfmt ne sait pas garder ces lignes vides : il est donc
-# désactivé, pour que « Format Document » ou `cargo fmt` ne défasse rien.
-disable_all_formatting = true
+# Appels de fonction sur une seule ligne, jusqu'à 240 colonnes.
+max_width = 240
+fn_call_width = 240
+attr_fn_like_width = 240
+array_width = 240
+chain_width = 240
+# Au-delà, un champ par ligne ou une branche par ligne : plus lisible.
+struct_lit_width = 110
+struct_variant_width = 110
+single_line_if_else_max_width = 110
+single_line_let_else_max_width = 110
+# L'ordre des `use` et des `mod` reste celui du fichier.
+reorder_imports = false
+reorder_modules = false

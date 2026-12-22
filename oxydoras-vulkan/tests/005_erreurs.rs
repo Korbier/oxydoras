@@ -17,7 +17,6 @@ use oxydoras_vulkan::binding::{two_step_call, two_step_call_void};
 
 /// Se comporte comme une fonction Vulkan qui liste `source` : donne le nombre, ou remplit la liste.
 fn lister(source: &[u32], count: &mut u32, data: *mut u32) -> VkResult {
-
     if data.is_null() {
         *count = source.len() as u32;
         return VkResult::VK_SUCCESS;
@@ -28,7 +27,6 @@ fn lister(source: &[u32], count: &mut u32, data: *mut u32) -> VkResult {
     unsafe { std::ptr::copy_nonoverlapping(source.as_ptr(), data, ecrits) };
     *count = ecrits as u32;
     if ecrits < source.len() { VkResult::VK_INCOMPLETE } else { VkResult::VK_SUCCESS }
-
 }
 
 #[test]
@@ -50,9 +48,7 @@ fn renvoie_l_erreur_du_premier_appel() {
 
 #[test]
 fn renvoie_l_erreur_du_second_appel() {
-    let resultat = two_step_call::<u32>(|count, data| {
-        if data.is_null() { lister(&[1, 2], count, data) } else { VkResult::VK_ERROR_OUT_OF_HOST_MEMORY }
-    });
+    let resultat = two_step_call::<u32>(|count, data| if data.is_null() { lister(&[1, 2], count, data) } else { VkResult::VK_ERROR_OUT_OF_HOST_MEMORY });
     assert_eq!(resultat, Err(VkResult::VK_ERROR_OUT_OF_HOST_MEMORY));
 }
 
@@ -72,18 +68,15 @@ fn recommence_si_la_liste_s_allonge() {
 
 #[test]
 fn raccourcit_la_liste_si_elle_diminue() {
-
     let liste = |data: *mut u32| -> &[u32] { if data.is_null() { &[1, 2, 3] } else { &[1] } };
     assert_eq!(two_step_call(|count, data| lister(liste(data), count, data)), Ok(vec![1]));
 
     let resultat = two_step_call_void(|count, data| verifier(lister(liste(data), count, data), "liste"));
     assert_eq!(resultat, vec![1]);
-
 }
 
 #[test]
 fn libere_un_descriptor_set() {
-
     let contexte = Contexte::new();
     let (vk, device) = (contexte.vulkan.v1_0(), &contexte.device);
 
@@ -92,9 +85,7 @@ fn libere_un_descriptor_set() {
     verifier(vk.vk_create_descriptor_set_layout(device, &info, &mut layout), "vkCreateDescriptorSetLayout");
 
     // Sans ce flag, les sets ne se libèrent qu'avec leur pool.
-    let info = VkDescriptorPoolCreateInfo::default()
-        .flags(VkDescriptorPoolCreateFlags::VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT)
-        .max_sets(1);
+    let info = VkDescriptorPoolCreateInfo::default().flags(VkDescriptorPoolCreateFlags::VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT).max_sets(1);
 
     let mut pool = VkNonDispatchableHandle::null();
     verifier(vk.vk_create_descriptor_pool(device, &info, &mut pool), "vkCreateDescriptorPool");
@@ -110,5 +101,4 @@ fn libere_un_descriptor_set() {
 
     vk.vk_destroy_descriptor_pool(device, pool);
     vk.vk_destroy_descriptor_set_layout(device, layout);
-
 }

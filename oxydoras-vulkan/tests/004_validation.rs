@@ -10,7 +10,6 @@ use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::VkBufferCopy;
 
 #[test]
 fn signale_un_usage_oublie() {
-
     let contexte = Contexte::new();
     let source = Buffer::new(&contexte, 16, VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_SRC_BIT);
 
@@ -26,12 +25,10 @@ fn signale_un_usage_oublie() {
 
     source.detruire(&contexte);
     destination.detruire(&contexte);
-
 }
 
 #[test]
 fn signale_une_barriere_oubliee() {
-
     let contexte = Contexte::new();
     let vk = contexte.vulkan.v1_0();
     let source = Buffer::new(&contexte, 16, VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_SRC_BIT);
@@ -50,5 +47,4 @@ fn signale_une_barriere_oubliee() {
 
     source.detruire(&contexte);
     destination.detruire(&contexte);
-
 }

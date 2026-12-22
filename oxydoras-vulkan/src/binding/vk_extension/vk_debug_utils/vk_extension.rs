@@ -30,21 +30,11 @@ impl VkExtension {
     }
 }
 
-type VkCreateDebugUtilsMessengerEXT = unsafe extern "system" fn(
-    instance: VkHandle,
-    p_create_info: *const VkDebugUtilsMessengerCreateInfoEXT,
-    p_allocator: *const AllocationCallbacks,
-    p_messenger: *mut VkNonDispatchableHandle,
-) -> VkResult;
+type VkCreateDebugUtilsMessengerEXT = unsafe extern "system" fn(instance: VkHandle, p_create_info: *const VkDebugUtilsMessengerCreateInfoEXT, p_allocator: *const AllocationCallbacks, p_messenger: *mut VkNonDispatchableHandle) -> VkResult;
 
-type VkDestroyDebugUtilsMessengerEXT = unsafe extern "system" fn(
-    instance: VkHandle,
-    messenger: VkNonDispatchableHandle,
-    p_allocator: *const AllocationCallbacks,
-);
+type VkDestroyDebugUtilsMessengerEXT = unsafe extern "system" fn(instance: VkHandle, messenger: VkNonDispatchableHandle, p_allocator: *const AllocationCallbacks);
 
 impl VkExtension {
-
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateDebugUtilsMessengerEXT.html>"]
     pub fn vk_create_debug_utils_messenger_ext(&self, instance: &VkHandle, create_info: &VkDebugUtilsMessengerCreateInfoEXT, messenger: &mut VkNonDispatchableHandle) -> VkResult {
         unsafe { (self.vk_create_debug_utils_messenger_ext)(*instance, create_info, ptr::null(), messenger) }
@@ -55,7 +45,6 @@ impl VkExtension {
     pub fn vk_destroy_debug_utils_messenger_ext(&self, instance: &VkHandle, messenger: VkNonDispatchableHandle) {
         unsafe { (self.vk_destroy_debug_utils_messenger_ext)(*instance, messenger, ptr::null()) }
     }
-
 }
 
 /// Affiche chaque message reçu. À donner à `VkDebugUtilsMessengerCreateInfoEXT::pfn_user_callback`.
@@ -68,7 +57,6 @@ pub unsafe extern "system" fn vk_debug_callback(
     p_callback_data: *const VkDebugUtilsMessengerCallbackDataEXT,
     _user_data: *mut c_void,
 ) -> VkBool32 {
-
     // SAFETY: Vulkan guarantees p_callback_data is non-null when this callback is invoked.
     let callback_data = unsafe { *p_callback_data };
     let message_id_number = callback_data.message_id_number;
@@ -84,5 +72,4 @@ pub unsafe extern "system" fn vk_debug_callback(
     println!("[{message_severity:?}][{message_type:?}][{message_id_number}]\n{message}");
 
     VkBool32::VK_FALSE
-
 }

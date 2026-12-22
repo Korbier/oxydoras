@@ -38,11 +38,7 @@ const ORANGE: [f32; 3] = [1.0, 0.2, 0.0];
 const BLEU: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
 
 // Dans Vulkan, x va de -1 (gauche) à 1 (droite) et y de -1 (haut) à 1 (bas) : ce triangle pointe vers le bas.
-const SOMMETS: [Sommet; 3] = [
-    Sommet { position: [-0.5, -0.5], couleur: ORANGE },
-    Sommet { position: [0.5, -0.5], couleur: ORANGE },
-    Sommet { position: [0.0, 0.5], couleur: ORANGE },
-];
+const SOMMETS: [Sommet; 3] = [Sommet { position: [-0.5, -0.5], couleur: ORANGE }, Sommet { position: [0.5, -0.5], couleur: ORANGE }, Sommet { position: [0.0, 0.5], couleur: ORANGE }];
 const INDICES: [u16; 3] = [0, 1, 2];
 
 pub struct Triangle {
@@ -55,7 +51,6 @@ pub struct Triangle {
 impl Triangle {
     /// `format` est celui des images dans lesquelles le triangle sera dessiné.
     pub fn new(contexte: &Contexte, format: VkFormat) -> Self {
-
         let sommets = Buffer::new(contexte, size_of_val(&SOMMETS) as u64, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
         sommets.ecrire(&SOMMETS);
         let indices = Buffer::new(contexte, size_of_val(&INDICES) as u64, VkBufferUsageFlags::VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
@@ -65,20 +60,15 @@ impl Triangle {
         verifier(contexte.vulkan.v1_0().vk_create_pipeline_layout(&contexte.device, &VkPipelineLayoutCreateInfo::default(), &mut layout), "vkCreatePipelineLayout");
         let pipeline = creer_pipeline(contexte, layout, format);
         Self { sommets, indices, layout, pipeline }
-
     }
 
     /// Enregistre le dessin. L'image doit être dans la disposition `COLOR_ATTACHMENT_OPTIMAL`.
     pub fn dessiner(&self, contexte: &Contexte, commandes: &VkHandle, view: VkNonDispatchableHandle, taille: VkExtent2D) {
-
         let vk = contexte.vulkan.v1_0();
 
         // Avec dynamic rendering, l'image est donnée ici, sans render pass ni framebuffer.
         let couleurs = [VkRenderingAttachmentInfo::color(view, BLEU)];
-        let rendu = VkRenderingInfo::default()
-            .render_area(VkRect2D::new(&taille))
-            .layer_count(1)
-            .color_attachments(&couleurs);
+        let rendu = VkRenderingInfo::default().render_area(VkRect2D::new(&taille)).layer_count(1).color_attachments(&couleurs);
 
         contexte.vulkan.v1_3().vk_cmd_begin_rendering(commandes, &rendu);
         vk.vk_cmd_bind_pipeline(commandes, VkPipelineBindPoint::VK_PIPELINE_BIND_POINT_GRAPHICS, self.pipeline);
@@ -88,7 +78,6 @@ impl Triangle {
         vk.vk_cmd_bind_index_buffer(commandes, self.indices.handle, 0, VkIndexType::VK_INDEX_TYPE_UINT16);
         vk.vk_cmd_draw_indexed(commandes, INDICES.len() as u32, 1, 0, 0, 0);
         contexte.vulkan.v1_3().vk_cmd_end_rendering(commandes);
-
     }
 
     /// Le GPU ne doit plus utiliser le triangle.
@@ -103,29 +92,18 @@ impl Triangle {
 
 /// Un pipeline réunit les shaders et tous les réglages du dessin.
 fn creer_pipeline(contexte: &Contexte, layout: VkNonDispatchableHandle, format: VkFormat) -> VkNonDispatchableHandle {
-
     let vk = contexte.vulkan.v1_0();
     let device = &contexte.device;
 
     let vertex_shader = creer_shader(contexte, include_bytes!("../shaders/triangle.vert.spv"));
     let fragment_shader = creer_shader(contexte, include_bytes!("../shaders/triangle.frag.spv"));
     let stages = [
-        VkPipelineShaderStageCreateInfo::default()
-            .stage(VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT)
-            .module(vertex_shader)
-            .name(c"main"),
-        VkPipelineShaderStageCreateInfo::default()
-            .stage(VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT)
-            .module(fragment_shader)
-            .name(c"main"),
+        VkPipelineShaderStageCreateInfo::default().stage(VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT).module(vertex_shader).name(c"main"),
+        VkPipelineShaderStageCreateInfo::default().stage(VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT).module(fragment_shader).name(c"main"),
     ];
 
     // Comment lire un `Sommet` dans le vertex buffer.
-    let bindings = [VkVertexInputBindingDescription {
-        binding: 0,
-        stride: size_of::<Sommet>() as u32,
-        input_rate: VkVertexInputRate::VK_VERTEX_INPUT_RATE_VERTEX,
-    }];
+    let bindings = [VkVertexInputBindingDescription { binding: 0, stride: size_of::<Sommet>() as u32, input_rate: VkVertexInputRate::VK_VERTEX_INPUT_RATE_VERTEX }];
     let attributs = [
         VkVertexInputAttributeDescription {
             location: 0,
@@ -140,9 +118,7 @@ fn creer_pipeline(contexte: &Contexte, layout: VkNonDispatchableHandle, format: 
             offset: std::mem::offset_of!(Sommet, couleur) as u32,
         },
     ];
-    let vertex_input = VkPipelineVertexInputStateCreateInfo::default()
-        .vertex_binding_descriptions(&bindings)
-        .vertex_attribute_descriptions(&attributs);
+    let vertex_input = VkPipelineVertexInputStateCreateInfo::default().vertex_binding_descriptions(&bindings).vertex_attribute_descriptions(&attributs);
 
     let input_assembly = VkPipelineInputAssemblyStateCreateInfo::default(); // une liste de triangles
     let rasterization = VkPipelineRasterizationStateCreateInfo {
@@ -181,7 +157,6 @@ fn creer_pipeline(contexte: &Contexte, layout: VkNonDispatchableHandle, format: 
     vk.vk_destroy_shader_module(device, vertex_shader);
     vk.vk_destroy_shader_module(device, fragment_shader);
     pipelines[0]
-
 }
 
 fn creer_shader(contexte: &Contexte, spirv: &[u8]) -> VkNonDispatchableHandle {

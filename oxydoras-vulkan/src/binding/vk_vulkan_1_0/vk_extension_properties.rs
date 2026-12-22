@@ -10,9 +10,6 @@ pub struct ExtensionProperties {
 
 impl Default for ExtensionProperties {
     fn default() -> Self {
-        ExtensionProperties {
-            extension_name: [0; limits::VK_MAX_EXTENSION_NAME_SIZE],
-            spec_version: 0,
-        }
+        ExtensionProperties { extension_name: [0; limits::VK_MAX_EXTENSION_NAME_SIZE], spec_version: 0 }
     }
 }

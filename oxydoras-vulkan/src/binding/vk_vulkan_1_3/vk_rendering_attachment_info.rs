@@ -37,7 +37,6 @@ impl Default for VkRenderingAttachmentInfo {
 }
 
 impl VkRenderingAttachmentInfo {
-
     pub fn depth(view_handle: VkNonDispatchableHandle) -> VkRenderingAttachmentInfo {
         VkRenderingAttachmentInfo {
             image_view: view_handle,
@@ -49,7 +48,7 @@ impl VkRenderingAttachmentInfo {
         }
     }
 
-    pub fn color(view_handle: VkNonDispatchableHandle, clear_color: [f32;4]) -> VkRenderingAttachmentInfo {
+    pub fn color(view_handle: VkNonDispatchableHandle, clear_color: [f32; 4]) -> VkRenderingAttachmentInfo {
         VkRenderingAttachmentInfo {
             image_view: view_handle,
             image_layout: VkImageLayout::VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,

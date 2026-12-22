@@ -12,7 +12,6 @@ use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::VkExtent2D;
 
 #[test]
 fn dessine_un_triangle() {
-
     let contexte = Contexte::new();
     let vk = contexte.vulkan.v1_0();
 
@@ -45,5 +44,4 @@ fn dessine_un_triangle() {
 
     triangle.detruire(&contexte);
     image.detruire(&contexte);
-
 }

@@ -13,7 +13,6 @@ pub(crate) struct VkDeviceFn<T> {
 }
 
 impl<T> VkDeviceFn<T> {
-
     /// La fonction vient du device lui-même.
     pub(crate) fn direct(function: T) -> Self {
         Self {
@@ -31,7 +30,6 @@ impl<T> VkDeviceFn<T> {
             relayed: Some(_name),
         }
     }
-
 }
 
 /// Appeler `(self.vk_cmd_draw)(...)` passe par ici : c'est donc à l'appel que l'avertissement est émis.

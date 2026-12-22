@@ -10,7 +10,6 @@ pub trait VkHandleProxyTrait {
 }
 
 impl VkHandle {
-
     pub(crate) fn raw_ptr(&self) -> *mut u8 {
         self.0
     }
@@ -26,7 +25,6 @@ impl VkHandle {
     pub fn is_null(&self) -> bool {
         self.0.is_null()
     }
-
 }
 
 impl Default for VkHandle {

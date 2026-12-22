@@ -17,7 +17,6 @@ pub struct Buffer {
 
 impl Buffer {
     pub fn new(contexte: &Contexte, taille: u64, usage: VkBufferUsageFlags) -> Self {
-
         let vk = contexte.vulkan.v1_0();
         let device = &contexte.device;
 
@@ -35,19 +34,14 @@ impl Buffer {
         let mut donnees = std::ptr::null_mut();
         verifier(vk.vk_map_memory(device, memoire, 0, taille, VkMemoryMapFlags::empty(), &mut donnees), "vkMapMemory");
         Self { handle, taille, memoire, donnees }
-
     }
 
     /// Écrit des valeurs au début du buffer. `T` ne doit pas contenir d'octets de remplissage.
     pub fn ecrire<T: Copy>(&self, valeurs: &[T]) {
-
         assert!(size_of_val(valeurs) as u64 <= self.taille, "le buffer est trop petit");
 
         // SAFETY: la taille est vérifiée, et la mémoire reste mappée jusqu'à `detruire`.
-        unsafe {
-            std::ptr::copy_nonoverlapping(valeurs.as_ptr().cast::<u8>(), self.donnees.cast(), size_of_val(valeurs))
-        }
-
+        unsafe { std::ptr::copy_nonoverlapping(valeurs.as_ptr().cast::<u8>(), self.donnees.cast(), size_of_val(valeurs)) }
     }
 
     /// Copie le contenu du buffer. À appeler quand le GPU a fini d'y écrire.

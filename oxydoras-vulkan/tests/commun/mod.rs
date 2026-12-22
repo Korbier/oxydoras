@@ -30,12 +30,9 @@ const BIBLIOTHEQUE_VULKAN: &str = "libvulkan.so.1";
 
 /// Charge la bibliothèque Vulkan du système et les fonctions du binding.
 pub fn charger_vulkan() -> VkVulkan {
-
-    let bibliotheque = VkLibrary::new(BIBLIOTHEQUE_VULKAN)
-        .expect("installer le loader Vulkan, voir oxydoras-vulkan/tests/README.md");
+    let bibliotheque = VkLibrary::new(BIBLIOTHEQUE_VULKAN).expect("installer le loader Vulkan, voir oxydoras-vulkan/tests/README.md");
 
     VkVulkan::new(bibliotheque).expect("une fonction du binding est absente du loader Vulkan")
-
 }
 
 /// Arrête le test si `resultat` n'est pas `VK_SUCCESS`, en indiquant la ligne de l'appel.

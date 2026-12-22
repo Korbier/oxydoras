@@ -34,7 +34,6 @@ fn main() -> ExitCode {
 }
 
 fn run() -> Result<bool, String> {
-
     let (mut registry_path, mut binding_path) = (None, None);
     let mut config_path = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/verif-binding.toml"));
     let mut args = std::env::args().skip(1);
@@ -65,15 +64,9 @@ fn run() -> Result<bool, String> {
         print_annotations(&report);
     }
     if let Some(path) = std::env::var_os("GITHUB_STEP_SUMMARY") {
-        std::fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(path)
-            .and_then(|mut file| file.write_all(markdown(&report, &registry.header_version).as_bytes()))
-            .map_err(|e| format!("résumé GitHub : {e}"))?;
+        std::fs::OpenOptions::new().create(true).append(true).open(path).and_then(|mut file| file.write_all(markdown(&report, &registry.header_version).as_bytes())).map_err(|e| format!("résumé GitHub : {e}"))?;
     }
     Ok(count(&report, Severity::Error) == 0)
-
 }
 
 fn count(report: &Report, severity: Severity) -> usize {

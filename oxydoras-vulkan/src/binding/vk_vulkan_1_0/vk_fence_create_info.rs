@@ -16,7 +16,7 @@ impl Default for VkFenceCreateInfo {
         VkFenceCreateInfo {
             s_type: VkInfoStructureType::VK_STRUCTURE_TYPE_FENCE_CREATE_INFO,
             p_next: ptr::null(),
-            flags: VkFenceCreateFlags::default()
+            flags: VkFenceCreateFlags::default(),
         }
     }
 }

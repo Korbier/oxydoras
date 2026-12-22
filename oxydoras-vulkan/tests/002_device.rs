@@ -15,7 +15,6 @@ use oxydoras_vulkan::binding::vk_vulkan_1_1::vk_physical_device_features_2::VkPh
 use oxydoras_vulkan::binding::vk_vulkan_1_3::vk_physical_device_dynamic_rendering_features::VkPhysicalDeviceDynamicRenderingFeatures;
 
 fn creer_instance(vulkan: &VkVulkan, api_version: u32) -> (VkHandle, VkHandle) {
-
     let application = VkApplicationInfo::default().api_version(api_version);
     let info = VkInstanceCreateInfo::default().application_info(&application);
     let mut instance = VkHandle::null();
@@ -24,22 +23,17 @@ fn creer_instance(vulkan: &VkVulkan, api_version: u32) -> (VkHandle, VkHandle) {
     let mut physical_devices = Vec::new();
     verifier(vulkan.v1_0().vk_enumerate_physical_devices(&instance, &mut physical_devices), "vkEnumeratePhysicalDevices");
     (instance, *physical_devices.first().expect("aucun pilote Vulkan trouvé"))
-
 }
 
 #[test]
 fn cree_un_device_avec_dynamic_rendering() {
-
     let vulkan = charger_vulkan();
     let (instance, physical_device) = creer_instance(&vulkan, VK_VERSION_1_3);
 
     // Une famille regroupe des queues identiques. Il en faut une qui accepte les commandes graphiques.
     let mut familles = Vec::new();
     vulkan.v1_0().vk_get_physical_device_queue_family_properties(&physical_device, &mut familles);
-    let famille = familles
-        .iter()
-        .position(|famille| famille.queue_flags.is_graphics())
-        .expect("aucune queue graphique") as u32;
+    let famille = familles.iter().position(|famille| famille.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
 
     // Le GPU remplit la structure chaînée : on lit ensuite ce qu'il sait faire.
     let mut dynamic_rendering = VkPhysicalDeviceDynamicRenderingFeatures::default();
@@ -63,12 +57,10 @@ fn cree_un_device_avec_dynamic_rendering() {
 
     vulkan.v1_0().vk_destroy_device(&device);
     vulkan.v1_0().vk_destroy_instance(&instance);
-
 }
 
 #[test]
 fn for_device_refuse_un_device_trop_ancien() {
-
     let vulkan = charger_vulkan();
 
     // Le binding a besoin de Vulkan 1.3, mais l'application n'annonce que la 1.1.
@@ -86,5 +78,4 @@ fn for_device_refuse_un_device_trop_ancien() {
     // `for_device` a échoué, mais `vulkan` permet encore de tout détruire.
     vulkan.v1_0().vk_destroy_device(&device);
     vulkan.v1_0().vk_destroy_instance(&instance);
-
 }

@@ -11,7 +11,7 @@ pub struct VkQueryPoolCreateInfo {
     pub flags: VkQueryPoolCreateFlags,
     pub query_type: VkQueryType,
     pub query_count: u32,
-    pub pipeline_statistics: VkQueryPipelineStatisticFlags
+    pub pipeline_statistics: VkQueryPipelineStatisticFlags,
 }
 
 impl Default for VkQueryPoolCreateInfo {
@@ -22,7 +22,7 @@ impl Default for VkQueryPoolCreateInfo {
             flags: VkQueryPoolCreateFlags::default(),
             query_type: VkQueryType::VK_QUERY_TYPE_TIMESTAMP,
             query_count: 0,
-            pipeline_statistics: VkQueryPipelineStatisticFlags::default()
+            pipeline_statistics: VkQueryPipelineStatisticFlags::default(),
         }
     }
 }
