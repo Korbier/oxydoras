@@ -189,8 +189,7 @@ fn creer_pipeline(contexte: &Contexte, layout: VkNonDispatchableHandle, format: 
         .layout(layout)
         .push_next(&mut rendering);
     let mut pipelines = [VkNonDispatchableHandle::null()];
-    vk.vk_create_graphics_pipelines(device, &[info], &mut pipelines);
-    assert!(!pipelines[0].is_null(), "échec : vkCreateGraphicsPipelines");
+    verifier(vk.vk_create_graphics_pipelines(device, &[info], &mut pipelines), "vkCreateGraphicsPipelines");
 
     // Le pipeline garde sa propre copie du code : les modules ne servent plus.
     vk.vk_destroy_shader_module(device, vertex_shader);

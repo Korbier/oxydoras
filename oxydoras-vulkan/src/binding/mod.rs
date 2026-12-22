@@ -24,22 +24,36 @@ pub const fn make_api_version(variant: u32, major: u32, minor: u32, patch: u32) 
     ((variant) << 29) | ((major) << 22) | ((minor) << 12) | (patch)
 }
 
+/// Lit une liste Vulkan : un premier appel donne le nombre d'éléments, un second remplit la liste.
+///
+/// Recommence si la liste s'est allongée entre les deux appels (`VK_INCOMPLETE`). Toute autre valeur que
+/// `VK_SUCCESS` est renvoyée comme erreur.
 pub fn two_step_call<T: Default + Clone>(f: impl Fn(&mut u32, *mut T) -> VkResult,) -> Result<Vec<T>, VkResult> {
 
-    let mut count: u32 = u32::default();
-    f(&mut count, ptr::null_mut());
+    loop {
 
-    let mut data: Vec<T> = vec![T::default(); count as usize];
-    let err_code = f(&mut count, data.as_mut_ptr());
+        let mut count: u32 = u32::default();
+        let result = f(&mut count, ptr::null_mut());
+        if result != VkResult::VK_SUCCESS {
+            return Err(result);
+        }
 
-    if err_code != VkResult::VK_INCOMPLETE {
-        Ok(data)
-    } else {
-        Err(err_code)
+        let mut data: Vec<T> = vec![T::default(); count as usize];
+        match f(&mut count, data.as_mut_ptr()) {
+            VkResult::VK_SUCCESS => {
+                // Le second appel peut renvoyer moins d'éléments que prévu : la fin n'a pas été remplie.
+                data.truncate(count as usize);
+                return Ok(data);
+            }
+            VkResult::VK_INCOMPLETE => continue,
+            error => return Err(error),
+        }
+
     }
 
 }
 
+/// Comme `two_step_call`, pour les fonctions Vulkan qui ne renvoient pas de `VkResult`.
 pub fn two_step_call_void<T: Default + Clone>(f: impl Fn(&mut u32, *mut T) -> VkVoidResult,) -> Result<Vec<T>, VkResult> {
 
     let mut count: u32 = u32::default();
@@ -47,8 +61,8 @@ pub fn two_step_call_void<T: Default + Clone>(f: impl Fn(&mut u32, *mut T) -> Vk
 
     let mut data: Vec<T> = vec![T::default(); count as usize];
     f(&mut count, data.as_mut_ptr());
+    data.truncate(count as usize);
 
     Ok(data)
 
 }
-

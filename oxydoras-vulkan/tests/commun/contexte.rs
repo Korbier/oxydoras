@@ -168,7 +168,8 @@ impl Contexte {
 impl Drop for Contexte {
     fn drop(&mut self) {
         let vk = self.vulkan.v1_0();
-        vk.vk_device_wait_idle(&self.device);
+        // Même en cas d'échec, il faut tout détruire.
+        let _ = vk.vk_device_wait_idle(&self.device);
         vk.vk_destroy_command_pool(&self.device, self.command_pool);
         vk.vk_destroy_device(&self.device);
         self.messages.arreter(&self.vulkan, &self.instance);

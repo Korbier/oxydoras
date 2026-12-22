@@ -34,6 +34,8 @@ impl VkObjectType {
     pub const VK_OBJECT_TYPE_COMMAND_POOL: VkObjectType = VkObjectType(25);
 }
 
+/// Résultat d'une commande Vulkan. Le compilateur avertit quand il est ignoré.
+#[must_use = "la commande Vulkan a peut-être échoué"]
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
 #[repr(transparent)]
 pub struct VkResult(i32);
@@ -63,6 +65,7 @@ impl VkResult {
     pub const VK_ERROR_FORMAT_NOT_SUPPORTED: VkResult = VkResult(-11);
     pub const VK_ERROR_FRAGMENTED_POOL: VkResult = VkResult(-12);
     pub const VK_ERROR_UNKNOWN: VkResult = VkResult(-13);
+    pub const VK_ERROR_SURFACE_LOST_KHR: VkResult = VkResult(-1000000000);
     pub const VK_ERROR_OUT_OF_DATE_KHR: VkResult = VkResult(-1000001004);
 
     pub const ERR_EXTENT_IS_ZERO: VkResult = VkResult(-2000000001);
