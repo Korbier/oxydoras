@@ -10,7 +10,7 @@ use crate::binding::vk_vulkan_1_3::vk_rendering_info::VkRenderingInfo;
 pub struct VkVulkan {
     vk_cmd_begin_rendering: VkDeviceFn<VkCmdBeginRendering>,
     vk_cmd_end_rendering: VkDeviceFn<VkCmdEndRendering>,
-    vk_cmd_write_timestamp: VkDeviceFn<VkCmdWriteTimestamp2>
+    vk_cmd_write_timestamp_2: VkDeviceFn<VkCmdWriteTimestamp2>
 }
 
 impl VkVulkan {
@@ -18,7 +18,7 @@ impl VkVulkan {
         Ok(Self {
             vk_cmd_begin_rendering: unsafe { loader.get_device(c"vkCmdBeginRendering")? },
             vk_cmd_end_rendering: unsafe { loader.get_device(c"vkCmdEndRendering")? },
-            vk_cmd_write_timestamp: unsafe { loader.get_device(c"vkCmdWriteTimestamp")? }
+            vk_cmd_write_timestamp_2: unsafe { loader.get_device(c"vkCmdWriteTimestamp2")? }
         })
     }
 }
@@ -55,10 +55,11 @@ impl VkVulkan {
         }
     }
 
-    #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdWriteTimestamp.html>"]
-    pub fn vk_cmd_write_timestamp(&self, command_buffer: &VkHandle, stage: VkPipelineStageFlags2, query_pool: VkNonDispatchableHandle, first_query: u32) {
+    /// Demande la fonctionnalité `synchronization2`, voir `VkPhysicalDeviceSynchronization2Features`.
+    #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdWriteTimestamp2.html>"]
+    pub fn vk_cmd_write_timestamp_2(&self, command_buffer: &VkHandle, stage: VkPipelineStageFlags2, query_pool: VkNonDispatchableHandle, first_query: u32) {
         unsafe {
-            (self.vk_cmd_write_timestamp)(command_buffer.raw_ptr(), stage, query_pool, first_query)
+            (self.vk_cmd_write_timestamp_2)(command_buffer.raw_ptr(), stage, query_pool, first_query)
         }
     }
 
