@@ -5,7 +5,7 @@ use crate::binding::vk_load_error::VkLoadError;
 pub struct VkVulkan {}
 
 impl VkVulkan {
-    pub fn new(_: &VkLibrary) -> Result<Self, VkLoadError> {
+    pub(crate) fn new(_: &VkLibrary) -> Result<Self, VkLoadError> {
         Ok(Self {})
     }
 }

@@ -131,7 +131,7 @@ pub struct VkVulkan {
 }
 
 impl VkVulkan {
-    pub fn new(vk_library: &VkLibrary) -> Result<Self, VkLoadError> {
+    pub(crate) fn new(vk_library: &VkLibrary) -> Result<Self, VkLoadError> {
         Ok(Self {
             vk_get_instance_proc_addr: unsafe { vk_library.get(c"vkGetInstanceProcAddr")? },
             vk_enumerate_instance_extension_properties: unsafe { vk_library.get(c"vkEnumerateInstanceExtensionProperties")? },
