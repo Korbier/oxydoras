@@ -50,7 +50,7 @@ fn refuse_une_slice_de_descriptor_sets_trop_courte() {
 #[should_panic(expected = "une place par command buffer")]
 fn refuse_une_slice_de_command_buffers_trop_courte() {
     let contexte = Contexte::new();
-    let info = VkCommandBufferAllocateInfo { command_buffer_count: 2, ..Default::default() };
+    let info = VkCommandBufferAllocateInfo::default().command_buffer_count(2);
     let _ = contexte.vulkan.v1_0().vk_allocate_command_buffers(&contexte.device, &info, &mut [VkHandle::null()]);
 }
 

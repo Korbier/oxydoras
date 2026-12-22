@@ -2,13 +2,14 @@ use crate::binding::vk_vulkan_1_0::vk_constants::{VkDescriptorType};
 use crate::binding::vk_vulkan_1_0::vk_flags::VkShaderStageFlags;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use std::marker::PhantomData;
+use std::ptr;
 
 #[repr(C)]
 #[derive(Debug, Default, Copy, Clone)]
 pub struct VkDescriptorSetLayoutBinding<'a> {
     pub binding: u32,
     pub descriptor_type: VkDescriptorType,
-    pub descriptor_count: u32,
+    descriptor_count: u32,
     pub stage_flags: VkShaderStageFlags,
     p_immutable_samplers: *const VkNonDispatchableHandle,
     _marker: PhantomData<&'a ()>,
@@ -25,8 +26,10 @@ impl<'a> VkDescriptorSetLayoutBinding<'a> {
         self
     }
 
+    /// Retire les samplers donnés à `immutable_samplers` : leur nombre fixe `descriptor_count`.
     pub fn descriptor_count(mut self, descriptor_count: u32) -> Self {
         self.descriptor_count = descriptor_count;
+        self.p_immutable_samplers = ptr::null();
         self
     }
 

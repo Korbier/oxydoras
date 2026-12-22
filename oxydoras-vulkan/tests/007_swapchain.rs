@@ -181,10 +181,10 @@ fn presente_une_image_et_recree_le_swapchain() {
     let mut index = 0;
     verifier(khr_swapchain.vk_acquire_next_image_khr(&device, swapchain, u64::MAX, acquise, VkNonDispatchableHandle::null(), &mut index), "vkAcquireNextImageKHR");
 
-    let info = VkCommandPoolCreateInfo { queue_family_index: famille, ..Default::default() };
+    let info = VkCommandPoolCreateInfo::default().queue_family_index(famille);
     let mut command_pool = VkNonDispatchableHandle::null();
     verifier(vk.vk_create_command_pool(&device, &info, &mut command_pool), "vkCreateCommandPool");
-    let info = VkCommandBufferAllocateInfo { command_pool: command_pool.0, command_buffer_count: 1, ..Default::default() };
+    let info = VkCommandBufferAllocateInfo::default().command_pool(command_pool).command_buffer_count(1);
     let mut commandes = [VkHandle::null()];
     verifier(vk.vk_allocate_command_buffers(&device, &info, &mut commandes), "vkAllocateCommandBuffers");
     verifier(vk.vk_begin_command_buffer(&commandes[0], &VkCommandBufferBeginInfo::default()), "vkBeginCommandBuffer");

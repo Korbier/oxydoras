@@ -4,7 +4,7 @@ bitflags! {
     #[repr(transparent)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
     pub struct VkDebugUtilsMessengerCreateFlagsEXT: u32 {
-        
+
     }
 }
 

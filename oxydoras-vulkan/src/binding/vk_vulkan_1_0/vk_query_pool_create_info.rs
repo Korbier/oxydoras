@@ -7,11 +7,33 @@ use std::ptr;
 #[derive(Debug)]
 pub struct VkQueryPoolCreateInfo {
     pub s_type: VkInfoStructureType,
-    pub p_next: *const c_void,
+    p_next: *const c_void,
     pub flags: VkQueryPoolCreateFlags,
     pub query_type: VkQueryType,
     pub query_count: u32,
     pub pipeline_statistics: VkQueryPipelineStatisticFlags,
+}
+
+impl VkQueryPoolCreateInfo {
+    pub fn flags(mut self, flags: VkQueryPoolCreateFlags) -> Self {
+        self.flags = flags;
+        self
+    }
+
+    pub fn query_type(mut self, query_type: VkQueryType) -> Self {
+        self.query_type = query_type;
+        self
+    }
+
+    pub fn query_count(mut self, query_count: u32) -> Self {
+        self.query_count = query_count;
+        self
+    }
+
+    pub fn pipeline_statistics(mut self, pipeline_statistics: VkQueryPipelineStatisticFlags) -> Self {
+        self.pipeline_statistics = pipeline_statistics;
+        self
+    }
 }
 
 impl Default for VkQueryPoolCreateInfo {

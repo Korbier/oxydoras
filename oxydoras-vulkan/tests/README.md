@@ -15,6 +15,7 @@ Chaque test est aussi un exemple : il montre comment se servir du binding, puis 
 | `008_timestamp.rs` | Mesurer la durée d'une copie sur le GPU avec des timestamps |
 | `009_tailles.rs` | Allouer plusieurs objets d'un coup, et ce qui arrive quand une slice n'a pas la bonne taille |
 | `010_messages.rs` | Afficher les messages de Vulkan avec `tracing`, et choisir lesquels |
+| `011_descripteurs.rs` | Décrire les ressources d'un shader et remplir un descriptor set |
 
 Les numéros vont du plus simple au plus évolué : pour découvrir le binding, lis-les dans l'ordre.
 

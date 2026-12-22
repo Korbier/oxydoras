@@ -128,14 +128,10 @@ impl Rendu {
         let format = *formats.iter().find(|format| [VkFormat::VK_FORMAT_B8G8R8A8_UNORM, VkFormat::VK_FORMAT_R8G8B8A8_UNORM].contains(&format.format)).unwrap_or(&formats[0]);
 
         // 3. De quoi enregistrer une image à la fois, en réutilisant le même command buffer.
-        let info = VkCommandPoolCreateInfo {
-            flags: VkCommandPoolCreateFlags::VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT,
-            queue_family_index: contexte.famille,
-            ..Default::default()
-        };
+        let info = VkCommandPoolCreateInfo::default().flags(VkCommandPoolCreateFlags::VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT).queue_family_index(contexte.famille);
         let mut command_pool = VkNonDispatchableHandle::null();
         verifier(vk.vk_create_command_pool(device, &info, &mut command_pool), "vkCreateCommandPool");
-        let info = VkCommandBufferAllocateInfo { command_pool: command_pool.0, command_buffer_count: 1, ..Default::default() };
+        let info = VkCommandBufferAllocateInfo::default().command_pool(command_pool).command_buffer_count(1);
         let mut commandes = [VkHandle::null()];
         verifier(vk.vk_allocate_command_buffers(device, &info, &mut commandes), "vkAllocateCommandBuffers");
         let acquise = creer_semaphore(&contexte);
@@ -203,12 +199,7 @@ impl Rendu {
             let mut handles = Vec::new();
             verifier(khr_swapchain.vk_get_swapchain_images_khr(device, self.swapchain, &mut handles), "vkGetSwapchainImagesKHR");
             for handle in handles {
-                let info = VkImageViewCreateInfo {
-                    image: handle.0,
-                    format: self.format.format,
-                    subresource_range: VkImageSubresourceRange { aspect_mask: VkImageAspectFlags::VK_IMAGE_ASPECT_COLOR_BIT, ..Default::default() },
-                    ..Default::default()
-                };
+                let info = VkImageViewCreateInfo::default().image(handle).format(self.format.format).subresource_range(VkImageSubresourceRange { aspect_mask: VkImageAspectFlags::VK_IMAGE_ASPECT_COLOR_BIT, ..Default::default() });
                 let mut view = VkNonDispatchableHandle::null();
                 verifier(vk.vk_create_image_view(device, &info, &mut view), "vkCreateImageView");
                 self.images.push(ImageEcran { handle, view, dessinee: creer_semaphore(&self.contexte) });

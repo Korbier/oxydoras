@@ -7,7 +7,7 @@ use std::ptr;
 #[derive(Debug)]
 pub struct VkWin32SurfaceCreateInfoKHR {
     pub s_type: VkInfoStructureType,
-    pub p_next: *const c_void,
+    p_next: *const c_void,
     pub flags: VkWin32SurfaceCreateFlagsKHR,
     pub hinstance: *mut c_void,
     pub hwnd: *mut c_void,

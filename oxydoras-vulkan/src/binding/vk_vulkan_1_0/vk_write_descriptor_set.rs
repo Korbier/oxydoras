@@ -44,23 +44,32 @@ impl<'a> VkWriteDescriptorSet<'a> {
         self
     }
 
-    /// Pour les images et les samplers. Fixe aussi `descriptor_count`.
+    /// Pour les images et les samplers.
+    ///
+    /// `image_infos`, `buffer_infos` et `texel_buffer_views` s'excluent : chacun fixe `descriptor_count` et retire
+    /// les données des deux autres, donc seul le dernier appel compte.
     pub fn image_infos(mut self, image_infos: &'a [VkDescriptorImageInfo]) -> Self {
         self.descriptor_count = image_infos.len() as _;
         self.p_image_info = image_infos.as_ptr();
+        self.p_buffer_info = ptr::null();
+        self.p_texel_buffer_view = ptr::null();
         self
     }
 
-    /// Pour les buffers. Fixe aussi `descriptor_count`.
+    /// Pour les buffers. Remplace les données des deux autres, voir `image_infos`.
     pub fn buffer_infos(mut self, buffer_infos: &'a [VkDescriptorBufferInfo]) -> Self {
         self.descriptor_count = buffer_infos.len() as _;
+        self.p_image_info = ptr::null();
         self.p_buffer_info = buffer_infos.as_ptr();
+        self.p_texel_buffer_view = ptr::null();
         self
     }
 
-    /// Pour les texel buffers. Fixe aussi `descriptor_count`.
+    /// Pour les texel buffers. Remplace les données des deux autres, voir `image_infos`.
     pub fn texel_buffer_views(mut self, texel_buffer_views: &'a [VkNonDispatchableHandle]) -> Self {
         self.descriptor_count = texel_buffer_views.len() as _;
+        self.p_image_info = ptr::null();
+        self.p_buffer_info = ptr::null();
         self.p_texel_buffer_view = texel_buffer_views.as_ptr();
         self
     }
