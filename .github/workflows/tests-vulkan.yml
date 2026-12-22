@@ -1,0 +1,43 @@
+name: Tests Vulkan
+
+# Lance les tests du moteur sans GPU, avec lavapipe (pilote Vulkan sur CPU) et les validation layers.
+# Voir oxydoras-vulkan/tests/README.md.
+
+on:
+  push:
+    branches: [main]
+    paths: &surveilles
+      - "oxydoras-vulkan/**"
+      - "Cargo.toml"
+      - ".github/workflows/tests-vulkan.yml"
+  pull_request:
+    paths: *surveilles
+  workflow_dispatch: # bouton « Run workflow » de l'onglet Actions
+
+permissions:
+  contents: read
+
+jobs:
+  tester:
+    name: Tests avec lavapipe
+    # Version fixée : elle détermine celles de lavapipe et des validation layers.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Installer lavapipe et les validation layers
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libvulkan1 mesa-vulkan-drivers vulkan-validationlayers
+
+      - name: Choisir lavapipe
+        run: |
+          pilote=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json)
+          echo "VK_DRIVER_FILES=$pilote" >> "$GITHUB_ENV"
+
+      - name: Lancer les tests
+        run: cargo test -p oxydoras-vulkan
