@@ -1,4 +1,4 @@
-use crate::binding::vk_library::VkLibrary;
+use crate::binding::vk_library::{VkLibrary, VkLoadError};
 use crate::binding::vk_vulkan_1_0::vk_handle::VkHandle;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::binding::vk_vulkan_1_3::vk_flags::VkPipelineStageFlags2;
@@ -12,12 +12,12 @@ pub struct VkVulkan {
 }
 
 impl VkVulkan {
-    pub fn new(vk_library: &VkLibrary) -> VkVulkan {
-        VkVulkan {
-            vk_cmd_begin_rendering: *vk_library.get(b"vkCmdBeginRendering\0"),
-            vk_cmd_end_rendering: *vk_library.get(b"vkCmdEndRendering\0"),
-            vk_cmd_write_timestamp: *vk_library.get(b"vkCmdWriteTimestamp\0")
-        }
+    pub fn new(vk_library: &VkLibrary) -> Result<Self, VkLoadError> {
+        Ok(Self {
+            vk_cmd_begin_rendering: unsafe { vk_library.get(c"vkCmdBeginRendering")? },
+            vk_cmd_end_rendering: unsafe { vk_library.get(c"vkCmdEndRendering")? },
+            vk_cmd_write_timestamp: unsafe { vk_library.get(c"vkCmdWriteTimestamp")? }
+        })
     }
 }
 

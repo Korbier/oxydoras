@@ -1,4 +1,4 @@
-use crate::binding::vk_library::VkLibrary;
+use crate::binding::vk_library::{VkLibrary, VkLoadError};
 use crate::binding::{vk_vulkan_1_0, vk_vulkan_1_1, vk_vulkan_1_2, vk_vulkan_1_3, vk_vulkan_1_4};
 
 #[derive(Debug)]
