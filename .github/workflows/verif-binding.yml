@@ -47,4 +47,4 @@ jobs:
         run: >
           cargo run --quiet --locked --manifest-path tools/verif-binding/Cargo.toml --
           --registre target/vulkan-headers/registry/vk.xml
-          --binding oxydoras-vulkan/binding
+          --binding oxydoras-vulkan/src/binding
