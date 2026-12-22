@@ -4,16 +4,16 @@ Chaque test est aussi un exemple : il montre comment se servir du binding, puis 
 
 | Fichier | Ce qu'il montre |
 | --- | --- |
-| `instance.rs` | Charger Vulkan, créer une instance, lister les GPU |
-| `device.rs` | Choisir une queue, activer dynamic rendering, créer un device, utiliser `for_device` |
-| `chainage.rs` | Étendre une structure avec `push_next` (sans pilote) |
-| `buffer.rs` | Copier un buffer avec le GPU et relire le résultat |
-| `triangle.rs` | Dessiner un triangle indexé et vérifier ses pixels (le dessin est dans `commun/triangle.rs`) |
-| `swapchain.rs` | Utiliser les extensions : messages de debug, surface, swapchain, présentation |
-| `erreurs.rs` | Recevoir les erreurs de Vulkan, et lire une liste de taille inconnue |
-| `validation.rs` | Des fautes commises exprès, que les validation layers doivent signaler |
+| `000_instance.rs` | Charger Vulkan, créer une instance, lister les GPU |
+| `001_chainage.rs` | Étendre une structure avec `push_next` (sans pilote) |
+| `002_device.rs` | Choisir une queue, activer dynamic rendering, créer un device, utiliser `for_device` |
+| `003_buffer.rs` | Copier un buffer avec le GPU et relire le résultat |
+| `004_validation.rs` | Des fautes commises exprès, que les validation layers doivent signaler |
+| `005_erreurs.rs` | Recevoir les erreurs de Vulkan, et lire une liste de taille inconnue |
+| `006_triangle.rs` | Dessiner un triangle indexé et vérifier ses pixels (le dessin est dans `commun/triangle.rs`) |
+| `007_swapchain.rs` | Utiliser les extensions : messages de debug, surface, swapchain, présentation |
 
-Pour découvrir le binding, lis-les dans cet ordre.
+Les numéros vont du plus simple au plus évolué : pour découvrir le binding, lis-les dans l'ordre.
 
 ## Lancer les tests
 
@@ -27,9 +27,9 @@ cargo test -p oxydoras-vulkan
 
 - Le nom du fichier varie selon la version de Mesa (`lvp_icd.x86_64.json` par exemple).
 - Sans `VK_DRIVER_FILES`, les tests utilisent le premier GPU de la machine. C'est utile aussi : lavapipe tolère des erreurs qu'un vrai pilote ne pardonne pas.
-- Sous Windows, le [SDK Vulkan](https://vulkan.lunarg.com/) fournit les validation layers, et les tests utilisent alors ton GPU. Le test de présentation de `swapchain.rs` est ignoré, avec un message, si le pilote ne propose pas `VK_EXT_headless_surface`.
+- Sous Windows, le [SDK Vulkan](https://vulkan.lunarg.com/) fournit les validation layers, et les tests utilisent alors ton GPU. Le test de présentation de `007_swapchain.rs` est ignoré, avec un message, si le pilote ne propose pas `VK_EXT_headless_surface`.
 - cargo s'arrête au premier fichier en échec. Pour tous les lancer quand même : `cargo test -p oxydoras-vulkan --no-fail-fast`
-- Pour un seul fichier, avec ses messages : `cargo test -p oxydoras-vulkan --test instance -- --nocapture`
+- Pour un seul fichier, avec ses messages : `cargo test -p oxydoras-vulkan --test 000_instance -- --nocapture`
 
 L'action GitHub « Tests Vulkan » lance la même commande à chaque push sur `main` et sur chaque pull request.
 
@@ -47,7 +47,7 @@ Le code est dans `examples/triangle/fenetre.rs` : surface Windows, swapchain, bo
 
 Règle du projet : un nouveau développement, un nouveau test.
 
-1. Ajoute une fonction `#[test]` dans le fichier du sujet, ou crée `tests/mon_sujet.rs` : cargo le trouve tout seul.
+1. Ajoute une fonction `#[test]` dans le fichier du sujet, ou crée un fichier avec le numéro suivant, comme `tests/008_mon_sujet.rs` : cargo le trouve tout seul. Les fichiers existants gardent leur numéro.
 2. Pars d'un `Contexte`, qui fournit l'instance, le device et la queue :
 
    ```rust

@@ -1,4 +1,4 @@
-//! Le dessin d'un triangle indexé avec dynamic rendering. Le test `triangle.rs` en vérifie les pixels, et
+//! Le dessin d'un triangle indexé avec dynamic rendering. Le test `006_triangle.rs` en vérifie les pixels, et
 //! l'exemple `triangle` l'affiche dans une fenêtre.
 
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{

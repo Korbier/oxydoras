@@ -1,6 +1,6 @@
 //! Outils partagés par les tests : un contexte Vulkan prêt à l'emploi, surveillé par les validation layers.
 //!
-//! `instance.rs` et `device.rs` montrent la même initialisation, étape par étape et sans ces outils.
+//! `000_instance.rs` et `002_device.rs` montrent la même initialisation, étape par étape et sans ces outils.
 
 // Chaque fichier de `tests/` est un programme à part, qui n'utilise qu'une partie de ce module.
 #![allow(dead_code, unused_imports)]
