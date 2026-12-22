@@ -1,0 +1,16 @@
+[package]
+name = "verif-binding"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Compare le binding Vulkan écrit à la main au registre officiel de Khronos (vk.xml)"
+
+# Workspace à part : l'outil doit tourner même quand le moteur ne compile pas.
+[workspace]
+
+[dependencies]
+proc-macro2 = { version = "1", features = ["span-locations"] }
+roxmltree = "0.21"
+serde = { version = "1", features = ["derive"] }
+syn = { version = "3", features = ["full", "visit"] }
+toml = "1"

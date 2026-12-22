@@ -1,0 +1,50 @@
+name: Conformité Vulkan
+
+# Compare oxydoras-vulkan au registre officiel de Khronos. En cas d'écart, l'exécution échoue :
+# croix rouge sur le commit ou la pull request, et courriel de GitHub à l'auteur du push.
+
+on:
+  push:
+    branches: [main]
+    paths: &surveilles
+      - "oxydoras-vulkan/**"
+      - "tools/verif-binding/**"
+      - ".github/workflows/verif-binding.yml"
+  pull_request:
+    paths: *surveilles
+  workflow_dispatch: # bouton « Run workflow » de l'onglet Actions
+
+permissions:
+  contents: read
+
+jobs:
+  verifier:
+    name: Binding contre headers Khronos
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Version figée : le résultat ne change que si le binding change. Pour suivre une version plus
+      # récente de Vulkan, remplacer le commit et le numéro.
+      - name: Récupérer le registre Khronos
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: KhronosGroup/Vulkan-Headers
+          ref: b32b336a4e540ca06c830c48deee337b6f5bca20 # v1.4.372
+          path: target/vulkan-headers
+          sparse-checkout: registry/vk.xml
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Tester le vérificateur
+        run: cargo test --locked --manifest-path tools/verif-binding/Cargo.toml
+
+      - name: Comparer le binding
+        run: >
+          cargo run --quiet --locked --manifest-path tools/verif-binding/Cargo.toml --
+          --registre target/vulkan-headers/registry/vk.xml
+          --binding oxydoras-vulkan/binding
