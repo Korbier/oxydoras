@@ -72,9 +72,9 @@ impl Triangle {
 
         contexte.vulkan.v1_3().vk_cmd_begin_rendering(commandes, &rendu);
         vk.vk_cmd_bind_pipeline(commandes, VkPipelineBindPoint::VK_PIPELINE_BIND_POINT_GRAPHICS, self.pipeline);
-        vk.vk_cmd_set_viewport(commandes, 0, 1, &[VkViewport::from(&taille)]);
-        vk.vk_cmd_set_scissor(commandes, 0, 1, &[VkRect2D::new(&taille)]);
-        vk.vk_cmd_bind_vertex_buffer(commandes, 0, 1, &[self.sommets.handle], &[0]);
+        vk.vk_cmd_set_viewport(commandes, 0, &[VkViewport::from(&taille)]);
+        vk.vk_cmd_set_scissor(commandes, 0, &[VkRect2D::new(&taille)]);
+        vk.vk_cmd_bind_vertex_buffer(commandes, 0, &[self.sommets.handle], &[0]);
         vk.vk_cmd_bind_index_buffer(commandes, self.indices.handle, 0, VkIndexType::VK_INDEX_TYPE_UINT16);
         vk.vk_cmd_draw_indexed(commandes, INDICES.len() as u32, 1, 0, 0, 0);
         contexte.vulkan.v1_3().vk_cmd_end_rendering(commandes);

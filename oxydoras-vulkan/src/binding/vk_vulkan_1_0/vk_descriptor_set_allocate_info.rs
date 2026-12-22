@@ -28,6 +28,11 @@ impl<'a> VkDescriptorSetAllocateInfo<'a> {
         self
     }
 
+    /// Nombre de sets que Vulkan va écrire.
+    pub(crate) fn descriptor_set_count(&self) -> u32 {
+        self.descriptor_set_count
+    }
+
     /// Ajoute une extension à la chaîne `p_next`.
     pub fn push_next<T: VkExtends<Self>>(mut self, next: &'a mut T) -> Self {
         self.p_next = chain_next::<Self, T>(self.p_next, next);

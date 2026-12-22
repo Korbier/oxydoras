@@ -554,7 +554,11 @@ impl VkVulkan {
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateGraphicsPipelines.html>"]
     ///
     /// En cas d'erreur, les pipelines déjà créés restent à détruire. Les autres valent un handle nul.
+    ///
+    /// # Panics
+    /// Si `p_pipelines` n'a pas une place par pipeline demandé : Vulkan écrirait au-delà de la slice.
     pub fn vk_create_graphics_pipelines(&self, device: &VkHandle, p_create_infos: &[VkGraphicsPipelineCreateInfo], p_pipelines: &mut [VkNonDispatchableHandle]) -> VkResult {
+        assert_eq!(p_pipelines.len(), p_create_infos.len(), "il faut une place par pipeline");
         unsafe { (self.vk_create_graphics_pipelines)(device.raw_ptr(), VkNonDispatchableHandle::default(), p_create_infos.len() as _, p_create_infos.as_ptr(), ptr::null(), p_pipelines.as_mut_ptr()) }
     }
 
@@ -583,8 +587,12 @@ impl VkVulkan {
         unsafe { (self.vk_destroy_command_pool)(device.raw_ptr(), command_pool, ptr::null()) }
     }
 
-    #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateGraphicsPipelines.html>"]
+    #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkAllocateCommandBuffers.html>"]
+    ///
+    /// # Panics
+    /// Si `p_command_buffers` n'a pas `command_buffer_count` places : Vulkan écrirait au-delà de la slice.
     pub fn vk_allocate_command_buffers(&self, device: &VkHandle, p_allocate_infos: &VkCommandBufferAllocateInfo, p_command_buffers: &mut [VkHandle]) -> VkResult {
+        assert_eq!(p_command_buffers.len(), p_allocate_infos.command_buffer_count as usize, "il faut une place par command buffer");
         unsafe { (self.vk_allocate_command_buffers)(device.raw_ptr(), p_allocate_infos, p_command_buffers.as_mut_ptr()) }
     }
 
@@ -604,13 +612,13 @@ impl VkVulkan {
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdSetViewport.html>"]
-    pub fn vk_cmd_set_viewport(&self, command_buffer: &VkHandle, first_viewport: u32, viewport_count: u32, p_viewports: &[VkViewport]) {
-        unsafe { (self.vk_cmd_set_viewport)(command_buffer.raw_ptr(), first_viewport, viewport_count, p_viewports.as_ptr()) }
+    pub fn vk_cmd_set_viewport(&self, command_buffer: &VkHandle, first_viewport: u32, p_viewports: &[VkViewport]) {
+        unsafe { (self.vk_cmd_set_viewport)(command_buffer.raw_ptr(), first_viewport, p_viewports.len() as _, p_viewports.as_ptr()) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdSetScissor.html>"]
-    pub fn vk_cmd_set_scissor(&self, command_buffer: &VkHandle, first_scissor: u32, scissor_count: u32, p_scissors: &[VkRect2D]) {
-        unsafe { (self.vk_cmd_set_scissor)(command_buffer.raw_ptr(), first_scissor, scissor_count, p_scissors.as_ptr()) }
+    pub fn vk_cmd_set_scissor(&self, command_buffer: &VkHandle, first_scissor: u32, p_scissors: &[VkRect2D]) {
+        unsafe { (self.vk_cmd_set_scissor)(command_buffer.raw_ptr(), first_scissor, p_scissors.len() as _, p_scissors.as_ptr()) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdDraw.html>"]
@@ -733,9 +741,13 @@ impl VkVulkan {
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdBindVertexBuffers.html>"]
-    pub fn vk_cmd_bind_vertex_buffer(&self, command_buffer: &VkHandle, first_binding: u32, binding_count: u32, p_buffers: &[VkNonDispatchableHandle], p_offsets: &[VkDeviceSize]) {
+    ///
+    /// # Panics
+    /// Si les deux slices n'ont pas la même longueur : Vulkan lirait au-delà de la plus courte.
+    pub fn vk_cmd_bind_vertex_buffer(&self, command_buffer: &VkHandle, first_binding: u32, p_buffers: &[VkNonDispatchableHandle], p_offsets: &[VkDeviceSize]) {
+        assert_eq!(p_buffers.len(), p_offsets.len(), "il faut un offset par vertex buffer");
         unsafe {
-            (self.vk_cmd_bind_vertex_buffer)(command_buffer.raw_ptr(), first_binding, binding_count, p_buffers.as_ptr(), p_offsets.as_ptr());
+            (self.vk_cmd_bind_vertex_buffer)(command_buffer.raw_ptr(), first_binding, p_buffers.len() as _, p_buffers.as_ptr(), p_offsets.as_ptr());
         }
     }
 
@@ -800,8 +812,12 @@ impl VkVulkan {
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkAllocateDescriptorSets.html>"]
-    pub fn vk_allocate_descriptor_sets(&self, device: &VkHandle, p_allocate_infos: &VkDescriptorSetAllocateInfo, p_descriptor_sets: &mut VkNonDispatchableHandle) -> VkResult {
-        unsafe { (self.vk_allocate_descriptor_sets)(device.raw_ptr(), p_allocate_infos, p_descriptor_sets) }
+    ///
+    /// # Panics
+    /// Si `p_descriptor_sets` n'a pas une place par layout demandé : Vulkan écrirait au-delà de la slice.
+    pub fn vk_allocate_descriptor_sets(&self, device: &VkHandle, p_allocate_infos: &VkDescriptorSetAllocateInfo, p_descriptor_sets: &mut [VkNonDispatchableHandle]) -> VkResult {
+        assert_eq!(p_descriptor_sets.len(), p_allocate_infos.descriptor_set_count() as usize, "il faut une place par descriptor set");
+        unsafe { (self.vk_allocate_descriptor_sets)(device.raw_ptr(), p_allocate_infos, p_descriptor_sets.as_mut_ptr()) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkFreeDescriptorSets.html>"]
