@@ -4,22 +4,27 @@ use crate::binding::vk_extension::vk_debug_utils::vk_flags::{
 };
 use crate::binding::vk_vulkan_1_0::vk_constants::{VkInfoStructureType, VkObjectType};
 use crate::binding::vk_vulkan_1_0::vk_types::VkBool32;
+use crate::binding::vk_chain::{impl_extends, impl_tagged_structure};
+use crate::binding::vk_vulkan_1_0::vk_instance_create_info::VkInstanceCreateInfo;
 use std::ffi::{c_char, c_void};
+use std::marker::PhantomData;
 use std::ptr;
 
+/// `p_user_data` est rendu tel quel au callback : il doit rester valable jusqu'à la destruction du messager.
 #[repr(C)]
 #[derive(Debug)]
-pub struct VkDebugUtilsMessengerCreateInfoEXT {
+pub struct VkDebugUtilsMessengerCreateInfoEXT<'a> {
     pub s_type: VkInfoStructureType,
-    pub p_next: *const c_void,
+    p_next: *const c_void,
     pub flags: VkDebugUtilsMessengerCreateFlagsEXT,
     pub message_severity: VkDebugUtilsMessageSeverityFlagBitsEXT,
     pub message_type: VkDebugUtilsMessageTypeFlagBitsEXT,
     pub pfn_user_callback: VkDebugUtilsMessengerCallbackEXT,
     pub p_user_data: *mut c_void,
+    _marker: PhantomData<&'a ()>,
 }
 
-impl VkDebugUtilsMessengerCreateInfoEXT {
+impl VkDebugUtilsMessengerCreateInfoEXT<'_> {
     pub fn message_severity(mut self, severity: VkDebugUtilsMessageSeverityFlagBitsEXT) -> Self {
         self.message_severity = severity;
         self
@@ -36,7 +41,7 @@ impl VkDebugUtilsMessengerCreateInfoEXT {
     }
 }
 
-impl Default for VkDebugUtilsMessengerCreateInfoEXT {
+impl Default for VkDebugUtilsMessengerCreateInfoEXT<'_> {
     fn default() -> Self {
         Self {
             s_type: VkInfoStructureType::VK_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT,
@@ -52,9 +57,13 @@ impl Default for VkDebugUtilsMessengerCreateInfoEXT {
                 | VkDebugUtilsMessageTypeFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT,
             pfn_user_callback: None,
             p_user_data: ptr::null_mut(),
+            _marker: PhantomData,
         }
     }
 }
+
+impl_tagged_structure!(VkDebugUtilsMessengerCreateInfoEXT);
+impl_extends!(VkDebugUtilsMessengerCreateInfoEXT => VkInstanceCreateInfo);
 
 pub type VkDebugUtilsMessengerCallbackEXT = Option<
     unsafe extern "system" fn(
