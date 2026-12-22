@@ -7,7 +7,6 @@ use oxydoras_vulkan::binding::vk_extension::vk_khr_surface::vk_surface_format_kh
 use oxydoras_vulkan::binding::vk_extension::vk_khr_surface::vk_types::VkPresentModeKHR;
 use oxydoras_vulkan::binding::vk_extension::vk_khr_swapchain::vk_present_info_khr::VkPresentInfoKHR;
 use oxydoras_vulkan::binding::vk_extension::vk_khr_swapchain::vk_swapchain_create_info_khr::VkSwapchainCreateInfoKHR;
-use oxydoras_vulkan::binding::vk_extension::vk_khr_swapchain::vk_types::VkSharingMode;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_command_buffer_allocate_info::VkCommandBufferAllocateInfo;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_command_buffer_begin_info::VkCommandBufferBeginInfo;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_command_pool_create_info::VkCommandPoolCreateInfo;
@@ -20,7 +19,7 @@ use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_image_view_create_info::{VkImage
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_semaphore_create_info::VkSemaphoreCreateInfo;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_submit_info::VkSubmitInfo;
-use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkExtent2D};
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkExtent2D, VkSharingMode};
 use winit::application::ApplicationHandler;
 use winit::dpi::PhysicalSize;
 use winit::event::WindowEvent;

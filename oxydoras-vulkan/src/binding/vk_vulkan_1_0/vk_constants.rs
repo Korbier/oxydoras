@@ -834,7 +834,7 @@ pub struct VkBlendFactor(pub i32);
 impl VkBlendFactor {
     pub const VK_BLEND_FACTOR_ZERO: VkBlendFactor = VkBlendFactor(0);
     pub const VK_BLEND_FACTOR_ONE: VkBlendFactor = VkBlendFactor(1);
-    pub const VK_BLEND_FACTOR_SRC_COLO: VkBlendFactor = VkBlendFactor(2);
+    pub const VK_BLEND_FACTOR_SRC_COLOR: VkBlendFactor = VkBlendFactor(2);
     pub const VK_BLEND_FACTOR_ONE_MINUS_SRC_COLOR: VkBlendFactor = VkBlendFactor(3);
     pub const VK_BLEND_FACTOR_DST_COLOR: VkBlendFactor = VkBlendFactor(4);
     pub const VK_BLEND_FACTOR_ONE_MINUS_DST_COLOR: VkBlendFactor = VkBlendFactor(5);
@@ -842,7 +842,7 @@ impl VkBlendFactor {
     pub const VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA: VkBlendFactor = VkBlendFactor(7);
     pub const VK_BLEND_FACTOR_DST_ALPHA: VkBlendFactor = VkBlendFactor(8);
     pub const VK_BLEND_FACTOR_ONE_MINUS_DST_ALPHA: VkBlendFactor = VkBlendFactor(9);
-    pub const VK_BLEND_FACTOR_CONSTANT_COLO: VkBlendFactor = VkBlendFactor(10);
+    pub const VK_BLEND_FACTOR_CONSTANT_COLOR: VkBlendFactor = VkBlendFactor(10);
     pub const VK_BLEND_FACTOR_ONE_MINUS_CONSTANT_COLOR: VkBlendFactor = VkBlendFactor(11);
     pub const VK_BLEND_FACTOR_CONSTANT_ALPHA: VkBlendFactor = VkBlendFactor(12);
     pub const VK_BLEND_FACTOR_ONE_MINUS_CONSTANT_ALPHA: VkBlendFactor = VkBlendFactor(13);

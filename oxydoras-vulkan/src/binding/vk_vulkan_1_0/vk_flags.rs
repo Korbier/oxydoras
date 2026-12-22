@@ -529,6 +529,18 @@ bitflags! {
 bitflags! {
     #[repr(transparent)]
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+    pub struct VkBufferCreateFlags: u32 {
+        const VK_BUFFER_CREATE_SPARSE_BINDING_BIT = 0x00000001;
+        const VK_BUFFER_CREATE_SPARSE_RESIDENCY_BIT = 0x00000002;
+        const VK_BUFFER_CREATE_SPARSE_ALIASED_BIT = 0x00000004;
+        const VK_BUFFER_CREATE_PROTECTED_BIT = 0x00000008;
+        const VK_BUFFER_CREATE_DEVICE_ADDRESS_CAPTURE_REPLAY_BIT = 0x00000010;
+    }
+}
+
+bitflags! {
+    #[repr(transparent)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
     pub struct VkBufferUsageFlags: u32 {
         const VK_BUFFER_USAGE_TRANSFER_SRC_BIT = 0x00000001;
         const VK_BUFFER_USAGE_TRANSFER_DST_BIT = 0x00000002;

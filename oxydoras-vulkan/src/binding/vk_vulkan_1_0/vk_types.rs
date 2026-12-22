@@ -1,4 +1,4 @@
-use crate::binding::vk_vulkan_1_0::vk_flags::{VkImageAspectFlags, VkMemoryPropertyFlags, VkShaderStageFlags};
+use crate::binding::vk_vulkan_1_0::vk_flags::{VkImageAspectFlags, VkMemoryHeapFlags, VkMemoryPropertyFlags, VkShaderStageFlags};
 use std::fmt;
 use std::fmt::{Debug, Display, Formatter};
 use crate::binding::vk_vulkan_1_0::vk_constants::VkDescriptorType;
@@ -57,15 +57,15 @@ impl Display for VkExtent2D {
 
 #[repr(C)]
 #[derive(Copy, Clone, Debug, Default)]
-pub struct VkOffset2D(u32, u32);
+pub struct VkOffset2D(i32, i32);
 impl VkOffset2D {
-    pub fn new(x: u32, y: u32) -> Self {
+    pub fn new(x: i32, y: i32) -> Self {
         VkOffset2D(x, y)
     }
-    pub fn x(&self) -> u32 {
+    pub fn x(&self) -> i32 {
         self.0
     }
-    pub fn y(&self) -> u32 {
+    pub fn y(&self) -> i32 {
         self.1
     }
 }
@@ -78,18 +78,18 @@ impl Display for VkOffset2D {
 
 #[repr(C)]
 #[derive(Copy, Clone, Debug, Default)]
-pub struct VkOffset3D(u32, u32, u32);
+pub struct VkOffset3D(i32, i32, i32);
 impl VkOffset3D {
-    pub fn new(x: u32, y: u32, z: u32) -> Self {
+    pub fn new(x: i32, y: i32, z: i32) -> Self {
         VkOffset3D(x, y, z)
     }
-    pub fn x(&self) -> u32 {
+    pub fn x(&self) -> i32 {
         self.0
     }
-    pub fn y(&self) -> u32 {
+    pub fn y(&self) -> i32 {
         self.1
     }
-    pub fn z(&self) -> u32 {
+    pub fn z(&self) -> i32 {
         self.2
     }
 }
@@ -250,7 +250,7 @@ pub struct VkMemoryType {
 #[derive(Copy, Clone, Debug, Default)]
 pub struct VkMemoryHeap {
     pub size: VkDeviceSize,
-    pub flags: VkMemoryPropertyFlags,
+    pub flags: VkMemoryHeapFlags,
 }
 
 #[repr(C)]
@@ -292,4 +292,13 @@ pub struct VkBufferImageCopy {
 pub struct VkDescriptorPoolSize {
     pub descriptor_type: VkDescriptorType,
     pub descriptor_count: u32,
+}
+
+#[derive(Debug, Copy, Clone)]
+#[repr(transparent)]
+pub struct VkSharingMode(pub i32);
+
+impl VkSharingMode {
+    pub const VK_SHARING_MODE_EXCLUSIVE: Self = Self(0);
+    pub const VK_SHARING_MODE_CONCURRENT: Self = Self(1);
 }
