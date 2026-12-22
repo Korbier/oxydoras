@@ -1,6 +1,7 @@
 use std::sync::Arc;
 use crate::binding::vk_library::VkLibrary;
 use crate::binding::vk_load_error::VkLoadError;
+use crate::binding::vk_loader::VkLoader;
 use crate::binding::vk_vulkan_1_0::vk_handle::VkHandle;
 use crate::binding::{vk_vulkan_1_0, vk_vulkan_1_1, vk_vulkan_1_2, vk_vulkan_1_3, vk_vulkan_1_4};
 
@@ -17,29 +18,33 @@ pub struct VkVulkan {
     vk_vulkan_1_2: vk_vulkan_1_2::vk_vulkan::VkVulkan,
     vk_vulkan_1_3: vk_vulkan_1_3::vk_vulkan::VkVulkan,
     vk_vulkan_1_4: vk_vulkan_1_4::vk_vulkan::VkVulkan,
-    _library: Arc<VkLibrary>,
+    library: Arc<VkLibrary>,
 }
 
 impl VkVulkan {
+    /// Toutes les fonctions, prises dans la bibliothèque. Utilisable avec n'importe quel device.
     pub fn new(vk_library: VkLibrary) -> Result<Self, VkLoadError> {
-        Ok(Self {
-            vk_vulkan_1_0: vk_vulkan_1_0::vk_vulkan::VkVulkan::new(&vk_library)?,
-            vk_vulkan_1_1: vk_vulkan_1_1::vk_vulkan::VkVulkan::new(&vk_library)?,
-            vk_vulkan_1_2: vk_vulkan_1_2::vk_vulkan::VkVulkan::new(&vk_library)?,
-            vk_vulkan_1_3: vk_vulkan_1_3::vk_vulkan::VkVulkan::new(&vk_library)?,
-            vk_vulkan_1_4: vk_vulkan_1_4::vk_vulkan::VkVulkan::new(&vk_library)?,
-            _library: Arc::new(vk_library),
-        })
+        let library = Arc::new(vk_library);
+        Self::load(&VkLoader::new(&library), &library)
     }
 
-    /// Charge les fonctions de `device`, à appeler une fois après `vk_create_device`.
+    /// Les mêmes fonctions, mais celles de device mènent directement au pilote de `device`.
     ///
-    /// Le device doit être créé avec la version 1.3 au moins, sinon `vkCmdBeginRendering` est introuvable.
-    pub fn load_device(&self, device: &VkHandle) -> Result<VkVulkanDevice, VkLoadError> {
-        Ok(VkVulkanDevice {
-            vk_vulkan_1_0: vk_vulkan_1_0::vk_vulkan::VkVulkanDevice::new(&self.vk_vulkan_1_0, device)?,
-            vk_vulkan_1_3: vk_vulkan_1_3::vk_vulkan::VkVulkanDevice::new(&self.vk_vulkan_1_0, device)?,
-            _library: Arc::clone(&self._library),
+    /// À appeler une fois après `vk_create_device`, puis à utiliser partout à la place de `self`, avec ce
+    /// device seulement. Le device doit être en version 1.3 au moins, sinon `vkCmdBeginRendering` est
+    /// introuvable.
+    pub fn for_device(&self, device: &VkHandle) -> Result<Self, VkLoadError> {
+        Self::load(&VkLoader::for_device(&self.library, device)?, &self.library)
+    }
+
+    fn load(loader: &VkLoader, library: &Arc<VkLibrary>) -> Result<Self, VkLoadError> {
+        Ok(Self {
+            vk_vulkan_1_0: vk_vulkan_1_0::vk_vulkan::VkVulkan::new(loader)?,
+            vk_vulkan_1_1: vk_vulkan_1_1::vk_vulkan::VkVulkan::new(loader)?,
+            vk_vulkan_1_2: vk_vulkan_1_2::vk_vulkan::VkVulkan::new(loader)?,
+            vk_vulkan_1_3: vk_vulkan_1_3::vk_vulkan::VkVulkan::new(loader)?,
+            vk_vulkan_1_4: vk_vulkan_1_4::vk_vulkan::VkVulkan::new(loader)?,
+            library: Arc::clone(library),
         })
     }
 
@@ -61,27 +66,5 @@ impl VkVulkan {
 
     pub fn v1_4(&self) -> &vk_vulkan_1_4::vk_vulkan::VkVulkan {
         &self.vk_vulkan_1_4
-    }
-}
-
-/// Les fonctions d'un device, obtenues par `VkVulkan::load_device`.
-///
-/// Elles mènent directement au pilote de ce device : ne les utiliser qu'avec lui, ses queues et ses command
-/// buffers, et plus du tout après `vk_destroy_device`. La bibliothèque est partagée avec `VkVulkan`, elle
-/// reste donc chargée tant que l'un des deux existe.
-#[derive(Debug)]
-pub struct VkVulkanDevice {
-    vk_vulkan_1_0: vk_vulkan_1_0::vk_vulkan::VkVulkanDevice,
-    vk_vulkan_1_3: vk_vulkan_1_3::vk_vulkan::VkVulkanDevice,
-    _library: Arc<VkLibrary>,
-}
-
-impl VkVulkanDevice {
-    pub fn v1_0(&self) -> &vk_vulkan_1_0::vk_vulkan::VkVulkanDevice {
-        &self.vk_vulkan_1_0
-    }
-
-    pub fn v1_3(&self) -> &vk_vulkan_1_3::vk_vulkan::VkVulkanDevice {
-        &self.vk_vulkan_1_3
     }
 }

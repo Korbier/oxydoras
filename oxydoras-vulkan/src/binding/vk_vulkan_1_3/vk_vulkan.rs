@@ -1,33 +1,23 @@
-use crate::binding::vk_library::VkLibrary;
+use crate::binding::vk_loader::VkLoader;
 use crate::binding::vk_load_error::VkLoadError;
-use crate::binding::vk_vulkan_1_0;
 use crate::binding::vk_vulkan_1_0::vk_handle::VkHandle;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::binding::vk_vulkan_1_3::vk_flags::VkPipelineStageFlags2;
 use crate::binding::vk_vulkan_1_3::vk_rendering_info::VkRenderingInfo;
 
 #[derive(Debug)]
-pub struct VkVulkan {}
-
-#[derive(Debug)]
-pub struct VkVulkanDevice {
+pub struct VkVulkan {
     vk_cmd_begin_rendering: VkCmdBeginRendering,
     vk_cmd_end_rendering: VkCmdEndRendering,
     vk_cmd_write_timestamp: VkCmdWriteTimestamp2
 }
 
 impl VkVulkan {
-    pub(crate) fn new(_: &VkLibrary) -> Result<Self, VkLoadError> {
-        Ok(Self {})
-    }
-}
-
-impl VkVulkanDevice {
-    pub(crate) fn new(vulkan: &vk_vulkan_1_0::vk_vulkan::VkVulkan, device: &VkHandle) -> Result<Self, VkLoadError> {
+    pub(crate) fn new(loader: &VkLoader) -> Result<Self, VkLoadError> {
         Ok(Self {
-            vk_cmd_begin_rendering: unsafe { vulkan.vk_get_device_proc(device, c"vkCmdBeginRendering")? },
-            vk_cmd_end_rendering: unsafe { vulkan.vk_get_device_proc(device, c"vkCmdEndRendering")? },
-            vk_cmd_write_timestamp: unsafe { vulkan.vk_get_device_proc(device, c"vkCmdWriteTimestamp")? }
+            vk_cmd_begin_rendering: unsafe { loader.get_device(c"vkCmdBeginRendering")? },
+            vk_cmd_end_rendering: unsafe { loader.get_device(c"vkCmdEndRendering")? },
+            vk_cmd_write_timestamp: unsafe { loader.get_device(c"vkCmdWriteTimestamp")? }
         })
     }
 }
@@ -48,7 +38,7 @@ type VkCmdWriteTimestamp2 = unsafe extern "system" fn(
     query: u32,
 );
 
-impl VkVulkanDevice {
+impl VkVulkan {
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdBeginRendering.html>"]
     pub fn vk_cmd_begin_rendering(&self, command_buffer: &VkHandle, p_rendering_info: &VkRenderingInfo) {
