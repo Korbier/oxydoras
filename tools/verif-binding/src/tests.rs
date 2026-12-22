@@ -186,6 +186,16 @@ fn detects_wrong_signatures() {
 }
 
 #[test]
+fn checks_a_function_stored_in_a_wrapper() {
+    let wrapped = BINDING.replacen("destroy_image: VkDestroyImage }", "destroy_image: VkDeviceFn<VkDestroyImage> }", 1);
+    assert_ne!(wrapped, BINDING);
+    let wrong = wrapped.replacen("image: VkNonDispatchableHandle)", "image: u32)", 1);
+    assert_ne!(wrong, wrapped);
+    assert!(run(&wrapped).issues.is_empty(), "{:#?}", run(&wrapped).issues);
+    assert_eq!(run(&wrong).issues.iter().filter(|i| i.severity == Severity::Error).count(), 1);
+}
+
+#[test]
 fn detects_a_function_loaded_under_another_name() {
     expect_error("b\"vkDestroyImage", "b\"vkUseImage", "vkUseImage", "mais c'est vkUseImage");
     expect_error("b\"vkDestroyImage", "b\"vkDestroyImagee", "vkDestroyImagee", "n'existe pas");

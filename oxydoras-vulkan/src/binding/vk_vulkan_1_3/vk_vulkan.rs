@@ -1,3 +1,4 @@
+use crate::binding::vk_device_fn::VkDeviceFn;
 use crate::binding::vk_loader::VkLoader;
 use crate::binding::vk_load_error::VkLoadError;
 use crate::binding::vk_vulkan_1_0::vk_handle::VkHandle;
@@ -7,9 +8,9 @@ use crate::binding::vk_vulkan_1_3::vk_rendering_info::VkRenderingInfo;
 
 #[derive(Debug)]
 pub struct VkVulkan {
-    vk_cmd_begin_rendering: VkCmdBeginRendering,
-    vk_cmd_end_rendering: VkCmdEndRendering,
-    vk_cmd_write_timestamp: VkCmdWriteTimestamp2
+    vk_cmd_begin_rendering: VkDeviceFn<VkCmdBeginRendering>,
+    vk_cmd_end_rendering: VkDeviceFn<VkCmdEndRendering>,
+    vk_cmd_write_timestamp: VkDeviceFn<VkCmdWriteTimestamp2>
 }
 
 impl VkVulkan {

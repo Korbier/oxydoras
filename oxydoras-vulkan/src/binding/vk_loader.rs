@@ -1,4 +1,5 @@
 use std::ffi::{CStr, c_char};
+use crate::binding::vk_device_fn::VkDeviceFn;
 use crate::binding::vk_library::VkLibrary;
 use crate::binding::vk_load_error::VkLoadError;
 use crate::binding::vk_vulkan_1_0::vk_handle::VkHandle;
@@ -28,6 +29,8 @@ impl<'a> VkLoader<'a> {
 
     /// Charge une fonction globale, d'instance ou de physical device.
     ///
+    /// Sert aussi pour `vkDestroyDevice`, qu'il faut pouvoir appeler si `for_device` a échoué.
+    ///
     /// # Safety
     /// Mêmes conditions que `VkLibrary::get`.
     pub(crate) unsafe fn get<T: Copy>(&self, name: &'static CStr) -> Result<T, VkLoadError> {
@@ -39,19 +42,20 @@ impl<'a> VkLoader<'a> {
     /// # Safety
     /// Mêmes conditions que `VkLibrary::get`. Si le loader vise un device, la fonction ne doit servir
     /// qu'avec lui, ses queues et ses command buffers.
-    pub(crate) unsafe fn get_device<T: Copy>(&self, name: &'static CStr) -> Result<T, VkLoadError> {
+    pub(crate) unsafe fn get_device<T: Copy>(&self, name: &'static CStr) -> Result<VkDeviceFn<T>, VkLoadError> {
 
         const { assert!(size_of::<T>() == size_of::<unsafe extern "system" fn()>(), "T doit être un pointeur de fonction") };
 
         let Some((get_proc_addr, device)) = self.device else {
-            return unsafe { self.library.get(name) };
+            let function = unsafe { self.library.get(name)? };
+            return Ok(VkDeviceFn::relayed(function, name));
         };
 
         let function = unsafe { get_proc_addr(device.raw_ptr(), name.as_ptr()) }
             .ok_or(VkLoadError::Command { name })?;
 
         // SAFETY: les tailles sont égales, et l'appelant garantit la signature.
-        Ok(unsafe { std::mem::transmute_copy(&function) })
+        Ok(VkDeviceFn::direct(unsafe { std::mem::transmute_copy(&function) }))
 
     }
 
