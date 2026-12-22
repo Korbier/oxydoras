@@ -7,8 +7,15 @@ use std::ptr;
 #[derive(Debug)]
 pub struct VkFenceCreateInfo {
     pub s_type: VkInfoStructureType,
-    pub p_next: *const c_void,
+    p_next: *const c_void,
     pub flags: VkFenceCreateFlags,
+}
+
+impl VkFenceCreateInfo {
+    pub fn flags(mut self, flags: VkFenceCreateFlags) -> Self {
+        self.flags = flags;
+        self
+    }
 }
 
 impl Default for VkFenceCreateInfo {

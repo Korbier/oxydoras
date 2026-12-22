@@ -7,9 +7,21 @@ use crate::binding::vk_vulkan_1_0::vk_flags::{VkCommandPoolCreateFlags};
 #[derive(Debug)]
 pub struct VkCommandPoolCreateInfo {
     pub s_type: VkInfoStructureType,
-    pub p_next: *const c_void,
+    p_next: *const c_void,
     pub flags: VkCommandPoolCreateFlags,
     pub queue_family_index: u32,
+}
+
+impl VkCommandPoolCreateInfo {
+    pub fn flags(mut self, flags: VkCommandPoolCreateFlags) -> Self {
+        self.flags = flags;
+        self
+    }
+
+    pub fn queue_family_index(mut self, queue_family_index: u32) -> Self {
+        self.queue_family_index = queue_family_index;
+        self
+    }
 }
 
 impl Default for VkCommandPoolCreateInfo {

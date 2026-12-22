@@ -2,16 +2,21 @@
 
 mod commun;
 
+use std::ffi::{CStr, c_char, c_void};
+
 use commun::{charger_vulkan, verifier};
 use oxydoras_vulkan::binding::constants::versions::{VK_VERSION_1_1, VK_VERSION_1_3};
+use oxydoras_vulkan::binding::vk_chain::{VkExtends, VkTaggedStructure};
 use oxydoras_vulkan::binding::vk_load_error::VkLoadError;
 use oxydoras_vulkan::binding::vk_vulkan::VkVulkan;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_application_info::VkApplicationInfo;
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::VkInfoStructureType;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_device_create_info::VkDeviceCreateInfo;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_device_queue_create_info::VkDeviceQueueCreateInfo;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_handle::VkHandle;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_instance_create_info::VkInstanceCreateInfo;
 use oxydoras_vulkan::binding::vk_vulkan_1_1::vk_physical_device_features_2::VkPhysicalDeviceFeatures2;
+use oxydoras_vulkan::binding::vk_vulkan_1_1::vk_physical_device_properties_2::VkPhysicalDeviceProperties2;
 use oxydoras_vulkan::binding::vk_vulkan_1_3::vk_physical_device_dynamic_rendering_features::VkPhysicalDeviceDynamicRenderingFeatures;
 
 fn creer_instance(vulkan: &VkVulkan, api_version: u32) -> (VkHandle, VkHandle) {
@@ -77,5 +82,47 @@ fn for_device_refuse_un_device_trop_ancien() {
 
     // `for_device` a échoué, mais `vulkan` permet encore de tout détruire.
     vulkan.v1_0().vk_destroy_device(&device);
+    vulkan.v1_0().vk_destroy_instance(&instance);
+}
+
+/// `VkPhysicalDeviceDriverProperties`, que le binding ne propose pas : une structure ajoutée depuis l'extérieur.
+#[repr(C)]
+struct DriverProperties {
+    s_type: VkInfoStructureType,
+    p_next: *mut c_void,
+    driver_id: i32,
+    driver_name: [c_char; 256],
+    driver_info: [c_char; 256],
+    conformance_version: [u8; 4],
+}
+
+// SAFETY: la structure est `repr(C)`, commence par `s_type` puis `p_next`, et ses champs sont privés.
+unsafe impl VkTaggedStructure for DriverProperties {}
+// SAFETY: vk.xml déclare `structextends="VkPhysicalDeviceProperties2"` pour cette structure.
+unsafe impl VkExtends<VkPhysicalDeviceProperties2<'_>> for DriverProperties {}
+
+#[test]
+fn lit_le_nom_du_pilote() {
+    let vulkan = charger_vulkan();
+    let (instance, physical_device) = creer_instance(&vulkan, VK_VERSION_1_3);
+
+    // Les propriétés de base et celles du pilote arrivent en un seul appel.
+    let mut pilote = DriverProperties {
+        s_type: VkInfoStructureType(1_000_196_000),
+        p_next: std::ptr::null_mut(),
+        driver_id: 0,
+        driver_name: [0; 256],
+        driver_info: [0; 256],
+        conformance_version: [0; 4],
+    };
+    let mut proprietes = VkPhysicalDeviceProperties2::default().push_next(&mut pilote);
+    vulkan.v1_1().vk_get_physical_device_properties_2(&physical_device, &mut proprietes);
+    assert!(proprietes.properties.api_version >= VK_VERSION_1_1);
+
+    // SAFETY: Vulkan garantit un nom terminé par un zéro.
+    let nom = unsafe { CStr::from_ptr(pilote.driver_name.as_ptr()) };
+    println!("pilote : {}", nom.to_string_lossy()); // visible avec --nocapture
+    assert!(!nom.is_empty());
+
     vulkan.v1_0().vk_destroy_instance(&instance);
 }

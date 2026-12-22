@@ -91,7 +91,7 @@ impl Contexte {
         let mut queue = VkHandle::null();
         vulkan.v1_0().vk_get_device_queue(&device, famille, 0, &mut queue);
 
-        let info = VkCommandPoolCreateInfo { queue_family_index: famille, ..Default::default() };
+        let info = VkCommandPoolCreateInfo::default().queue_family_index(famille);
         let mut command_pool = VkNonDispatchableHandle::null();
         verifier(vulkan.v1_0().vk_create_command_pool(&device, &info, &mut command_pool), "vkCreateCommandPool");
 
@@ -102,7 +102,7 @@ impl Contexte {
     pub fn executer(&self, enregistrer: impl FnOnce(&VkHandle)) {
         let vk = self.vulkan.v1_0();
 
-        let info = VkCommandBufferAllocateInfo { command_pool: self.command_pool.0, command_buffer_count: 1, ..Default::default() };
+        let info = VkCommandBufferAllocateInfo::default().command_pool(self.command_pool).command_buffer_count(1);
 
         // Le command buffer est libéré avec le command pool, à la fin du test.
         let mut command_buffers = [VkHandle::null()];
@@ -132,7 +132,7 @@ impl Contexte {
         // Le bit i de `memory_type_bits` indique si la ressource accepte le type de mémoire i.
         let memory_type_index = (0..memoires.memory_type_count).find(|&i| besoins.memory_type_bits & (1 << i) != 0 && memoires.memory_types[i as usize].property_flags.contains(proprietes)).expect("aucun type de mémoire ne convient");
 
-        let info = VkMemoryAllocateInfo { allocation_size: besoins.size, memory_type_index, ..Default::default() };
+        let info = VkMemoryAllocateInfo::default().allocation_size(besoins.size).memory_type_index(memory_type_index);
         let mut memoire = VkNonDispatchableHandle::null();
         verifier(vk.vk_allocate_memory(&self.device, &info, &mut memoire), "vkAllocateMemory");
         memoire

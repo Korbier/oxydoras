@@ -8,7 +8,7 @@ use crate::binding::vk_vulkan_1_2::vk_flags::VkResolveModeFlags;
 #[derive(Debug)]
 pub struct VkRenderingAttachmentInfo {
     pub s_type: VkInfoStructureType,
-    pub p_next: *const c_void,
+    p_next: *const c_void,
     pub image_view: VkNonDispatchableHandle,
     pub image_layout: VkImageLayout,
     pub resolve_mode: VkResolveModeFlags,
@@ -57,5 +57,45 @@ impl VkRenderingAttachmentInfo {
             clear_value: VkClearValue { color: VkClearColorValue { float32: clear_color } },
             ..Default::default()
         }
+    }
+
+    pub fn image_view(mut self, image_view: VkNonDispatchableHandle) -> Self {
+        self.image_view = image_view;
+        self
+    }
+
+    pub fn image_layout(mut self, image_layout: VkImageLayout) -> Self {
+        self.image_layout = image_layout;
+        self
+    }
+
+    pub fn resolve_mode(mut self, resolve_mode: VkResolveModeFlags) -> Self {
+        self.resolve_mode = resolve_mode;
+        self
+    }
+
+    pub fn resolve_image_view(mut self, resolve_image_view: VkNonDispatchableHandle) -> Self {
+        self.resolve_image_view = resolve_image_view;
+        self
+    }
+
+    pub fn resolve_image_layout(mut self, resolve_image_layout: VkImageLayout) -> Self {
+        self.resolve_image_layout = resolve_image_layout;
+        self
+    }
+
+    pub fn load_op(mut self, load_op: VkAttachmentLoadOp) -> Self {
+        self.load_op = load_op;
+        self
+    }
+
+    pub fn store_op(mut self, store_op: VkAttachmentStoreOp) -> Self {
+        self.store_op = store_op;
+        self
+    }
+
+    pub fn clear_value(mut self, clear_value: VkClearValue) -> Self {
+        self.clear_value = clear_value;
+        self
     }
 }

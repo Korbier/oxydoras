@@ -29,7 +29,7 @@ fn mesure_une_copie() {
     source.ecrire(&vec![7u8; taille as usize]);
 
     // Le GPU écrit ses mesures dans un query pool.
-    let info = VkQueryPoolCreateInfo { query_count: 2, ..Default::default() }; // des timestamps par défaut
+    let info = VkQueryPoolCreateInfo::default().query_count(2); // des timestamps par défaut
     let mut mesures = VkNonDispatchableHandle::null();
     verifier(vk.vk_create_query_pool(device, &info, &mut mesures), "vkCreateQueryPool");
 

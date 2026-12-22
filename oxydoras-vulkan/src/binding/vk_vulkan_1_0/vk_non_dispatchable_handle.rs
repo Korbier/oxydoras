@@ -9,7 +9,6 @@ unsafe impl Send for VkNonDispatchableHandle {}
 unsafe impl Sync for VkNonDispatchableHandle {}
 
 impl VkNonDispatchableHandle {
-
     pub fn null() -> Self {
         VkNonDispatchableHandle(ptr::null_mut())
     }

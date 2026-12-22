@@ -121,10 +121,7 @@ fn creer_pipeline(contexte: &Contexte, layout: VkNonDispatchableHandle, format: 
     let vertex_input = VkPipelineVertexInputStateCreateInfo::default().vertex_binding_descriptions(&bindings).vertex_attribute_descriptions(&attributs);
 
     let input_assembly = VkPipelineInputAssemblyStateCreateInfo::default(); // une liste de triangles
-    let rasterization = VkPipelineRasterizationStateCreateInfo {
-        cull_mode: VkCullModeFlags::empty(), // dessine les deux faces : l'ordre des sommets est sans effet
-        ..Default::default()
-    };
+    let rasterization = VkPipelineRasterizationStateCreateInfo::default().cull_mode(VkCullModeFlags::empty()); // dessine les deux faces : l'ordre des sommets est sans effet
     let multisample = VkPipelineMultisampleCreateInfo::default();
     let blend_attachments = [VkPipelineColorBlendAttachmentState::new(false)];
     let color_blend = VkPipelineColorBlendStateCreateInfo::default().attachments(&blend_attachments);

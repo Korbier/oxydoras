@@ -7,9 +7,21 @@ use std::ptr;
 #[derive(Debug)]
 pub struct VkMemoryBarrier {
     pub s_type: VkInfoStructureType,
-    pub p_next: *const c_void,
+    p_next: *const c_void,
     pub src_access_mask: VkAccessFlags,
     pub dst_access_mask: VkAccessFlags,
+}
+
+impl VkMemoryBarrier {
+    pub fn src_access_mask(mut self, src_access_mask: VkAccessFlags) -> Self {
+        self.src_access_mask = src_access_mask;
+        self
+    }
+
+    pub fn dst_access_mask(mut self, dst_access_mask: VkAccessFlags) -> Self {
+        self.dst_access_mask = dst_access_mask;
+        self
+    }
 }
 
 impl Default for VkMemoryBarrier {

@@ -7,7 +7,7 @@ use crate::binding::vk_vulkan_1_0::vk_queue_family_properties::VkQueueFamilyProp
 #[derive(Debug)]
 pub struct VkQueueFamilyProperties2 {
     pub s_type: VkInfoStructureType,
-    pub p_next: *mut c_void,
+    p_next: *mut c_void,
     pub properties: VkQueueFamilyProperties,
 }
 

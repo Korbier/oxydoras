@@ -6,10 +6,23 @@ use std::ffi::c_void;
 #[derive(Debug)]
 pub struct VkPipelineTessellationStateCreateInfo {
     pub s_type: VkInfoStructureType,
-    pub p_next: *const c_void,
+    p_next: *const c_void,
     pub flags: VkPipelineTessellationStateCreateFlags,
     pub patch_control_points: u32,
 }
+
+impl VkPipelineTessellationStateCreateInfo {
+    pub fn flags(mut self, flags: VkPipelineTessellationStateCreateFlags) -> Self {
+        self.flags = flags;
+        self
+    }
+
+    pub fn patch_control_points(mut self, patch_control_points: u32) -> Self {
+        self.patch_control_points = patch_control_points;
+        self
+    }
+}
+
 impl Default for VkPipelineTessellationStateCreateInfo {
     fn default() -> Self {
         VkPipelineTessellationStateCreateInfo {
