@@ -761,18 +761,27 @@ type VkCmdResetQueryPool = unsafe extern "system" fn(
 ) -> VkResult;
 
 impl VkVulkan {
-    pub fn vk_get_instance_proc<T>(&self, instance: &VkHandle, symbol: &[u8]) -> T {
-        let vk_get_instance_proc_addr = self
-            .vk_get_instance_proc_addr(instance, symbol)
-            .expect("Failed to load symbol");
-        unsafe {
-            assert_eq!(
-                size_of::<T>(),
-                size_of::<unsafe extern "system" fn()>(),
-                "La taille de T doit correspondre à celle du pointeur de fonction"
-            );
-            core::mem::transmute_copy::<unsafe extern "system" fn(), T>(&vk_get_instance_proc_addr)
-        }
+
+    /// Charge une fonction absente de la bibliothèque, comme celles des extensions.
+    ///
+    /// # Safety
+    /// `T` doit être la signature exacte de `name`.
+    pub(crate) unsafe fn vk_get_instance_proc<T: Copy>(&self, instance: &VkHandle, name: &'static CStr,
+    ) -> Result<T, VkLoadError> {
+
+        const { assert!(size_of::<T>() == size_of::<unsafe extern "system" fn()>(), "T doit être un pointeur de fonction") };
+
+        let function = self
+            .vk_get_instance_proc_addr(instance, name)
+            .ok_or(VkLoadError::Command { name })?;
+
+        // SAFETY: les tailles sont égales, et l'appelant garantit la signature.
+        Ok(unsafe { std::mem::transmute_copy(&function) })
+        
+    }
+
+    pub fn vk_get_instance_proc_addr(&self, instance: &VkHandle, name: &CStr) -> VkVoidResult {
+        unsafe { (self.vk_get_instance_proc_addr)(instance.raw_ptr(), name.as_ptr()) }
     }
 
     pub fn vk_enumerate_instance_extension_properties(

@@ -29,19 +29,3 @@ impl Display for VkLibrary {
         write!(f, "VkLibrary[path={}]", self.path)
     }
 }
-
-#[derive(Debug)]
-pub enum VkLoadError {
-    Library { path: String, source: libloading::Error },
-    Symbol { name: &'static CStr, source: libloading::Error },
-}
-
-impl Display for VkLoadError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Library { path, .. } => write!(f, "bibliothèque Vulkan introuvable : {path}"),
-            Self::Symbol { name, .. } => write!(f, "fonction Vulkan absente : {}", name.to_string_lossy()),
-        }
-    }
-}
-impl std::error::Error for VkLoadError {}
