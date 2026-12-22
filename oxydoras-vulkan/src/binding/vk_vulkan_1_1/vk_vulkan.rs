@@ -1,4 +1,5 @@
-use crate::binding::vk_library::{VkLibrary, VkLoadError};
+use crate::binding::vk_library::VkLibrary;
+use crate::binding::vk_load_error::VkLoadError;
 use crate::binding::vk_vulkan_1_0::vk_handle::VkHandle;
 use crate::binding::vk_vulkan_1_1::vk_physical_device_features_2::VkPhysicalDeviceFeatures2;
 use crate::binding::vk_vulkan_1_1::vk_physical_device_properties_2::VkPhysicalDeviceProperties2;

@@ -1,7 +1,8 @@
 use std::ffi::{CStr, c_char, c_void};
 use std::ptr;
 use crate::binding::vk_allocator::AllocationCallbacks;
-use crate::binding::vk_library::{VkLibrary, VkLoadError};
+use crate::binding::vk_library::VkLibrary;
+use crate::binding::vk_load_error::VkLoadError;
 use crate::binding::vk_vulkan_1_0::vk_buffer_create_info::VkBufferCreateInfo;
 use crate::binding::vk_vulkan_1_0::vk_buffer_memory_barrier::VkBufferMemoryBarrier;
 use crate::binding::vk_vulkan_1_0::vk_command_buffer_allocate_info::VkCommandBufferAllocateInfo;
@@ -798,15 +799,6 @@ impl VkVulkan {
         two_step_call(|count, data| unsafe {
             (self.vk_enumerate_instance_layer_properties)(count, data)
         })
-    }
-
-    pub fn vk_get_instance_proc_addr(&self, instance: &VkHandle, p_name: &[u8]) -> VkVoidResult {
-        unsafe {
-            (self.vk_get_instance_proc_addr)(
-                instance.raw_ptr(),
-                CStr::from_bytes_with_nul_unchecked(p_name).as_ptr(),
-            )
-        }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateInstance.html>"]
