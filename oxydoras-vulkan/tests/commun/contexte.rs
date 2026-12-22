@@ -21,6 +21,7 @@ use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_physical_device_memory_propertie
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_submit_info::VkSubmitInfo;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkMemoryRequirements};
 use oxydoras_vulkan::binding::vk_vulkan_1_3::vk_physical_device_dynamic_rendering_features::VkPhysicalDeviceDynamicRenderingFeatures;
+use oxydoras_vulkan::binding::vk_vulkan_1_3::vk_physical_device_synchronization_2_features::VkPhysicalDeviceSynchronization2Features;
 
 use super::validation::{Messages, VALIDATION_FEATURES_NAME, ValidationFeatures};
 use super::verifier;
@@ -90,11 +91,13 @@ impl Contexte {
         let priorites = [1.0];
         let queues = [VkDeviceQueueCreateInfo::default().queue_family_index(famille).queue_priorities(&priorites)];
         let mut dynamic_rendering = VkPhysicalDeviceDynamicRenderingFeatures::enabled();
+        let mut synchronization2 = VkPhysicalDeviceSynchronization2Features::enabled();
         let extensions: Vec<_> = extensions_device.iter().map(|nom| nom.as_ptr()).collect();
         let info = VkDeviceCreateInfo::default()
             .queue_create_infos(&queues)
             .enabled_extension_names(&extensions)
-            .push_next(&mut dynamic_rendering);
+            .push_next(&mut dynamic_rendering)
+            .push_next(&mut synchronization2);
         let mut device = VkHandle::null();
         verifier(global.v1_0().vk_create_device(&physical_device, &info, &mut device), "vkCreateDevice");
 

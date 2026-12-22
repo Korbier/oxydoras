@@ -254,18 +254,18 @@ type VkEnumeratePhysicalDevices = unsafe extern "system" fn(
 type VkGetPhysicalDeviceProperties = unsafe extern "system" fn(
     physical_device: *const u8,
     p_properties: *mut VkPhysicalDeviceProperties,
-) -> VkVoidResult;
+);
 
 type VkGetPhysicalDeviceFeatures = unsafe extern "system" fn(
     physical_device: *const u8,
     p_properties: *mut VkPhysicalDeviceFeatures,
-) -> VkVoidResult;
+);
 
 type VkGetPhysicalDeviceQueueFamilyProperties = unsafe extern "system" fn(
     physical_device: *const u8,
     p_queue_family_property_count: *mut u32,
     p_queue_family_properties: *mut VkQueueFamilyProperties,
-) -> VkVoidResult;
+);
 
 type VkCreateDevice = unsafe extern "system" fn(
     physical_device: *const u8,
@@ -277,14 +277,14 @@ type VkCreateDevice = unsafe extern "system" fn(
 type VkDestroyDevice = unsafe extern "system" fn(
     device: *const u8,
     p_allocator: *const AllocationCallbacks,
-) -> VkVoidResult;
+);
 
 type VkGetDeviceQueue = unsafe extern "system" fn(
     device: *const u8,
     queue_family_index: u32,
     queue_index: u32,
     p_queue: *mut VkHandle,
-) -> VkVoidResult;
+);
 
 type VkEnumerateDeviceExtensionProperties = unsafe extern "system" fn(
     physical_device: *const u8,
@@ -304,7 +304,7 @@ type VkDestroyImage = unsafe extern "system" fn(
     device: *const u8,
     image: VkNonDispatchableHandle,
     p_allocator: *const AllocationCallbacks,
-) -> VkVoidResult;
+);
 
 type VkCreateImageView = unsafe extern "system" fn(
     device: *const u8,
@@ -317,7 +317,7 @@ type VkDestroyImageView = unsafe extern "system" fn(
     device: *const u8,
     image_view: VkNonDispatchableHandle,
     p_allocator: *const AllocationCallbacks,
-) -> VkVoidResult;
+);
 
 type VkCreateShaderModule = unsafe extern "system" fn(
     device: *const u8,
@@ -330,7 +330,7 @@ type VkDestroyShaderModule = unsafe extern "system" fn(
     device: *const u8,
     shader_module: VkNonDispatchableHandle,
     p_allocator: *const AllocationCallbacks,
-) -> VkVoidResult;
+);
 
 type VkCreatePipelineLayout = unsafe extern "system" fn(
     device: *const u8,
@@ -343,7 +343,7 @@ type VkDestroyPipelineLayout = unsafe extern "system" fn(
     device: *const u8,
     pipeline_layout: VkNonDispatchableHandle,
     p_allocator: *const AllocationCallbacks,
-) -> VkVoidResult;
+);
 
 type VkCreateRenderPass = unsafe extern "system" fn(
     device: *const u8,
@@ -356,7 +356,7 @@ type VkDestroyRenderPass = unsafe extern "system" fn(
     device: *const u8,
     render_pass: VkNonDispatchableHandle,
     p_allocator: *const AllocationCallbacks,
-) -> VkVoidResult;
+);
 
 type VkCreateGraphicsPipelines = unsafe extern "system" fn(
     device: *const u8,
@@ -371,7 +371,7 @@ type VkDestroyPipeline = unsafe extern "system" fn(
     device: *const u8,
     pipeline: VkNonDispatchableHandle,
     p_allocator: *const AllocationCallbacks,
-) -> VkVoidResult;
+);
 
 type VkCreateFramebuffer = unsafe extern "system" fn(
     device: *const u8,
@@ -384,7 +384,7 @@ type VkDestroyFramebuffer = unsafe extern "system" fn(
     device: *const u8,
     framebuffer: VkNonDispatchableHandle,
     p_allocator: *const AllocationCallbacks,
-) -> VkVoidResult;
+);
 
 type VkCreateCommandPool = unsafe extern "system" fn(
     device: *const u8,
@@ -397,7 +397,7 @@ type VkDestroyCommandPool = unsafe extern "system" fn(
     device: *const u8,
     command_pool: VkNonDispatchableHandle,
     p_allocator: *const AllocationCallbacks,
-) -> VkVoidResult;
+);
 
 type VkAllocateCommandBuffers = unsafe extern "system" fn(
     device: *const u8,
@@ -463,7 +463,7 @@ type VkDestroySemaphore = unsafe extern "system" fn(
     device: *const u8,
     semaphore: VkNonDispatchableHandle,
     p_allocator: *const AllocationCallbacks,
-) -> VkVoidResult;
+);
 
 type VkQueueSubmit = unsafe extern "system" fn(
     queue: *const u8,
@@ -835,7 +835,7 @@ impl VkVulkan {
         &self,
         physical_device: &VkHandle,
         physical_device_properties: &mut VkPhysicalDeviceProperties,
-    ) -> VkVoidResult {
+    ) {
         unsafe {
             (self.vk_get_physical_device_properties)(
                 physical_device.raw_ptr(),
@@ -849,7 +849,7 @@ impl VkVulkan {
         &self,
         physical_device: &VkHandle,
         physical_device_features: &mut VkPhysicalDeviceFeatures,
-    ) -> VkVoidResult {
+    ) {
         unsafe {
             (self.vk_get_physical_device_features)(
                 physical_device.raw_ptr(),
@@ -864,18 +864,13 @@ impl VkVulkan {
         physical_device: &VkHandle,
         queue_family_properties: &mut Vec<VkQueueFamilyProperties>,
     ) {
-        two_step_call_void(|count, data| unsafe {
+        queue_family_properties.extend(two_step_call_void(|count, data| unsafe {
             (self.vk_get_physical_device_queue_family_properties)(
                 physical_device.raw_ptr(),
                 count,
                 data,
             )
-        })
-            .unwrap()
-            .iter()
-            .for_each(|properties| {
-                queue_family_properties.push(properties.clone());
-            })
+        }));
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateDevice.html>"]
@@ -886,12 +881,12 @@ impl VkVulkan {
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroyDevice.html>"]
-    pub fn vk_destroy_device(&self, device: &VkHandle) -> VkVoidResult {
+    pub fn vk_destroy_device(&self, device: &VkHandle) {
         unsafe { (self.vk_destroy_device)(device.raw_ptr(), ptr::null()) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetDeviceQueue.html>"]
-    pub fn vk_get_device_queue(&self, device: &VkHandle, queue_family_index: u32, queue_index: u32, p_queue: &mut VkHandle, ) -> VkVoidResult {
+    pub fn vk_get_device_queue(&self, device: &VkHandle, queue_family_index: u32, queue_index: u32, p_queue: &mut VkHandle, ) {
         unsafe {
             (self.vk_get_device_queue)(device.raw_ptr(), queue_family_index, queue_index, p_queue)
         }
@@ -924,7 +919,7 @@ impl VkVulkan {
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroyImage.html>"]
-    pub fn vk_destroy_image(&self, device: &VkHandle, image: VkNonDispatchableHandle) -> VkVoidResult {
+    pub fn vk_destroy_image(&self, device: &VkHandle, image: VkNonDispatchableHandle) {
         unsafe { (self.vk_destroy_image)(device.raw_ptr(), image, ptr::null()) }
     }
 
@@ -936,7 +931,7 @@ impl VkVulkan {
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroyImageView.html>"]
-    pub fn vk_destroy_image_view(&self, device: &VkHandle, image_view: VkNonDispatchableHandle) -> VkVoidResult {
+    pub fn vk_destroy_image_view(&self, device: &VkHandle, image_view: VkNonDispatchableHandle) {
         unsafe { (self.vk_destroy_image_view)(device.raw_ptr(), image_view, ptr::null()) }
     }
 
@@ -948,7 +943,7 @@ impl VkVulkan {
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroyShaderModule.html>"]
-    pub fn vk_destroy_shader_module(&self, device: &VkHandle, shader_module: VkNonDispatchableHandle) -> VkVoidResult {
+    pub fn vk_destroy_shader_module(&self, device: &VkHandle, shader_module: VkNonDispatchableHandle) {
         unsafe {
             (self.vk_destroy_shader_module)(device.raw_ptr(), shader_module, ptr::null())
         }
@@ -962,7 +957,7 @@ impl VkVulkan {
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroyPipelineLayout.html>"]
-    pub fn vk_destroy_pipeline_layout(&self, device: &VkHandle, pipeline_layout: VkNonDispatchableHandle) -> VkVoidResult {
+    pub fn vk_destroy_pipeline_layout(&self, device: &VkHandle, pipeline_layout: VkNonDispatchableHandle) {
         unsafe {
             (self.vk_destroy_pipeline_layout)(device.raw_ptr(), pipeline_layout, ptr::null())
         }
@@ -976,7 +971,7 @@ impl VkVulkan {
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroyRenderPass.html>"]
-    pub fn vk_destroy_render_pass(&self, device: &VkHandle, render_pass: VkNonDispatchableHandle) -> VkVoidResult {
+    pub fn vk_destroy_render_pass(&self, device: &VkHandle, render_pass: VkNonDispatchableHandle) {
         unsafe {
             (self.vk_destroy_render_pass)(device.raw_ptr(), render_pass, ptr::null())
         }
@@ -992,7 +987,7 @@ impl VkVulkan {
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroyPipeline.html>"]
-    pub fn vk_destroy_pipeline(&self, device: &VkHandle, pipeline: VkNonDispatchableHandle) -> VkVoidResult {
+    pub fn vk_destroy_pipeline(&self, device: &VkHandle, pipeline: VkNonDispatchableHandle) {
         unsafe {
             (self.vk_destroy_pipeline)(device.raw_ptr(), pipeline, ptr::null())
         }
@@ -1006,7 +1001,7 @@ impl VkVulkan {
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroyPipeline.html>"]
-    pub fn vk_destroy_framebuffer(&self, device: &VkHandle, framebuffer: VkNonDispatchableHandle) -> VkVoidResult {
+    pub fn vk_destroy_framebuffer(&self, device: &VkHandle, framebuffer: VkNonDispatchableHandle) {
         unsafe {
             (self.vk_destroy_framebuffer)(device.raw_ptr(), framebuffer, ptr::null())
         }
@@ -1020,7 +1015,7 @@ impl VkVulkan {
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroyCommandPool.html>"]
-    pub fn vk_destroy_command_pool(&self, device: &VkHandle, command_pool: VkNonDispatchableHandle) -> VkVoidResult {
+    pub fn vk_destroy_command_pool(&self, device: &VkHandle, command_pool: VkNonDispatchableHandle) {
         unsafe {
             (self.vk_destroy_command_pool)(device.raw_ptr(), command_pool, ptr::null())
         }
@@ -1097,7 +1092,7 @@ impl VkVulkan {
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroySemaphore.html>"]
-    pub fn vk_destroy_semaphore(&self, device: &VkHandle, semaphore: VkNonDispatchableHandle) -> VkVoidResult {
+    pub fn vk_destroy_semaphore(&self, device: &VkHandle, semaphore: VkNonDispatchableHandle) {
         unsafe {
             (self.vk_destroy_semaphore)(device.raw_ptr(), semaphore, ptr::null())
         }

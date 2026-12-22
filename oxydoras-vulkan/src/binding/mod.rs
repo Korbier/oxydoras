@@ -18,6 +18,8 @@ pub mod vk_vulkan_1_4;
 mod vk_loader;
 mod vk_device_fn;
 
+/// Adresse de fonction renvoyée par `vkGetInstanceProcAddr` et `vkGetDeviceProcAddr`, sans son vrai type
+/// (`PFN_vkVoidFunction`). `None` si la fonction n'existe pas.
 pub type VkVoidResult = Option<unsafe extern "system" fn()>;
 
 pub const fn make_api_version(variant: u32, major: u32, minor: u32, patch: u32) -> u32 {
@@ -53,8 +55,8 @@ pub fn two_step_call<T: Default + Clone>(f: impl Fn(&mut u32, *mut T) -> VkResul
 
 }
 
-/// Comme `two_step_call`, pour les fonctions Vulkan qui ne renvoient pas de `VkResult`.
-pub fn two_step_call_void<T: Default + Clone>(f: impl Fn(&mut u32, *mut T) -> VkVoidResult,) -> Result<Vec<T>, VkResult> {
+/// Comme `two_step_call`, pour les fonctions Vulkan qui ne renvoient rien et ne peuvent donc pas échouer.
+pub fn two_step_call_void<T: Default + Clone>(f: impl Fn(&mut u32, *mut T),) -> Vec<T> {
 
     let mut count: u32 = u32::default();
     f(&mut count, ptr::null_mut());
@@ -63,6 +65,6 @@ pub fn two_step_call_void<T: Default + Clone>(f: impl Fn(&mut u32, *mut T) -> Vk
     f(&mut count, data.as_mut_ptr());
     data.truncate(count as usize);
 
-    Ok(data)
+    data
 
 }

@@ -71,11 +71,8 @@ fn raccourcit_la_liste_si_elle_diminue() {
     let liste = |data: *mut u32| -> &[u32] { if data.is_null() { &[1, 2, 3] } else { &[1] } };
     assert_eq!(two_step_call(|count, data| lister(liste(data), count, data)), Ok(vec![1]));
 
-    let resultat = two_step_call_void(|count, data| {
-        verifier(lister(liste(data), count, data), "liste");
-        None
-    });
-    assert_eq!(resultat, Ok(vec![1]));
+    let resultat = two_step_call_void(|count, data| verifier(lister(liste(data), count, data), "liste"));
+    assert_eq!(resultat, vec![1]);
 }
 
 #[test]
