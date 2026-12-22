@@ -1,0 +1,15 @@
+use bitflags::bitflags;
+
+bitflags! {
+    #[repr(transparent)]
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+    pub struct VkSwapchainCreateFlagsKHR: u32 {
+        const VK_SWAPCHAIN_CREATE_SPLIT_INSTANCE_BIND_REGIONS_BIT_KHR = 0x00000001;
+        const VK_SWAPCHAIN_CREATE_PROTECTED_BIT_KHR = 0x00000002;
+        const VK_SWAPCHAIN_CREATE_MUTABLE_FORMAT_BIT_KHR = 0x00000004;
+        const VK_SWAPCHAIN_CREATE_PRESENT_ID_2_BIT_KHR = 0x00000040;
+        const VK_SWAPCHAIN_CREATE_PRESENT_WAIT_2_BIT_KHR = 0x00000080;
+        const VK_SWAPCHAIN_CREATE_DEFERRED_MEMORY_ALLOCATION_BIT_KHR = 0x00000008;
+        const VK_SWAPCHAIN_CREATE_DEFERRED_MEMORY_ALLOCATION_BIT_EXT = 0x00000008;
+    }
+}
