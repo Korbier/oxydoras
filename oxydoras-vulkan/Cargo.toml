@@ -11,6 +11,10 @@ bitflags = "2.13.1"
 version = "0.1.43"
 features = ["attributes"]
 
+# Affiche les messages `tracing` dans les tests.
+[dev-dependencies]
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt"] }
+
 # Ouvre la fenêtre de l'exemple `triangle`.
 [target.'cfg(windows)'.dev-dependencies]
 winit = "0.30"
