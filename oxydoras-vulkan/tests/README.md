@@ -14,6 +14,7 @@ Chaque test est aussi un exemple : il montre comment se servir du binding, puis 
 | `007_swapchain.rs` | Utiliser les extensions : messages de debug, surface, swapchain, présentation |
 | `008_timestamp.rs` | Mesurer la durée d'une copie sur le GPU avec des timestamps |
 | `009_tailles.rs` | Allouer plusieurs objets d'un coup, et ce qui arrive quand une slice n'a pas la bonne taille |
+| `010_messages.rs` | Afficher les messages de Vulkan avec `tracing`, et choisir lesquels |
 
 Les numéros vont du plus simple au plus évolué : pour découvrir le binding, lis-les dans l'ordre.
 

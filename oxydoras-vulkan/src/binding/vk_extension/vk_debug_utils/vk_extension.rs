@@ -9,7 +9,7 @@ use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchable
 use crate::binding::vk_vulkan_1_0::vk_types::VkBool32;
 use std::borrow::Cow;
 use std::ffi::{CStr, c_void};
-use std::ptr;
+use std::{panic, ptr};
 
 /// Les fonctions de `VK_EXT_debug_utils`.
 #[derive(Debug)]
@@ -47,7 +47,17 @@ impl VkExtension {
     }
 }
 
-/// Affiche chaque message reçu. À donner à `VkDebugUtilsMessengerCreateInfoEXT::pfn_user_callback`.
+/// Transmet chaque message à `tracing`, avec le niveau qui correspond à sa gravité.
+///
+/// À donner à `VkDebugUtilsMessengerCreateInfoEXT::pfn_user_callback`. Les messages ne s'affichent que si
+/// l'application a installé un abonné `tracing`, par exemple `tracing_subscriber::fmt().init()`.
+///
+/// | Gravité | Niveau |
+/// | --- | --- |
+/// | `ERROR` | `error` |
+/// | `WARNING` | `warn` |
+/// | `INFO` | `info` |
+/// | `VERBOSE` | `debug` |
 ///
 /// # Safety
 /// À faire appeler par Vulkan : `p_callback_data` doit être valide.
@@ -69,7 +79,19 @@ pub unsafe extern "system" fn vk_debug_callback(
         unsafe { CStr::from_ptr(callback_data.p_message).to_string_lossy() }
     };
 
-    println!("[{message_severity:?}][{message_type:?}][{message_id_number}]\n{message}");
+    // L'abonné `tracing` est du code de l'application : il peut paniquer. Une panique qui sort d'une fonction
+    // `extern "system"` arrête le programme, donc on la retient ici. Seul le message est perdu.
+    let _ = panic::catch_unwind(|| {
+        if message_severity.contains(VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT) {
+            tracing::error!("[{message_type:?}][{message_id_number}]\n{message}");
+        } else if message_severity.contains(VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT) {
+            tracing::warn!("[{message_type:?}][{message_id_number}]\n{message}");
+        } else if message_severity.contains(VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT) {
+            tracing::info!("[{message_type:?}][{message_id_number}]\n{message}");
+        } else {
+            tracing::debug!("[{message_type:?}][{message_id_number}]\n{message}");
+        }
+    });
 
     VkBool32::VK_FALSE
 }
