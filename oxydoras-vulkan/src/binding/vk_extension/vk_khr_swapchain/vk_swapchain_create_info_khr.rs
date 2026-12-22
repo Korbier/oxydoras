@@ -12,6 +12,15 @@ use std::ffi::c_void;
 use std::marker::PhantomData;
 use std::ptr;
 
+/// Réglages d'un swapchain.
+///
+/// `surface`, `min_image_count`, `image_format`, `image_color_space`, `image_extent` et `image_usage` sont à remplir : ils dépendent de la
+/// fenêtre et du GPU. Les autres ont une valeur par défaut :
+///
+/// - `image_sharing_mode` : `EXCLUSIVE`, une seule famille de queues utilise les images ;
+/// - `present_mode` : `FIFO`, au rythme de l'écran, le seul mode garanti partout ;
+/// - `pre_transform` : `IDENTITY`, à remplacer par `current_transform` de la surface si l'écran peut être tourné ;
+/// - `composite_alpha` : `OPAQUE`, la fenêtre n'est pas transparente.
 #[repr(C)]
 #[derive(Debug)]
 pub struct VkSwapchainCreateInfoKHR<'a> {
@@ -125,12 +134,12 @@ impl Default for VkSwapchainCreateInfoKHR<'_> {
             image_extent: VkExtent2D::new(0, 0),
             image_array_layers: 1,
             image_usage: VkImageUsageFlags::empty(),
-            image_sharing_mode: VkSharingMode::VK_SHARING_MODE_CONCURRENT,
+            image_sharing_mode: VkSharingMode::VK_SHARING_MODE_EXCLUSIVE,
             queue_family_index_count: 0,
             p_queue_family_indices: ptr::null(),
-            pre_transform: VkSurfaceTransformFlagsKHR::empty(),
-            composite_alpha: VkCompositeAlphaFlagsKHR::empty(),
-            present_mode: VkPresentModeKHR::VK_PRESENT_MODE_IMMEDIATE_KHR,
+            pre_transform: VkSurfaceTransformFlagsKHR::VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR,
+            composite_alpha: VkCompositeAlphaFlagsKHR::VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR,
+            present_mode: VkPresentModeKHR::VK_PRESENT_MODE_FIFO_KHR,
             clipped: VkBool32::VK_FALSE,
             old_swapchain: VkNonDispatchableHandle::default(),
             _marker: PhantomData,
