@@ -158,7 +158,7 @@ fn creer_pipeline(contexte: &Contexte, layout: VkNonDispatchableHandle, format: 
 
 fn creer_shader(contexte: &Contexte, spirv: &[u8]) -> VkNonDispatchableHandle {
     // Vulkan attend des mots de 32 bits alignés, ce que `include_bytes!` ne garantit pas.
-    let mots: Vec<u32> = spirv.chunks_exact(4).map(|mot| u32::from_le_bytes([mot[0], mot[1], mot[2], mot[3]])).collect();
+    let mots: Vec<u32> = spirv.as_chunks::<4>().0.iter().map(|mot| u32::from_le_bytes(*mot)).collect();
     let info = VkShaderModuleCreateInfo::default().code(&mots);
     let mut shader = VkNonDispatchableHandle::null();
     verifier(contexte.vulkan.v1_0().vk_create_shader_module(&contexte.device, &info, &mut shader), "vkCreateShaderModule");

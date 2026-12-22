@@ -61,7 +61,7 @@ impl Image {
             contexte.vulkan.v1_0().vk_cmd_pipeline_barrier(commandes, VkPipelineStageFlags::VK_PIPELINE_STAGE_TRANSFER_BIT, VkPipelineStageFlags::VK_PIPELINE_STAGE_HOST_BIT, VkDependencyFlags::empty(), &[], &[barriere], &[]);
         });
 
-        let pixels = buffer.lire().chunks_exact(4).map(|pixel| [pixel[0], pixel[1], pixel[2], pixel[3]]).collect();
+        let pixels = buffer.lire().as_chunks::<4>().0.to_vec();
         buffer.detruire(contexte);
         pixels
     }
