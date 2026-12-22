@@ -8,7 +8,7 @@ Chaque test est aussi un exemple : il montre comment se servir du binding, puis 
 | `device.rs` | Choisir une queue, activer dynamic rendering, créer un device, utiliser `for_device` |
 | `chainage.rs` | Étendre une structure avec `push_next` (sans pilote) |
 | `buffer.rs` | Copier un buffer avec le GPU et relire le résultat |
-| `triangle.rs` | Dessiner un triangle indexé et vérifier ses pixels |
+| `triangle.rs` | Dessiner un triangle indexé et vérifier ses pixels (le dessin est dans `commun/triangle.rs`) |
 | `swapchain.rs` | Utiliser les extensions : messages de debug, surface, swapchain, présentation |
 | `validation.rs` | Des fautes commises exprès, que les validation layers doivent signaler |
 
@@ -26,10 +26,21 @@ cargo test -p oxydoras-vulkan
 
 - Le nom du fichier varie selon la version de Mesa (`lvp_icd.x86_64.json` par exemple).
 - Sans `VK_DRIVER_FILES`, les tests utilisent le premier GPU de la machine. C'est utile aussi : lavapipe tolère des erreurs qu'un vrai pilote ne pardonne pas.
-- Sous Windows, le [SDK Vulkan](https://vulkan.lunarg.com/) fournit les validation layers, et les tests utilisent alors ton GPU. Cette configuration n'a pas encore été essayée.
+- Sous Windows, le [SDK Vulkan](https://vulkan.lunarg.com/) fournit les validation layers, et les tests utilisent alors ton GPU. Le test de présentation de `swapchain.rs` est ignoré, avec un message, si le pilote ne propose pas `VK_EXT_headless_surface`.
+- cargo s'arrête au premier fichier en échec. Pour tous les lancer quand même : `cargo test -p oxydoras-vulkan --no-fail-fast`
 - Pour un seul fichier, avec ses messages : `cargo test -p oxydoras-vulkan --test instance -- --nocapture`
 
 L'action GitHub « Tests Vulkan » lance la même commande à chaque push sur `main` et sur chaque pull request.
+
+## Voir le triangle à l'écran
+
+Les tests dessinent hors écran, donc rien ne s'affiche. Sous Windows, cet exemple ouvre une fenêtre avec le même triangle :
+
+```sh
+cargo run -p oxydoras-vulkan --example triangle
+```
+
+Le code est dans `examples/triangle/fenetre.rs` : surface Windows, swapchain, boucle de rendu, changement de taille. À la fermeture, il signale lui aussi ce que les validation layers ont trouvé.
 
 ## Ajouter un test
 
@@ -55,7 +66,7 @@ Règle du projet : un nouveau développement, un nouveau test.
 3. Détruis ce que tu as créé. À la fin du test, `Contexte` échoue si les validation layers ont signalé quelque chose, objets oubliés compris.
 4. Ajoute une ligne au tableau ci-dessus pour un nouveau fichier.
 
-`commun/` contient les outils partagés : le contexte, un buffer accessible au CPU, une image de rendu et la réception des messages de validation.
+`commun/` contient les outils partagés : le contexte, un buffer accessible au CPU, une image de rendu, un triangle et la réception des messages de validation.
 
 ## Modifier un shader
 

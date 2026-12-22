@@ -8,11 +8,16 @@
 mod buffer;
 mod contexte;
 mod image;
+mod triangle;
 mod validation;
 
 pub use buffer::Buffer;
 pub use contexte::Contexte;
 pub use image::Image;
+pub use triangle::Triangle;
+
+use std::ffi::CStr;
+use std::io::Write;
 
 use oxydoras_vulkan::binding::vk_library::VkLibrary;
 use oxydoras_vulkan::binding::vk_vulkan::VkVulkan;
@@ -34,4 +39,24 @@ pub fn charger_vulkan() -> VkVulkan {
 #[track_caller]
 pub fn verifier(resultat: VkResult, action: &str) {
     assert_eq!(resultat, VkResult::VK_SUCCESS, "échec : {action}");
+}
+
+/// Indique si le pilote propose `extension`. Sinon, affiche que le test est ignoré : il doit alors s'arrêter.
+///
+/// Dans l'action GitHub (`CI`), le test échoue au contraire : lavapipe propose tout ce qu'il faut, et un test
+/// ignoré sans que personne ne le voie ne protège plus rien.
+pub fn extension_disponible(vulkan: &VkVulkan, extension: &CStr) -> bool {
+    let extensions = vulkan.v1_0().vk_enumerate_instance_extension_properties().expect("liste des extensions");
+    let disponible = extensions.iter().any(|propriete| {
+        // SAFETY: Vulkan garantit un nom terminé par un zéro.
+        unsafe { CStr::from_ptr(propriete.extension_name.as_ptr()) == extension }
+    });
+    if !disponible {
+        let test = std::thread::current().name().unwrap_or("test").to_owned();
+        let message = format!("{test} ignoré : ce pilote ne propose pas {}", extension.to_string_lossy());
+        assert!(std::env::var_os("CI").is_none(), "{message}");
+        // cargo cache ce qu'un test réussi écrit avec `eprintln!`, mais pas une écriture directe.
+        let _ = writeln!(std::io::stderr(), "{message}");
+    }
+    disponible
 }

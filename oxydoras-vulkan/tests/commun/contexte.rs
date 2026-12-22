@@ -1,3 +1,5 @@
+use std::ffi::CStr;
+
 use oxydoras_vulkan::binding::constants::extensions::extension::EXT_DEBUG_UTILS_NAME;
 use oxydoras_vulkan::binding::constants::layers::LAYER_KHRONOS_VALIDATION_NAME;
 use oxydoras_vulkan::binding::constants::versions::VK_VERSION_1_3;
@@ -33,18 +35,26 @@ pub struct Contexte {
     pub physical_device: VkHandle,
     pub device: VkHandle,
     pub queue: VkHandle,
+    pub famille: u32,
     command_pool: VkNonDispatchableHandle,
     messages: Messages,
 }
 
 impl Contexte {
     pub fn new() -> Self {
+        Self::avec_extensions(&[], &[])
+    }
+
+    /// Active en plus des extensions de l'instance et du device, par exemple pour ouvrir une fenêtre.
+    pub fn avec_extensions(instance: &[&CStr], device: &[&CStr]) -> Self {
+        let (extensions_instance, extensions_device) = (instance, device);
         let global = super::charger_vulkan();
 
         // Instance, avec les validation layers et l'extension qui transmet leurs messages.
         let application = VkApplicationInfo::default().application_name(c"tests oxydoras").api_version(VK_VERSION_1_3);
         let layers = [LAYER_KHRONOS_VALIDATION_NAME.as_ptr()];
-        let extensions = [EXT_DEBUG_UTILS_NAME.as_ptr(), VALIDATION_FEATURES_NAME.as_ptr()];
+        let mut extensions = vec![EXT_DEBUG_UTILS_NAME.as_ptr(), VALIDATION_FEATURES_NAME.as_ptr()];
+        extensions.extend(extensions_instance.iter().map(|nom| nom.as_ptr()));
         let mut controles = ValidationFeatures::synchronisation();
         let info = VkInstanceCreateInfo::default()
             .application_info(&application)
@@ -80,7 +90,11 @@ impl Contexte {
         let priorites = [1.0];
         let queues = [VkDeviceQueueCreateInfo::default().queue_family_index(famille).queue_priorities(&priorites)];
         let mut dynamic_rendering = VkPhysicalDeviceDynamicRenderingFeatures::enabled();
-        let info = VkDeviceCreateInfo::default().queue_create_infos(&queues).push_next(&mut dynamic_rendering);
+        let extensions: Vec<_> = extensions_device.iter().map(|nom| nom.as_ptr()).collect();
+        let info = VkDeviceCreateInfo::default()
+            .queue_create_infos(&queues)
+            .enabled_extension_names(&extensions)
+            .push_next(&mut dynamic_rendering);
         let mut device = VkHandle::null();
         verifier(global.v1_0().vk_create_device(&physical_device, &info, &mut device), "vkCreateDevice");
 
@@ -93,7 +107,7 @@ impl Contexte {
         let mut command_pool = VkNonDispatchableHandle::null();
         verifier(vulkan.v1_0().vk_create_command_pool(&device, &info, &mut command_pool), "vkCreateCommandPool");
 
-        Self { vulkan, instance, physical_device, device, queue, command_pool, messages }
+        Self { vulkan, instance, physical_device, device, queue, famille, command_pool, messages }
     }
 
     /// Enregistre des commandes, les soumet et attend que le GPU ait fini.
