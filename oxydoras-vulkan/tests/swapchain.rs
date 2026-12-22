@@ -3,10 +3,13 @@
 //! La surface vient de `VK_EXT_headless_surface` : elle se comporte comme une fenêtre, mais n'affiche rien. Dans
 //! le moteur, `khr_win32_surface()` la remplace.
 
+mod commun;
+
 use std::ffi::{CStr, c_void};
 use std::ptr;
 use std::sync::Mutex;
 
+use commun::{charger_vulkan, verifier};
 use oxydoras_vulkan::binding::VkVoidResult;
 use oxydoras_vulkan::binding::constants::extensions::extension::{
     EXT_DEBUG_UTILS_NAME, KHR_SURFACE_NAME, KHR_SWAPCHAIN_EXTENSION_NAME,
@@ -25,7 +28,6 @@ use oxydoras_vulkan::binding::vk_extension::vk_khr_surface::vk_types::VkPresentM
 use oxydoras_vulkan::binding::vk_extension::vk_khr_swapchain::vk_present_info_khr::VkPresentInfoKHR;
 use oxydoras_vulkan::binding::vk_extension::vk_khr_swapchain::vk_swapchain_create_info_khr::VkSwapchainCreateInfoKHR;
 use oxydoras_vulkan::binding::vk_extension::vk_khr_swapchain::vk_types::VkSharingMode;
-use oxydoras_vulkan::binding::vk_library::VkLibrary;
 use oxydoras_vulkan::binding::vk_load_error::VkLoadError;
 use oxydoras_vulkan::binding::vk_vulkan::VkVulkan;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_application_info::VkApplicationInfo;
@@ -43,20 +45,6 @@ use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDi
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_semaphore_create_info::VkSemaphoreCreateInfo;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_submit_info::VkSubmitInfo;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkExtent2D};
-
-#[cfg(windows)]
-const BIBLIOTHEQUE_VULKAN: &str = "vulkan-1.dll";
-#[cfg(not(windows))]
-const BIBLIOTHEQUE_VULKAN: &str = "libvulkan.so.1";
-
-fn charger_vulkan() -> VkVulkan {
-    VkVulkan::new(VkLibrary::new(BIBLIOTHEQUE_VULKAN).expect("loader Vulkan")).expect("fonctions du binding")
-}
-
-#[track_caller]
-fn verifier(resultat: VkResult, action: &str) {
-    assert_eq!(resultat, VkResult::VK_SUCCESS, "échec : {action}");
-}
 
 /// Garde les messages des validation layers dans le `Mutex` donné par `p_user_data`.
 unsafe extern "system" fn recevoir(

@@ -1,0 +1,72 @@
+# Tests de oxydoras-vulkan
+
+Chaque test est aussi un exemple : il montre comment se servir du binding, puis vérifie le résultat. Ils tournent sans fenêtre et sans GPU, grâce à **lavapipe**, le pilote Vulkan de Mesa qui calcule tout sur le CPU.
+
+| Fichier | Ce qu'il montre |
+| --- | --- |
+| `instance.rs` | Charger Vulkan, créer une instance, lister les GPU |
+| `device.rs` | Choisir une queue, activer dynamic rendering, créer un device, utiliser `for_device` |
+| `chainage.rs` | Étendre une structure avec `push_next` (sans pilote) |
+| `buffer.rs` | Copier un buffer avec le GPU et relire le résultat |
+| `triangle.rs` | Dessiner un triangle indexé et vérifier ses pixels |
+| `swapchain.rs` | Utiliser les extensions : messages de debug, surface, swapchain, présentation |
+| `validation.rs` | Des fautes commises exprès, que les validation layers doivent signaler |
+
+Pour découvrir le binding, lis-les dans cet ordre.
+
+## Lancer les tests
+
+Sous Ubuntu ou Debian :
+
+```sh
+sudo apt install libvulkan1 mesa-vulkan-drivers vulkan-validationlayers
+export VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json
+cargo test -p oxydoras-vulkan
+```
+
+- Le nom du fichier varie selon la version de Mesa (`lvp_icd.x86_64.json` par exemple).
+- Sans `VK_DRIVER_FILES`, les tests utilisent le premier GPU de la machine. C'est utile aussi : lavapipe tolère des erreurs qu'un vrai pilote ne pardonne pas.
+- Sous Windows, le [SDK Vulkan](https://vulkan.lunarg.com/) fournit les validation layers, et les tests utilisent alors ton GPU. Cette configuration n'a pas encore été essayée.
+- Pour un seul fichier, avec ses messages : `cargo test -p oxydoras-vulkan --test instance -- --nocapture`
+
+L'action GitHub « Tests Vulkan » lance la même commande à chaque push sur `main` et sur chaque pull request.
+
+## Ajouter un test
+
+Règle du projet : un nouveau développement, un nouveau test.
+
+1. Ajoute une fonction `#[test]` dans le fichier du sujet, ou crée `tests/mon_sujet.rs` : cargo le trouve tout seul.
+2. Pars d'un `Contexte`, qui fournit l'instance, le device et la queue :
+
+   ```rust
+   mod commun;
+
+   use commun::Contexte;
+
+   #[test]
+   fn fait_quelque_chose() {
+       let contexte = Contexte::new();
+       contexte.executer(|commandes| {
+           // enregistrer les commandes ici
+       });
+       // vérifier le résultat avec assert_eq!
+   }
+   ```
+3. Détruis ce que tu as créé. À la fin du test, `Contexte` échoue si les validation layers ont signalé quelque chose, objets oubliés compris.
+4. Ajoute une ligne au tableau ci-dessus pour un nouveau fichier.
+
+`commun/` contient les outils partagés : le contexte, un buffer accessible au CPU, une image de rendu et la réception des messages de validation.
+
+## Modifier un shader
+
+Les fichiers `.spv` sont dans le dépôt, pour que les tests ne demandent pas de compilateur. Après une modification, régénère-les (paquet `glslang-tools`, ou SDK Vulkan) :
+
+```sh
+cd oxydoras-vulkan/tests/shaders
+glslangValidator -V triangle.vert -o triangle.vert.spv
+glslangValidator -V triangle.frag -o triangle.frag.spv
+```
+
+## Ce que ces tests ne disent pas
+
+Ils ne mesurent pas les performances d'un GPU, et ne remplacent pas un essai sur une vraie carte.
