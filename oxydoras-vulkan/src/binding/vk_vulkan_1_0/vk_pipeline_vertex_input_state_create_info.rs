@@ -3,20 +3,48 @@ use crate::binding::vk_vulkan_1_0::vk_constants::{
 };
 use crate::binding::vk_vulkan_1_0::vk_flags::VkPipelineVertexInputStateCreateFlags;
 use std::ffi::c_void;
+use std::marker::PhantomData;
+use crate::binding::vk_chain::{VkExtends, chain_next};
 
 #[repr(C)]
 #[derive(Debug)]
-pub struct VkPipelineVertexInputStateCreateInfo {
+pub struct VkPipelineVertexInputStateCreateInfo<'a> {
     pub s_type: VkInfoStructureType,
-    pub p_next: *const c_void,
+    p_next: *const c_void,
     pub flags: VkPipelineVertexInputStateCreateFlags,
-    pub vertex_binding_description_count: u32,
-    pub p_vertex_binding_descriptions: *const VkVertexInputBindingDescription,
-    pub vertex_attribute_description_count: u32,
-    pub p_vertex_attribute_descriptions: *const VkVertexInputAttributeDescription,
+    vertex_binding_description_count: u32,
+    p_vertex_binding_descriptions: *const VkVertexInputBindingDescription,
+    vertex_attribute_description_count: u32,
+    p_vertex_attribute_descriptions: *const VkVertexInputAttributeDescription,
+    _marker: PhantomData<&'a ()>,
 }
 
-impl Default for VkPipelineVertexInputStateCreateInfo {
+impl<'a> VkPipelineVertexInputStateCreateInfo<'a> {
+    pub fn flags(mut self, flags: VkPipelineVertexInputStateCreateFlags) -> Self {
+        self.flags = flags;
+        self
+    }
+
+    pub fn vertex_binding_descriptions(mut self, vertex_binding_descriptions: &'a [VkVertexInputBindingDescription]) -> Self {
+        self.vertex_binding_description_count = vertex_binding_descriptions.len() as _;
+        self.p_vertex_binding_descriptions = vertex_binding_descriptions.as_ptr();
+        self
+    }
+
+    pub fn vertex_attribute_descriptions(mut self, vertex_attribute_descriptions: &'a [VkVertexInputAttributeDescription]) -> Self {
+        self.vertex_attribute_description_count = vertex_attribute_descriptions.len() as _;
+        self.p_vertex_attribute_descriptions = vertex_attribute_descriptions.as_ptr();
+        self
+    }
+
+    /// Ajoute une extension à la chaîne `p_next`.
+    pub fn push_next<T: VkExtends<Self>>(mut self, next: &'a mut T) -> Self {
+        self.p_next = chain_next::<Self, T>(self.p_next, next);
+        self
+    }
+}
+
+impl Default for VkPipelineVertexInputStateCreateInfo<'_> {
     fn default() -> Self {
         VkPipelineVertexInputStateCreateInfo {
             s_type: VkInfoStructureType::VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
@@ -26,6 +54,7 @@ impl Default for VkPipelineVertexInputStateCreateInfo {
             p_vertex_binding_descriptions: std::ptr::null(),
             vertex_attribute_description_count: 0,
             p_vertex_attribute_descriptions: std::ptr::null(),
+            _marker: PhantomData,
         }
     }
 }

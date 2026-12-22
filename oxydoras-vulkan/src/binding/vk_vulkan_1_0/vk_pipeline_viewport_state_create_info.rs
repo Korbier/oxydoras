@@ -3,17 +3,18 @@ use crate::binding::vk_vulkan_1_0::vk_flags::VkPipelineViewportStateCreateFlags;
 use crate::binding::vk_vulkan_1_0::vk_types::{VkRect2D, VkViewport};
 use std::ffi::c_void;
 use std::marker::PhantomData;
+use crate::binding::vk_chain::{VkExtends, chain_next};
 
 #[repr(C)]
 #[derive(Debug)]
 pub struct VkPipelineViewportStateCreateInfo<'a> {
     pub s_type: VkInfoStructureType,
-    pub p_next: *const c_void,
+    p_next: *const c_void,
     pub flags: VkPipelineViewportStateCreateFlags,
-    pub viewport_count: u32,
-    pub p_viewports: *const VkViewport,
-    pub scissor_count: u32,
-    pub p_scissors: *const VkRect2D,
+    viewport_count: u32,
+    p_viewports: *const VkViewport,
+    scissor_count: u32,
+    p_scissors: *const VkRect2D,
     _marker: PhantomData<&'a ()>,
 }
 
@@ -40,6 +41,12 @@ impl<'a> VkPipelineViewportStateCreateInfo<'a> {
             scissor_count: 1,
             ..Self::default()
         }
+    }
+
+    /// Ajoute une extension à la chaîne `p_next`.
+    pub fn push_next<T: VkExtends<Self>>(mut self, next: &'a mut T) -> Self {
+        self.p_next = chain_next::<Self, T>(self.p_next, next);
+        self
     }
 }
 
