@@ -10,6 +10,7 @@ Chaque test est aussi un exemple : il montre comment se servir du binding, puis 
 | `buffer.rs` | Copier un buffer avec le GPU et relire le résultat |
 | `triangle.rs` | Dessiner un triangle indexé et vérifier ses pixels (le dessin est dans `commun/triangle.rs`) |
 | `swapchain.rs` | Utiliser les extensions : messages de debug, surface, swapchain, présentation |
+| `erreurs.rs` | Recevoir les erreurs de Vulkan, et lire une liste de taille inconnue |
 | `validation.rs` | Des fautes commises exprès, que les validation layers doivent signaler |
 
 Pour découvrir le binding, lis-les dans cet ordre.

@@ -529,7 +529,7 @@ type VkGetBufferMemoryRequirements = unsafe extern "system" fn(
     device: *const u8,
     buffer: VkNonDispatchableHandle,
     p_memory_requirements: *mut VkMemoryRequirements,
-) -> VkResult;
+);
 
 type VkGetPhysicalDeviceMemoryProperties = unsafe extern "system" fn(
     physical_device: *const u8,
@@ -583,7 +583,7 @@ type VkCmdBindVertexBuffer = unsafe extern "system" fn(
     binding_count: u32,
     p_buffers: *const VkNonDispatchableHandle,
     p_offsets: *const VkDeviceSize,
-) -> VkResult;
+);
 
 type VkCmdCopyBuffer = unsafe extern "system" fn(
     command_buffer: *const u8,
@@ -591,7 +591,7 @@ type VkCmdCopyBuffer = unsafe extern "system" fn(
     dst_buffer: VkNonDispatchableHandle,
     region_count: u32,
     p_regions: *const VkBufferCopy,
-) -> VkResult;
+);
 
 type VkCmdCopyBufferToImage = unsafe extern "system" fn(
     command_buffer: *const u8,
@@ -600,14 +600,14 @@ type VkCmdCopyBufferToImage = unsafe extern "system" fn(
     dst_image_layout: VkImageLayout,
     region_count: u32,
     p_regions: *const VkBufferImageCopy,
-) -> VkResult;
+);
 
 type VkCmdBindIndexBuffer = unsafe extern "system" fn(
     command_buffer: *const u8,
     buffer: VkNonDispatchableHandle,
     offset: VkDeviceSize,
     index_type: VkIndexType,
-) -> VkResult;
+);
 
 type VkCmdDrawIndexed = unsafe extern "system" fn(
     command_buffer: *const u8,
@@ -616,7 +616,7 @@ type VkCmdDrawIndexed = unsafe extern "system" fn(
     first_index: u32,
     vertex_offset: i32,
     first_instance: u32,
-) -> VkResult;
+);
 
 type VkCmdDrawIndexedIndirect = unsafe extern "system" fn(
     command_buffer: *const u8,
@@ -688,13 +688,13 @@ type VkCmdBindDescriptorSets = unsafe extern "system" fn(
     p_descriptor_sets: *const VkNonDispatchableHandle,
     dynamic_offset_count: u32,
     p_dynamic_offsets: *const u32,
-) -> VkResult;
+);
 
 type VkGetImageMemoryRequirements = unsafe extern "system" fn(
     device: *const u8,
     image: VkNonDispatchableHandle,
     p_memory_requirements: *mut VkMemoryRequirements,
-) -> VkResult;
+);
 
 type VkCmdPipelineBarrier = unsafe extern "system" fn(
     command_buffer: *const u8,
@@ -707,7 +707,7 @@ type VkCmdPipelineBarrier = unsafe extern "system" fn(
     p_buffer_memory_barriers: *const VkBufferMemoryBarrier,
     image_memory_barrier_count: u32,
     p_image_memory_barriers: *const VkImageMemoryBarrier
-) -> VkResult;
+);
 
 type VkCreateSampler = unsafe extern "system" fn(
     device: *const u8,
@@ -729,7 +729,7 @@ type VkCmdPushConstants = unsafe extern "system" fn(
     offset: u32,
     size: u32,
     p_values: *const c_void,
-) -> VkResult;
+);
 
 type VkCreateQueryPool = unsafe extern "system" fn(
     device: *const u8,
@@ -760,7 +760,7 @@ type VkCmdResetQueryPool = unsafe extern "system" fn(
     query_pool: VkNonDispatchableHandle,
     first_query: u32,
     query_count: u32,
-) -> VkResult;
+);
 
 impl VkVulkan {
 
@@ -983,9 +983,11 @@ impl VkVulkan {
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateGraphicsPipelines.html>"]
-    pub fn vk_create_graphics_pipelines(&self, device: &VkHandle, p_create_infos: &[VkGraphicsPipelineCreateInfo], p_pipelines: &mut [VkNonDispatchableHandle]) {
+    ///
+    /// En cas d'erreur, les pipelines déjà créés restent à détruire. Les autres valent un handle nul.
+    pub fn vk_create_graphics_pipelines(&self, device: &VkHandle, p_create_infos: &[VkGraphicsPipelineCreateInfo], p_pipelines: &mut [VkNonDispatchableHandle]) -> VkResult {
         unsafe {
-            (self.vk_create_graphics_pipelines)(device.raw_ptr(), VkNonDispatchableHandle::default(), p_create_infos.len() as _, p_create_infos.as_ptr(), ptr::null(), p_pipelines.as_mut_ptr());
+            (self.vk_create_graphics_pipelines)(device.raw_ptr(), VkNonDispatchableHandle::default(), p_create_infos.len() as _, p_create_infos.as_ptr(), ptr::null(), p_pipelines.as_mut_ptr())
         }
     }
 
@@ -1320,9 +1322,9 @@ impl VkVulkan {
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkFreeDescriptorSets.html>"]
-    pub fn vk_free_descriptor_sets(&self, device: &VkHandle, descriptor_pool: VkNonDispatchableHandle, p_descriptor_sets: &[VkNonDispatchableHandle]) {
+    pub fn vk_free_descriptor_sets(&self, device: &VkHandle, descriptor_pool: VkNonDispatchableHandle, p_descriptor_sets: &[VkNonDispatchableHandle]) -> VkResult {
         unsafe {
-            (self.vk_free_descriptor_sets)(device.raw_ptr(), descriptor_pool, p_descriptor_sets.len() as _, p_descriptor_sets.as_ptr());
+            (self.vk_free_descriptor_sets)(device.raw_ptr(), descriptor_pool, p_descriptor_sets.len() as _, p_descriptor_sets.as_ptr())
         }
     }
 
