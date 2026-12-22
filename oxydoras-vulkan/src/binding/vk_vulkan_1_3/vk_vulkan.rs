@@ -13,7 +13,7 @@ pub struct VkVulkan {
 }
 
 impl VkVulkan {
-    pub fn new(vk_library: &VkLibrary) -> Result<Self, VkLoadError> {
+    pub(crate) fn new(vk_library: &VkLibrary) -> Result<Self, VkLoadError> {
         Ok(Self {
             vk_cmd_begin_rendering: unsafe { vk_library.get(c"vkCmdBeginRendering")? },
             vk_cmd_end_rendering: unsafe { vk_library.get(c"vkCmdEndRendering")? },

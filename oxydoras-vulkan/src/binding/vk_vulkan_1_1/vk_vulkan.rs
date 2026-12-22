@@ -8,13 +8,13 @@ use crate::binding::{two_step_call_void, VkVoidResult};
 
 #[derive(Debug)]
 pub struct VkVulkan {
-    pub vk_get_physical_device_properties_2: VkGetPhysicalDeviceProperties2,
-    pub vk_get_physical_device_features_2: VkGetPhysicalDeviceFeatures2,
-    pub vk_get_physical_device_queue_family_properties_2: VkGetPhysicalDeviceQueueFamilyProperties2,
+    vk_get_physical_device_properties_2: VkGetPhysicalDeviceProperties2,
+    vk_get_physical_device_features_2: VkGetPhysicalDeviceFeatures2,
+    vk_get_physical_device_queue_family_properties_2: VkGetPhysicalDeviceQueueFamilyProperties2,
 }
 
 impl VkVulkan {
-    pub fn new(vk_library: &VkLibrary) -> Result<Self, VkLoadError> {
+    pub(crate) fn new(vk_library: &VkLibrary) -> Result<Self, VkLoadError> {
         Ok(Self {
             vk_get_physical_device_properties_2: unsafe { vk_library.get(c"vkGetPhysicalDeviceProperties2")? },
             vk_get_physical_device_features_2: unsafe { vk_library.get(c"vkGetPhysicalDeviceFeatures2")? },
