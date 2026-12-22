@@ -26,7 +26,8 @@ cargo test -p oxydoras-vulkan
 
 - Le nom du fichier varie selon la version de Mesa (`lvp_icd.x86_64.json` par exemple).
 - Sans `VK_DRIVER_FILES`, les tests utilisent le premier GPU de la machine. C'est utile aussi : lavapipe tolère des erreurs qu'un vrai pilote ne pardonne pas.
-- Sous Windows, le [SDK Vulkan](https://vulkan.lunarg.com/) fournit les validation layers, et les tests utilisent alors ton GPU. Cette configuration n'a pas encore été essayée.
+- Sous Windows, le [SDK Vulkan](https://vulkan.lunarg.com/) fournit les validation layers, et les tests utilisent alors ton GPU. Le test de présentation de `swapchain.rs` est ignoré, avec un message, si le pilote ne propose pas `VK_EXT_headless_surface`.
+- cargo s'arrête au premier fichier en échec. Pour tous les lancer quand même : `cargo test -p oxydoras-vulkan --no-fail-fast`
 - Pour un seul fichier, avec ses messages : `cargo test -p oxydoras-vulkan --test instance -- --nocapture`
 
 L'action GitHub « Tests Vulkan » lance la même commande à chaque push sur `main` et sur chaque pull request.

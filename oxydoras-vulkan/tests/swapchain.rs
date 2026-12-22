@@ -1,7 +1,8 @@
 //! Exemple : utiliser les extensions, des messages de debug jusqu'à la présentation d'une image.
 //!
 //! La surface vient de `VK_EXT_headless_surface` : elle se comporte comme une fenêtre, mais n'affiche rien. Dans
-//! le moteur, `khr_win32_surface()` la remplace.
+//! le moteur, `khr_win32_surface()` la remplace. Beaucoup de pilotes de GPU ne la proposent pas : le test de
+//! présentation est alors ignoré. lavapipe la propose.
 
 mod commun;
 
@@ -9,7 +10,7 @@ use std::ffi::{CStr, c_void};
 use std::ptr;
 use std::sync::Mutex;
 
-use commun::{charger_vulkan, verifier};
+use commun::{charger_vulkan, extension_disponible, verifier};
 use oxydoras_vulkan::binding::VkVoidResult;
 use oxydoras_vulkan::binding::constants::extensions::extension::{
     EXT_DEBUG_UTILS_NAME, KHR_SURFACE_NAME, KHR_SWAPCHAIN_EXTENSION_NAME,
@@ -76,6 +77,8 @@ fn ecoute(recus: &Mutex<Vec<String>>) -> VkDebugUtilsMessengerCreateInfoEXT<'sta
     info
 }
 
+const EXT_HEADLESS_SURFACE_NAME: &CStr = c"VK_EXT_headless_surface";
+
 /// `VK_EXT_headless_surface` ne sert qu'aux tests : ses déclarations restent ici.
 fn creer_surface_sans_fenetre(vulkan: &VkVulkan, instance: &VkHandle) -> VkNonDispatchableHandle {
     #[repr(C)]
@@ -105,12 +108,15 @@ fn creer_surface_sans_fenetre(vulkan: &VkVulkan, instance: &VkHandle) -> VkNonDi
 fn presente_une_image_et_recree_le_swapchain() {
     let recus = Mutex::new(Vec::new());
     let vulkan = charger_vulkan();
+    if !extension_disponible(&vulkan, EXT_HEADLESS_SURFACE_NAME) {
+        return;
+    }
 
     // 1. L'instance. `messages`, chaîné ici, reçoit aussi les erreurs de sa création et de sa destruction.
     let application = VkApplicationInfo::default().api_version(VK_VERSION_1_3);
     let layers = [LAYER_KHRONOS_VALIDATION_NAME.as_ptr()];
     let extensions =
-        [KHR_SURFACE_NAME.as_ptr(), c"VK_EXT_headless_surface".as_ptr(), EXT_DEBUG_UTILS_NAME.as_ptr()];
+        [KHR_SURFACE_NAME.as_ptr(), EXT_HEADLESS_SURFACE_NAME.as_ptr(), EXT_DEBUG_UTILS_NAME.as_ptr()];
     let mut messages = ecoute(&recus);
     let info = VkInstanceCreateInfo::default()
         .application_info(&application)
