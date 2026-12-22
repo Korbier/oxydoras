@@ -1,6 +1,6 @@
 # verif-binding
 
-Compare le binding écrit à la main (`oxydoras-vulkan/binding`) au registre officiel de Khronos et signale chaque écart.
+Compare le binding écrit à la main (`oxydoras-vulkan/src/binding`) au registre officiel de Khronos et signale chaque écart.
 
 ## Pourquoi
 
@@ -38,7 +38,7 @@ Depuis la racine du dépôt :
 
 ```sh
 git clone --depth 1 --branch v1.4.372 https://github.com/KhronosGroup/Vulkan-Headers target/vulkan-headers
-cargo run --manifest-path tools/verif-binding/Cargo.toml -- --registre target/vulkan-headers/registry/vk.xml --binding oxydoras-vulkan/binding
+cargo run --manifest-path tools/verif-binding/Cargo.toml -- --registre target/vulkan-headers/registry/vk.xml --binding oxydoras-vulkan/src/binding
 ```
 
 ## Limites
