@@ -23,31 +23,23 @@ pub struct VkImageMemoryBarrier {
 
 impl VkImageMemoryBarrier {
     pub fn transition_layout(image_handle: VkNonDispatchableHandle, image_format: VkFormat, layer_count: u32, level_count: u32, from: VkImageLayout, to: VkImageLayout) -> Self {
-        let mut barrier = VkImageMemoryBarrier {
+        // Un format de profondeur, de stencil ou des deux. Tous les autres sont des couleurs.
+        let mut aspect_mask = VkImageAspectFlags::empty();
+        aspect_mask.set(VkImageAspectFlags::VK_IMAGE_ASPECT_DEPTH_BIT, image_format.has_depth_component());
+        aspect_mask.set(VkImageAspectFlags::VK_IMAGE_ASPECT_STENCIL_BIT, image_format.has_stencil_component());
+        if aspect_mask.is_empty() {
+            aspect_mask = VkImageAspectFlags::VK_IMAGE_ASPECT_COLOR_BIT;
+        }
+
+        VkImageMemoryBarrier {
             image: image_handle,
             old_layout: from,
             new_layout: to,
             src_queue_family_index: VK_QUEUE_FAMILY_IGNORED,
             dst_queue_family_index: VK_QUEUE_FAMILY_IGNORED,
-            subresource_range: VkImageSubresourceRange {
-                aspect_mask: VkImageAspectFlags::VK_IMAGE_ASPECT_COLOR_BIT,
-                layer_count,
-                level_count: level_count.max(1),
-                ..Default::default()
-            },
+            subresource_range: VkImageSubresourceRange { aspect_mask, layer_count, level_count: level_count.max(1), ..Default::default() },
             ..Default::default()
-        };
-
-        if image_format.has_depth_component() {
-            barrier.subresource_range.aspect_mask = VkImageAspectFlags::VK_IMAGE_ASPECT_DEPTH_BIT;
-            if image_format.has_stencil_component() {
-                barrier.subresource_range.aspect_mask |= VkImageAspectFlags::VK_IMAGE_ASPECT_STENCIL_BIT;
-            }
-        } else {
-            barrier.subresource_range.aspect_mask = VkImageAspectFlags::VK_IMAGE_ASPECT_COLOR_BIT;
         }
-
-        barrier
     }
 
     pub fn src_access_mask(mut self, src_access_mask: VkAccessFlags) -> Self {

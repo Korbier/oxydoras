@@ -1,2 +1,2 @@
-//! Vulkan 1.4 core function pointer bindings and flags.
+//! Vulkan 1.4 : fonctions et flags.
 pub mod vk_vulkan;

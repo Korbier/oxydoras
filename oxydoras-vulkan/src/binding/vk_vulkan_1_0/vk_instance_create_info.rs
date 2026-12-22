@@ -1,17 +1,15 @@
 use crate::binding::vk_vulkan_1_0::vk_application_info::VkApplicationInfo;
 use crate::binding::vk_vulkan_1_0::vk_constants::VkInfoStructureType;
 use crate::binding::vk_vulkan_1_0::vk_flags::VkInstanceCreateFlags;
-use std::ffi::{c_char, c_void};
+use std::ffi::c_void;
 use std::fmt::{Debug, Formatter};
 use std::marker::PhantomData;
 use std::ptr;
 use crate::binding::vk_chain::{VkExtends, chain_next};
+use crate::binding::vk_name::VkName;
 
 /// `'a` est la durée de vie des données pointées : les setters n'en gardent que l'adresse, et le compilateur
 /// refuse que la structure leur survive.
-///
-/// Pour les listes de noms, seul le tableau est surveillé. Ses `*const c_char` sont des pointeurs bruts : les
-/// chaînes doivent rester en vie jusqu'à la création (sans souci avec des constantes `c"..."`).
 #[repr(C)]
 pub struct VkInstanceCreateInfo<'a> {
     pub s_type: VkInfoStructureType,
@@ -19,9 +17,9 @@ pub struct VkInstanceCreateInfo<'a> {
     pub flags: VkInstanceCreateFlags,
     p_application_info: *const VkApplicationInfo<'a>,
     enabled_layer_count: u32,
-    pp_enabled_layer_names: *const *const c_char,
+    pp_enabled_layer_names: *const VkName<'a>,
     enabled_extension_count: u32,
-    pp_enabled_extension_names: *const *const c_char,
+    pp_enabled_extension_names: *const VkName<'a>,
     _marker: PhantomData<&'a ()>,
 }
 
@@ -41,13 +39,13 @@ impl<'a> VkInstanceCreateInfo<'a> {
         self
     }
 
-    pub fn set_enabled_layer_names(mut self, names: &'a [*const c_char]) -> Self {
+    pub fn set_enabled_layer_names(mut self, names: &'a [VkName<'a>]) -> Self {
         self.enabled_layer_count = names.len() as _;
         self.pp_enabled_layer_names = names.as_ptr();
         self
     }
 
-    pub fn set_enabled_extension_names(mut self, names: &'a [*const c_char]) -> Self {
+    pub fn set_enabled_extension_names(mut self, names: &'a [VkName<'a>]) -> Self {
         self.enabled_extension_count = names.len() as _;
         self.pp_enabled_extension_names = names.as_ptr();
         self

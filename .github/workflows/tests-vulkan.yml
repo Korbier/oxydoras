@@ -30,6 +30,11 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Vérifier le format et les conseils de clippy
+        run: |
+          cargo fmt --all --check
+          cargo clippy --locked --workspace --all-targets -- -D warnings
+
       - name: Installer lavapipe et les validation layers
         run: |
           sudo apt-get update

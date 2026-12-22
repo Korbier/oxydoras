@@ -18,6 +18,7 @@ use oxydoras_vulkan::binding::constants::versions::VK_VERSION_1_3;
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_debug_utils_messenger_create_info_ext::{VkDebugUtilsMessengerCallbackDataEXT, VkDebugUtilsMessengerCreateInfoEXT};
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_extension::vk_debug_callback;
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_flags::{VkDebugUtilsMessageSeverityFlagBitsEXT as Gravite, VkDebugUtilsMessageTypeFlagBitsEXT, VkDebugUtilsMessengerCallbackDataFlagsEXT};
+use oxydoras_vulkan::binding::vk_name::VkName;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_application_info::VkApplicationInfo;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::VkInfoStructureType;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_handle::VkHandle;
@@ -84,8 +85,8 @@ fn affiche_une_faute_signalee_par_les_layers() {
     let affiche = afficher(Level::WARN, || {
         let vulkan = charger_vulkan();
         let application = VkApplicationInfo::default().api_version(VK_VERSION_1_3);
-        let layers = [LAYER_KHRONOS_VALIDATION_NAME.as_ptr()];
-        let extensions = [EXT_DEBUG_UTILS_NAME.as_ptr()];
+        let layers = [VkName::new(LAYER_KHRONOS_VALIDATION_NAME)];
+        let extensions = [VkName::new(EXT_DEBUG_UTILS_NAME)];
 
         // Chaîné à l'instance, il reçoit aussi les messages de sa création et de sa destruction.
         let mut messages = VkDebugUtilsMessengerCreateInfoEXT::default().pfn_user_callback(Some(vk_debug_callback));

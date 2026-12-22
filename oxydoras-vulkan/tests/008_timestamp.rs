@@ -16,8 +16,7 @@ fn mesure_une_copie() {
     let (vk, device) = (contexte.vulkan.v1_0(), &contexte.device);
 
     // Une queue peut ne pas savoir mesurer le temps : elle annonce alors 0 bit.
-    let mut familles = Vec::new();
-    vk.vk_get_physical_device_queue_family_properties(&contexte.physical_device, &mut familles);
+    let familles = vk.vk_get_physical_device_queue_family_properties(&contexte.physical_device);
     if familles[contexte.famille as usize].timestamp_valid_bits == 0 {
         eprintln!("test ignoré : cette queue ne gère pas les timestamps");
         return;

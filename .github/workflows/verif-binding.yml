@@ -41,7 +41,10 @@ jobs:
           persist-credentials: false
 
       - name: Tester le vérificateur
-        run: cargo test --locked --manifest-path tools/verif-binding/Cargo.toml
+        run: |
+          cargo fmt --manifest-path tools/verif-binding/Cargo.toml --check
+          cargo clippy --locked --manifest-path tools/verif-binding/Cargo.toml --all-targets -- -D warnings
+          cargo test --locked --manifest-path tools/verif-binding/Cargo.toml
 
       - name: Comparer le binding
         run: >

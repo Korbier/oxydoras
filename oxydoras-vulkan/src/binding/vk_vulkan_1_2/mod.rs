@@ -1,4 +1,4 @@
-//! Vulkan 1.2 core function pointer bindings and flags.
+//! Vulkan 1.2 : fonctions et flags.
 pub mod vk_vulkan;
 pub mod vk_flags;
 pub mod vk_physical_device_descriptor_indexing_features;

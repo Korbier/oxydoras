@@ -6,7 +6,7 @@ use crate::binding::vk_vulkan_1_0::vk_pipeline_color_blend_state_create_info::Vk
 use crate::binding::vk_vulkan_1_0::vk_pipeline_depth_stencil_state_create_info::VkPipelineDepthStencilStateCreateInfo;
 use crate::binding::vk_vulkan_1_0::vk_pipeline_dynamic_state_create_info::VkPipelineDynamicStateCreateInfo;
 use crate::binding::vk_vulkan_1_0::vk_pipeline_input_assembly_state_create_info::VkPipelineInputAssemblyStateCreateInfo;
-use crate::binding::vk_vulkan_1_0::vk_pipeline_multisample_create_info::VkPipelineMultisampleCreateInfo;
+use crate::binding::vk_vulkan_1_0::vk_pipeline_multisample_state_create_info::VkPipelineMultisampleStateCreateInfo;
 use crate::binding::vk_vulkan_1_0::vk_pipeline_rasterization_state_create_info::VkPipelineRasterizationStateCreateInfo;
 use crate::binding::vk_vulkan_1_0::vk_pipeline_shader_stage_create_info::VkPipelineShaderStageCreateInfo;
 use crate::binding::vk_vulkan_1_0::vk_pipeline_tessellation_state_create_info::VkPipelineTessellationStateCreateInfo;
@@ -28,7 +28,7 @@ pub struct VkGraphicsPipelineCreateInfo<'a> {
     p_tessellation_state: *const VkPipelineTessellationStateCreateInfo,
     p_viewport_state: *const VkPipelineViewportStateCreateInfo<'a>,
     p_rasterization_state: *const VkPipelineRasterizationStateCreateInfo,
-    p_multisample_state: *const VkPipelineMultisampleCreateInfo<'a>,
+    p_multisample_state: *const VkPipelineMultisampleStateCreateInfo<'a>,
     p_depth_stencil_state: *const VkPipelineDepthStencilStateCreateInfo,
     p_color_blend_state: *const VkPipelineColorBlendStateCreateInfo<'a>,
     p_dynamic_state: *const VkPipelineDynamicStateCreateInfo<'a>,
@@ -77,7 +77,7 @@ impl<'a> VkGraphicsPipelineCreateInfo<'a> {
         self
     }
 
-    pub fn multisample_state(mut self, multisample_state: &'a VkPipelineMultisampleCreateInfo<'a>) -> Self {
+    pub fn multisample_state(mut self, multisample_state: &'a VkPipelineMultisampleStateCreateInfo<'a>) -> Self {
         self.p_multisample_state = multisample_state;
         self
     }

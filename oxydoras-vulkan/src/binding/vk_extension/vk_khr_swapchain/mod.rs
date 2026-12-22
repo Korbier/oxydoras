@@ -1,5 +1,4 @@
-//! `VK_KHR_swapchain` extension bindings: swapchain creation, presentation,
-//! and related types and flags.
+//! `VK_KHR_swapchain` : création du swapchain, présentation, types et flags.
 pub mod vk_extension;
 pub mod vk_flags;
 pub mod vk_swapchain_create_info_khr;

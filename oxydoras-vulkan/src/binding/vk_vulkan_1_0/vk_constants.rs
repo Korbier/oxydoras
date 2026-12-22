@@ -68,19 +68,52 @@ impl VkResult {
     pub const VK_ERROR_OUT_OF_DATE_KHR: VkResult = VkResult(-1000001004);
 
     pub const ERR_EXTENT_IS_ZERO: VkResult = VkResult(-2000000001);
+
+    /// Le nom de la constante, ou `None` pour un code que le binding ne déclare pas.
+    pub fn name(self) -> Option<&'static str> {
+        Some(match self {
+            Self::VK_SUCCESS => "VK_SUCCESS",
+            Self::VK_NOT_READY => "VK_NOT_READY",
+            Self::VK_TIMEOUT => "VK_TIMEOUT",
+            Self::VK_EVENT_SET => "VK_EVENT_SET",
+            Self::VK_EVENT_RESET => "VK_EVENT_RESET",
+            Self::VK_INCOMPLETE => "VK_INCOMPLETE",
+            Self::VK_SUBOPTIMAL_KHR => "VK_SUBOPTIMAL_KHR",
+            Self::VK_ERROR_OUT_OF_HOST_MEMORY => "VK_ERROR_OUT_OF_HOST_MEMORY",
+            Self::VK_ERROR_OUT_OF_DEVICE_MEMORY => "VK_ERROR_OUT_OF_DEVICE_MEMORY",
+            Self::VK_ERROR_INITIALIZATION_FAILED => "VK_ERROR_INITIALIZATION_FAILED",
+            Self::VK_ERROR_DEVICE_LOST => "VK_ERROR_DEVICE_LOST",
+            Self::VK_ERROR_MEMORY_MAP_FAILED => "VK_ERROR_MEMORY_MAP_FAILED",
+            Self::VK_ERROR_LAYER_NOT_PRESENT => "VK_ERROR_LAYER_NOT_PRESENT",
+            Self::VK_ERROR_EXTENSION_NOT_PRESENT => "VK_ERROR_EXTENSION_NOT_PRESENT",
+            Self::VK_ERROR_FEATURE_NOT_PRESENT => "VK_ERROR_FEATURE_NOT_PRESENT",
+            Self::VK_ERROR_INCOMPATIBLE_DRIVER => "VK_ERROR_INCOMPATIBLE_DRIVER",
+            Self::VK_ERROR_TOO_MANY_OBJECTS => "VK_ERROR_TOO_MANY_OBJECTS",
+            Self::VK_ERROR_FORMAT_NOT_SUPPORTED => "VK_ERROR_FORMAT_NOT_SUPPORTED",
+            Self::VK_ERROR_FRAGMENTED_POOL => "VK_ERROR_FRAGMENTED_POOL",
+            Self::VK_ERROR_UNKNOWN => "VK_ERROR_UNKNOWN",
+            Self::VK_ERROR_SURFACE_LOST_KHR => "VK_ERROR_SURFACE_LOST_KHR",
+            Self::VK_ERROR_OUT_OF_DATE_KHR => "VK_ERROR_OUT_OF_DATE_KHR",
+            Self::ERR_EXTENT_IS_ZERO => "ERR_EXTENT_IS_ZERO",
+            _ => return None,
+        })
+    }
 }
 
 impl Error for VkResult {}
 
 impl Display for VkResult {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
-        write!(f, "VkResult({})", self.0)
+        match self.name() {
+            Some(name) => write!(f, "{name}"),
+            None => write!(f, "VkResult({})", self.0),
+        }
     }
 }
 
 impl Debug for VkResult {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
-        write!(f, "VkResult({})", self.0)
+        Display::fmt(self, f)
     }
 }
 
@@ -181,7 +214,7 @@ impl VkImageViewType {
 pub struct VkFormat(pub i32);
 impl VkFormat {
     pub fn has_stencil_component(self) -> bool {
-        matches!(self, VkFormat::VK_FORMAT_D16_UNORM_S8_UINT | VkFormat::VK_FORMAT_D24_UNORM_S8_UINT | VkFormat::VK_FORMAT_D32_SFLOAT_S8_UINT)
+        matches!(self, VkFormat::VK_FORMAT_S8_UINT | VkFormat::VK_FORMAT_D16_UNORM_S8_UINT | VkFormat::VK_FORMAT_D24_UNORM_S8_UINT | VkFormat::VK_FORMAT_D32_SFLOAT_S8_UINT)
     }
 
     pub fn has_depth_component(self) -> bool {

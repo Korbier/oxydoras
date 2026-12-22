@@ -25,8 +25,7 @@ fn creer_instance(vulkan: &VkVulkan, api_version: u32) -> (VkHandle, VkHandle) {
     let mut instance = VkHandle::null();
     verifier(vulkan.v1_0().vk_create_instance(&info, &mut instance), "vkCreateInstance");
 
-    let mut physical_devices = Vec::new();
-    verifier(vulkan.v1_0().vk_enumerate_physical_devices(&instance, &mut physical_devices), "vkEnumeratePhysicalDevices");
+    let physical_devices = vulkan.v1_0().vk_enumerate_physical_devices(&instance).expect("vkEnumeratePhysicalDevices");
     (instance, *physical_devices.first().expect("aucun pilote Vulkan trouvé"))
 }
 
@@ -36,8 +35,7 @@ fn cree_un_device_avec_dynamic_rendering() {
     let (instance, physical_device) = creer_instance(&vulkan, VK_VERSION_1_3);
 
     // Une famille regroupe des queues identiques. Il en faut une qui accepte les commandes graphiques.
-    let mut familles = Vec::new();
-    vulkan.v1_0().vk_get_physical_device_queue_family_properties(&physical_device, &mut familles);
+    let familles = vulkan.v1_0().vk_get_physical_device_queue_family_properties(&physical_device);
     let famille = familles.iter().position(|famille| famille.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
 
     // Le GPU remplit la structure chaînée : on lit ensuite ce qu'il sait faire.

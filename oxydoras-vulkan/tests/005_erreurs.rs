@@ -102,3 +102,12 @@ fn libere_un_descriptor_set() {
     vk.vk_destroy_descriptor_pool(device, pool);
     vk.vk_destroy_descriptor_set_layout(device, layout);
 }
+
+#[test]
+fn donne_le_nom_des_erreurs() {
+    assert_eq!(VkResult::VK_ERROR_DEVICE_LOST.to_string(), "VK_ERROR_DEVICE_LOST");
+    assert_eq!(format!("{:?}", VkResult::VK_ERROR_DEVICE_LOST), "VK_ERROR_DEVICE_LOST");
+
+    // Un pilote plus récent que le binding peut renvoyer un code inconnu : il reste au moins son numéro.
+    assert_eq!(VkResult::from(-1234).to_string(), "VkResult(-1234)");
+}

@@ -63,6 +63,7 @@ impl ApplicationHandler for Application {
                 rendu.recreer_swapchain();
                 fenetre.request_redraw();
             }
+            #[allow(clippy::collapsible_match)] // une garde `if rendu.dessiner()` cacherait le dessin
             WindowEvent::RedrawRequested => {
                 // Redemander un dessin fait tourner la boucle. Elle s'arrête quand la fenêtre est réduite, et
                 // `Resized` la relance.
@@ -121,8 +122,7 @@ impl Rendu {
         let mut presentable = VkBool32::VK_FALSE;
         verifier(khr_surface.vk_get_physical_device_surface_support_khr(&contexte.physical_device, contexte.famille, surface, &mut presentable), "vkGetPhysicalDeviceSurfaceSupportKHR");
         assert!(presentable.as_bool(), "cette queue ne sait pas présenter dans la fenêtre");
-        let mut formats = Vec::new();
-        verifier(khr_surface.vk_get_physical_device_surface_formats_khr(&contexte.physical_device, surface, &mut formats), "vkGetPhysicalDeviceSurfaceFormatsKHR");
+        let formats = khr_surface.vk_get_physical_device_surface_formats_khr(&contexte.physical_device, surface).expect("vkGetPhysicalDeviceSurfaceFormatsKHR");
 
         // UNORM affiche les mêmes couleurs que le test. À défaut, le premier format proposé.
         let format = *formats.iter().find(|format| [VkFormat::VK_FORMAT_B8G8R8A8_UNORM, VkFormat::VK_FORMAT_R8G8B8A8_UNORM].contains(&format.format)).unwrap_or(&formats[0]);
@@ -196,8 +196,7 @@ impl Rendu {
 
             verifier(khr_swapchain.vk_create_swapchain_khr(device, &info, &mut self.swapchain), "vkCreateSwapchainKHR");
 
-            let mut handles = Vec::new();
-            verifier(khr_swapchain.vk_get_swapchain_images_khr(device, self.swapchain, &mut handles), "vkGetSwapchainImagesKHR");
+            let handles = khr_swapchain.vk_get_swapchain_images_khr(device, self.swapchain).expect("vkGetSwapchainImagesKHR");
             for handle in handles {
                 let info = VkImageViewCreateInfo::default().image(handle).format(self.format.format).subresource_range(VkImageSubresourceRange { aspect_mask: VkImageAspectFlags::VK_IMAGE_ASPECT_COLOR_BIT, ..Default::default() });
                 let mut view = VkNonDispatchableHandle::null();
