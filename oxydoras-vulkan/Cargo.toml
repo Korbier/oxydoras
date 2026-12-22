@@ -10,3 +10,7 @@ bitflags = "2.13.1"
 [dependencies.tracing]
 version = "0.1.43"
 features = ["attributes"]
+
+# Ouvre la fenêtre de l'exemple `triangle`.
+[target.'cfg(windows)'.dev-dependencies]
+winit = "0.30"

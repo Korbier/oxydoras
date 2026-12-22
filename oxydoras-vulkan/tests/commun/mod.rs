@@ -8,11 +8,13 @@
 mod buffer;
 mod contexte;
 mod image;
+mod triangle;
 mod validation;
 
 pub use buffer::Buffer;
 pub use contexte::Contexte;
 pub use image::Image;
+pub use triangle::Triangle;
 
 use std::ffi::CStr;
 use std::io::Write;

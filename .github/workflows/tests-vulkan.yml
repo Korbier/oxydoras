@@ -42,3 +42,9 @@ jobs:
 
       - name: Lancer les tests
         run: cargo test --locked -p oxydoras-vulkan
+
+      # L'exemple `triangle` ouvre une fenêtre Windows : ici, on vérifie seulement qu'il compile.
+      - name: Compiler l'exemple pour Windows
+        run: |
+          rustup target add x86_64-pc-windows-gnu
+          cargo check --locked -p oxydoras-vulkan --target x86_64-pc-windows-gnu --example triangle
