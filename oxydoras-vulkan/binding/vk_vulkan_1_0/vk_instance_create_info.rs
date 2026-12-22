@@ -1,0 +1,74 @@
+use crate::binding::vk_vulkan_1_0::vk_application_info::VkApplicationInfo;
+use crate::binding::vk_vulkan_1_0::vk_constants::VkInfoStructureType;
+use crate::binding::vk_vulkan_1_0::vk_flags::VkInstanceCreateFlags;
+use std::ffi::{c_char, c_void};
+use std::fmt::{Debug, Formatter};
+use std::ptr;
+
+#[repr(C)]
+pub struct VkInstanceCreateInfo {
+    pub s_type: VkInfoStructureType,
+    pub p_next: *const c_void,
+    pub flags: VkInstanceCreateFlags,
+    pub p_application_info: *const VkApplicationInfo,
+    pub enabled_layer_count: u32,
+    pub pp_enabled_layer_names: *const *const c_char,
+    pub enabled_extension_count: u32,
+    pub pp_enabled_extension_names: *const *const c_char,
+}
+
+impl Debug for VkInstanceCreateInfo {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        let _ = writeln!(f, "InstanceCreateInfo:");
+        let _ = writeln!(f, ". enabled_layer_count: {:?}", self.enabled_layer_count);
+        let _ = writeln!(
+            f,
+            ". pp_enabled_layer_names: {:?}",
+            self.pp_enabled_layer_names
+        );
+        let _ = writeln!(
+            f,
+            ". enabled_extension_count: {:?}",
+            self.enabled_extension_count
+        );
+        writeln!(
+            f,
+            ". pp_enabled_extension_names: {:?}",
+            self.pp_enabled_extension_names
+        )
+    }
+}
+
+impl VkInstanceCreateInfo {
+    pub fn application_info(mut self, application_info: &VkApplicationInfo) -> Self {
+        self.p_application_info = application_info;
+        self
+    }
+
+    pub fn set_enabled_layer_names(mut self, names: &[*const c_char]) -> Self {
+        self.enabled_layer_count = names.len() as _;
+        self.pp_enabled_layer_names = names.as_ptr();
+        self
+    }
+
+    pub fn set_enabled_extension_names(mut self, names: &[*const c_char]) -> Self {
+        self.enabled_extension_count = names.len() as _;
+        self.pp_enabled_extension_names = names.as_ptr();
+        self
+    }
+}
+
+impl Default for VkInstanceCreateInfo {
+    fn default() -> Self {
+        VkInstanceCreateInfo {
+            s_type: VkInfoStructureType::VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO,
+            p_next: ptr::null(),
+            flags: VkInstanceCreateFlags::default(),
+            p_application_info: ptr::null(),
+            enabled_layer_count: u32::default(),
+            pp_enabled_layer_names: ptr::null(),
+            enabled_extension_count: u32::default(),
+            pp_enabled_extension_names: ptr::null(),
+        }
+    }
+}
