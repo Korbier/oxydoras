@@ -59,6 +59,8 @@ impl Contexte {
             "installer les validation layers, voir oxydoras-vulkan/tests/README.md"
         );
         verifier(resultat, "vkCreateInstance");
+        // `for_instance` ajoute les fonctions des extensions activées sur l'instance.
+        let global = global.for_instance(&instance).expect("fonctions de l'instance");
         let messages = Messages::ecouter(&global, &instance);
 
         // Premier device de la liste, et sa première famille de queues graphiques.
@@ -155,7 +157,7 @@ impl Drop for Contexte {
         vk.vk_device_wait_idle(&self.device);
         vk.vk_destroy_command_pool(&self.device, self.command_pool);
         vk.vk_destroy_device(&self.device);
-        self.messages.arreter(&self.instance);
+        self.messages.arreter(&self.vulkan, &self.instance);
         vk.vk_destroy_instance(&self.instance);
 
         let messages = self.messages.prendre();

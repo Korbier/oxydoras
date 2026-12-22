@@ -1,16 +1,18 @@
-//! Reçoit les messages des validation layers, avec l'extension `VK_EXT_debug_utils`.
-//!
-//! Les déclarations de l'extension sont écrites ici, réduites au nécessaire. Quand le binding les fournira
-//! dans `vk_extension`, elles pourront être remplacées par les siennes.
+//! Garde les messages des validation layers, reçus avec l'extension `VK_EXT_debug_utils`.
 
 use std::ffi::{CStr, c_char, c_void};
 use std::ptr;
 use std::sync::{Arc, Mutex};
 
-use oxydoras_vulkan::binding::VkVoidResult;
 use oxydoras_vulkan::binding::vk_chain::{VkExtends, VkTaggedStructure};
+use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_debug_utils_messenger_create_info_ext::{
+    VkDebugUtilsMessengerCallbackDataEXT, VkDebugUtilsMessengerCreateInfoEXT,
+};
+use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_flags::{
+    VkDebugUtilsMessageSeverityFlagBitsEXT, VkDebugUtilsMessageTypeFlagBitsEXT,
+};
 use oxydoras_vulkan::binding::vk_vulkan::VkVulkan;
-use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkInfoStructureType, VkResult};
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::VkInfoStructureType;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_handle::VkHandle;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_instance_create_info::VkInstanceCreateInfo;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
@@ -18,11 +20,9 @@ use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::VkBool32;
 
 pub const VALIDATION_FEATURES_NAME: &CStr = c"VK_EXT_validation_features";
 
-const SEVERITE_AVERTISSEMENT: u32 = 0x0000_0100;
-const SEVERITE_ERREUR: u32 = 0x0000_1000;
-const TYPE_VALIDATION: u32 = 0x0000_0002;
-
 /// `VkValidationFeaturesEXT` : active des contrôles que les layers ne font pas par défaut.
+///
+/// Elle ne sert qu'aux tests : sa déclaration reste ici.
 #[repr(C)]
 pub struct ValidationFeatures {
     s_type: VkInfoStructureType,
@@ -53,77 +53,33 @@ unsafe impl VkTaggedStructure for ValidationFeatures {}
 // SAFETY: vk.xml déclare `structextends="VkInstanceCreateInfo"` pour cette structure.
 unsafe impl VkExtends<VkInstanceCreateInfo<'_>> for ValidationFeatures {}
 
-/// Début de `VkDebugUtilsMessengerCallbackDataEXT` : la suite n'est pas lue.
-#[repr(C)]
-struct DonneesMessage {
-    s_type: VkInfoStructureType,
-    p_next: *const c_void,
-    flags: u32,
-    p_message_id_name: *const c_char,
-    message_id_number: i32,
-    p_message: *const c_char,
-}
-
-type Rappel = unsafe extern "system" fn(u32, u32, *const DonneesMessage, *mut c_void) -> VkBool32;
-
-/// `VkDebugUtilsMessengerCreateInfoEXT`
-#[repr(C)]
-struct MessengerCreateInfo {
-    s_type: VkInfoStructureType,
-    p_next: *const c_void,
-    flags: u32,
-    message_severity: u32,
-    message_type: u32,
-    rappel: Rappel,
-    p_user_data: *mut c_void,
-}
-
-type CreateMessenger = unsafe extern "system" fn(
-    VkHandle,
-    *const MessengerCreateInfo,
-    *const c_void,
-    *mut VkNonDispatchableHandle,
-) -> VkResult;
-type DestroyMessenger = unsafe extern "system" fn(VkHandle, VkNonDispatchableHandle, *const c_void);
-
 /// Garde les messages reçus pour une instance.
 pub struct Messages {
     recus: Arc<Mutex<Vec<String>>>,
-    messenger: VkNonDispatchableHandle,
-    detruire: DestroyMessenger,
+    messager: VkNonDispatchableHandle,
 }
 
 impl Messages {
+    /// `vulkan` doit venir de `for_instance`, avec `VK_EXT_debug_utils` activée.
     pub fn ecouter(vulkan: &VkVulkan, instance: &VkHandle) -> Self {
         let recus = Arc::new(Mutex::new(Vec::new()));
-        let info = MessengerCreateInfo {
-            s_type: VkInfoStructureType(1_000_128_004),
-            p_next: ptr::null(),
-            flags: 0,
-            message_severity: SEVERITE_AVERTISSEMENT | SEVERITE_ERREUR,
-            message_type: TYPE_VALIDATION,
-            rappel: recevoir,
-            p_user_data: Arc::as_ptr(&recus) as *mut c_void,
-        };
-
-        let charger = |nom| vulkan.v1_0().vk_get_instance_proc_addr(instance, nom);
-        // SAFETY: les types correspondent aux signatures de l'extension, activée sur cette instance.
-        let (creer, detruire) = unsafe {
-            (
-                std::mem::transmute::<VkVoidResult, Option<CreateMessenger>>(charger(c"vkCreateDebugUtilsMessengerEXT"))
-                    .expect("vkCreateDebugUtilsMessengerEXT est absente"),
-                std::mem::transmute::<VkVoidResult, Option<DestroyMessenger>>(charger(c"vkDestroyDebugUtilsMessengerEXT"))
-                    .expect("vkDestroyDebugUtilsMessengerEXT est absente"),
+        let mut info = VkDebugUtilsMessengerCreateInfoEXT::default()
+            .message_severity(
+                VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT
+                    | VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT,
             )
-        };
+            .message_type(VkDebugUtilsMessageTypeFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT)
+            .pfn_user_callback(Some(recevoir));
+        // Rendue telle quelle à `recevoir`. `Messages` garde `recus` en vie aussi longtemps que le messager.
+        info.p_user_data = Arc::as_ptr(&recus) as *mut c_void;
 
-        let mut messenger = VkNonDispatchableHandle::null();
-        // SAFETY: `info` vit pendant l'appel, et `recus` vit aussi longtemps que le messenger.
+        let mut messager = VkNonDispatchableHandle::null();
+        let debug = vulkan.ext_debug_utils().expect("VK_EXT_debug_utils n'est pas activée");
         super::verifier(
-            unsafe { creer(*instance, &info, ptr::null(), &mut messenger) },
+            debug.vk_create_debug_utils_messenger_ext(instance, &info, &mut messager),
             "vkCreateDebugUtilsMessengerEXT",
         );
-        Self { recus, messenger, detruire }
+        Self { recus, messager }
     }
 
     /// Renvoie les messages reçus depuis le dernier appel, et vide la liste.
@@ -132,17 +88,17 @@ impl Messages {
     }
 
     /// À appeler après la destruction du device et avant celle de l'instance.
-    pub fn arreter(&mut self, instance: &VkHandle) {
-        // SAFETY: le messenger vient de cette instance, qui existe encore.
-        unsafe { (self.detruire)(*instance, self.messenger, ptr::null()) }
+    pub fn arreter(&self, vulkan: &VkVulkan, instance: &VkHandle) {
+        let debug = vulkan.ext_debug_utils().expect("VK_EXT_debug_utils n'est pas activée");
+        debug.vk_destroy_debug_utils_messenger_ext(instance, self.messager);
     }
 }
 
 /// Appelée par les validation layers, pendant l'appel Vulkan fautif.
 unsafe extern "system" fn recevoir(
-    _severite: u32,
-    _type: u32,
-    donnees: *const DonneesMessage,
+    _severite: VkDebugUtilsMessageSeverityFlagBitsEXT,
+    _type: VkDebugUtilsMessageTypeFlagBitsEXT,
+    donnees: *const VkDebugUtilsMessengerCallbackDataEXT,
     p_user_data: *mut c_void,
 ) -> VkBool32 {
     let texte = |chaine: *const c_char| {

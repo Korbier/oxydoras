@@ -9,6 +9,7 @@ Chaque test est aussi un exemple : il montre comment se servir du binding, puis 
 | `chainage.rs` | Étendre une structure avec `push_next` (sans pilote) |
 | `buffer.rs` | Copier un buffer avec le GPU et relire le résultat |
 | `triangle.rs` | Dessiner un triangle indexé et vérifier ses pixels |
+| `swapchain.rs` | Utiliser les extensions : messages de debug, surface, swapchain, présentation |
 | `validation.rs` | Des fautes commises exprès, que les validation layers doivent signaler |
 
 Pour découvrir le binding, lis-les dans cet ordre.

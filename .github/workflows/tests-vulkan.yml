@@ -9,6 +9,7 @@ on:
     paths: &surveilles
       - "oxydoras-vulkan/**"
       - "Cargo.toml"
+      - "Cargo.lock"
       - ".github/workflows/tests-vulkan.yml"
   pull_request:
     paths: *surveilles
@@ -40,4 +41,4 @@ jobs:
           echo "VK_DRIVER_FILES=$pilote" >> "$GITHUB_ENV"
 
       - name: Lancer les tests
-        run: cargo test -p oxydoras-vulkan
+        run: cargo test --locked -p oxydoras-vulkan
