@@ -41,7 +41,7 @@ impl VkDebugUtilsMessengerCreateInfoEXT<'_> {
 impl Default for VkDebugUtilsMessengerCreateInfoEXT<'_> {
     fn default() -> Self {
         Self {
-            s_type: VkInfoStructureType::VK_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT,
+            s_type: VkInfoStructureType::VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT,
             p_next: ptr::null(),
             flags: VkDebugUtilsMessengerCreateFlagsEXT::default(),
             message_severity: VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT

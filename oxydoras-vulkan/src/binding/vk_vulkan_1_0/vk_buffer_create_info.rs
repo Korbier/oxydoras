@@ -1,9 +1,8 @@
 use crate::binding::vk_vulkan_1_0::vk_constants::VkInfoStructureType;
-use crate::binding::vk_vulkan_1_0::vk_flags::{VkBufferUsageFlags};
+use crate::binding::vk_vulkan_1_0::vk_flags::{VkBufferCreateFlags, VkBufferUsageFlags};
 use std::ffi::{c_void};
 use std::ptr;
-use crate::binding::vk_extension::vk_khr_swapchain::vk_types::VkSharingMode;
-use crate::binding::vk_vulkan_1_0::vk_types::VkDeviceSize;
+use crate::binding::vk_vulkan_1_0::vk_types::{VkDeviceSize, VkSharingMode};
 use std::marker::PhantomData;
 use crate::binding::vk_chain::{VkExtends, chain_next};
 
@@ -12,7 +11,7 @@ use crate::binding::vk_chain::{VkExtends, chain_next};
 pub struct VkBufferCreateInfo<'a> {
     pub s_type: VkInfoStructureType,
     p_next: *const c_void,
-    pub flags: VkBufferUsageFlags,
+    pub flags: VkBufferCreateFlags,
     pub size: VkDeviceSize,
     pub usage: VkBufferUsageFlags,
     pub sharing_mode: VkSharingMode,
@@ -22,7 +21,7 @@ pub struct VkBufferCreateInfo<'a> {
 }
 
 impl<'a> VkBufferCreateInfo<'a> {
-    pub fn flags(mut self, flags: VkBufferUsageFlags) -> Self {
+    pub fn flags(mut self, flags: VkBufferCreateFlags) -> Self {
         self.flags = flags;
         self
     }
@@ -60,7 +59,7 @@ impl Default for VkBufferCreateInfo<'_> {
         VkBufferCreateInfo {
             s_type: VkInfoStructureType::VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
             p_next: ptr::null(),
-            flags: VkBufferUsageFlags::default(),
+            flags: VkBufferCreateFlags::default(),
             size: VkDeviceSize::default(),
             usage: VkBufferUsageFlags::default(),
             sharing_mode: VkSharingMode::VK_SHARING_MODE_EXCLUSIVE,

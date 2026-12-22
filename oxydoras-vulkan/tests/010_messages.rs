@@ -53,7 +53,7 @@ fn afficher(niveau: Level, action: impl FnOnce()) -> String {
 /// Appelle `vk_debug_callback` comme le ferait Vulkan.
 fn envoyer(gravite: Gravite, message: &CStr) {
     let donnees = VkDebugUtilsMessengerCallbackDataEXT {
-        s_type: VkInfoStructureType::VK_DEBUG_UTILS_MESSENGER_CALLBACK_DATA_EXT,
+        s_type: VkInfoStructureType::VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CALLBACK_DATA_EXT,
         p_next: ptr::null(),
         flags: VkDebugUtilsMessengerCallbackDataFlagsEXT::empty(),
         p_message_id_name: ptr::null(),

@@ -1,8 +1,7 @@
 use crate::binding::vk_vulkan_1_0::vk_constants::{VkFormat, VkImageLayout, VkImageTiling, VkImageType, VkInfoStructureType};
 use crate::binding::vk_vulkan_1_0::vk_flags::{VkImageCreateFlags, VkImageUsageFlags, VkSampleCountFlags};
 use std::ffi::c_void;
-use crate::binding::vk_extension::vk_khr_swapchain::vk_types::VkSharingMode;
-use crate::binding::vk_vulkan_1_0::vk_types::VkExtent3D;
+use crate::binding::vk_vulkan_1_0::vk_types::{VkExtent3D, VkSharingMode};
 use std::marker::PhantomData;
 use crate::binding::vk_chain::{VkExtends, chain_next};
 

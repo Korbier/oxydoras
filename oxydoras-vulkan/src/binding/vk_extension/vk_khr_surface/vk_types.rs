@@ -1,7 +1,7 @@
 use crate::binding::vk_vulkan_1_0::vk_constants::VkInfoStructureType;
 
 impl VkInfoStructureType {
-    pub const VK_WIN32_SURFACE_CREATE_INFO_KHR: Self = Self(1_000_009_000);
+    pub const VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR: Self = Self(1_000_009_000);
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]

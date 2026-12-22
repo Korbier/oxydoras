@@ -3,11 +3,10 @@ use crate::binding::vk_extension::vk_khr_display::vk_flags::VkSurfaceTransformFl
 use crate::binding::vk_extension::vk_khr_surface::vk_flags::VkCompositeAlphaFlagsKHR;
 use crate::binding::vk_extension::vk_khr_surface::vk_types::{VkColorSpaceKHR, VkPresentModeKHR};
 use crate::binding::vk_extension::vk_khr_swapchain::vk_flags::VkSwapchainCreateFlagsKHR;
-use crate::binding::vk_extension::vk_khr_swapchain::vk_types::VkSharingMode;
 use crate::binding::vk_vulkan_1_0::vk_constants::{VkFormat, VkInfoStructureType};
 use crate::binding::vk_vulkan_1_0::vk_flags::VkImageUsageFlags;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
-use crate::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkExtent2D};
+use crate::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkExtent2D, VkSharingMode};
 use std::ffi::c_void;
 use std::marker::PhantomData;
 use std::ptr;
