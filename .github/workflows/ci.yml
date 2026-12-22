@@ -57,6 +57,12 @@ jobs:
         with:
           persist-credentials: false
 
+      # Le chargement de la bibliothèque a un code propre à Windows, que les tests sous Linux ne couvrent pas.
+      - name: Charger le Vulkan de System32
+        run: |
+          ls -l /c/Windows/System32/vulkan-1.dll
+          cargo test --locked --target "$CIBLE" -p oxydoras-vulkan --test 000_instance charge_le_vulkan_du_systeme -- --nocapture
+
       - name: Construire la version debug
         run: cargo build --locked --target "$CIBLE" $SELECTION
 
