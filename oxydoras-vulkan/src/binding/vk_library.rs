@@ -8,15 +8,17 @@ pub struct VkLibrary {
 }
 
 impl VkLibrary {
+    
     pub fn new(path: &str) -> Option<VkLibrary> {
         unsafe { Library::new(path) }
             .map(|library| VkLibrary { path: path.to_string(), library })
             .ok()
     }
 
-    pub fn get<T>(&self, symbol: &[u8]) -> libloading::Symbol<'_, T> {
-        unsafe { self.library.get(symbol).expect("Failed to load symbol") }
+    pub(crate) unsafe fn get<T: Copy>(&self, symbol: &CStr) -> Result<T, libloading::Error> {
+        unsafe { self.library.get::<T>(symbol.to_bytes_with_nul()) }.map(|s| *s)
     }
+
 }
 
 impl Display for VkLibrary {

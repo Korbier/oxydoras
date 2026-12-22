@@ -8,16 +8,18 @@ pub struct VkVulkan {
     pub vk_vulkan_1_2: vk_vulkan_1_2::vk_vulkan::VkVulkan,
     pub vk_vulkan_1_3: vk_vulkan_1_3::vk_vulkan::VkVulkan,
     pub vk_vulkan_1_4: vk_vulkan_1_4::vk_vulkan::VkVulkan,
+    _library: VkLibrary,
 }
 
 impl VkVulkan {
-    pub fn new(vk_library: &VkLibrary) -> VkVulkan {
+    pub fn new(vk_library: VkLibrary) -> VkVulkan {
         VkVulkan {
             vk_vulkan_1_0: vk_vulkan_1_0::vk_vulkan::VkVulkan::new(vk_library),
             vk_vulkan_1_1: vk_vulkan_1_1::vk_vulkan::VkVulkan::new(vk_library),
             vk_vulkan_1_2: vk_vulkan_1_2::vk_vulkan::VkVulkan::new(vk_library),
             vk_vulkan_1_3: vk_vulkan_1_3::vk_vulkan::VkVulkan::new(vk_library),
             vk_vulkan_1_4: vk_vulkan_1_4::vk_vulkan::VkVulkan::new(vk_library),
+            _library: vk_library,
         }
     }
 }
