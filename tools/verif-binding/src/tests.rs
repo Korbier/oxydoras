@@ -159,12 +159,7 @@ fn detects_a_missing_repr() {
 #[test]
 fn detects_wrong_constants() {
     expect_error("1 << 2", "1 << 3", "VkImageUsageFlags::VK_IMAGE_USAGE_SAMPLED_BIT", "vaut 8");
-    expect_error(
-        "1000001000",
-        "1000002000",
-        "VkStructureType::VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR",
-        "vaut",
-    );
+    expect_error("1000001000", "1000002000", "VkStructureType::VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR", "vaut");
     expect_error("u32 = !0", "u32 = 0", "VK_IGNORED", "vaut 0");
     expect_error("VK_KHR_swapchain", "VK_KHR_swapchian", "SWAPCHAIN", "n'existe pas");
 }

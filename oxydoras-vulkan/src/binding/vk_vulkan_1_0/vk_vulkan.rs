@@ -768,8 +768,7 @@ impl VkVulkan {
     ///
     /// # Safety
     /// `T` doit être la signature exacte de `name`.
-    pub(crate) unsafe fn vk_get_instance_proc<T: Copy>(&self, instance: &VkHandle, name: &'static CStr,
-    ) -> Result<T, VkLoadError> {
+    pub(crate) unsafe fn vk_get_instance_proc<T: Copy>(&self, instance: &VkHandle, name: &'static CStr) -> Result<T, VkLoadError> {
 
         const { assert!(size_of::<T>() == size_of::<unsafe extern "system" fn()>(), "T doit être un pointeur de fonction") };
 
@@ -786,24 +785,20 @@ impl VkVulkan {
         unsafe { (self.vk_get_instance_proc_addr)(instance.raw_ptr(), name.as_ptr()) }
     }
 
-    pub fn vk_enumerate_instance_extension_properties(
-        &self,
-    ) -> Result<Vec<ExtensionProperties>, VkResult> {
+    pub fn vk_enumerate_instance_extension_properties(&self) -> Result<Vec<ExtensionProperties>, VkResult> {
         two_step_call(|count, data| unsafe {
             (self.vk_enumerate_instance_extension_properties)(ptr::null(), count, data)
         })
     }
 
-    pub fn vk_enumerate_instance_layer_properties(
-        &self,
-    ) -> Result<Vec<VkLayerProperties>, VkResult> {
+    pub fn vk_enumerate_instance_layer_properties(&self) -> Result<Vec<VkLayerProperties>, VkResult> {
         two_step_call(|count, data| unsafe {
             (self.vk_enumerate_instance_layer_properties)(count, data)
         })
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateInstance.html>"]
-    pub fn vk_create_instance(&self, p_create_info: &VkInstanceCreateInfo, p_instance: &mut VkHandle, ) -> VkResult {
+    pub fn vk_create_instance(&self, p_create_info: &VkInstanceCreateInfo, p_instance: &mut VkHandle) -> VkResult {
         unsafe { (self.vk_create_instance)(p_create_info, ptr::null(), p_instance) }
     }
 
@@ -813,7 +808,7 @@ impl VkVulkan {
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkEnumeratePhysicalDevices.html>"]
-    pub fn vk_enumerate_physical_devices(&self, instance: &VkHandle, physical_device: &mut Vec<VkHandle>,) -> VkResult {
+    pub fn vk_enumerate_physical_devices(&self, instance: &VkHandle, physical_device: &mut Vec<VkHandle>) -> VkResult {
 
         let result = two_step_call(|count, data| unsafe {
             (self.vk_enumerate_physical_devices)(instance.raw_ptr(), count, data)
@@ -831,52 +826,30 @@ impl VkVulkan {
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetPhysicalDeviceProperties.html>"]
-    pub fn vk_get_physical_device_properties(
-        &self,
-        physical_device: &VkHandle,
-        physical_device_properties: &mut VkPhysicalDeviceProperties,
-    ) {
+    pub fn vk_get_physical_device_properties(&self, physical_device: &VkHandle, physical_device_properties: &mut VkPhysicalDeviceProperties) {
         unsafe {
-            (self.vk_get_physical_device_properties)(
-                physical_device.raw_ptr(),
-                physical_device_properties,
-            )
+            (self.vk_get_physical_device_properties)(physical_device.raw_ptr(), physical_device_properties)
         }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetPhysicalDeviceFeatures.html>"]
-    pub fn vk_get_physical_device_features(
-        &self,
-        physical_device: &VkHandle,
-        physical_device_features: &mut VkPhysicalDeviceFeatures,
-    ) {
+    pub fn vk_get_physical_device_features(&self, physical_device: &VkHandle, physical_device_features: &mut VkPhysicalDeviceFeatures) {
         unsafe {
-            (self.vk_get_physical_device_features)(
-                physical_device.raw_ptr(),
-                physical_device_features,
-            )
+            (self.vk_get_physical_device_features)(physical_device.raw_ptr(), physical_device_features)
         }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetPhysicalDeviceQueueFamilyProperties.html>"]
-    pub fn vk_get_physical_device_queue_family_properties(
-        &self,
-        physical_device: &VkHandle,
-        queue_family_properties: &mut Vec<VkQueueFamilyProperties>,
-    ) {
+    pub fn vk_get_physical_device_queue_family_properties(&self, physical_device: &VkHandle, queue_family_properties: &mut Vec<VkQueueFamilyProperties>) {
         queue_family_properties.extend(two_step_call_void(|count, data| unsafe {
-            (self.vk_get_physical_device_queue_family_properties)(
-                physical_device.raw_ptr(),
-                count,
-                data,
-            )
+            (self.vk_get_physical_device_queue_family_properties)(physical_device.raw_ptr(), count, data)
         }));
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateDevice.html>"]
-    pub fn vk_create_device(&self, physical_device: &VkHandle, p_create_info: &VkDeviceCreateInfo, p_device: &mut VkHandle,) -> VkResult {
+    pub fn vk_create_device(&self, physical_device: &VkHandle, p_create_info: &VkDeviceCreateInfo, p_device: &mut VkHandle) -> VkResult {
         unsafe {
-            (self.vk_create_device)(physical_device.raw_ptr(), p_create_info, ptr::null(), p_device,)
+            (self.vk_create_device)(physical_device.raw_ptr(), p_create_info, ptr::null(), p_device)
         }
     }
 
@@ -886,21 +859,16 @@ impl VkVulkan {
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetDeviceQueue.html>"]
-    pub fn vk_get_device_queue(&self, device: &VkHandle, queue_family_index: u32, queue_index: u32, p_queue: &mut VkHandle, ) {
+    pub fn vk_get_device_queue(&self, device: &VkHandle, queue_family_index: u32, queue_index: u32, p_queue: &mut VkHandle) {
         unsafe {
             (self.vk_get_device_queue)(device.raw_ptr(), queue_family_index, queue_index, p_queue)
         }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkEnumerateDeviceExtensionProperties.html>"]
-    pub fn vk_enumerate_device_extension_properties(&self, physical_device: &VkHandle, extension_properties: &mut Vec<ExtensionProperties>, ) -> VkResult {
+    pub fn vk_enumerate_device_extension_properties(&self, physical_device: &VkHandle, extension_properties: &mut Vec<ExtensionProperties>) -> VkResult {
         let result = two_step_call(|count, data| unsafe {
-            (self.vk_enumerate_device_extension_properties)(
-                physical_device.raw_ptr(),
-                ptr::null(),
-                count,
-                data,
-            )
+            (self.vk_enumerate_device_extension_properties)(physical_device.raw_ptr(), ptr::null(), count, data)
         });
         if let Ok(devices) = &result {
             devices
@@ -912,7 +880,7 @@ impl VkVulkan {
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateImage.html>"]
-    pub fn vk_create_image(&self, device: &VkHandle, p_create_info: &VkImageCreateInfo, p_image: &mut VkNonDispatchableHandle, ) -> VkResult {
+    pub fn vk_create_image(&self, device: &VkHandle, p_create_info: &VkImageCreateInfo, p_image: &mut VkNonDispatchableHandle) -> VkResult {
         unsafe {
             (self.vk_create_image)(device.raw_ptr(), p_create_info, ptr::null(), p_image)
         }
@@ -924,7 +892,7 @@ impl VkVulkan {
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateImageView.html>"]
-    pub fn vk_create_image_view(&self, device: &VkHandle, p_create_info: &VkImageViewCreateInfo, p_image_view: &mut VkNonDispatchableHandle,) -> VkResult {
+    pub fn vk_create_image_view(&self, device: &VkHandle, p_create_info: &VkImageViewCreateInfo, p_image_view: &mut VkNonDispatchableHandle) -> VkResult {
         unsafe {
             (self.vk_create_image_view)(device.raw_ptr(), p_create_info, ptr::null(), p_image_view)
         }
@@ -964,7 +932,7 @@ impl VkVulkan {
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateRenderPass.html>"]
-    pub fn vk_create_render_pass(&self, device: &VkHandle, p_create_info: &VkRenderPassCreateInfo, p_render_pass: &mut VkNonDispatchableHandle, ) -> VkResult {
+    pub fn vk_create_render_pass(&self, device: &VkHandle, p_create_info: &VkRenderPassCreateInfo, p_render_pass: &mut VkNonDispatchableHandle) -> VkResult {
         unsafe {
             (self.vk_create_render_pass)(device.raw_ptr(), p_create_info, ptr::null(), p_render_pass)
         }
@@ -1261,14 +1229,7 @@ impl VkVulkan {
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdDrawIndexedIndirect.html>"]
-    pub fn vk_cmd_draw_indexed_indirect(
-        &self,
-        command_buffer: &VkHandle,
-        buffer: VkNonDispatchableHandle,
-        offset: VkDeviceSize,
-        draw_count: u32,
-        stride: u32,
-    ) {
+    pub fn vk_cmd_draw_indexed_indirect(&self, command_buffer: &VkHandle, buffer: VkNonDispatchableHandle, offset: VkDeviceSize, draw_count: u32, stride: u32) {
         unsafe {
             (self.vk_cmd_draw_indexed_indirect)(command_buffer.raw_ptr(), buffer, offset, draw_count, stride);
         }
@@ -1387,7 +1348,7 @@ impl VkVulkan {
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateQueryPool.html>"]
-    pub fn vk_create_query_pool(&self, device: &VkHandle, p_create_info: &VkQueryPoolCreateInfo, p_query_pool: &mut VkNonDispatchableHandle, ) -> VkResult {
+    pub fn vk_create_query_pool(&self, device: &VkHandle, p_create_info: &VkQueryPoolCreateInfo, p_query_pool: &mut VkNonDispatchableHandle) -> VkResult {
         unsafe {
             (self.vk_create_query_pool)(device.raw_ptr(), p_create_info, ptr::null(), p_query_pool)
         }

@@ -106,9 +106,9 @@ impl Binding {
     }
 
     fn visit_dir(&mut self, dir: &Path, label: &str, module: &mut Vec<String>) -> Result<(), String> {
+
         let read_error = |e: std::io::Error| format!("{} : {e}", dir.display());
-        let mut entries: Vec<_> =
-            std::fs::read_dir(dir).map_err(read_error)?.collect::<Result<_, _>>().map_err(read_error)?;
+        let mut entries: Vec<_> = std::fs::read_dir(dir).map_err(read_error)?.collect::<Result<_, _>>().map_err(read_error)?;
         entries.sort_by_key(|entry| entry.file_name());
 
         for entry in entries {
@@ -129,14 +129,18 @@ impl Binding {
             }
         }
         Ok(())
+
     }
 
     pub fn add_source(&mut self, source: &str, file: &str, module: Vec<String>) -> Result<(), String> {
+
         let syntax = syn::parse_file(source)
             .map_err(|e| format!("{file}:{} : syntaxe Rust invalide : {e}", e.span().start().line))?;
+
         let mut reader = Reader { binding: self, file, module, self_type: None };
         reader.visit_file(&syntax);
         Ok(())
+
     }
 
     /// Relie chaque chargement au type déclaré du champ qui le reçoit.
@@ -334,11 +338,7 @@ impl<'ast> Visit<'ast> for Reader<'_> {
                 let at = self.at(field_name);
                 if let (true, Expr::Path(path)) = (field_name == "s_type", &field.expr) {
                     let constant = path.path.segments.last().map(|s| s.ident.to_string());
-                    self.binding.structure_types.push(StructureTypeInit {
-                        structure: structure.clone(),
-                        constant: constant.unwrap_or_default(),
-                        at,
-                    });
+                    self.binding.structure_types.push(StructureTypeInit { structure: structure.clone(), constant: constant.unwrap_or_default(), at });
                 } else if let Some(symbol) = find_symbol(&field.expr) {
                     self.binding.field_loads.push(FieldLoad {
                         structure: structure.clone(),
@@ -401,6 +401,7 @@ fn read_repr(attrs: &[Attribute]) -> (Repr, Option<Type>) {
             {
                 integer = Some(syn::parse_quote!(#ident));
             }
+
             // `align(8)`, `packed(4)` : on consomme l'argument sans l'interpréter.
             if meta.input.peek(syn::token::Paren) {
                 let content;
@@ -473,8 +474,10 @@ impl Parse for BitflagsBody {
             syn::braced!(body in input);
             let mut constants = Vec::new();
             while !body.is_empty() {
+
                 body.call(Attribute::parse_outer)?;
                 body.parse::<syn::Token![const]>()?;
+
                 // `const _ = !0;` autorise les bits inconnus : rien à comparer.
                 let name = body.call(syn::Ident::parse_any)?;
                 body.parse::<syn::Token![=]>()?;
@@ -483,6 +486,7 @@ impl Parse for BitflagsBody {
                 if name != "_" {
                     constants.push((name, value));
                 }
+
             }
             structs.push(BitflagsStruct { attrs, name, ty, constants });
         }

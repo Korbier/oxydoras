@@ -30,9 +30,12 @@ const BIBLIOTHEQUE_VULKAN: &str = "libvulkan.so.1";
 
 /// Charge la bibliothèque Vulkan du système et les fonctions du binding.
 pub fn charger_vulkan() -> VkVulkan {
+
     let bibliotheque = VkLibrary::new(BIBLIOTHEQUE_VULKAN)
         .expect("installer le loader Vulkan, voir oxydoras-vulkan/tests/README.md");
+
     VkVulkan::new(bibliotheque).expect("une fonction du binding est absente du loader Vulkan")
+
 }
 
 /// Arrête le test si `resultat` n'est pas `VK_SUCCESS`, en indiquant la ligne de l'appel.
@@ -55,6 +58,7 @@ pub fn extension_disponible(vulkan: &VkVulkan, extension: &CStr) -> bool {
         let test = std::thread::current().name().unwrap_or("test").to_owned();
         let message = format!("{test} ignoré : ce pilote ne propose pas {}", extension.to_string_lossy());
         assert!(std::env::var_os("CI").is_none(), "{message}");
+
         // cargo cache ce qu'un test réussi écrit avec `eprintln!`, mais pas une écriture directe.
         let _ = writeln!(std::io::stderr(), "{message}");
     }

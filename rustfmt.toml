@@ -1,0 +1,4 @@
+# Le code est mis en forme à la main : appels de fonction sur une seule ligne (jusqu'à 240 colonnes) et lignes
+# vides au début et à la fin des fonctions longues. rustfmt ne sait pas garder ces lignes vides : il est donc
+# désactivé, pour que « Format Document » ou `cargo fmt` ne défasse rien.
+disable_all_formatting = true

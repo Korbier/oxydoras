@@ -1,9 +1,5 @@
-use crate::binding::vk_vulkan_1_0::vk_constants::{
-    VkFrontFace, VkInfoStructureType, VkPolygonMode,
-};
-use crate::binding::vk_vulkan_1_0::vk_flags::{
-    VkCullModeFlags, VkPipelineRasterizationStateCreateFlags,
-};
+use crate::binding::vk_vulkan_1_0::vk_constants::{VkFrontFace, VkInfoStructureType, VkPolygonMode};
+use crate::binding::vk_vulkan_1_0::vk_flags::{VkCullModeFlags, VkPipelineRasterizationStateCreateFlags};
 use crate::binding::vk_vulkan_1_0::vk_types::VkBool32;
 use std::ffi::c_void;
 

@@ -1,6 +1,4 @@
-use crate::binding::vk_vulkan_1_0::vk_constants::{
-    VkComponentSwizzle, VkFormat, VkImageViewType, VkInfoStructureType,
-};
+use crate::binding::vk_vulkan_1_0::vk_constants::{VkComponentSwizzle, VkFormat, VkImageViewType, VkInfoStructureType};
 use crate::binding::vk_vulkan_1_0::vk_flags::{VkImageAspectFlags, VkImageViewCreateFlags};
 use std::ffi::c_void;
 

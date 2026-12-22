@@ -1,8 +1,6 @@
 use std::ffi::c_void;
 
-use oxydoras_vulkan::binding::constants::extensions::extension::{
-    KHR_SURFACE_NAME, KHR_SWAPCHAIN_EXTENSION_NAME, KHR_WIN32_SURFACE_NAME,
-};
+use oxydoras_vulkan::binding::constants::extensions::extension::{KHR_SURFACE_NAME, KHR_SWAPCHAIN_EXTENSION_NAME, KHR_WIN32_SURFACE_NAME};
 use oxydoras_vulkan::binding::vk_extension::vk_khr_surface::vk_flags::VkCompositeAlphaFlagsKHR;
 use oxydoras_vulkan::binding::vk_extension::vk_khr_surface::vk_surface_capabilities_khr::VkSurfaceCapabilitiesKHR;
 use oxydoras_vulkan::binding::vk_extension::vk_khr_surface::vk_surface_format_khr::VkSurfaceFormatKHR;
@@ -15,10 +13,7 @@ use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_command_buffer_begin_info::VkCom
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_command_pool_create_info::VkCommandPoolCreateInfo;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkFormat, VkImageLayout, VkResult};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_fence_create_info::VkFenceCreateInfo;
-use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{
-    VkAccessFlags, VkCommandBufferUsageFlags, VkCommandPoolCreateFlags, VkDependencyFlags, VkImageAspectFlags,
-    VkImageUsageFlags, VkPipelineStageFlags,
-};
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkAccessFlags, VkCommandBufferUsageFlags, VkCommandPoolCreateFlags, VkDependencyFlags, VkImageAspectFlags, VkImageUsageFlags, VkPipelineStageFlags};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_handle::VkHandle;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_image_memory_barrier::VkImageMemoryBarrier;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_image_view_create_info::{VkImageSubresourceRange, VkImageViewCreateInfo};
@@ -36,6 +31,7 @@ use winit::window::{Window, WindowId};
 use crate::commun::{Contexte, Triangle, verifier};
 
 pub fn ouvrir() {
+
     let boucle = EventLoop::new().expect("boucle d'événements");
     let mut application = Application::default();
     boucle.run_app(&mut application).expect("boucle d'événements");
@@ -44,6 +40,7 @@ pub fn ouvrir() {
     if let Some((_fenetre, rendu)) = application.0.take() {
         rendu.detruire();
     }
+
 }
 
 /// La fenêtre et son rendu, créés quand Windows est prêt.
@@ -56,6 +53,7 @@ impl ApplicationHandler for Application {
             let attributs = Window::default_attributes()
                 .with_title("Oxydoras : triangle")
                 .with_inner_size(PhysicalSize::new(800, 600));
+
             let fenetre = boucle.create_window(attributs).expect("fenêtre");
             let rendu = Rendu::new(&fenetre);
             self.0 = Some((fenetre, rendu));
@@ -110,8 +108,8 @@ struct Rendu {
 
 impl Rendu {
     fn new(fenetre: &Window) -> Self {
-        let contexte =
-            Contexte::avec_extensions(&[KHR_SURFACE_NAME, KHR_WIN32_SURFACE_NAME], &[KHR_SWAPCHAIN_EXTENSION_NAME]);
+
+        let contexte = Contexte::avec_extensions(&[KHR_SURFACE_NAME, KHR_WIN32_SURFACE_NAME], &[KHR_SWAPCHAIN_EXTENSION_NAME]);
         let vk = contexte.vulkan.v1_0();
         let device = &contexte.device;
 
@@ -122,34 +120,16 @@ impl Rendu {
         let hinstance = win32.hinstance.expect("hinstance").get() as *mut c_void;
         let hwnd = win32.hwnd.get() as *mut c_void;
         let mut surface = VkNonDispatchableHandle::null();
-        verifier(
-            contexte.vulkan.khr_win32_surface().expect("activée plus haut").vk_create_win32_surface_khr(
-                &contexte.instance,
-                hinstance,
-                hwnd,
-                &mut surface,
-            ),
-            "vkCreateWin32SurfaceKHR",
-        );
+        verifier(contexte.vulkan.khr_win32_surface().expect("activée plus haut").vk_create_win32_surface_khr(&contexte.instance, hinstance, hwnd, &mut surface), "vkCreateWin32SurfaceKHR");
 
         // 2. La queue doit savoir présenter, et le format convenir à l'écran.
         let khr_surface = contexte.vulkan.khr_surface().expect("activée plus haut");
         let mut presentable = VkBool32::VK_FALSE;
-        verifier(
-            khr_surface.vk_get_physical_device_surface_support_khr(
-                &contexte.physical_device,
-                contexte.famille,
-                surface,
-                &mut presentable,
-            ),
-            "vkGetPhysicalDeviceSurfaceSupportKHR",
-        );
+        verifier(khr_surface.vk_get_physical_device_surface_support_khr(&contexte.physical_device, contexte.famille, surface, &mut presentable), "vkGetPhysicalDeviceSurfaceSupportKHR");
         assert!(presentable.as_bool(), "cette queue ne sait pas présenter dans la fenêtre");
         let mut formats = Vec::new();
-        verifier(
-            khr_surface.vk_get_physical_device_surface_formats_khr(&contexte.physical_device, surface, &mut formats),
-            "vkGetPhysicalDeviceSurfaceFormatsKHR",
-        );
+        verifier(khr_surface.vk_get_physical_device_surface_formats_khr(&contexte.physical_device, surface, &mut formats), "vkGetPhysicalDeviceSurfaceFormatsKHR");
+
         // UNORM affiche les mêmes couleurs que le test. À défaut, le premier format proposé.
         let format = *formats
             .iter()
@@ -166,8 +146,7 @@ impl Rendu {
         };
         let mut command_pool = VkNonDispatchableHandle::null();
         verifier(vk.vk_create_command_pool(device, &info, &mut command_pool), "vkCreateCommandPool");
-        let info =
-            VkCommandBufferAllocateInfo { command_pool: command_pool.0, command_buffer_count: 1, ..Default::default() };
+        let info = VkCommandBufferAllocateInfo { command_pool: command_pool.0, command_buffer_count: 1, ..Default::default() };
         let mut commandes = [VkHandle::null()];
         verifier(vk.vk_allocate_command_buffers(device, &info, &mut commandes), "vkAllocateCommandBuffers");
         let acquise = creer_semaphore(&contexte);
@@ -190,10 +169,12 @@ impl Rendu {
         };
         rendu.recreer_swapchain();
         rendu
+
     }
 
     /// Crée le swapchain à la taille actuelle de la fenêtre, à la place du précédent.
     fn recreer_swapchain(&mut self) {
+
         let vk = self.contexte.vulkan.v1_0();
         let device = &self.contexte.device;
         let khr_swapchain = self.contexte.vulkan.khr_swapchain().expect("activée à la création");
@@ -204,18 +185,7 @@ impl Rendu {
         }
 
         let mut capacites = VkSurfaceCapabilitiesKHR::default();
-        verifier(
-            self.contexte
-                .vulkan
-                .khr_surface()
-                .expect("activée à la création")
-                .vk_get_physical_device_surface_capabilities_khr(
-                    &self.contexte.physical_device,
-                    self.surface,
-                    &mut capacites,
-                ),
-            "vkGetPhysicalDeviceSurfaceCapabilitiesKHR",
-        );
+        verifier(self.contexte.vulkan.khr_surface().expect("activée à la création").vk_get_physical_device_surface_capabilities_khr(&self.contexte.physical_device, self.surface, &mut capacites), "vkGetPhysicalDeviceSurfaceCapabilitiesKHR");
         self.taille = capacites.current_extent;
         let ancien = std::mem::take(&mut self.swapchain);
 
@@ -240,13 +210,11 @@ impl Rendu {
                 .present_mode(VkPresentModeKHR::VK_PRESENT_MODE_FIFO_KHR)
                 .clipped(VkBool32::VK_TRUE)
                 .old_swapchain(ancien);
+
             verifier(khr_swapchain.vk_create_swapchain_khr(device, &info, &mut self.swapchain), "vkCreateSwapchainKHR");
 
             let mut handles = Vec::new();
-            verifier(
-                khr_swapchain.vk_get_swapchain_images_khr(device, self.swapchain, &mut handles),
-                "vkGetSwapchainImagesKHR",
-            );
+            verifier(khr_swapchain.vk_get_swapchain_images_khr(device, self.swapchain, &mut handles), "vkGetSwapchainImagesKHR");
             for handle in handles {
                 let info = VkImageViewCreateInfo {
                     image: handle.0,
@@ -265,10 +233,12 @@ impl Rendu {
         if !ancien.is_null() {
             khr_swapchain.vk_destroy_swapchain_khr(device, ancien);
         }
+
     }
 
     /// Dessine et présente une image. Renvoie `false` si la fenêtre est réduite.
     fn dessiner(&mut self) -> bool {
+
         if self.swapchain.is_null() {
             return false;
         }
@@ -278,14 +248,7 @@ impl Rendu {
 
         // 1. Acquérir une image. Le GPU attendra le sémaphore `acquise` avant d'y écrire.
         let mut index = 0;
-        let resultat = khr_swapchain.vk_acquire_next_image_khr(
-            device,
-            self.swapchain,
-            u64::MAX,
-            self.acquise,
-            VkNonDispatchableHandle::null(),
-            &mut index,
-        );
+        let resultat = khr_swapchain.vk_acquire_next_image_khr(device, self.swapchain, u64::MAX, self.acquise, VkNonDispatchableHandle::null(), &mut index);
         match resultat {
             // SUBOPTIMAL : l'image reste utilisable, et la présentation redonnera ce résultat.
             VkResult::VK_SUCCESS | VkResult::VK_SUBOPTIMAL_KHR => {}
@@ -306,6 +269,7 @@ impl Rendu {
             .wait_semaphores(&attendus, &etapes)
             .command_buffers(&self.commandes)
             .signal_semaphores(&signales);
+
         verifier(vk.vk_queue_submit(&self.contexte.queue, &[soumission], self.terminee), "vkQueueSubmit");
 
         // 3. Présenter, une fois le dessin fini.
@@ -324,30 +288,24 @@ impl Rendu {
             erreur => panic!("échec : vkQueuePresentKHR, {erreur}"),
         }
         true
+
     }
 
     fn enregistrer(&self, image: &ImageEcran) {
+
         let vk = self.contexte.vulkan.v1_0();
         let commandes = &self.commandes[0];
         let barriere = |avant, apres, src_stage, dst_stage, src_access_mask, dst_access_mask| {
-            let mut barriere =
-                VkImageMemoryBarrier::transition_layout(image.handle, self.format.format, 1, 1, avant, apres);
+            let mut barriere = VkImageMemoryBarrier::transition_layout(image.handle, self.format.format, 1, 1, avant, apres);
             barriere.src_access_mask = src_access_mask;
             barriere.dst_access_mask = dst_access_mask;
-            vk.vk_cmd_pipeline_barrier(
-                commandes,
-                src_stage,
-                dst_stage,
-                VkDependencyFlags::empty(),
-                &[],
-                &[],
-                &[barriere],
-            );
+            vk.vk_cmd_pipeline_barrier(commandes, src_stage, dst_stage, VkDependencyFlags::empty(), &[], &[], &[barriere]);
         };
 
         // `vkBeginCommandBuffer` remet aussi le command buffer à zéro.
         let info = VkCommandBufferBeginInfo::new(VkCommandBufferUsageFlags::VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT);
         verifier(vk.vk_begin_command_buffer(commandes, &info), "vkBeginCommandBuffer");
+
         // Même étape de départ que l'attente de `acquise` : la transition se fait donc après elle.
         barriere(
             VkImageLayout::VK_IMAGE_LAYOUT_UNDEFINED,
@@ -367,6 +325,7 @@ impl Rendu {
             VkAccessFlags::empty(),
         );
         verifier(vk.vk_end_command_buffer(commandes), "vkEndCommandBuffer");
+
     }
 
     /// Détruit tout, dans l'ordre inverse de la création. `Contexte` détruit ensuite le device et l'instance,
@@ -400,13 +359,6 @@ impl Rendu {
 
 fn creer_semaphore(contexte: &Contexte) -> VkNonDispatchableHandle {
     let mut semaphore = VkNonDispatchableHandle::null();
-    verifier(
-        contexte.vulkan.v1_0().vk_create_semaphore(
-            &contexte.device,
-            &VkSemaphoreCreateInfo::default(),
-            &mut semaphore,
-        ),
-        "vkCreateSemaphore",
-    );
+    verifier(contexte.vulkan.v1_0().vk_create_semaphore(&contexte.device, &VkSemaphoreCreateInfo::default(), &mut semaphore), "vkCreateSemaphore");
     semaphore
 }

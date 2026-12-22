@@ -79,25 +79,14 @@ impl VkExtension {
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetPhysicalDeviceSurfaceSupportKHR.html>"]
-    pub fn vk_get_physical_device_surface_support_khr(
-        &self,
-        physical_device: &VkHandle,
-        queue_family_index: u32,
-        surface: VkNonDispatchableHandle,
-        supported: &mut VkBool32,
-    ) -> VkResult {
+    pub fn vk_get_physical_device_surface_support_khr(&self, physical_device: &VkHandle, queue_family_index: u32, surface: VkNonDispatchableHandle, supported: &mut VkBool32) -> VkResult {
         unsafe {
             (self.vk_get_physical_device_surface_support_khr)(*physical_device, queue_family_index, surface, supported)
         }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetPhysicalDeviceSurfaceCapabilitiesKHR.html>"]
-    pub fn vk_get_physical_device_surface_capabilities_khr(
-        &self,
-        physical_device: &VkHandle,
-        surface: VkNonDispatchableHandle,
-        surface_capabilities: &mut VkSurfaceCapabilitiesKHR,
-    ) -> VkResult {
+    pub fn vk_get_physical_device_surface_capabilities_khr(&self, physical_device: &VkHandle, surface: VkNonDispatchableHandle, surface_capabilities: &mut VkSurfaceCapabilitiesKHR) -> VkResult {
         unsafe {
             (self.vk_get_physical_device_surface_capabilities_khr)(*physical_device, surface, surface_capabilities)
         }
@@ -105,12 +94,8 @@ impl VkExtension {
 
     /// Ajoute à `surface_formats` les formats acceptés par la surface.
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetPhysicalDeviceSurfaceFormatsKHR.html>"]
-    pub fn vk_get_physical_device_surface_formats_khr(
-        &self,
-        physical_device: &VkHandle,
-        surface: VkNonDispatchableHandle,
-        surface_formats: &mut Vec<VkSurfaceFormatKHR>,
-    ) -> VkResult {
+    pub fn vk_get_physical_device_surface_formats_khr(&self, physical_device: &VkHandle, surface: VkNonDispatchableHandle, surface_formats: &mut Vec<VkSurfaceFormatKHR>) -> VkResult {
+
         let result = two_step_call(|count, data| unsafe {
             (self.vk_get_physical_device_surface_formats_khr)(*physical_device, surface, count, data)
         });
@@ -122,16 +107,13 @@ impl VkExtension {
             }
             Err(error) => error,
         }
+
     }
 
     /// Ajoute à `present_modes` les modes de présentation acceptés par la surface.
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetPhysicalDeviceSurfacePresentModesKHR.html>"]
-    pub fn vk_get_physical_device_surface_present_modes_khr(
-        &self,
-        physical_device: &VkHandle,
-        surface: VkNonDispatchableHandle,
-        present_modes: &mut Vec<VkPresentModeKHR>,
-    ) -> VkResult {
+    pub fn vk_get_physical_device_surface_present_modes_khr(&self, physical_device: &VkHandle, surface: VkNonDispatchableHandle, present_modes: &mut Vec<VkPresentModeKHR>) -> VkResult {
+
         let result = two_step_call(|count, data| unsafe {
             (self.vk_get_physical_device_surface_present_modes_khr)(*physical_device, surface, count, data)
         });
@@ -143,6 +125,7 @@ impl VkExtension {
             }
             Err(error) => error,
         }
+
     }
 
 }
@@ -173,13 +156,7 @@ impl VkWin32Extension {
 
     /// `hinstance` est celui du programme (`GetModuleHandleW(null)`), `hwnd` la fenêtre.
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateWin32SurfaceKHR.html>"]
-    pub fn vk_create_win32_surface_khr(
-        &self,
-        instance: &VkHandle,
-        hinstance: *mut c_void,
-        hwnd: *mut c_void,
-        surface: &mut VkNonDispatchableHandle,
-    ) -> VkResult {
+    pub fn vk_create_win32_surface_khr(&self, instance: &VkHandle, hinstance: *mut c_void, hwnd: *mut c_void, surface: &mut VkNonDispatchableHandle) -> VkResult {
         let create_info = VkWin32SurfaceCreateInfoKHR::from(hinstance, hwnd);
         unsafe { (self.vk_create_win32_surface_khr)(*instance, &create_info, ptr::null(), surface) }
     }

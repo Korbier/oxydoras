@@ -84,6 +84,7 @@ pub struct Registry {
 
 impl Registry {
     pub fn parse(xml: &str) -> Result<Registry, String> {
+
         let options = roxmltree::ParsingOptions { allow_dtd: true, ..Default::default() };
         let doc = Document::parse_with_options(xml, options).map_err(|e| e.to_string())?;
         let root = doc.root_element();
@@ -95,6 +96,7 @@ impl Registry {
         registry.read_commands(root);
         registry.link_owners();
         Ok(registry)
+
     }
 
     /// Nom unique d'un type : suit les alias (`...KHR` promu dans le cœur) et confond
@@ -117,6 +119,7 @@ impl Registry {
     }
 
     fn read_enums(&mut self, root: Node) {
+
         let mut aliases: Vec<(String, String)> = Vec::new();
 
         for group in children(root, "enums") {
@@ -134,9 +137,11 @@ impl Registry {
         }
 
         for feature in children(root, "feature") {
+
             for item in children(feature, "require").flat_map(|r| children(r, "enum")) {
                 self.read_constant(item, item.attribute("extends"), None, &mut aliases);
             }
+
             // VK_API_VERSION_1_x est une macro C : on recalcule sa valeur depuis « 1.x ».
             if let Some((major, minor)) = feature.attribute("number").and_then(|n| n.split_once('.'))
                 && let (Ok(major), Ok(minor)) = (major.parse::<i128>(), minor.parse::<i128>())
@@ -145,6 +150,7 @@ impl Registry {
                 self.constants
                     .insert(format!("VK_API_VERSION_{major}_{minor}"), Constant { value, owner: None });
             }
+
         }
 
         for extension in children(root, "extensions").flat_map(|e| children(e, "extension")) {
@@ -173,15 +179,11 @@ impl Registry {
                 break;
             }
         }
+
     }
 
-    fn read_constant(
-        &mut self,
-        item: Node,
-        owner: Option<&str>,
-        extension_number: Option<i128>,
-        aliases: &mut Vec<(String, String)>,
-    ) {
+    fn read_constant(&mut self, item: Node, owner: Option<&str>, extension_number: Option<i128>, aliases: &mut Vec<(String, String)>) {
+
         let Some(name) = item.attribute("name") else { return };
         let integer = |attribute| item.attribute(attribute).and_then(|v: &str| v.parse::<i128>().ok());
 
@@ -204,14 +206,17 @@ impl Registry {
             let owner = owner.map(String::from);
             self.constants.entry(name.to_string()).or_insert(Constant { value, owner });
         }
+
     }
 
     fn read_types(&mut self, root: Node) {
         for node in children(root, "types").flat_map(|t| children(t, "type")) {
+
             let name = node
                 .attribute("name")
                 .or_else(|| child_text(node, "name"))
                 .or_else(|| children(node, "proto").next().and_then(|p| child_text(p, "name")));
+
             let Some(name) = name.map(String::from) else { continue };
 
             if let Some(target) = node.attribute("alias") {
@@ -246,6 +251,7 @@ impl Registry {
                 _ => continue,
             };
             self.kinds.insert(name, kind);
+
         }
     }
 
@@ -275,6 +281,7 @@ impl Registry {
 
     /// Lit une déclaration C comme `const <type>char</type>* const* <name>ppNames</name>`.
     fn read_member(&self, node: Node, is_param: bool) -> Member {
+
         let (mut before, mut after) = (String::new(), String::new());
         let (mut base, mut name) = (String::new(), String::new());
         for child in node.children() {
@@ -328,6 +335,7 @@ impl Registry {
             fixed_value: node.attribute("values").map(String::from),
             bitfield: after.trim_start().starts_with(':'),
         }
+
     }
 
     /// Une fois tous les alias connus, rattache chaque constante au nom canonique de son type.

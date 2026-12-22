@@ -34,6 +34,7 @@ fn main() -> ExitCode {
 }
 
 fn run() -> Result<bool, String> {
+
     let (mut registry_path, mut binding_path) = (None, None);
     let mut config_path = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/verif-binding.toml"));
     let mut args = std::env::args().skip(1);
@@ -48,20 +49,15 @@ fn run() -> Result<bool, String> {
     }
     let (registry_path, binding_path) = registry_path.zip(binding_path).ok_or(USAGE)?;
 
-    let read =
-        |path: &PathBuf| std::fs::read_to_string(path).map_err(|e| format!("{} : {e}", path.display()));
-    let config: Config =
-        toml::from_str(&read(&config_path)?).map_err(|e| format!("{} : {e}", config_path.display()))?;
+    let read = |path: &PathBuf| std::fs::read_to_string(path).map_err(|e| format!("{} : {e}", path.display()));
+    let config: Config = toml::from_str(&read(&config_path)?).map_err(|e| format!("{} : {e}", config_path.display()))?;
     let registry = registry::Registry::parse(&read(&registry_path)?)?;
     let binding = binding::Binding::read_dir(&binding_path, &binding_path.to_string_lossy())?;
     let report = check::check(&registry, &binding, &config);
 
     // Un dossier déplacé ou un registre illisible ne doit pas passer pour un binding conforme.
     if report.structures == 0 || report.constants == 0 || report.functions == 0 {
-        return Err(format!(
-            "rien à comparer ({} structures, {} constantes, {} fonctions) ; vérifie les chemins",
-            report.structures, report.constants, report.functions
-        ));
+        return Err(format!("rien à comparer ({} structures, {} constantes, {} fonctions) ; vérifie les chemins", report.structures, report.constants, report.functions));
     }
 
     print_text(&report, &registry.header_version);
@@ -77,6 +73,7 @@ fn run() -> Result<bool, String> {
             .map_err(|e| format!("résumé GitHub : {e}"))?;
     }
     Ok(count(&report, Severity::Error) == 0)
+
 }
 
 fn count(report: &Report, severity: Severity) -> usize {

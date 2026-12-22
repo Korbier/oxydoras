@@ -127,6 +127,7 @@ fn warning<T>(message: String) -> Result<T, Mismatch> {
 }
 
 pub fn check(registry: &Registry, binding: &Binding, config: &Config) -> Report {
+
     let mut checker = Checker { registry, binding, config, report: Report::default() };
     for def in &binding.types {
         checker.check_type(def);
@@ -141,6 +142,7 @@ pub fn check(registry: &Registry, binding: &Binding, config: &Config) -> Report 
     let mut report = checker.report;
     report.issues.sort_by(|a, b| (a.severity, &a.at).cmp(&(b.severity, &b.at)));
     report
+
 }
 
 struct Checker<'a> {
@@ -172,6 +174,7 @@ impl Checker<'_> {
     }
 
     fn resolve_at_depth(&self, module: &[String], ty: &Type, depth: u32) -> RustType {
+
         if depth > 32 {
             return RustType::Unknown("type récursif".into());
         }
@@ -193,6 +196,7 @@ impl Checker<'_> {
                     .inputs
                     .iter()
                     .map(|arg| (arg.name.as_ref().map(|(name, _)| name.to_string()), resolve(&arg.ty)));
+
                 let ret = match &function.output {
                     ReturnType::Default => None,
                     ReturnType::Type(_, ty) => {
@@ -204,6 +208,7 @@ impl Checker<'_> {
                     .as_ref()
                     .and_then(|abi| abi.name.as_ref())
                     .is_some_and(|name| name.value().starts_with("system"));
+
                 RustType::Fn(Box::new(RustSignature { params: params.collect(), ret, is_system }))
             }
             Type::Path(path) => {
@@ -230,9 +235,11 @@ impl Checker<'_> {
             }
             _ => RustType::Unknown("type non reconnu".into()),
         }
+
     }
 
     fn resolve_name(&self, module: &[String], name: &str, depth: u32) -> RustType {
+
         let Some(def) = self.binding.find_type(module, name) else {
             return match name {
                 "u8" | "i8" | "u16" | "i16" | "u32" | "i32" | "u64" | "i64" | "f32" | "f64" | "usize"
@@ -269,9 +276,11 @@ impl Checker<'_> {
             _ => None,
         };
         RustType::Named { name: name.into(), vulkan: self.vulkan_name(name), inner }
+
     }
 
     fn check_type(&mut self, def: &TypeDef) {
+
         if self.config.types.get(&def.name).is_some_and(|name| name.starts_with('@')) {
             return self.check_handle_type(def);
         }
@@ -317,15 +326,10 @@ impl Checker<'_> {
             // Fonctions : voir check_functions. Handles nommés : vérifiés à chaque usage.
             _ => {}
         }
+
     }
 
-    fn check_integer(
-        &mut self,
-        def: &TypeDef,
-        resolved: &RustType,
-        expected: &str,
-        accepts: impl Fn(&str) -> bool,
-    ) {
+    fn check_integer(&mut self, def: &TypeDef, resolved: &RustType, expected: &str, accepts: impl Fn(&str) -> bool) {
         match resolved.scalar() {
             Some(scalar) if accepts(scalar) => {
                 let is_wrapper = !matches!(def.shape, Shape::Alias(_));
@@ -340,8 +344,7 @@ impl Checker<'_> {
                 self.push(Severity::Error, &def.at, &def.name, message);
             }
             None => {
-                let message =
-                    format!("Vulkan attend {expected} ; ici ce n'est pas un entier #[repr(transparent)]");
+                let message = format!("Vulkan attend {expected} ; ici ce n'est pas un entier #[repr(transparent)]");
                 self.push(Severity::Error, &def.at, &def.name, message);
             }
         }
@@ -364,10 +367,10 @@ impl Checker<'_> {
     }
 
     fn check_fields(&mut self, def: &TypeDef, fields: &[Field], members: &[Member], vulkan: &str) {
+
         if fields.len() != members.len() {
             let names: HashSet<_> = fields.iter().filter_map(|f| f.name.as_deref()).map(normalized).collect();
-            let missing: Vec<_> =
-                members.iter().map(|m| m.name.as_str()).filter(|m| !names.contains(&normalized(m))).collect();
+            let missing: Vec<_> = members.iter().map(|m| m.name.as_str()).filter(|m| !names.contains(&normalized(m))).collect();
             let hint = match self.lookalike(fields) {
                 Some(other) if other != vulkan => format!(" ; ses champs ressemblent à ceux de {other}"),
                 _ if missing.is_empty() => String::new(),
@@ -394,6 +397,7 @@ impl Checker<'_> {
                 self.push(severity, &field.at, &element, format!("{message} (champ {})", member.name));
             }
         }
+
     }
 
     /// Structure Vulkan dont les champs portent les mêmes noms : aide à repérer un nom erroné.
@@ -459,16 +463,12 @@ impl Checker<'_> {
         }
     }
 
-    fn compare_pointer(
-        &self,
-        rust: &RustType,
-        c: &CType,
-        is_const: bool,
-        to: &CType,
-    ) -> Result<(), Mismatch> {
+    fn compare_pointer(&self, rust: &RustType, c: &CType, is_const: bool, to: &CType) -> Result<(), Mismatch> {
+
         let RustType::Ptr { is_const: rust_is_const, to: rust_to } = rust.unwrapped() else {
             return error(format!("{rust} au lieu du pointeur {c}"));
         };
+
         // `void*` accepte tout pointeur ; un tableau peut être passé par son adresse.
         if *to != CType::Base("void".into()) {
             let pointee = match (&**rust_to, to) {
@@ -487,9 +487,11 @@ impl Checker<'_> {
             (false, true) => warning(format!("*mut, alors que {c} est constant en C")),
             _ => Ok(()),
         }
+
     }
 
     fn compare_base(&self, rust: &RustType, c_name: &str) -> Result<(), Mismatch> {
+
         let canonical = self.registry.canonical(c_name);
         let mismatch = || error(format!("{rust} au lieu de {c_name}"));
 
@@ -552,9 +554,11 @@ impl Checker<'_> {
                 _ => warning(format!("{c_name} n'est pas décrit par le registre : à vérifier à la main")),
             },
         }
+
     }
 
     fn compare_signature(&self, rust: &RustSignature, c: &Signature) -> Vec<Mismatch> {
+
         let mut found = Vec::new();
         if !rust.is_system {
             let message = "convention d'appel : il faut extern \"system\"";
@@ -570,9 +574,7 @@ impl Checker<'_> {
             None if !returns_void => {
                 found.push((Severity::Error, format!("ne retourne rien, au lieu de {}", c.ret)));
             }
-            Some(ret) => found.extend(
-                self.compare(ret, &c.ret).err().map(|(s, message)| (s, format!("retour : {message}"))),
-            ),
+            Some(ret) => found.extend(self.compare(ret, &c.ret).err().map(|(s, message)| (s, format!("retour : {message}")))),
             None => {}
         }
 
@@ -589,11 +591,13 @@ impl Checker<'_> {
             }
         }
         found
+
     }
 
     // ------------------------------------------------------------ fonctions
 
     fn check_functions(&mut self) {
+
         let mut verified = HashSet::new();
         for load in &self.binding.loads {
             self.check_load(load, &mut verified);
@@ -630,17 +634,21 @@ impl Checker<'_> {
                 }
             }
         }
+
     }
 
     fn check_load(&mut self, load: &Load, verified: &mut HashSet<Location>) {
+
         let Some(expected) = self.registry.commands.get(&load.symbol) else {
             let message = "cette fonction n'existe pas dans Vulkan".to_string();
             return self.push(Severity::Error, &load.at, &load.symbol, message);
         };
+
         // On signale l'écart sur la déclaration du type, là où il se corrige.
         let alias = last_segment(&load.ty)
             .and_then(|name| self.binding.find_type(&load.module, &name))
             .map(|def| (def.at.clone(), def.name.clone()));
+
         let RustType::Fn(signature) = self.resolve(&load.module, &load.ty) else {
             let message = "type du pointeur de fonction non reconnu : signature non vérifiée";
             return self.push(Severity::Warning, &load.at, &load.symbol, message.into());
@@ -659,16 +667,19 @@ impl Checker<'_> {
         for (severity, message) in self.compare_signature(&signature, expected) {
             self.push(severity, &at, &load.symbol, format!("{message}{note}"));
         }
+
     }
 
     // ----------------------------------------------------------- constantes
 
     fn check_structure_types(&mut self) {
         for init in &self.binding.structure_types {
+
             let Some(vulkan) = self.vulkan_name(&init.structure) else { continue };
             let Some(Kind::Aggregate { members, .. }) = self.registry.kinds.get(&vulkan) else { continue };
             let Some(expected) = members.iter().find_map(|m| m.fixed_value.as_deref()) else { continue };
             let value = |name: &str| self.registry.constants.get(name).map(|c| c.value);
+
             // On compare les valeurs : un nom ...KHR et son nom définitif se valent.
             if init.constant.starts_with("VK_")
                 && init.constant != expected
@@ -677,10 +688,12 @@ impl Checker<'_> {
                 let message = format!("s_type vaut {} au lieu de {expected}", init.constant);
                 self.push(Severity::Error, &init.at, &init.structure, message);
             }
+
         }
     }
 
     fn check_constant(&mut self, constant: &ConstDef) {
+
         if constant.name == "_" {
             return;
         }
@@ -714,8 +727,7 @@ impl Checker<'_> {
             if value == Some(0) && !name.starts_with("VK_") {
                 return;
             }
-            let is_enumeration =
-                owner.as_ref().is_some_and(|owner| matches!(self.registry.kinds[owner], Kind::Enum { .. }));
+            let is_enumeration = owner.as_ref().is_some_and(|owner| matches!(self.registry.kinds[owner], Kind::Enum { .. }));
             if is_enumeration || name.starts_with("VK_") {
                 let same_value = value.and_then(|value| self.closest(name, &owner, value, bits));
                 let message = match same_value {
@@ -744,6 +756,7 @@ impl Checker<'_> {
             let message = format!("{vulkan_name} appartient à {expected_owner}, pas à {owner}");
             self.push(Severity::Error, &constant.at, &element, message);
         }
+
     }
 
     fn check_extension_name(&mut self, constant: &ConstDef, element: &str, text: &str) {
@@ -863,8 +876,7 @@ impl Checker<'_> {
                     Some(owner) if owner.starts_with(|c: char| c.is_uppercase()) => Some(owner),
                     _ => None,
                 };
-                let target =
-                    self.binding.constants.iter().find(|c| c.name == *name && c.owner.as_deref() == owner)?;
+                let target = self.binding.constants.iter().find(|c| c.name == *name && c.owner.as_deref() == owner)?;
                 let owner = target.owner.as_deref();
                 self.eval(&target.value, &Scope { owner, locals: &[], depth: scope.depth + 1 })
             }
@@ -904,12 +916,7 @@ fn misplaced(name: Option<&str>, index: usize, members: &[Member]) -> Option<Str
         return None;
     }
     let actual = members.iter().position(|member| normalized(&member.name) == name)?;
-    Some(format!(
-        "mauvais ordre : {} est en position {} en C, et {} est attendu ici",
-        members[actual].name,
-        actual + 1,
-        members[index].name
-    ))
+    Some(format!("mauvais ordre : {} est en position {} en C, et {} est attendu ici", members[actual].name, actual + 1, members[index].name))
 }
 
 /// `pipelineCacheUUID` et `pipeline_cache_uuid` donnent la même chaîne.

@@ -41,23 +41,23 @@ type VkGetPhysicalDeviceQueueFamilyProperties2 = unsafe extern "system" fn(
 
 impl VkVulkan {
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetPhysicalDeviceProperties2.html>"]
-    pub fn vk_get_physical_device_properties_2(&self, handle: &VkHandle, physical_device_properties: &mut VkPhysicalDeviceProperties2,) {
+    pub fn vk_get_physical_device_properties_2(&self, handle: &VkHandle, physical_device_properties: &mut VkPhysicalDeviceProperties2) {
         unsafe {
             (self.vk_get_physical_device_properties_2)(handle.raw_ptr(), physical_device_properties)
         }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetPhysicalDeviceFeatures2.html>"]
-    pub fn vk_get_physical_device_features_2(&self, handle: &VkHandle, physical_device_features: &mut VkPhysicalDeviceFeatures2,) {
+    pub fn vk_get_physical_device_features_2(&self, handle: &VkHandle, physical_device_features: &mut VkPhysicalDeviceFeatures2) {
         unsafe {
             (self.vk_get_physical_device_features_2)(handle.raw_ptr(), physical_device_features)
         }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetPhysicalDeviceProperties2.html>"]
-    pub fn vk_get_physical_device_queue_family_properties_2(&self, physical_device: &VkHandle, queue_family_properties: &mut Vec<VkQueueFamilyProperties2>,) {
+    pub fn vk_get_physical_device_queue_family_properties_2(&self, physical_device: &VkHandle, queue_family_properties: &mut Vec<VkQueueFamilyProperties2>) {
         queue_family_properties.extend(two_step_call_void(|count, data| unsafe {
-            (self.vk_get_physical_device_queue_family_properties_2)(physical_device.raw_ptr(), count, data,)
+            (self.vk_get_physical_device_queue_family_properties_2)(physical_device.raw_ptr(), count, data)
         }));
     }
 }

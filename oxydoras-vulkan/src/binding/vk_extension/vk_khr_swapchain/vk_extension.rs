@@ -74,12 +74,7 @@ type VkQueuePresentKHR = unsafe extern "system" fn(
 impl VkExtension {
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateSwapchainKHR.html>"]
-    pub fn vk_create_swapchain_khr(
-        &self,
-        device: &VkHandle,
-        create_info: &VkSwapchainCreateInfoKHR,
-        swapchain: &mut VkNonDispatchableHandle,
-    ) -> VkResult {
+    pub fn vk_create_swapchain_khr(&self, device: &VkHandle, create_info: &VkSwapchainCreateInfoKHR, swapchain: &mut VkNonDispatchableHandle) -> VkResult {
         unsafe { (self.vk_create_swapchain_khr)(*device, create_info, ptr::null(), swapchain) }
     }
 
@@ -90,12 +85,8 @@ impl VkExtension {
 
     /// Ajoute à `swapchain_images` les images du swapchain. Elles sont détruites avec lui.
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetSwapchainImagesKHR.html>"]
-    pub fn vk_get_swapchain_images_khr(
-        &self,
-        device: &VkHandle,
-        swapchain: VkNonDispatchableHandle,
-        swapchain_images: &mut Vec<VkNonDispatchableHandle>,
-    ) -> VkResult {
+    pub fn vk_get_swapchain_images_khr(&self, device: &VkHandle, swapchain: VkNonDispatchableHandle, swapchain_images: &mut Vec<VkNonDispatchableHandle>) -> VkResult {
+
         let result = two_step_call(|count, data| unsafe {
             (self.vk_get_swapchain_images_khr)(*device, swapchain, count, data)
         });
@@ -107,19 +98,12 @@ impl VkExtension {
             }
             Err(error) => error,
         }
+
     }
 
     /// `semaphore` ou `fence` peut être nul, mais pas les deux.
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkAcquireNextImageKHR.html>"]
-    pub fn vk_acquire_next_image_khr(
-        &self,
-        device: &VkHandle,
-        swapchain: VkNonDispatchableHandle,
-        timeout: u64,
-        semaphore: VkNonDispatchableHandle,
-        fence: VkNonDispatchableHandle,
-        image_index: &mut u32,
-    ) -> VkResult {
+    pub fn vk_acquire_next_image_khr(&self, device: &VkHandle, swapchain: VkNonDispatchableHandle, timeout: u64, semaphore: VkNonDispatchableHandle, fence: VkNonDispatchableHandle, image_index: &mut u32) -> VkResult {
         unsafe { (self.vk_acquire_next_image_khr)(*device, swapchain, timeout, semaphore, fence, image_index) }
     }
 

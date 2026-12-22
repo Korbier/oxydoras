@@ -184,12 +184,7 @@ pub struct VkFormat(pub i32);
 impl VkFormat {
 
     pub fn has_stencil_component(self) -> bool {
-        matches!(
-            self,
-            VkFormat::VK_FORMAT_D16_UNORM_S8_UINT |
-            VkFormat::VK_FORMAT_D24_UNORM_S8_UINT |
-            VkFormat::VK_FORMAT_D32_SFLOAT_S8_UINT
-        )
+        matches!(self, VkFormat::VK_FORMAT_D16_UNORM_S8_UINT | VkFormat::VK_FORMAT_D24_UNORM_S8_UINT | VkFormat::VK_FORMAT_D32_SFLOAT_S8_UINT)
     }
 
     pub fn has_depth_component(self) -> bool {

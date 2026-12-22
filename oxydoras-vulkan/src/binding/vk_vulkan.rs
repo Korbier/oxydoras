@@ -1,8 +1,6 @@
 use std::ffi::CStr;
 use std::sync::Arc;
-use crate::binding::constants::extensions::extension::{
-    EXT_DEBUG_UTILS_NAME, KHR_SURFACE_NAME, KHR_SWAPCHAIN_EXTENSION_NAME, KHR_WIN32_SURFACE_NAME,
-};
+use crate::binding::constants::extensions::extension::{EXT_DEBUG_UTILS_NAME, KHR_SURFACE_NAME, KHR_SWAPCHAIN_EXTENSION_NAME, KHR_WIN32_SURFACE_NAME};
 use crate::binding::vk_extension::{vk_debug_utils, vk_khr_surface, vk_khr_swapchain};
 use crate::binding::vk_library::VkLibrary;
 use crate::binding::vk_load_error::VkLoadError;

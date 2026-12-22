@@ -1,7 +1,4 @@
-use crate::binding::vk_extension::vk_debug_utils::vk_flags::{
-    VkDebugUtilsMessageSeverityFlagBitsEXT, VkDebugUtilsMessageTypeFlagBitsEXT,
-    VkDebugUtilsMessengerCallbackDataFlagsEXT, VkDebugUtilsMessengerCreateFlagsEXT,
-};
+use crate::binding::vk_extension::vk_debug_utils::vk_flags::{VkDebugUtilsMessageSeverityFlagBitsEXT, VkDebugUtilsMessageTypeFlagBitsEXT, VkDebugUtilsMessengerCallbackDataFlagsEXT, VkDebugUtilsMessengerCreateFlagsEXT};
 use crate::binding::vk_vulkan_1_0::vk_constants::{VkInfoStructureType, VkObjectType};
 use crate::binding::vk_vulkan_1_0::vk_types::VkBool32;
 use crate::binding::vk_chain::{impl_extends, impl_tagged_structure};
