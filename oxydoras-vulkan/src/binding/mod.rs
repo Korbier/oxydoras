@@ -4,8 +4,6 @@ use crate::binding::vk_vulkan_1_0::vk_constants::VkResult;
 pub mod constants;
 pub mod vk_load_error;
 pub mod vk_library;
-mod vk_loader;
-mod vk_device_fn;
 pub mod vk_vulkan;
 pub mod vk_allocator;
 pub mod vk_chain;
@@ -16,6 +14,9 @@ pub mod vk_vulkan_1_1;
 pub mod vk_vulkan_1_2;
 pub mod vk_vulkan_1_3;
 pub mod vk_vulkan_1_4;
+
+mod vk_loader;
+mod vk_device_fn;
 
 pub type VkVoidResult = Option<unsafe extern "system" fn()>;
 
