@@ -1,3 +1,4 @@
+use crate::binding::constants::versions::VK_VERSION_1_3;
 use crate::binding::vk_vulkan_1_0::vk_constants::VkInfoStructureType;
 use std::ffi::{CStr, c_char, c_void};
 use std::marker::PhantomData;
@@ -61,7 +62,7 @@ impl Default for VkApplicationInfo<'_> {
             application_version: 0,
             engine_name: ptr::null(),
             engine_version: 0,
-            api_version: u32::default(),
+            api_version: VK_VERSION_1_3,
             _marker: PhantomData,
         }
     }

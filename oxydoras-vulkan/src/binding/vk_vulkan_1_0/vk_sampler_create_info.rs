@@ -44,7 +44,7 @@ impl Default for VkSamplerCreateInfo {
             compare_enable: VkBool32::VK_FALSE,
             compare_op: VkCompareOp::VK_COMPARE_OP_ALWAYS,
             min_lod: 0.0,
-            max_lod: std::f32::MAX,
+            max_lod: f32::MAX,
             border_color: VkBorderColor::VK_BORDER_COLOR_INT_OPAQUE_BLACK,
             unnormalized_coordinates: VkBool32::VK_FALSE,
         }
