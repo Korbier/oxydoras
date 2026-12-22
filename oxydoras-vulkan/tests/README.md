@@ -12,6 +12,7 @@ Chaque test est aussi un exemple : il montre comment se servir du binding, puis 
 | `005_erreurs.rs` | Recevoir les erreurs de Vulkan, et lire une liste de taille inconnue |
 | `006_triangle.rs` | Dessiner un triangle indexé et vérifier ses pixels (le dessin est dans `commun/triangle.rs`) |
 | `007_swapchain.rs` | Utiliser les extensions : messages de debug, surface, swapchain, présentation |
+| `008_timestamp.rs` | Mesurer la durée d'une copie sur le GPU avec des timestamps |
 
 Les numéros vont du plus simple au plus évolué : pour découvrir le binding, lis-les dans l'ordre.
 
@@ -47,7 +48,7 @@ Le code est dans `examples/triangle/fenetre.rs` : surface Windows, swapchain, bo
 
 Règle du projet : un nouveau développement, un nouveau test.
 
-1. Ajoute une fonction `#[test]` dans le fichier du sujet, ou crée un fichier avec le numéro suivant, comme `tests/008_mon_sujet.rs` : cargo le trouve tout seul. Les fichiers existants gardent leur numéro.
+1. Ajoute une fonction `#[test]` dans le fichier du sujet, ou crée un fichier avec le numéro suivant, comme `tests/009_mon_sujet.rs` : cargo le trouve tout seul. Les fichiers existants gardent leur numéro.
 2. Pars d'un `Contexte`, qui fournit l'instance, le device et la queue :
 
    ```rust
