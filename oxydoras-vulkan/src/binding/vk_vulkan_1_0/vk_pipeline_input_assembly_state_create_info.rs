@@ -7,10 +7,27 @@ use std::ffi::c_void;
 #[derive(Debug)]
 pub struct VkPipelineInputAssemblyStateCreateInfo {
     pub s_type: VkInfoStructureType,
-    pub p_next: *const c_void,
+    p_next: *const c_void,
     pub flags: VkPipelineInputAssemblyStateCreateFlags,
     pub topology: VkPrimitiveTopology,
     pub primitive_restart_enable: VkBool32,
+}
+
+impl VkPipelineInputAssemblyStateCreateInfo {
+    pub fn flags(mut self, flags: VkPipelineInputAssemblyStateCreateFlags) -> Self {
+        self.flags = flags;
+        self
+    }
+
+    pub fn topology(mut self, topology: VkPrimitiveTopology) -> Self {
+        self.topology = topology;
+        self
+    }
+
+    pub fn primitive_restart_enable(mut self, primitive_restart_enable: VkBool32) -> Self {
+        self.primitive_restart_enable = primitive_restart_enable;
+        self
+    }
 }
 
 impl Default for VkPipelineInputAssemblyStateCreateInfo {

@@ -22,13 +22,7 @@ fn copie_un_buffer() {
         vk.vk_cmd_copy_buffer(commandes, source.handle, destination.handle, &[VkBufferCopy::full(source.taille)]);
 
         // La fence prévient que la copie est finie. Cette barrière rend en plus les octets visibles du CPU.
-        let barriere = VkBufferMemoryBarrier {
-            src_access_mask: VkAccessFlags::VK_ACCESS_TRANSFER_WRITE_BIT,
-            dst_access_mask: VkAccessFlags::VK_ACCESS_HOST_READ_BIT,
-            buffer: destination.handle,
-            size: destination.taille,
-            ..Default::default()
-        };
+        let barriere = VkBufferMemoryBarrier::default().src_access_mask(VkAccessFlags::VK_ACCESS_TRANSFER_WRITE_BIT).dst_access_mask(VkAccessFlags::VK_ACCESS_HOST_READ_BIT).buffer(destination.handle).size(destination.taille);
         vk.vk_cmd_pipeline_barrier(commandes, VkPipelineStageFlags::VK_PIPELINE_STAGE_TRANSFER_BIT, VkPipelineStageFlags::VK_PIPELINE_STAGE_HOST_BIT, VkDependencyFlags::empty(), &[], &[barriere], &[]);
     });
 

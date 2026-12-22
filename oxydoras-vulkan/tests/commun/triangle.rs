@@ -11,7 +11,7 @@ use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_pipeline_color_blend_state_creat
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_pipeline_dynamic_state_create_info::VkPipelineDynamicStateCreateInfo;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_pipeline_input_assembly_state_create_info::VkPipelineInputAssemblyStateCreateInfo;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_pipeline_layout_create_info::VkPipelineLayoutCreateInfo;
-use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_pipeline_multisample_create_info::VkPipelineMultisampleCreateInfo;
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_pipeline_multisample_state_create_info::VkPipelineMultisampleStateCreateInfo;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_pipeline_rasterization_state_create_info::VkPipelineRasterizationStateCreateInfo;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_pipeline_shader_stage_create_info::VkPipelineShaderStageCreateInfo;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_pipeline_vertex_input_state_create_info::{VkPipelineVertexInputStateCreateInfo, VkVertexInputAttributeDescription, VkVertexInputBindingDescription};
@@ -74,7 +74,7 @@ impl Triangle {
         vk.vk_cmd_bind_pipeline(commandes, VkPipelineBindPoint::VK_PIPELINE_BIND_POINT_GRAPHICS, self.pipeline);
         vk.vk_cmd_set_viewport(commandes, 0, &[VkViewport::from(&taille)]);
         vk.vk_cmd_set_scissor(commandes, 0, &[VkRect2D::new(&taille)]);
-        vk.vk_cmd_bind_vertex_buffer(commandes, 0, &[self.sommets.handle], &[0]);
+        vk.vk_cmd_bind_vertex_buffers(commandes, 0, &[self.sommets.handle], &[0]);
         vk.vk_cmd_bind_index_buffer(commandes, self.indices.handle, 0, VkIndexType::VK_INDEX_TYPE_UINT16);
         vk.vk_cmd_draw_indexed(commandes, INDICES.len() as u32, 1, 0, 0, 0);
         contexte.vulkan.v1_3().vk_cmd_end_rendering(commandes);
@@ -121,11 +121,8 @@ fn creer_pipeline(contexte: &Contexte, layout: VkNonDispatchableHandle, format: 
     let vertex_input = VkPipelineVertexInputStateCreateInfo::default().vertex_binding_descriptions(&bindings).vertex_attribute_descriptions(&attributs);
 
     let input_assembly = VkPipelineInputAssemblyStateCreateInfo::default(); // une liste de triangles
-    let rasterization = VkPipelineRasterizationStateCreateInfo {
-        cull_mode: VkCullModeFlags::empty(), // dessine les deux faces : l'ordre des sommets est sans effet
-        ..Default::default()
-    };
-    let multisample = VkPipelineMultisampleCreateInfo::default();
+    let rasterization = VkPipelineRasterizationStateCreateInfo::default().cull_mode(VkCullModeFlags::empty()); // dessine les deux faces : l'ordre des sommets est sans effet
+    let multisample = VkPipelineMultisampleStateCreateInfo::default();
     let blend_attachments = [VkPipelineColorBlendAttachmentState::new(false)];
     let color_blend = VkPipelineColorBlendStateCreateInfo::default().attachments(&blend_attachments);
 
@@ -151,7 +148,7 @@ fn creer_pipeline(contexte: &Contexte, layout: VkNonDispatchableHandle, format: 
         .push_next(&mut rendering);
 
     let mut pipelines = [VkNonDispatchableHandle::null()];
-    verifier(vk.vk_create_graphics_pipelines(device, &[info], &mut pipelines), "vkCreateGraphicsPipelines");
+    verifier(vk.vk_create_graphics_pipelines(device, VkNonDispatchableHandle::null(), &[info], &mut pipelines), "vkCreateGraphicsPipelines");
 
     // Le pipeline garde sa propre copie du code : les modules ne servent plus.
     vk.vk_destroy_shader_module(device, vertex_shader);
@@ -161,7 +158,7 @@ fn creer_pipeline(contexte: &Contexte, layout: VkNonDispatchableHandle, format: 
 
 fn creer_shader(contexte: &Contexte, spirv: &[u8]) -> VkNonDispatchableHandle {
     // Vulkan attend des mots de 32 bits alignés, ce que `include_bytes!` ne garantit pas.
-    let mots: Vec<u32> = spirv.chunks_exact(4).map(|mot| u32::from_le_bytes([mot[0], mot[1], mot[2], mot[3]])).collect();
+    let mots: Vec<u32> = spirv.as_chunks::<4>().0.iter().map(|mot| u32::from_le_bytes(*mot)).collect();
     let info = VkShaderModuleCreateInfo::default().code(&mots);
     let mut shader = VkNonDispatchableHandle::null();
     verifier(contexte.vulkan.v1_0().vk_create_shader_module(&contexte.device, &info, &mut shader), "vkCreateShaderModule");

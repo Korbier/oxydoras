@@ -36,12 +36,7 @@ impl Image {
         let memoire = contexte.allouer(&besoins, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
         verifier(vk.vk_bind_image_memory(device, handle, memoire, 0), "vkBindImageMemory");
 
-        let info = VkImageViewCreateInfo {
-            image: handle.0,
-            format: Self::FORMAT,
-            subresource_range: VkImageSubresourceRange { aspect_mask: VkImageAspectFlags::VK_IMAGE_ASPECT_COLOR_BIT, ..Default::default() },
-            ..Default::default()
-        };
+        let info = VkImageViewCreateInfo::default().image(handle).format(Self::FORMAT).subresource_range(VkImageSubresourceRange { aspect_mask: VkImageAspectFlags::VK_IMAGE_ASPECT_COLOR_BIT, ..Default::default() });
         let mut view = VkNonDispatchableHandle::null();
         verifier(vk.vk_create_image_view(device, &info, &mut view), "vkCreateImageView");
 
@@ -62,17 +57,11 @@ impl Image {
 
         contexte.executer(|commandes| {
             copier_image_vers_buffer(contexte, commandes, self.handle, buffer.handle, &region);
-            let barriere = VkBufferMemoryBarrier {
-                src_access_mask: VkAccessFlags::VK_ACCESS_TRANSFER_WRITE_BIT,
-                dst_access_mask: VkAccessFlags::VK_ACCESS_HOST_READ_BIT,
-                buffer: buffer.handle,
-                size: buffer.taille,
-                ..Default::default()
-            };
+            let barriere = VkBufferMemoryBarrier::default().src_access_mask(VkAccessFlags::VK_ACCESS_TRANSFER_WRITE_BIT).dst_access_mask(VkAccessFlags::VK_ACCESS_HOST_READ_BIT).buffer(buffer.handle).size(buffer.taille);
             contexte.vulkan.v1_0().vk_cmd_pipeline_barrier(commandes, VkPipelineStageFlags::VK_PIPELINE_STAGE_TRANSFER_BIT, VkPipelineStageFlags::VK_PIPELINE_STAGE_HOST_BIT, VkDependencyFlags::empty(), &[], &[barriere], &[]);
         });
 
-        let pixels = buffer.lire().chunks_exact(4).map(|pixel| [pixel[0], pixel[1], pixel[2], pixel[3]]).collect();
+        let pixels = buffer.lire().as_chunks::<4>().0.to_vec();
         buffer.detruire(contexte);
         pixels
     }

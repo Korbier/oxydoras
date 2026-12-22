@@ -5,11 +5,12 @@ use std::{fmt, ptr};
 #[derive(Copy, PartialEq, Eq, Hash)]
 pub struct VkNonDispatchableHandle(pub *mut u64);
 
+// SAFETY: ce n'est qu'un identifiant, jamais déréférencé. L'accès simultané à l'objet reste à synchroniser, comme
+// Vulkan le demande.
 unsafe impl Send for VkNonDispatchableHandle {}
 unsafe impl Sync for VkNonDispatchableHandle {}
 
 impl VkNonDispatchableHandle {
-
     pub fn null() -> Self {
         VkNonDispatchableHandle(ptr::null_mut())
     }
@@ -47,21 +48,21 @@ impl Display for VkNonDispatchableHandle {
     }
 }
 
-/// Allows constructing a VkNonDispatchableHandle from a raw pointer.
+/// Depuis le pointeur brut donné par Vulkan.
 impl From<*mut u64> for VkNonDispatchableHandle {
     fn from(raw: *mut u64) -> Self {
         VkNonDispatchableHandle(raw)
     }
 }
 
-/// Allows constructing a VkNonDispatchableHandle from a u64 (Vulkan non-dispatchable handle representation).
+/// Depuis la valeur du handle sur 64 bits.
 impl From<u64> for VkNonDispatchableHandle {
     fn from(val: u64) -> Self {
         VkNonDispatchableHandle(val as usize as *mut u64)
     }
 }
 
-/// Allows converting a VkNonDispatchableHandle back to a u64.
+/// La valeur du handle sur 64 bits, pour le ranger ou le comparer.
 impl From<VkNonDispatchableHandle> for u64 {
     fn from(handle: VkNonDispatchableHandle) -> Self {
         handle.0 as usize as u64

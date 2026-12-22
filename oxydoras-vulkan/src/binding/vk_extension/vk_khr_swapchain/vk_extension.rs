@@ -1,5 +1,5 @@
 use crate::binding::two_step_call;
-use crate::binding::vk_allocator::AllocationCallbacks;
+use crate::binding::vk_allocator::VkAllocationCallbacks;
 use crate::binding::vk_device_fn::VkDeviceFn;
 use crate::binding::vk_extension::vk_khr_swapchain::vk_present_info_khr::VkPresentInfoKHR;
 use crate::binding::vk_extension::vk_khr_swapchain::vk_swapchain_create_info_khr::VkSwapchainCreateInfoKHR;
@@ -12,7 +12,7 @@ use std::ptr;
 
 /// Les fonctions de `VK_KHR_swapchain`, prises directement dans le pilote du device.
 #[derive(Debug)]
-pub struct VkExtension {
+pub struct VkKhrSwapchain {
     vk_create_swapchain_khr: VkDeviceFn<VkCreateSwapchainKHR>,
     vk_destroy_swapchain_khr: VkDeviceFn<VkDestroySwapchainKHR>,
     vk_get_swapchain_images_khr: VkDeviceFn<VkGetSwapchainImagesKHR>,
@@ -20,7 +20,7 @@ pub struct VkExtension {
     vk_queue_present_khr: VkDeviceFn<VkQueuePresentKHR>,
 }
 
-impl VkExtension {
+impl VkKhrSwapchain {
     /// `loader` doit viser un device : la bibliothèque exporte ces fonctions même quand l'extension n'est pas
     /// activée, seul le device sait répondre.
     pub(crate) fn new(loader: &VkLoader) -> Result<Self, VkLoadError> {
@@ -37,9 +37,9 @@ impl VkExtension {
     }
 }
 
-type VkCreateSwapchainKHR = unsafe extern "system" fn(device: VkHandle, p_create_info: *const VkSwapchainCreateInfoKHR, p_allocator: *const AllocationCallbacks, p_swapchain: *mut VkNonDispatchableHandle) -> VkResult;
+type VkCreateSwapchainKHR = unsafe extern "system" fn(device: VkHandle, p_create_info: *const VkSwapchainCreateInfoKHR, p_allocator: *const VkAllocationCallbacks, p_swapchain: *mut VkNonDispatchableHandle) -> VkResult;
 
-type VkDestroySwapchainKHR = unsafe extern "system" fn(device: VkHandle, swapchain: VkNonDispatchableHandle, p_allocator: *const AllocationCallbacks);
+type VkDestroySwapchainKHR = unsafe extern "system" fn(device: VkHandle, swapchain: VkNonDispatchableHandle, p_allocator: *const VkAllocationCallbacks);
 
 type VkGetSwapchainImagesKHR = unsafe extern "system" fn(device: VkHandle, swapchain: VkNonDispatchableHandle, p_swapchain_image_count: *mut u32, p_swapchain_images: *mut VkNonDispatchableHandle) -> VkResult;
 
@@ -47,7 +47,10 @@ type VkAcquireNextImageKHR = unsafe extern "system" fn(device: VkHandle, swapcha
 
 type VkQueuePresentKHR = unsafe extern "system" fn(queue: VkHandle, p_present_info: *const VkPresentInfoKHR) -> VkResult;
 
-impl VkExtension {
+// SAFETY (tous les appels de ce bloc) : chaque fonction vient de `new`, avec sa signature, et la bibliothèque reste
+// chargée tant que `VkVulkan` existe. Les pointeurs viennent de références ou de slices valides pendant l'appel. La
+// validité des handles et l'ordre des appels restent à la charge de l'appelant : les validation layers les vérifient.
+impl VkKhrSwapchain {
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateSwapchainKHR.html>"]
     pub fn vk_create_swapchain_khr(&self, device: &VkHandle, create_info: &VkSwapchainCreateInfoKHR, swapchain: &mut VkNonDispatchableHandle) -> VkResult {
         unsafe { (self.vk_create_swapchain_khr)(*device, create_info, ptr::null(), swapchain) }
@@ -58,18 +61,10 @@ impl VkExtension {
         unsafe { (self.vk_destroy_swapchain_khr)(*device, swapchain, ptr::null()) }
     }
 
-    /// Ajoute à `swapchain_images` les images du swapchain. Elles sont détruites avec lui.
+    /// Les images du swapchain. Elles sont détruites avec lui.
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetSwapchainImagesKHR.html>"]
-    pub fn vk_get_swapchain_images_khr(&self, device: &VkHandle, swapchain: VkNonDispatchableHandle, swapchain_images: &mut Vec<VkNonDispatchableHandle>) -> VkResult {
-        let result = two_step_call(|count, data| unsafe { (self.vk_get_swapchain_images_khr)(*device, swapchain, count, data) });
-
-        match result {
-            Ok(images) => {
-                swapchain_images.extend(images);
-                VkResult::VK_SUCCESS
-            }
-            Err(error) => error,
-        }
+    pub fn vk_get_swapchain_images_khr(&self, device: &VkHandle, swapchain: VkNonDispatchableHandle) -> Result<Vec<VkNonDispatchableHandle>, VkResult> {
+        two_step_call(|count, data| unsafe { (self.vk_get_swapchain_images_khr)(*device, swapchain, count, data) })
     }
 
     /// `semaphore` ou `fence` peut être nul, mais pas les deux.

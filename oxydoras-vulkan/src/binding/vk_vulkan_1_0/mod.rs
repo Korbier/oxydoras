@@ -18,7 +18,7 @@ pub mod vk_pipeline_color_blend_state_create_info;
 pub mod vk_pipeline_dynamic_state_create_info;
 pub mod vk_pipeline_input_assembly_state_create_info;
 pub mod vk_pipeline_layout_create_info;
-pub mod vk_pipeline_multisample_create_info;
+pub mod vk_pipeline_multisample_state_create_info;
 pub mod vk_pipeline_rasterization_state_create_info;
 pub mod vk_pipeline_shader_stage_create_info;
 pub mod vk_pipeline_vertex_input_state_create_info;

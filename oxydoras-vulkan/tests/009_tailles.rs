@@ -50,7 +50,7 @@ fn refuse_une_slice_de_descriptor_sets_trop_courte() {
 #[should_panic(expected = "une place par command buffer")]
 fn refuse_une_slice_de_command_buffers_trop_courte() {
     let contexte = Contexte::new();
-    let info = VkCommandBufferAllocateInfo { command_buffer_count: 2, ..Default::default() };
+    let info = VkCommandBufferAllocateInfo::default().command_buffer_count(2);
     let _ = contexte.vulkan.v1_0().vk_allocate_command_buffers(&contexte.device, &info, &mut [VkHandle::null()]);
 }
 
@@ -58,12 +58,12 @@ fn refuse_une_slice_de_command_buffers_trop_courte() {
 #[should_panic(expected = "une place par pipeline")]
 fn refuse_une_slice_de_pipelines_de_la_mauvaise_taille() {
     let contexte = Contexte::new();
-    let _ = contexte.vulkan.v1_0().vk_create_graphics_pipelines(&contexte.device, &[], &mut [NUL]);
+    let _ = contexte.vulkan.v1_0().vk_create_graphics_pipelines(&contexte.device, NUL, &[], &mut [NUL]);
 }
 
 #[test]
 #[should_panic(expected = "un offset par vertex buffer")]
 fn refuse_un_vertex_buffer_sans_offset() {
     let contexte = Contexte::new();
-    contexte.executer(|commandes| contexte.vulkan.v1_0().vk_cmd_bind_vertex_buffer(commandes, 0, &[NUL], &[]));
+    contexte.executer(|commandes| contexte.vulkan.v1_0().vk_cmd_bind_vertex_buffers(commandes, 0, &[NUL], &[]));
 }

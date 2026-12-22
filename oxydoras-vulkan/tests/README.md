@@ -15,6 +15,8 @@ Chaque test est aussi un exemple : il montre comment se servir du binding, puis 
 | `008_timestamp.rs` | Mesurer la durée d'une copie sur le GPU avec des timestamps |
 | `009_tailles.rs` | Allouer plusieurs objets d'un coup, et ce qui arrive quand une slice n'a pas la bonne taille |
 | `010_messages.rs` | Afficher les messages de Vulkan avec `tracing`, et choisir lesquels |
+| `011_descripteurs.rs` | Décrire les ressources d'un shader et remplir un descriptor set |
+| `012_formats.rs` | Changer la disposition d'une image selon son format (sans pilote) |
 
 Les numéros vont du plus simple au plus évolué : pour découvrir le binding, lis-les dans l'ordre.
 
@@ -35,6 +37,19 @@ cargo test -p oxydoras-vulkan
 - Pour un seul fichier, avec ses messages : `cargo test -p oxydoras-vulkan --test 000_instance -- --nocapture`
 
 L'action GitHub « CI » lance la même commande à chaque push sur `main` et sur chaque pull request qui touche au code. Si les tests et la conformité Khronos passent, elle construit aussi l'exemple `triangle` pour Windows, en debug et en release : les deux se téléchargent en bas de la page de l'exécution, section « Artifacts ». Il leur faut les validation layers, donc le SDK Vulkan.
+
+## Essayer une autre version de Vulkan
+
+Par défaut, les tests chargent le Vulkan du système. `OXYDORAS_VULKAN` donne le chemin d'une autre bibliothèque, pour les tests comme pour l'exemple `triangle`. Sous PowerShell :
+
+```powershell
+$env:OXYDORAS_VULKAN = "C:\chemin\vers\vulkan-1.dll"
+cargo test -p oxydoras-vulkan
+Remove-Item Env:OXYDORAS_VULKAN   # pour revenir au Vulkan du système
+```
+
+- Cette bibliothèque est le loader : il apporte les fonctions, donc il doit être en version 1.3 au moins. La version du GPU vient de son pilote, que `VK_DRIVER_FILES` permet de choisir.
+- Dans une application, `VkLibrary::system()` charge le Vulkan installé, et `unsafe { VkLibrary::new(chemin) }` une autre bibliothèque.
 
 ## Voir le triangle à l'écran
 

@@ -1,21 +1,63 @@
 use crate::binding::vk_vulkan_1_0::vk_constants::{VkComponentSwizzle, VkFormat, VkImageViewType, VkInfoStructureType};
 use crate::binding::vk_vulkan_1_0::vk_flags::{VkImageAspectFlags, VkImageViewCreateFlags};
 use std::ffi::c_void;
+use std::marker::PhantomData;
+use crate::binding::vk_chain::{VkExtends, chain_next};
+use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 
 #[repr(C)]
 #[derive(Debug)]
-pub struct VkImageViewCreateInfo {
+pub struct VkImageViewCreateInfo<'a> {
     pub s_type: VkInfoStructureType,
-    pub p_next: *const c_void,
+    p_next: *const c_void,
     pub flags: VkImageViewCreateFlags,
     pub image: *const u64,
     pub view_type: VkImageViewType,
     pub format: VkFormat,
     pub components: VkComponentMapping,
     pub subresource_range: VkImageSubresourceRange,
+    _marker: PhantomData<&'a ()>,
 }
 
-impl Default for VkImageViewCreateInfo {
+impl<'a> VkImageViewCreateInfo<'a> {
+    pub fn flags(mut self, flags: VkImageViewCreateFlags) -> Self {
+        self.flags = flags;
+        self
+    }
+
+    pub fn image(mut self, image: VkNonDispatchableHandle) -> Self {
+        self.image = image.0;
+        self
+    }
+
+    pub fn view_type(mut self, view_type: VkImageViewType) -> Self {
+        self.view_type = view_type;
+        self
+    }
+
+    pub fn format(mut self, format: VkFormat) -> Self {
+        self.format = format;
+        self
+    }
+
+    pub fn components(mut self, components: VkComponentMapping) -> Self {
+        self.components = components;
+        self
+    }
+
+    pub fn subresource_range(mut self, subresource_range: VkImageSubresourceRange) -> Self {
+        self.subresource_range = subresource_range;
+        self
+    }
+
+    /// Ajoute une extension à la chaîne `p_next`.
+    pub fn push_next<T: VkExtends<Self>>(mut self, next: &'a mut T) -> Self {
+        self.p_next = chain_next::<Self, T>(self.p_next, next);
+        self
+    }
+}
+
+impl Default for VkImageViewCreateInfo<'_> {
     fn default() -> Self {
         VkImageViewCreateInfo {
             s_type: VkInfoStructureType::VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
@@ -26,6 +68,7 @@ impl Default for VkImageViewCreateInfo {
             format: VkFormat::VK_FORMAT_UNDEFINED,
             components: VkComponentMapping::default(),
             subresource_range: VkImageSubresourceRange::default(),
+            _marker: PhantomData,
         }
     }
 }

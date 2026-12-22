@@ -1,6 +1,6 @@
 use std::ffi::{CStr, c_char, c_void};
 use std::ptr;
-use crate::binding::vk_allocator::AllocationCallbacks;
+use crate::binding::vk_allocator::VkAllocationCallbacks;
 use crate::binding::vk_device_fn::VkDeviceFn;
 use crate::binding::vk_loader::VkLoader;
 use crate::binding::vk_load_error::VkLoadError;
@@ -15,7 +15,7 @@ use crate::binding::vk_vulkan_1_0::vk_descriptor_pool_create_info::VkDescriptorP
 use crate::binding::vk_vulkan_1_0::vk_descriptor_set_allocate_info::VkDescriptorSetAllocateInfo;
 use crate::binding::vk_vulkan_1_0::vk_descriptor_set_layout_create_info::VkDescriptorSetLayoutCreateInfo;
 use crate::binding::vk_vulkan_1_0::vk_device_create_info::VkDeviceCreateInfo;
-use crate::binding::vk_vulkan_1_0::vk_extension_properties::ExtensionProperties;
+use crate::binding::vk_vulkan_1_0::vk_extension_properties::VkExtensionProperties;
 use crate::binding::vk_vulkan_1_0::vk_fence_create_info::VkFenceCreateInfo;
 use crate::binding::vk_vulkan_1_0::vk_flags::{VkCommandBufferResetFlags, VkDependencyFlags, VkDescriptorPoolResetFlags, VkMemoryMapFlags, VkPipelineStageFlags, VkQueryResultFlags, VkShaderStageFlags};
 use crate::binding::vk_vulkan_1_0::vk_frame_buffer_create_info::VkFramebufferCreateInfo;
@@ -46,7 +46,7 @@ use crate::binding::vk_vulkan_1_0::vk_write_descriptor_set::VkWriteDescriptorSet
 use crate::binding::{two_step_call, two_step_call_void, VkVoidResult};
 
 #[derive(Debug)]
-pub struct VkVulkan {
+pub struct VkVulkan10 {
     vk_get_instance_proc_addr: VkGetInstanceProcAddr,
     vk_enumerate_instance_extension_properties: VkEnumerateInstanceExtensionProperties,
     vk_enumerate_instance_layer_properties: VkEnumerateInstanceLayerProperties,
@@ -105,7 +105,7 @@ pub struct VkVulkan {
     vk_bind_image_memory: VkDeviceFn<VkBindImageMemory>,
     vk_map_memory: VkDeviceFn<VkMapMemory>,
     vk_unmap_memory: VkDeviceFn<VkUnmapMemory>,
-    vk_cmd_bind_vertex_buffer: VkDeviceFn<VkCmdBindVertexBuffer>,
+    vk_cmd_bind_vertex_buffers: VkDeviceFn<VkCmdBindVertexBuffers>,
     vk_cmd_copy_buffer: VkDeviceFn<VkCmdCopyBuffer>,
     vk_cmd_copy_buffer_to_image: VkDeviceFn<VkCmdCopyBufferToImage>,
     vk_cmd_bind_index_buffer: VkDeviceFn<VkCmdBindIndexBuffer>,
@@ -131,8 +131,9 @@ pub struct VkVulkan {
     vk_cmd_reset_query_pool: VkDeviceFn<VkCmdResetQueryPool>,
 }
 
-impl VkVulkan {
+impl VkVulkan10 {
     pub(crate) fn new(loader: &VkLoader) -> Result<Self, VkLoadError> {
+        // SAFETY: chaque type est la signature de la fonction demandée.
         Ok(Self {
             vk_get_instance_proc_addr: unsafe { loader.get(c"vkGetInstanceProcAddr")? },
             vk_enumerate_instance_extension_properties: unsafe { loader.get(c"vkEnumerateInstanceExtensionProperties")? },
@@ -192,7 +193,7 @@ impl VkVulkan {
             vk_bind_image_memory: unsafe { loader.get_device(c"vkBindImageMemory")? },
             vk_map_memory: unsafe { loader.get_device(c"vkMapMemory")? },
             vk_unmap_memory: unsafe { loader.get_device(c"vkUnmapMemory")? },
-            vk_cmd_bind_vertex_buffer: unsafe { loader.get_device(c"vkCmdBindVertexBuffers")? },
+            vk_cmd_bind_vertex_buffers: unsafe { loader.get_device(c"vkCmdBindVertexBuffers")? },
             vk_cmd_copy_buffer: unsafe { loader.get_device(c"vkCmdCopyBuffer")? },
             vk_cmd_copy_buffer_to_image: unsafe { loader.get_device(c"vkCmdCopyBufferToImage")? },
             vk_cmd_bind_index_buffer: unsafe { loader.get_device(c"vkCmdBindIndexBuffer")? },
@@ -222,13 +223,13 @@ impl VkVulkan {
 
 type VkGetInstanceProcAddr = unsafe extern "system" fn(instance: *const u8, p_name: *const c_char) -> VkVoidResult;
 
-pub type VkEnumerateInstanceExtensionProperties = unsafe extern "system" fn(p_layer_name: *const c_char, p_property_count: *mut u32, p_properties: *mut ExtensionProperties) -> VkResult;
+pub type VkEnumerateInstanceExtensionProperties = unsafe extern "system" fn(p_layer_name: *const c_char, p_property_count: *mut u32, p_properties: *mut VkExtensionProperties) -> VkResult;
 
 pub type VkEnumerateInstanceLayerProperties = unsafe extern "system" fn(p_property_count: *mut u32, p_properties: *mut VkLayerProperties) -> VkResult;
 
-type VkCreateInstance = unsafe extern "system" fn(p_create_info: *const VkInstanceCreateInfo, p_allocator: *const AllocationCallbacks, p_instance: *mut VkHandle) -> VkResult;
+type VkCreateInstance = unsafe extern "system" fn(p_create_info: *const VkInstanceCreateInfo, p_allocator: *const VkAllocationCallbacks, p_instance: *mut VkHandle) -> VkResult;
 
-pub type VkDestroyInstance = unsafe extern "system" fn(instance: *const u8, p_allocator: *const AllocationCallbacks);
+pub type VkDestroyInstance = unsafe extern "system" fn(instance: *const u8, p_allocator: *const VkAllocationCallbacks);
 
 type VkEnumeratePhysicalDevices = unsafe extern "system" fn(instance: *const u8, p_physical_device_count: *mut u32, p_physical_devices: *mut VkHandle) -> VkResult;
 
@@ -238,52 +239,52 @@ type VkGetPhysicalDeviceFeatures = unsafe extern "system" fn(physical_device: *c
 
 type VkGetPhysicalDeviceQueueFamilyProperties = unsafe extern "system" fn(physical_device: *const u8, p_queue_family_property_count: *mut u32, p_queue_family_properties: *mut VkQueueFamilyProperties);
 
-type VkCreateDevice = unsafe extern "system" fn(physical_device: *const u8, p_create_info: *const VkDeviceCreateInfo, p_allocator: *const AllocationCallbacks, p_device: *mut VkHandle) -> VkResult;
+type VkCreateDevice = unsafe extern "system" fn(physical_device: *const u8, p_create_info: *const VkDeviceCreateInfo, p_allocator: *const VkAllocationCallbacks, p_device: *mut VkHandle) -> VkResult;
 
-type VkDestroyDevice = unsafe extern "system" fn(device: *const u8, p_allocator: *const AllocationCallbacks);
+type VkDestroyDevice = unsafe extern "system" fn(device: *const u8, p_allocator: *const VkAllocationCallbacks);
 
 type VkGetDeviceQueue = unsafe extern "system" fn(device: *const u8, queue_family_index: u32, queue_index: u32, p_queue: *mut VkHandle);
 
-type VkEnumerateDeviceExtensionProperties = unsafe extern "system" fn(physical_device: *const u8, p_layer_name: *const c_char, p_property_count: *mut u32, p_properties: *mut ExtensionProperties) -> VkResult;
+type VkEnumerateDeviceExtensionProperties = unsafe extern "system" fn(physical_device: *const u8, p_layer_name: *const c_char, p_property_count: *mut u32, p_properties: *mut VkExtensionProperties) -> VkResult;
 
-type VkCreateImage = unsafe extern "system" fn(device: *const u8, p_create_info: *const VkImageCreateInfo, p_allocator: *const AllocationCallbacks, p_image: *mut VkNonDispatchableHandle) -> VkResult;
+type VkCreateImage = unsafe extern "system" fn(device: *const u8, p_create_info: *const VkImageCreateInfo, p_allocator: *const VkAllocationCallbacks, p_image: *mut VkNonDispatchableHandle) -> VkResult;
 
-type VkDestroyImage = unsafe extern "system" fn(device: *const u8, image: VkNonDispatchableHandle, p_allocator: *const AllocationCallbacks);
+type VkDestroyImage = unsafe extern "system" fn(device: *const u8, image: VkNonDispatchableHandle, p_allocator: *const VkAllocationCallbacks);
 
-type VkCreateImageView = unsafe extern "system" fn(device: *const u8, p_create_info: *const VkImageViewCreateInfo, p_allocator: *const AllocationCallbacks, p_view: *mut VkNonDispatchableHandle) -> VkResult;
+type VkCreateImageView = unsafe extern "system" fn(device: *const u8, p_create_info: *const VkImageViewCreateInfo, p_allocator: *const VkAllocationCallbacks, p_view: *mut VkNonDispatchableHandle) -> VkResult;
 
-type VkDestroyImageView = unsafe extern "system" fn(device: *const u8, image_view: VkNonDispatchableHandle, p_allocator: *const AllocationCallbacks);
+type VkDestroyImageView = unsafe extern "system" fn(device: *const u8, image_view: VkNonDispatchableHandle, p_allocator: *const VkAllocationCallbacks);
 
-type VkCreateShaderModule = unsafe extern "system" fn(device: *const u8, p_create_info: *const VkShaderModuleCreateInfo, p_allocator: *const AllocationCallbacks, p_shader_module: *mut VkNonDispatchableHandle) -> VkResult;
+type VkCreateShaderModule = unsafe extern "system" fn(device: *const u8, p_create_info: *const VkShaderModuleCreateInfo, p_allocator: *const VkAllocationCallbacks, p_shader_module: *mut VkNonDispatchableHandle) -> VkResult;
 
-type VkDestroyShaderModule = unsafe extern "system" fn(device: *const u8, shader_module: VkNonDispatchableHandle, p_allocator: *const AllocationCallbacks);
+type VkDestroyShaderModule = unsafe extern "system" fn(device: *const u8, shader_module: VkNonDispatchableHandle, p_allocator: *const VkAllocationCallbacks);
 
-type VkCreatePipelineLayout = unsafe extern "system" fn(device: *const u8, p_create_info: *const VkPipelineLayoutCreateInfo, p_allocator: *const AllocationCallbacks, p_shader_module: *mut VkNonDispatchableHandle) -> VkResult;
+type VkCreatePipelineLayout = unsafe extern "system" fn(device: *const u8, p_create_info: *const VkPipelineLayoutCreateInfo, p_allocator: *const VkAllocationCallbacks, p_shader_module: *mut VkNonDispatchableHandle) -> VkResult;
 
-type VkDestroyPipelineLayout = unsafe extern "system" fn(device: *const u8, pipeline_layout: VkNonDispatchableHandle, p_allocator: *const AllocationCallbacks);
+type VkDestroyPipelineLayout = unsafe extern "system" fn(device: *const u8, pipeline_layout: VkNonDispatchableHandle, p_allocator: *const VkAllocationCallbacks);
 
-type VkCreateRenderPass = unsafe extern "system" fn(device: *const u8, p_create_info: *const VkRenderPassCreateInfo, p_allocator: *const AllocationCallbacks, p_render_pass: *mut VkNonDispatchableHandle) -> VkResult;
+type VkCreateRenderPass = unsafe extern "system" fn(device: *const u8, p_create_info: *const VkRenderPassCreateInfo, p_allocator: *const VkAllocationCallbacks, p_render_pass: *mut VkNonDispatchableHandle) -> VkResult;
 
-type VkDestroyRenderPass = unsafe extern "system" fn(device: *const u8, render_pass: VkNonDispatchableHandle, p_allocator: *const AllocationCallbacks);
+type VkDestroyRenderPass = unsafe extern "system" fn(device: *const u8, render_pass: VkNonDispatchableHandle, p_allocator: *const VkAllocationCallbacks);
 
 type VkCreateGraphicsPipelines = unsafe extern "system" fn(
     device: *const u8,
     pipeline_cache: VkNonDispatchableHandle,
     create_info_count: u32,
     p_create_infos: *const VkGraphicsPipelineCreateInfo,
-    p_allocator: *const AllocationCallbacks,
+    p_allocator: *const VkAllocationCallbacks,
     p_pipelines: *mut VkNonDispatchableHandle,
 ) -> VkResult;
 
-type VkDestroyPipeline = unsafe extern "system" fn(device: *const u8, pipeline: VkNonDispatchableHandle, p_allocator: *const AllocationCallbacks);
+type VkDestroyPipeline = unsafe extern "system" fn(device: *const u8, pipeline: VkNonDispatchableHandle, p_allocator: *const VkAllocationCallbacks);
 
-type VkCreateFramebuffer = unsafe extern "system" fn(device: *const u8, p_create_infos: *const VkFramebufferCreateInfo, p_allocator: *const AllocationCallbacks, p_framebuffer: *mut VkNonDispatchableHandle) -> VkResult;
+type VkCreateFramebuffer = unsafe extern "system" fn(device: *const u8, p_create_infos: *const VkFramebufferCreateInfo, p_allocator: *const VkAllocationCallbacks, p_framebuffer: *mut VkNonDispatchableHandle) -> VkResult;
 
-type VkDestroyFramebuffer = unsafe extern "system" fn(device: *const u8, framebuffer: VkNonDispatchableHandle, p_allocator: *const AllocationCallbacks);
+type VkDestroyFramebuffer = unsafe extern "system" fn(device: *const u8, framebuffer: VkNonDispatchableHandle, p_allocator: *const VkAllocationCallbacks);
 
-type VkCreateCommandPool = unsafe extern "system" fn(device: *const u8, p_create_infos: *const VkCommandPoolCreateInfo, p_allocator: *const AllocationCallbacks, p_command_pool: *mut VkNonDispatchableHandle) -> VkResult;
+type VkCreateCommandPool = unsafe extern "system" fn(device: *const u8, p_create_infos: *const VkCommandPoolCreateInfo, p_allocator: *const VkAllocationCallbacks, p_command_pool: *mut VkNonDispatchableHandle) -> VkResult;
 
-type VkDestroyCommandPool = unsafe extern "system" fn(device: *const u8, command_pool: VkNonDispatchableHandle, p_allocator: *const AllocationCallbacks);
+type VkDestroyCommandPool = unsafe extern "system" fn(device: *const u8, command_pool: VkNonDispatchableHandle, p_allocator: *const VkAllocationCallbacks);
 
 type VkAllocateCommandBuffers = unsafe extern "system" fn(device: *const u8, p_allocate_infos: *const VkCommandBufferAllocateInfo, p_command_buffers: *mut VkHandle) -> VkResult;
 
@@ -303,9 +304,9 @@ type VkCmdEndRenderPass = unsafe extern "system" fn(command_buffer: *const u8);
 
 type VkEndCommandBuffer = unsafe extern "system" fn(command_buffer: *const u8) -> VkResult;
 
-type VkCreateSemaphore = unsafe extern "system" fn(device: *const u8, p_create_info: *const VkSemaphoreCreateInfo, p_allocator: *const AllocationCallbacks, p_semaphore: *mut VkNonDispatchableHandle) -> VkResult;
+type VkCreateSemaphore = unsafe extern "system" fn(device: *const u8, p_create_info: *const VkSemaphoreCreateInfo, p_allocator: *const VkAllocationCallbacks, p_semaphore: *mut VkNonDispatchableHandle) -> VkResult;
 
-type VkDestroySemaphore = unsafe extern "system" fn(device: *const u8, semaphore: VkNonDispatchableHandle, p_allocator: *const AllocationCallbacks);
+type VkDestroySemaphore = unsafe extern "system" fn(device: *const u8, semaphore: VkNonDispatchableHandle, p_allocator: *const VkAllocationCallbacks);
 
 type VkQueueSubmit = unsafe extern "system" fn(queue: *const u8, submit_count: u32, p_submits: *const VkSubmitInfo, fence: VkNonDispatchableHandle) -> VkResult;
 
@@ -315,25 +316,25 @@ type VkQueueWaitIdle = unsafe extern "system" fn(queue: *const u8) -> VkResult;
 
 type VkResetCommandBuffer = unsafe extern "system" fn(command_buffer: *const u8, flags: VkCommandBufferResetFlags) -> VkResult;
 
-type VkCreateFence = unsafe extern "system" fn(device: *const u8, p_create_info: *const VkFenceCreateInfo, p_allocator: *const AllocationCallbacks, p_fence: *mut VkNonDispatchableHandle) -> VkResult;
+type VkCreateFence = unsafe extern "system" fn(device: *const u8, p_create_info: *const VkFenceCreateInfo, p_allocator: *const VkAllocationCallbacks, p_fence: *mut VkNonDispatchableHandle) -> VkResult;
 
-type VkDestroyFence = unsafe extern "system" fn(device: *const u8, fence: VkNonDispatchableHandle, p_allocator: *const AllocationCallbacks);
+type VkDestroyFence = unsafe extern "system" fn(device: *const u8, fence: VkNonDispatchableHandle, p_allocator: *const VkAllocationCallbacks);
 
 type VkWaitForFences = unsafe extern "system" fn(device: *const u8, fence_count: u32, fence: *const VkNonDispatchableHandle, wait_all: VkBool32, timeout: u64) -> VkResult;
 
 type VkResetFences = unsafe extern "system" fn(device: *const u8, fence_count: u32, fence: *const VkNonDispatchableHandle) -> VkResult;
 
-type VkCreateBuffer = unsafe extern "system" fn(device: *const u8, p_create_info: *const VkBufferCreateInfo, p_allocator: *const AllocationCallbacks, p_buffer: *mut VkNonDispatchableHandle) -> VkResult;
+type VkCreateBuffer = unsafe extern "system" fn(device: *const u8, p_create_info: *const VkBufferCreateInfo, p_allocator: *const VkAllocationCallbacks, p_buffer: *mut VkNonDispatchableHandle) -> VkResult;
 
-type VkDestroyBuffer = unsafe extern "system" fn(device: *const u8, buffer: VkNonDispatchableHandle, p_allocator: *const AllocationCallbacks);
+type VkDestroyBuffer = unsafe extern "system" fn(device: *const u8, buffer: VkNonDispatchableHandle, p_allocator: *const VkAllocationCallbacks);
 
 type VkGetBufferMemoryRequirements = unsafe extern "system" fn(device: *const u8, buffer: VkNonDispatchableHandle, p_memory_requirements: *mut VkMemoryRequirements);
 
 type VkGetPhysicalDeviceMemoryProperties = unsafe extern "system" fn(physical_device: *const u8, p_memory_properties: *mut VkPhysicalDeviceMemoryProperties);
 
-type VkAllocateMemory = unsafe extern "system" fn(device: *const u8, p_allocate_info: *const VkMemoryAllocateInfo, p_allocator: *const AllocationCallbacks, p_memory: *mut VkNonDispatchableHandle) -> VkResult;
+type VkAllocateMemory = unsafe extern "system" fn(device: *const u8, p_allocate_info: *const VkMemoryAllocateInfo, p_allocator: *const VkAllocationCallbacks, p_memory: *mut VkNonDispatchableHandle) -> VkResult;
 
-type VkFreeMemory = unsafe extern "system" fn(device: *const u8, memory: VkNonDispatchableHandle, p_allocator: *const AllocationCallbacks);
+type VkFreeMemory = unsafe extern "system" fn(device: *const u8, memory: VkNonDispatchableHandle, p_allocator: *const VkAllocationCallbacks);
 
 type VkBindBufferMemory = unsafe extern "system" fn(device: *const u8, buffer: VkNonDispatchableHandle, memory: VkNonDispatchableHandle, memory_offset: VkDeviceSize) -> VkResult;
 
@@ -343,7 +344,7 @@ type VkMapMemory = unsafe extern "system" fn(device: *const u8, memory: VkNonDis
 
 type VkUnmapMemory = unsafe extern "system" fn(device: *const u8, memory: VkNonDispatchableHandle);
 
-type VkCmdBindVertexBuffer = unsafe extern "system" fn(command_buffer: *const u8, first_binding: u32, binding_count: u32, p_buffers: *const VkNonDispatchableHandle, p_offsets: *const VkDeviceSize);
+type VkCmdBindVertexBuffers = unsafe extern "system" fn(command_buffer: *const u8, first_binding: u32, binding_count: u32, p_buffers: *const VkNonDispatchableHandle, p_offsets: *const VkDeviceSize);
 
 type VkCmdCopyBuffer = unsafe extern "system" fn(command_buffer: *const u8, src_buffer: VkNonDispatchableHandle, dst_buffer: VkNonDispatchableHandle, region_count: u32, p_regions: *const VkBufferCopy);
 
@@ -356,15 +357,15 @@ type VkCmdDrawIndexed = unsafe extern "system" fn(command_buffer: *const u8, ind
 
 type VkCmdDrawIndexedIndirect = unsafe extern "system" fn(command_buffer: *const u8, buffer: VkNonDispatchableHandle, offset: VkDeviceSize, draw_count: u32, stride: u32);
 
-type VkCreateDescriptorSetLayout = unsafe extern "system" fn(device: *const u8, p_create_info: *const VkDescriptorSetLayoutCreateInfo, p_allocator: *const AllocationCallbacks, p_set_layout: *mut VkNonDispatchableHandle) -> VkResult;
+type VkCreateDescriptorSetLayout = unsafe extern "system" fn(device: *const u8, p_create_info: *const VkDescriptorSetLayoutCreateInfo, p_allocator: *const VkAllocationCallbacks, p_set_layout: *mut VkNonDispatchableHandle) -> VkResult;
 
-type VkDestroyDescriptorSetLayout = unsafe extern "system" fn(device: *const u8, descriptor_set_layout: VkNonDispatchableHandle, p_allocator: *const AllocationCallbacks);
+type VkDestroyDescriptorSetLayout = unsafe extern "system" fn(device: *const u8, descriptor_set_layout: VkNonDispatchableHandle, p_allocator: *const VkAllocationCallbacks);
 
-type VkCreateDescriptorPool = unsafe extern "system" fn(device: *const u8, p_create_info: *const VkDescriptorPoolCreateInfo, p_allocator: *const AllocationCallbacks, p_descriptor_pool: *mut VkNonDispatchableHandle) -> VkResult;
+type VkCreateDescriptorPool = unsafe extern "system" fn(device: *const u8, p_create_info: *const VkDescriptorPoolCreateInfo, p_allocator: *const VkAllocationCallbacks, p_descriptor_pool: *mut VkNonDispatchableHandle) -> VkResult;
 
 type VkResetDescriptorPool = unsafe extern "system" fn(device: *const u8, descriptor_pool: VkNonDispatchableHandle, flags: VkDescriptorPoolResetFlags) -> VkResult;
 
-type VkDestroyDescriptorPool = unsafe extern "system" fn(device: *const u8, descriptor_pool: VkNonDispatchableHandle, p_allocator: *const AllocationCallbacks);
+type VkDestroyDescriptorPool = unsafe extern "system" fn(device: *const u8, descriptor_pool: VkNonDispatchableHandle, p_allocator: *const VkAllocationCallbacks);
 
 type VkAllocateDescriptorSets = unsafe extern "system" fn(device: *const u8, p_allocate_info: *const VkDescriptorSetAllocateInfo, p_descriptor_sets: *mut VkNonDispatchableHandle) -> VkResult;
 
@@ -398,22 +399,25 @@ type VkCmdPipelineBarrier = unsafe extern "system" fn(
     p_image_memory_barriers: *const VkImageMemoryBarrier,
 );
 
-type VkCreateSampler = unsafe extern "system" fn(device: *const u8, p_create_info: *const VkSamplerCreateInfo, p_allocator: *const AllocationCallbacks, p_sampler: *mut VkNonDispatchableHandle) -> VkResult;
+type VkCreateSampler = unsafe extern "system" fn(device: *const u8, p_create_info: *const VkSamplerCreateInfo, p_allocator: *const VkAllocationCallbacks, p_sampler: *mut VkNonDispatchableHandle) -> VkResult;
 
-type VkDestroySampler = unsafe extern "system" fn(device: *const u8, sampler: VkNonDispatchableHandle, p_allocator: *const AllocationCallbacks);
+type VkDestroySampler = unsafe extern "system" fn(device: *const u8, sampler: VkNonDispatchableHandle, p_allocator: *const VkAllocationCallbacks);
 
 type VkCmdPushConstants = unsafe extern "system" fn(command_buffer: *const u8, layout: VkNonDispatchableHandle, stage_flags: VkShaderStageFlags, offset: u32, size: u32, p_values: *const c_void);
 
-type VkCreateQueryPool = unsafe extern "system" fn(device: *const u8, p_create_info: *const VkQueryPoolCreateInfo, p_allocator: *const AllocationCallbacks, p_query_pool: *mut VkNonDispatchableHandle) -> VkResult;
+type VkCreateQueryPool = unsafe extern "system" fn(device: *const u8, p_create_info: *const VkQueryPoolCreateInfo, p_allocator: *const VkAllocationCallbacks, p_query_pool: *mut VkNonDispatchableHandle) -> VkResult;
 
-type VkDestroyQueryPool = unsafe extern "system" fn(device: *const u8, query_pool: VkNonDispatchableHandle, p_allocator: *const AllocationCallbacks);
+type VkDestroyQueryPool = unsafe extern "system" fn(device: *const u8, query_pool: VkNonDispatchableHandle, p_allocator: *const VkAllocationCallbacks);
 
 type VkGetQueryPoolResults =
     unsafe extern "system" fn(device: *const u8, query_pool: VkNonDispatchableHandle, first_query: u32, query_count: u32, data_size: usize, p_data: *mut c_void, stride: VkDeviceSize, flags: VkQueryResultFlags) -> VkResult;
 
 type VkCmdResetQueryPool = unsafe extern "system" fn(command_buffer: *const u8, query_pool: VkNonDispatchableHandle, first_query: u32, query_count: u32);
 
-impl VkVulkan {
+// SAFETY (tous les appels de ce bloc) : chaque fonction vient de `new`, avec sa signature, et la bibliothèque reste
+// chargée tant que `VkVulkan` existe. Les pointeurs viennent de références ou de slices valides pendant l'appel. La
+// validité des handles et l'ordre des appels restent à la charge de l'appelant : les validation layers les vérifient.
+impl VkVulkan10 {
     /// Charge une fonction absente de la bibliothèque, comme celles des extensions.
     ///
     /// # Safety
@@ -431,7 +435,7 @@ impl VkVulkan {
         unsafe { (self.vk_get_instance_proc_addr)(instance.raw_ptr(), name.as_ptr()) }
     }
 
-    pub fn vk_enumerate_instance_extension_properties(&self) -> Result<Vec<ExtensionProperties>, VkResult> {
+    pub fn vk_enumerate_instance_extension_properties(&self) -> Result<Vec<VkExtensionProperties>, VkResult> {
         two_step_call(|count, data| unsafe { (self.vk_enumerate_instance_extension_properties)(ptr::null(), count, data) })
     }
 
@@ -450,15 +454,8 @@ impl VkVulkan {
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkEnumeratePhysicalDevices.html>"]
-    pub fn vk_enumerate_physical_devices(&self, instance: &VkHandle, physical_device: &mut Vec<VkHandle>) -> VkResult {
-        let result = two_step_call(|count, data| unsafe { (self.vk_enumerate_physical_devices)(instance.raw_ptr(), count, data) });
-
-        if let Ok(devices) = &result {
-            devices.iter().for_each(|handle| physical_device.push(*handle));
-            return VkResult::VK_SUCCESS;
-        }
-
-        result.err().unwrap()
+    pub fn vk_enumerate_physical_devices(&self, instance: &VkHandle) -> Result<Vec<VkHandle>, VkResult> {
+        two_step_call(|count, data| unsafe { (self.vk_enumerate_physical_devices)(instance.raw_ptr(), count, data) })
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetPhysicalDeviceProperties.html>"]
@@ -472,8 +469,8 @@ impl VkVulkan {
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetPhysicalDeviceQueueFamilyProperties.html>"]
-    pub fn vk_get_physical_device_queue_family_properties(&self, physical_device: &VkHandle, queue_family_properties: &mut Vec<VkQueueFamilyProperties>) {
-        queue_family_properties.extend(two_step_call_void(|count, data| unsafe { (self.vk_get_physical_device_queue_family_properties)(physical_device.raw_ptr(), count, data) }));
+    pub fn vk_get_physical_device_queue_family_properties(&self, physical_device: &VkHandle) -> Vec<VkQueueFamilyProperties> {
+        two_step_call_void(|count, data| unsafe { (self.vk_get_physical_device_queue_family_properties)(physical_device.raw_ptr(), count, data) })
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateDevice.html>"]
@@ -492,13 +489,8 @@ impl VkVulkan {
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkEnumerateDeviceExtensionProperties.html>"]
-    pub fn vk_enumerate_device_extension_properties(&self, physical_device: &VkHandle, extension_properties: &mut Vec<ExtensionProperties>) -> VkResult {
-        let result = two_step_call(|count, data| unsafe { (self.vk_enumerate_device_extension_properties)(physical_device.raw_ptr(), ptr::null(), count, data) });
-        if let Ok(devices) = &result {
-            devices.iter().for_each(|properties| extension_properties.push(properties.clone()));
-            return VkResult::VK_SUCCESS;
-        }
-        result.err().unwrap()
+    pub fn vk_enumerate_device_extension_properties(&self, physical_device: &VkHandle) -> Result<Vec<VkExtensionProperties>, VkResult> {
+        two_step_call(|count, data| unsafe { (self.vk_enumerate_device_extension_properties)(physical_device.raw_ptr(), ptr::null(), count, data) })
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateImage.html>"]
@@ -553,13 +545,15 @@ impl VkVulkan {
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateGraphicsPipelines.html>"]
     ///
+    /// `pipeline_cache` évite de recompiler des pipelines déjà vus. Un handle nul s'en passe.
+    ///
     /// En cas d'erreur, les pipelines déjà créés restent à détruire. Les autres valent un handle nul.
     ///
     /// # Panics
     /// Si `p_pipelines` n'a pas une place par pipeline demandé : Vulkan écrirait au-delà de la slice.
-    pub fn vk_create_graphics_pipelines(&self, device: &VkHandle, p_create_infos: &[VkGraphicsPipelineCreateInfo], p_pipelines: &mut [VkNonDispatchableHandle]) -> VkResult {
+    pub fn vk_create_graphics_pipelines(&self, device: &VkHandle, pipeline_cache: VkNonDispatchableHandle, p_create_infos: &[VkGraphicsPipelineCreateInfo], p_pipelines: &mut [VkNonDispatchableHandle]) -> VkResult {
         assert_eq!(p_pipelines.len(), p_create_infos.len(), "il faut une place par pipeline");
-        unsafe { (self.vk_create_graphics_pipelines)(device.raw_ptr(), VkNonDispatchableHandle::default(), p_create_infos.len() as _, p_create_infos.as_ptr(), ptr::null(), p_pipelines.as_mut_ptr()) }
+        unsafe { (self.vk_create_graphics_pipelines)(device.raw_ptr(), pipeline_cache, p_create_infos.len() as _, p_create_infos.as_ptr(), ptr::null(), p_pipelines.as_mut_ptr()) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroyPipeline.html>"]
@@ -572,7 +566,7 @@ impl VkVulkan {
         unsafe { (self.vk_create_framebuffer)(device.raw_ptr(), p_create_infos, ptr::null(), p_framebuffer) }
     }
 
-    #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroyPipeline.html>"]
+    #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroyFramebuffer.html>"]
     pub fn vk_destroy_framebuffer(&self, device: &VkHandle, framebuffer: VkNonDispatchableHandle) {
         unsafe { (self.vk_destroy_framebuffer)(device.raw_ptr(), framebuffer, ptr::null()) }
     }
@@ -656,7 +650,7 @@ impl VkVulkan {
         unsafe { (self.vk_device_wait_idle)(device.raw_ptr()) }
     }
 
-    #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/VkQueue.html>"]
+    #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkQueueWaitIdle.html>"]
     pub fn vk_queue_wait_idle(&self, queue: &VkHandle) -> VkResult {
         unsafe { (self.vk_queue_wait_idle)(queue.raw_ptr()) }
     }
@@ -744,10 +738,10 @@ impl VkVulkan {
     ///
     /// # Panics
     /// Si les deux slices n'ont pas la même longueur : Vulkan lirait au-delà de la plus courte.
-    pub fn vk_cmd_bind_vertex_buffer(&self, command_buffer: &VkHandle, first_binding: u32, p_buffers: &[VkNonDispatchableHandle], p_offsets: &[VkDeviceSize]) {
+    pub fn vk_cmd_bind_vertex_buffers(&self, command_buffer: &VkHandle, first_binding: u32, p_buffers: &[VkNonDispatchableHandle], p_offsets: &[VkDeviceSize]) {
         assert_eq!(p_buffers.len(), p_offsets.len(), "il faut un offset par vertex buffer");
         unsafe {
-            (self.vk_cmd_bind_vertex_buffer)(command_buffer.raw_ptr(), first_binding, p_buffers.len() as _, p_buffers.as_ptr(), p_offsets.as_ptr());
+            (self.vk_cmd_bind_vertex_buffers)(command_buffer.raw_ptr(), first_binding, p_buffers.len() as _, p_buffers.as_ptr(), p_offsets.as_ptr());
         }
     }
 
@@ -847,6 +841,7 @@ impl VkVulkan {
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdPipelineBarrier.html>"]
+    #[allow(clippy::too_many_arguments)] // ceux de Vulkan
     pub fn vk_cmd_pipeline_barrier(
         &self,
         command_buffer: &VkHandle,
@@ -885,7 +880,7 @@ impl VkVulkan {
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdPushConstants.html>"]
     /// # Safety
-    /// `p_values` must point to valid memory of at least `size` bytes for the duration of the call.
+    /// `p_values` doit viser au moins `size` octets lisibles pendant l'appel.
     pub unsafe fn vk_cmd_push_constants(&self, command_buffer: &VkHandle, layout: VkNonDispatchableHandle, stage_flags: VkShaderStageFlags, offset: u32, size: u32, p_values: *const c_void) {
         unsafe {
             (self.vk_cmd_push_constants)(command_buffer.raw_ptr(), layout, stage_flags, offset, size, p_values);
@@ -904,7 +899,8 @@ impl VkVulkan {
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetQueryPoolResults.html>"]
     /// # Safety
-    /// `p_data` must point to a valid writable buffer of at least `data_size` bytes.
+    /// `p_data` doit viser au moins `data_size` octets, accessibles en écriture pendant l'appel.
+    #[allow(clippy::too_many_arguments)] // ceux de Vulkan
     pub unsafe fn vk_get_query_pool_results(
         &self,
         device: &VkHandle,

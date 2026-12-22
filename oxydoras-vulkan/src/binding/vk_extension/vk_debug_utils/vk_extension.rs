@@ -1,4 +1,4 @@
-use crate::binding::vk_allocator::AllocationCallbacks;
+use crate::binding::vk_allocator::VkAllocationCallbacks;
 use crate::binding::vk_extension::vk_debug_utils::vk_debug_utils_messenger_create_info_ext::{VkDebugUtilsMessengerCallbackDataEXT, VkDebugUtilsMessengerCreateInfoEXT};
 use crate::binding::vk_extension::vk_debug_utils::vk_flags::{VkDebugUtilsMessageSeverityFlagBitsEXT, VkDebugUtilsMessageTypeFlagBitsEXT};
 use crate::binding::vk_load_error::VkLoadError;
@@ -13,13 +13,13 @@ use std::{panic, ptr};
 
 /// Les fonctions de `VK_EXT_debug_utils`.
 #[derive(Debug)]
-pub struct VkExtension {
+pub struct VkExtDebugUtils {
     vk_create_debug_utils_messenger_ext: VkCreateDebugUtilsMessengerEXT,
     vk_destroy_debug_utils_messenger_ext: VkDestroyDebugUtilsMessengerEXT,
 }
 
-impl VkExtension {
-    pub(crate) fn new(vulkan: &vk_vulkan_1_0::vk_vulkan::VkVulkan, instance: &VkHandle) -> Result<Self, VkLoadError> {
+impl VkExtDebugUtils {
+    pub(crate) fn new(vulkan: &vk_vulkan_1_0::vk_vulkan::VkVulkan10, instance: &VkHandle) -> Result<Self, VkLoadError> {
         // SAFETY: chaque type est la signature de la fonction demandée.
         unsafe {
             Ok(Self {
@@ -30,11 +30,14 @@ impl VkExtension {
     }
 }
 
-type VkCreateDebugUtilsMessengerEXT = unsafe extern "system" fn(instance: VkHandle, p_create_info: *const VkDebugUtilsMessengerCreateInfoEXT, p_allocator: *const AllocationCallbacks, p_messenger: *mut VkNonDispatchableHandle) -> VkResult;
+type VkCreateDebugUtilsMessengerEXT = unsafe extern "system" fn(instance: VkHandle, p_create_info: *const VkDebugUtilsMessengerCreateInfoEXT, p_allocator: *const VkAllocationCallbacks, p_messenger: *mut VkNonDispatchableHandle) -> VkResult;
 
-type VkDestroyDebugUtilsMessengerEXT = unsafe extern "system" fn(instance: VkHandle, messenger: VkNonDispatchableHandle, p_allocator: *const AllocationCallbacks);
+type VkDestroyDebugUtilsMessengerEXT = unsafe extern "system" fn(instance: VkHandle, messenger: VkNonDispatchableHandle, p_allocator: *const VkAllocationCallbacks);
 
-impl VkExtension {
+// SAFETY (tous les appels de ce bloc) : chaque fonction vient de `new`, avec sa signature, et la bibliothèque reste
+// chargée tant que `VkVulkan` existe. Les pointeurs viennent de références ou de slices valides pendant l'appel. La
+// validité des handles et l'ordre des appels restent à la charge de l'appelant : les validation layers les vérifient.
+impl VkExtDebugUtils {
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateDebugUtilsMessengerEXT.html>"]
     pub fn vk_create_debug_utils_messenger_ext(&self, instance: &VkHandle, create_info: &VkDebugUtilsMessengerCreateInfoEXT, messenger: &mut VkNonDispatchableHandle) -> VkResult {
         unsafe { (self.vk_create_debug_utils_messenger_ext)(*instance, create_info, ptr::null(), messenger) }
@@ -67,15 +70,14 @@ pub unsafe extern "system" fn vk_debug_callback(
     p_callback_data: *const VkDebugUtilsMessengerCallbackDataEXT,
     _user_data: *mut c_void,
 ) -> VkBool32 {
-    // SAFETY: Vulkan guarantees p_callback_data is non-null when this callback is invoked.
+    // SAFETY: Vulkan garantit un pointeur valide pendant l'appel.
     let callback_data = unsafe { *p_callback_data };
     let message_id_number = callback_data.message_id_number;
 
     let message = if callback_data.p_message.is_null() {
         Cow::from("")
     } else {
-        // SAFETY: p_message is non-null (checked above) and points to a valid
-        // null-terminated C string provided by the Vulkan validation layer.
+        // SAFETY: le pointeur n'est pas nul, et Vulkan garantit une chaîne terminée par un zéro.
         unsafe { CStr::from_ptr(callback_data.p_message).to_string_lossy() }
     };
 

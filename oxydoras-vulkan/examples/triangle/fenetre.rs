@@ -63,6 +63,7 @@ impl ApplicationHandler for Application {
                 rendu.recreer_swapchain();
                 fenetre.request_redraw();
             }
+            #[allow(clippy::collapsible_match)] // une garde `if rendu.dessiner()` cacherait le dessin
             WindowEvent::RedrawRequested => {
                 // Redemander un dessin fait tourner la boucle. Elle s'arrête quand la fenêtre est réduite, et
                 // `Resized` la relance.
@@ -121,21 +122,16 @@ impl Rendu {
         let mut presentable = VkBool32::VK_FALSE;
         verifier(khr_surface.vk_get_physical_device_surface_support_khr(&contexte.physical_device, contexte.famille, surface, &mut presentable), "vkGetPhysicalDeviceSurfaceSupportKHR");
         assert!(presentable.as_bool(), "cette queue ne sait pas présenter dans la fenêtre");
-        let mut formats = Vec::new();
-        verifier(khr_surface.vk_get_physical_device_surface_formats_khr(&contexte.physical_device, surface, &mut formats), "vkGetPhysicalDeviceSurfaceFormatsKHR");
+        let formats = khr_surface.vk_get_physical_device_surface_formats_khr(&contexte.physical_device, surface).expect("vkGetPhysicalDeviceSurfaceFormatsKHR");
 
         // UNORM affiche les mêmes couleurs que le test. À défaut, le premier format proposé.
         let format = *formats.iter().find(|format| [VkFormat::VK_FORMAT_B8G8R8A8_UNORM, VkFormat::VK_FORMAT_R8G8B8A8_UNORM].contains(&format.format)).unwrap_or(&formats[0]);
 
         // 3. De quoi enregistrer une image à la fois, en réutilisant le même command buffer.
-        let info = VkCommandPoolCreateInfo {
-            flags: VkCommandPoolCreateFlags::VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT,
-            queue_family_index: contexte.famille,
-            ..Default::default()
-        };
+        let info = VkCommandPoolCreateInfo::default().flags(VkCommandPoolCreateFlags::VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT).queue_family_index(contexte.famille);
         let mut command_pool = VkNonDispatchableHandle::null();
         verifier(vk.vk_create_command_pool(device, &info, &mut command_pool), "vkCreateCommandPool");
-        let info = VkCommandBufferAllocateInfo { command_pool: command_pool.0, command_buffer_count: 1, ..Default::default() };
+        let info = VkCommandBufferAllocateInfo::default().command_pool(command_pool).command_buffer_count(1);
         let mut commandes = [VkHandle::null()];
         verifier(vk.vk_allocate_command_buffers(device, &info, &mut commandes), "vkAllocateCommandBuffers");
         let acquise = creer_semaphore(&contexte);
@@ -200,15 +196,9 @@ impl Rendu {
 
             verifier(khr_swapchain.vk_create_swapchain_khr(device, &info, &mut self.swapchain), "vkCreateSwapchainKHR");
 
-            let mut handles = Vec::new();
-            verifier(khr_swapchain.vk_get_swapchain_images_khr(device, self.swapchain, &mut handles), "vkGetSwapchainImagesKHR");
+            let handles = khr_swapchain.vk_get_swapchain_images_khr(device, self.swapchain).expect("vkGetSwapchainImagesKHR");
             for handle in handles {
-                let info = VkImageViewCreateInfo {
-                    image: handle.0,
-                    format: self.format.format,
-                    subresource_range: VkImageSubresourceRange { aspect_mask: VkImageAspectFlags::VK_IMAGE_ASPECT_COLOR_BIT, ..Default::default() },
-                    ..Default::default()
-                };
+                let info = VkImageViewCreateInfo::default().image(handle).format(self.format.format).subresource_range(VkImageSubresourceRange { aspect_mask: VkImageAspectFlags::VK_IMAGE_ASPECT_COLOR_BIT, ..Default::default() });
                 let mut view = VkNonDispatchableHandle::null();
                 verifier(vk.vk_create_image_view(device, &info, &mut view), "vkCreateImageView");
                 self.images.push(ImageEcran { handle, view, dessinee: creer_semaphore(&self.contexte) });
