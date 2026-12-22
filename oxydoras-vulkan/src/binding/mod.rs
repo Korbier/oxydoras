@@ -1,17 +1,18 @@
 use std::ptr;
 use crate::binding::vk_vulkan_1_0::vk_constants::VkResult;
 
+pub mod constants;
+pub mod vk_load_error;
 pub mod vk_library;
 pub mod vk_vulkan;
-
 pub mod vk_allocator;
 pub mod vk_extension;
+
 pub mod vk_vulkan_1_0;
 pub mod vk_vulkan_1_1;
 pub mod vk_vulkan_1_2;
 pub mod vk_vulkan_1_3;
 pub mod vk_vulkan_1_4;
-pub mod constants;
 
 pub type VkVoidResult = Option<unsafe extern "system" fn()>;
 

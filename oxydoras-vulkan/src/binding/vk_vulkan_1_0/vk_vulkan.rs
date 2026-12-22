@@ -1,7 +1,8 @@
 use std::ffi::{CStr, c_char, c_void};
 use std::ptr;
 use crate::binding::vk_allocator::AllocationCallbacks;
-use crate::binding::vk_library::{VkLibrary, VkLoadError};
+use crate::binding::vk_library::VkLibrary;
+use crate::binding::vk_load_error::VkLoadError;
 use crate::binding::vk_vulkan_1_0::vk_buffer_create_info::VkBufferCreateInfo;
 use crate::binding::vk_vulkan_1_0::vk_buffer_memory_barrier::VkBufferMemoryBarrier;
 use crate::binding::vk_vulkan_1_0::vk_command_buffer_allocate_info::VkCommandBufferAllocateInfo;
@@ -761,18 +762,27 @@ type VkCmdResetQueryPool = unsafe extern "system" fn(
 ) -> VkResult;
 
 impl VkVulkan {
-    pub fn vk_get_instance_proc<T>(&self, instance: &VkHandle, symbol: &[u8]) -> T {
-        let vk_get_instance_proc_addr = self
-            .vk_get_instance_proc_addr(instance, symbol)
-            .expect("Failed to load symbol");
-        unsafe {
-            assert_eq!(
-                size_of::<T>(),
-                size_of::<unsafe extern "system" fn()>(),
-                "La taille de T doit correspondre à celle du pointeur de fonction"
-            );
-            core::mem::transmute_copy::<unsafe extern "system" fn(), T>(&vk_get_instance_proc_addr)
-        }
+
+    /// Charge une fonction absente de la bibliothèque, comme celles des extensions.
+    ///
+    /// # Safety
+    /// `T` doit être la signature exacte de `name`.
+    pub(crate) unsafe fn vk_get_instance_proc<T: Copy>(&self, instance: &VkHandle, name: &'static CStr,
+    ) -> Result<T, VkLoadError> {
+
+        const { assert!(size_of::<T>() == size_of::<unsafe extern "system" fn()>(), "T doit être un pointeur de fonction") };
+
+        let function = self
+            .vk_get_instance_proc_addr(instance, name)
+            .ok_or(VkLoadError::Command { name })?;
+
+        // SAFETY: les tailles sont égales, et l'appelant garantit la signature.
+        Ok(unsafe { std::mem::transmute_copy(&function) })
+        
+    }
+
+    pub fn vk_get_instance_proc_addr(&self, instance: &VkHandle, name: &CStr) -> VkVoidResult {
+        unsafe { (self.vk_get_instance_proc_addr)(instance.raw_ptr(), name.as_ptr()) }
     }
 
     pub fn vk_enumerate_instance_extension_properties(
@@ -789,15 +799,6 @@ impl VkVulkan {
         two_step_call(|count, data| unsafe {
             (self.vk_enumerate_instance_layer_properties)(count, data)
         })
-    }
-
-    pub fn vk_get_instance_proc_addr(&self, instance: &VkHandle, p_name: &[u8]) -> VkVoidResult {
-        unsafe {
-            (self.vk_get_instance_proc_addr)(
-                instance.raw_ptr(),
-                CStr::from_bytes_with_nul_unchecked(p_name).as_ptr(),
-            )
-        }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateInstance.html>"]
