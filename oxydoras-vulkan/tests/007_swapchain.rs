@@ -22,7 +22,6 @@ use oxydoras_vulkan::binding::vk_extension::vk_khr_surface::vk_surface_capabilit
 use oxydoras_vulkan::binding::vk_extension::vk_khr_surface::vk_types::VkPresentModeKHR;
 use oxydoras_vulkan::binding::vk_extension::vk_khr_swapchain::vk_present_info_khr::VkPresentInfoKHR;
 use oxydoras_vulkan::binding::vk_extension::vk_khr_swapchain::vk_swapchain_create_info_khr::VkSwapchainCreateInfoKHR;
-use oxydoras_vulkan::binding::vk_extension::vk_khr_swapchain::vk_types::VkSharingMode;
 use oxydoras_vulkan::binding::vk_load_error::VkLoadError;
 use oxydoras_vulkan::binding::vk_vulkan::VkVulkan;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_application_info::VkApplicationInfo;
@@ -146,29 +145,30 @@ fn presente_une_image_et_recree_le_swapchain() {
     let mut queue = VkHandle::null();
     vk.vk_get_device_queue(&device, famille, 0, &mut queue);
 
-    // 5. Le swapchain, recréé une fois comme après un changement de taille de la fenêtre.
-    let mut swapchain = VkNonDispatchableHandle::null();
-    for cote in [64, 128] {
-        let ancien = swapchain;
-        let info = VkSwapchainCreateInfoKHR::default()
+    // 5. Le swapchain. Ces réglages dépendent de la fenêtre et du GPU, les autres gardent leur valeur par défaut.
+    let demande = |cote| {
+        VkSwapchainCreateInfoKHR::default()
             .surface(surface)
             .min_image_count(capacites.min_image_count)
             .image_format(format.format)
             .image_color_space(format.color_space)
             .image_extent(VkExtent2D::new(cote, cote))
             .image_usage(VkImageUsageFlags::VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT)
-            .image_sharing_mode(VkSharingMode::VK_SHARING_MODE_EXCLUSIVE)
-            .pre_transform(capacites.current_transform)
-            .composite_alpha(VkCompositeAlphaFlagsKHR::VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR)
-            .present_mode(VkPresentModeKHR::VK_PRESENT_MODE_FIFO_KHR)
-            .clipped(VkBool32::VK_TRUE)
-            .old_swapchain(ancien);
+    };
+    let mut ancien = VkNonDispatchableHandle::null();
+    verifier(khr_swapchain.vk_create_swapchain_khr(&device, &demande(64), &mut ancien), "vkCreateSwapchainKHR");
 
-        verifier(khr_swapchain.vk_create_swapchain_khr(&device, &info, &mut swapchain), "vkCreateSwapchainKHR");
-        if !ancien.is_null() {
-            khr_swapchain.vk_destroy_swapchain_khr(&device, ancien);
-        }
-    }
+    // Puis recréé, comme après un changement de taille de la fenêtre, en choisissant aussi les autres réglages.
+    let info = demande(128)
+        .pre_transform(capacites.current_transform)
+        .composite_alpha(VkCompositeAlphaFlagsKHR::VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR)
+        .present_mode(VkPresentModeKHR::VK_PRESENT_MODE_FIFO_KHR)
+        .clipped(VkBool32::VK_TRUE)
+        .old_swapchain(ancien);
+    let mut swapchain = VkNonDispatchableHandle::null();
+    verifier(khr_swapchain.vk_create_swapchain_khr(&device, &info, &mut swapchain), "vkCreateSwapchainKHR");
+    khr_swapchain.vk_destroy_swapchain_khr(&device, ancien);
+
     let mut images = Vec::new();
     verifier(khr_swapchain.vk_get_swapchain_images_khr(&device, swapchain, &mut images), "vkGetSwapchainImagesKHR");
     assert!(images.len() >= capacites.min_image_count as usize);
