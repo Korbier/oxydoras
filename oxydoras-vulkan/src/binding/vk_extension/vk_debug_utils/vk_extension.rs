@@ -5,21 +5,33 @@ use crate::binding::vk_extension::vk_debug_utils::vk_debug_utils_messenger_creat
 use crate::binding::vk_extension::vk_debug_utils::vk_flags::{
     VkDebugUtilsMessageSeverityFlagBitsEXT, VkDebugUtilsMessageTypeFlagBitsEXT,
 };
-use crate::binding::vk_vulkan::VkVulkan;
+use crate::binding::vk_load_error::VkLoadError;
+use crate::binding::vk_vulkan_1_0;
 use crate::binding::vk_vulkan_1_0::vk_constants::VkResult;
+use crate::binding::vk_vulkan_1_0::vk_handle::VkHandle;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::binding::vk_vulkan_1_0::vk_types::VkBool32;
 use std::borrow::Cow;
 use std::ffi::{CStr, c_void};
-use std::fmt::{Display, Formatter};
 use std::ptr;
-use crate::binding::vk_vulkan_1_0::vk_handle::VkHandle;
 
+/// Les fonctions de `VK_EXT_debug_utils`.
 #[derive(Debug)]
 pub struct VkExtension {
-    pub vk_handle: VkNonDispatchableHandle,
-    pub vk_create_debug_utils_messenger: VkCreateDebugUtilsMessengerEXT,
-    pub vk_destroy_debug_utils_messenger: VkDestroyDebugUtilsMessengerEXT,
+    vk_create_debug_utils_messenger_ext: VkCreateDebugUtilsMessengerEXT,
+    vk_destroy_debug_utils_messenger_ext: VkDestroyDebugUtilsMessengerEXT,
+}
+
+impl VkExtension {
+    pub(crate) fn new(vulkan: &vk_vulkan_1_0::vk_vulkan::VkVulkan, instance: &VkHandle) -> Result<Self, VkLoadError> {
+        // SAFETY: chaque type est la signature de la fonction demandée.
+        unsafe {
+            Ok(Self {
+                vk_create_debug_utils_messenger_ext: vulkan.vk_get_instance_proc(instance, c"vkCreateDebugUtilsMessengerEXT")?,
+                vk_destroy_debug_utils_messenger_ext: vulkan.vk_get_instance_proc(instance, c"vkDestroyDebugUtilsMessengerEXT")?,
+            })
+        }
+    }
 }
 
 type VkCreateDebugUtilsMessengerEXT = unsafe extern "system" fn(
@@ -29,7 +41,7 @@ type VkCreateDebugUtilsMessengerEXT = unsafe extern "system" fn(
     p_messenger: *mut VkNonDispatchableHandle,
 ) -> VkResult;
 
-pub type VkDestroyDebugUtilsMessengerEXT = unsafe extern "system" fn(
+type VkDestroyDebugUtilsMessengerEXT = unsafe extern "system" fn(
     instance: VkHandle,
     messenger: VkNonDispatchableHandle,
     p_allocator: *const AllocationCallbacks,
@@ -37,52 +49,29 @@ pub type VkDestroyDebugUtilsMessengerEXT = unsafe extern "system" fn(
 
 impl VkExtension {
 
-    pub fn new(vk_vulkan: &VkVulkan, instance_vk_handle: VkHandle) -> VkExtension {
-
-        let debug_utils_messenger_create_info = VkDebugUtilsMessengerCreateInfoEXT::default()
-            .pfn_user_callback(Some(vk_debug_callback));
-
-        let mut vk_debug_utils = VkExtension {
-            vk_handle: VkNonDispatchableHandle::default(),
-            vk_create_debug_utils_messenger: vk_vulkan.vk_vulkan_1_0.vk_get_instance_proc(&instance_vk_handle, b"vkCreateDebugUtilsMessengerEXT\0"),
-            vk_destroy_debug_utils_messenger: vk_vulkan.vk_vulkan_1_0.vk_get_instance_proc(&instance_vk_handle, b"vkDestroyDebugUtilsMessengerEXT\0"),
-        };
-
-        // SAFETY: vk_create_debug_utils_messenger is a valid Vulkan function pointer loaded
-        // from the instance; all parameters are properly initialized above.
-        unsafe {
-            (vk_debug_utils.vk_create_debug_utils_messenger)(
-                instance_vk_handle,
-                &debug_utils_messenger_create_info,
-                ptr::null(),
-                &mut vk_debug_utils.vk_handle,
-            );
-        }
-
-        vk_debug_utils
-
+    #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateDebugUtilsMessengerEXT.html>"]
+    pub fn vk_create_debug_utils_messenger_ext(
+        &self,
+        instance: &VkHandle,
+        create_info: &VkDebugUtilsMessengerCreateInfoEXT,
+        messenger: &mut VkNonDispatchableHandle,
+    ) -> VkResult {
+        unsafe { (self.vk_create_debug_utils_messenger_ext)(*instance, create_info, ptr::null(), messenger) }
     }
 
-    pub fn destroy(&self, instance_vk_handle: VkHandle) {
-        // SAFETY: vk_destroy_debug_utils_messenger is a valid function pointer loaded in new();
-        // vk_handle was created by new() and has not been previously destroyed.
-        unsafe {
-            (self.vk_destroy_debug_utils_messenger)(
-                instance_vk_handle,
-                self.vk_handle,
-                ptr::null(),
-            );
-        }
+    /// À appeler avant la destruction de l'instance.
+    #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroyDebugUtilsMessengerEXT.html>"]
+    pub fn vk_destroy_debug_utils_messenger_ext(&self, instance: &VkHandle, messenger: VkNonDispatchableHandle) {
+        unsafe { (self.vk_destroy_debug_utils_messenger_ext)(*instance, messenger, ptr::null()) }
     }
+
 }
 
-impl Display for VkExtension {
-    fn fmt(&self, f: &mut Formatter) -> std::fmt::Result {
-        write!(f, "VkDebugUtils @[{:?}]", self.vk_handle)
-    }
-}
-
-unsafe extern "system" fn vk_debug_callback(
+/// Affiche chaque message reçu. À donner à `VkDebugUtilsMessengerCreateInfoEXT::pfn_user_callback`.
+///
+/// # Safety
+/// À faire appeler par Vulkan : `p_callback_data` doit être valide.
+pub unsafe extern "system" fn vk_debug_callback(
     message_severity: VkDebugUtilsMessageSeverityFlagBitsEXT,
     message_type: VkDebugUtilsMessageTypeFlagBitsEXT,
     p_callback_data: *const VkDebugUtilsMessengerCallbackDataEXT,

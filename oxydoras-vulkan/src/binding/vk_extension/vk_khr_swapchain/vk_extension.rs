@@ -1,119 +1,131 @@
+use crate::binding::two_step_call;
 use crate::binding::vk_allocator::AllocationCallbacks;
+use crate::binding::vk_device_fn::VkDeviceFn;
+use crate::binding::vk_extension::vk_khr_swapchain::vk_present_info_khr::VkPresentInfoKHR;
 use crate::binding::vk_extension::vk_khr_swapchain::vk_swapchain_create_info_khr::VkSwapchainCreateInfoKHR;
-use crate::binding::vk_vulkan::VkVulkan;
+use crate::binding::vk_load_error::VkLoadError;
+use crate::binding::vk_loader::VkLoader;
 use crate::binding::vk_vulkan_1_0::vk_constants::VkResult;
 use crate::binding::vk_vulkan_1_0::vk_handle::VkHandle;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use std::ptr;
-use crate::binding::two_step_call;
-use crate::binding::vk_extension::vk_khr_swapchain::vk_present_info_khr::VkPresentInfoKHR;
 
-pub fn vk_create_swap_chain_khr(vk_vulkan: &VkVulkan, instance_handle: &VkHandle, device_handle: &VkHandle, swap_chain_creation_info: VkSwapchainCreateInfoKHR, p_swap_chain: &mut VkNonDispatchableHandle,) -> VkResult {
-
-    type VkCreateSwapchainKHR = unsafe extern "system" fn(
-        device: *const u8,
-        p_create_info: *const VkSwapchainCreateInfoKHR,
-        p_allocator: *const AllocationCallbacks,
-        p_surface: *mut VkNonDispatchableHandle,
-    ) -> VkResult;
-
-    let vk_create_swap_chain_khr: VkCreateSwapchainKHR = vk_vulkan
-        .vk_vulkan_1_0
-        .vk_get_instance_proc(instance_handle, b"vkCreateSwapchainKHR\0");
-
-    unsafe {
-        vk_create_swap_chain_khr(
-            device_handle.raw_ptr(),
-            &swap_chain_creation_info,
-            ptr::null(),
-            p_swap_chain,
-        )
-    }
-
+/// Les fonctions de `VK_KHR_swapchain`, prises directement dans le pilote du device.
+#[derive(Debug)]
+pub struct VkExtension {
+    vk_create_swapchain_khr: VkDeviceFn<VkCreateSwapchainKHR>,
+    vk_destroy_swapchain_khr: VkDeviceFn<VkDestroySwapchainKHR>,
+    vk_get_swapchain_images_khr: VkDeviceFn<VkGetSwapchainImagesKHR>,
+    vk_acquire_next_image_khr: VkDeviceFn<VkAcquireNextImageKHR>,
+    vk_queue_present_khr: VkDeviceFn<VkQueuePresentKHR>,
 }
 
-pub fn vk_destroy_swap_chain_khr(
-    vk_vulkan: &VkVulkan,
-    instance_handle: VkHandle,
-    device_handle: VkHandle,
-    swap_chain_handle: VkNonDispatchableHandle,
-) {
-
-    type VkDestroySwapchainKHR = unsafe extern "system" fn(
-        instance: VkHandle,
-        swap_chain: VkNonDispatchableHandle,
-        p_allocator: *const AllocationCallbacks,
-    );
-
-    let vk_destroy_swap_chain_khr: VkDestroySwapchainKHR = vk_vulkan.vk_vulkan_1_0.vk_get_instance_proc(&instance_handle, b"vkDestroySwapchainKHR\0");
-
-    unsafe {
-        vk_destroy_swap_chain_khr( device_handle, swap_chain_handle, ptr::null(), );
+impl VkExtension {
+    /// `loader` doit viser un device : la bibliothèque exporte ces fonctions même quand l'extension n'est pas
+    /// activée, seul le device sait répondre.
+    pub(crate) fn new(loader: &VkLoader) -> Result<Self, VkLoadError> {
+        // SAFETY: chaque type est la signature de la fonction demandée.
+        unsafe {
+            Ok(Self {
+                vk_create_swapchain_khr: loader.get_device(c"vkCreateSwapchainKHR")?,
+                vk_destroy_swapchain_khr: loader.get_device(c"vkDestroySwapchainKHR")?,
+                vk_get_swapchain_images_khr: loader.get_device(c"vkGetSwapchainImagesKHR")?,
+                vk_acquire_next_image_khr: loader.get_device(c"vkAcquireNextImageKHR")?,
+                vk_queue_present_khr: loader.get_device(c"vkQueuePresentKHR")?,
+            })
+        }
     }
-
 }
 
-pub fn vk_get_swapchain_images_khr(
-    vk_vulkan: &VkVulkan,
-    instance_handle: VkHandle,
-    device_handle: VkHandle,
-    swap_chain_handle: VkNonDispatchableHandle,
-    swap_chain_images: &mut Vec<VkNonDispatchableHandle>,
-) -> VkResult {
+type VkCreateSwapchainKHR = unsafe extern "system" fn(
+    device: VkHandle,
+    p_create_info: *const VkSwapchainCreateInfoKHR,
+    p_allocator: *const AllocationCallbacks,
+    p_swapchain: *mut VkNonDispatchableHandle,
+) -> VkResult;
 
-    type VkGetSwapchainImagesKHR = unsafe extern "system" fn(
-        device: VkHandle,
-        swap_chain: VkNonDispatchableHandle,
-        p_swap_chain_image_count: *mut u32,
-        p_swap_chain_images: *mut VkNonDispatchableHandle,
-    ) -> VkResult;
+type VkDestroySwapchainKHR = unsafe extern "system" fn(
+    device: VkHandle,
+    swapchain: VkNonDispatchableHandle,
+    p_allocator: *const AllocationCallbacks,
+);
 
-    let vk_get_swapchain_images_khr: VkGetSwapchainImagesKHR = vk_vulkan.vk_vulkan_1_0.vk_get_instance_proc(&instance_handle, b"vkGetSwapchainImagesKHR\0");
+type VkGetSwapchainImagesKHR = unsafe extern "system" fn(
+    device: VkHandle,
+    swapchain: VkNonDispatchableHandle,
+    p_swapchain_image_count: *mut u32,
+    p_swapchain_images: *mut VkNonDispatchableHandle,
+) -> VkResult;
 
-    let result = two_step_call(|count, data| unsafe {
-        vk_get_swapchain_images_khr(device_handle, swap_chain_handle, count, data, )
-    });
-
-    if let Ok(devices) = &result {
-        devices
-            .iter()
-            .for_each(|handle| swap_chain_images.push(*handle));
-        return VkResult::VK_SUCCESS;
-    }
-
-    result.err().unwrap()
-
-}
-
-pub fn vk_acquire_next_image_khr(
-    vk_vulkan: &VkVulkan,
-    instance_handle: VkHandle, device_handle: VkHandle,
-    swap_chain_handle: VkNonDispatchableHandle,
+type VkAcquireNextImageKHR = unsafe extern "system" fn(
+    device: VkHandle,
+    swapchain: VkNonDispatchableHandle,
     timeout: u64,
-    semaphore_handle: VkNonDispatchableHandle, fence_handle: VkNonDispatchableHandle, p_image_index: &mut u32,
-) -> VkResult {
+    semaphore: VkNonDispatchableHandle,
+    fence: VkNonDispatchableHandle,
+    p_image_index: *mut u32,
+) -> VkResult;
 
-    type VkAcquireNextImageKHR = unsafe extern "system" fn(
-        device: VkHandle, swap_chain: VkNonDispatchableHandle,
-        timeout: u64, semaphore: VkNonDispatchableHandle,
-        fence: VkNonDispatchableHandle, p_image_index: *mut u32,
-    ) -> VkResult;
+type VkQueuePresentKHR = unsafe extern "system" fn(
+    queue: VkHandle,
+    p_present_info: *const VkPresentInfoKHR,
+) -> VkResult;
 
-    let vk_acquire_next_image_khr: VkAcquireNextImageKHR = vk_vulkan.vk_vulkan_1_0.vk_get_instance_proc(&instance_handle, b"vkAcquireNextImageKHR\0");
+impl VkExtension {
 
-    unsafe {
-        vk_acquire_next_image_khr(device_handle, swap_chain_handle, timeout, semaphore_handle, fence_handle, p_image_index, )
+    #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateSwapchainKHR.html>"]
+    pub fn vk_create_swapchain_khr(
+        &self,
+        device: &VkHandle,
+        create_info: &VkSwapchainCreateInfoKHR,
+        swapchain: &mut VkNonDispatchableHandle,
+    ) -> VkResult {
+        unsafe { (self.vk_create_swapchain_khr)(*device, create_info, ptr::null(), swapchain) }
     }
 
-}
+    #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroySwapchainKHR.html>"]
+    pub fn vk_destroy_swapchain_khr(&self, device: &VkHandle, swapchain: VkNonDispatchableHandle) {
+        unsafe { (self.vk_destroy_swapchain_khr)(*device, swapchain, ptr::null()) }
+    }
 
-pub fn vk_queue_present_khr(vk_vulkan: &VkVulkan, instance_handle: VkHandle, queue_handle: VkHandle, p_present_info: &mut VkPresentInfoKHR,) -> VkResult {
+    /// Ajoute à `swapchain_images` les images du swapchain. Elles sont détruites avec lui.
+    #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetSwapchainImagesKHR.html>"]
+    pub fn vk_get_swapchain_images_khr(
+        &self,
+        device: &VkHandle,
+        swapchain: VkNonDispatchableHandle,
+        swapchain_images: &mut Vec<VkNonDispatchableHandle>,
+    ) -> VkResult {
+        let result = two_step_call(|count, data| unsafe {
+            (self.vk_get_swapchain_images_khr)(*device, swapchain, count, data)
+        });
 
-    type VkQueuePresentKHR = unsafe extern "system" fn(queue: VkHandle, p_present_info: *mut VkPresentInfoKHR,) -> VkResult;
-    let vk_queue_present_khr: VkQueuePresentKHR = vk_vulkan.vk_vulkan_1_0.vk_get_instance_proc(&instance_handle, b"vkQueuePresentKHR\0");
+        match result {
+            Ok(images) => {
+                swapchain_images.extend(images);
+                VkResult::VK_SUCCESS
+            }
+            Err(error) => error,
+        }
+    }
 
-    unsafe {
-        vk_queue_present_khr(queue_handle, p_present_info, )
+    /// `semaphore` ou `fence` peut être nul, mais pas les deux.
+    #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkAcquireNextImageKHR.html>"]
+    pub fn vk_acquire_next_image_khr(
+        &self,
+        device: &VkHandle,
+        swapchain: VkNonDispatchableHandle,
+        timeout: u64,
+        semaphore: VkNonDispatchableHandle,
+        fence: VkNonDispatchableHandle,
+        image_index: &mut u32,
+    ) -> VkResult {
+        unsafe { (self.vk_acquire_next_image_khr)(*device, swapchain, timeout, semaphore, fence, image_index) }
+    }
+
+    #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkQueuePresentKHR.html>"]
+    pub fn vk_queue_present_khr(&self, queue: &VkHandle, present_info: &VkPresentInfoKHR) -> VkResult {
+        unsafe { (self.vk_queue_present_khr)(*queue, present_info) }
     }
 
 }
