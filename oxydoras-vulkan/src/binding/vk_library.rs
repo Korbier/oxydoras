@@ -10,7 +10,7 @@ pub struct VkLibrary {
 
 impl VkLibrary {
     
-    pub fn new(path: &str) -> Result<Library, VkLoadError> {
+    pub fn new(path: &str) -> Result<VkLibrary, VkLoadError> {
         unsafe { Library::new(path) }
             .map(|library| VkLibrary { path: path.to_string(), library })
             .map_err(|source| VkLoadError::Library { path: path.to_string(), source })
