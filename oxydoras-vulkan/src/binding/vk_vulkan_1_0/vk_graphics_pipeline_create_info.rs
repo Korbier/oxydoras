@@ -15,7 +15,7 @@ use crate::binding::vk_vulkan_1_0::vk_pipeline_viewport_state_create_info::VkPip
 
 #[repr(C)]
 #[derive(Debug)]
-pub struct VkGraphicsPipelineCreateInfo {
+pub struct VkGraphicsPipelineCreateInfo<'a> {
     pub s_type: VkInfoStructureType,
     pub p_next: *const c_void,
     pub flags: VkPipelineCreateFlags,
@@ -24,7 +24,7 @@ pub struct VkGraphicsPipelineCreateInfo {
     pub p_vertex_input_state: *const VkPipelineVertexInputStateCreateInfo,
     pub p_input_assembly_state: *const VkPipelineInputAssemblyStateCreateInfo,
     pub p_tessellation_state: *const VkPipelineTessellationStateCreateInfo,
-    pub p_viewport_state: *const VkPipelineViewportStateCreateInfo,
+    pub p_viewport_state: *const VkPipelineViewportStateCreateInfo<'a>,
     pub p_rasterization_state: *const VkPipelineRasterizationStateCreateInfo,
     pub p_multisample_state: *const VkPipelineMultisampleCreateInfo,
     pub p_depth_stencil_state: *const VkPipelineDepthStencilStateCreateInfo,
@@ -37,7 +37,7 @@ pub struct VkGraphicsPipelineCreateInfo {
     pub base_pipeline_index: i32
 }
 
-impl Default for VkGraphicsPipelineCreateInfo {
+impl Default for VkGraphicsPipelineCreateInfo<'_> {
     fn default() -> Self {
         VkGraphicsPipelineCreateInfo {
             s_type: VkInfoStructureType::VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
