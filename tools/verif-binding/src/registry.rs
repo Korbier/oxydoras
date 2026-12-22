@@ -137,13 +137,13 @@ impl Registry {
             for item in children(feature, "require").flat_map(|r| children(r, "enum")) {
                 self.read_constant(item, item.attribute("extends"), None, &mut aliases);
             }
+
             // VK_API_VERSION_1_x est une macro C : on recalcule sa valeur depuis « 1.x ».
             if let Some((major, minor)) = feature.attribute("number").and_then(|n| n.split_once('.'))
                 && let (Ok(major), Ok(minor)) = (major.parse::<i128>(), minor.parse::<i128>())
             {
                 let value = major << 22 | minor << 12;
-                self.constants
-                    .insert(format!("VK_API_VERSION_{major}_{minor}"), Constant { value, owner: None });
+                self.constants.insert(format!("VK_API_VERSION_{major}_{minor}"), Constant { value, owner: None });
             }
         }
 
@@ -175,13 +175,7 @@ impl Registry {
         }
     }
 
-    fn read_constant(
-        &mut self,
-        item: Node,
-        owner: Option<&str>,
-        extension_number: Option<i128>,
-        aliases: &mut Vec<(String, String)>,
-    ) {
+    fn read_constant(&mut self, item: Node, owner: Option<&str>, extension_number: Option<i128>, aliases: &mut Vec<(String, String)>) {
         let Some(name) = item.attribute("name") else { return };
         let integer = |attribute| item.attribute(attribute).and_then(|v: &str| v.parse::<i128>().ok());
 
@@ -208,10 +202,8 @@ impl Registry {
 
     fn read_types(&mut self, root: Node) {
         for node in children(root, "types").flat_map(|t| children(t, "type")) {
-            let name = node
-                .attribute("name")
-                .or_else(|| child_text(node, "name"))
-                .or_else(|| children(node, "proto").next().and_then(|p| child_text(p, "name")));
+            let name = node.attribute("name").or_else(|| child_text(node, "name")).or_else(|| children(node, "proto").next().and_then(|p| child_text(p, "name")));
+
             let Some(name) = name.map(String::from) else { continue };
 
             if let Some(target) = node.attribute("alias") {
@@ -225,10 +217,7 @@ impl Registry {
             }
             let base = child_text(node, "type");
             let kind = match node.attribute("category") {
-                Some(category @ ("struct" | "union")) => Kind::Aggregate {
-                    is_union: category == "union",
-                    members: children(node, "member").map(|m| self.read_member(m, false)).collect(),
-                },
+                Some(category @ ("struct" | "union")) => Kind::Aggregate { is_union: category == "union", members: children(node, "member").map(|m| self.read_member(m, false)).collect() },
                 Some("handle") => Kind::Handle { dispatchable: base == Some("VK_DEFINE_HANDLE") },
                 Some("bitmask") => Kind::Enum { bits: if base == Some("VkFlags64") { 64 } else { 32 } },
                 Some("enum") => match self.kinds.get(&name.replace("FlagBits", "Flags")) {
@@ -342,10 +331,7 @@ impl Registry {
 
 /// Enfants d'un nom donné, sans ceux réservés à une autre API (Vulkan SC).
 fn children<'a, 'i>(node: Node<'a, 'i>, tag: &'static str) -> impl Iterator<Item = Node<'a, 'i>> {
-    node.children().filter(move |child| {
-        child.has_tag_name(tag)
-            && child.attribute("api").is_none_or(|apis| apis.split(',').any(|api| api == "vulkan"))
-    })
+    node.children().filter(move |child| child.has_tag_name(tag) && child.attribute("api").is_none_or(|apis| apis.split(',').any(|api| api == "vulkan")))
 }
 
 fn child_text<'a>(node: Node<'a, '_>, tag: &'static str) -> Option<&'a str> {

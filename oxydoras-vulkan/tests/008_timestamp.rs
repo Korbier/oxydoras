@@ -38,24 +38,16 @@ fn mesure_une_copie() {
         vk.vk_cmd_reset_query_pool(commandes, mesures, 0, 2);
         v1_3.vk_cmd_write_timestamp_2(commandes, VkPipelineStageFlags2::VK_PIPELINE_STAGE_2_NONE, mesures, 0);
         vk.vk_cmd_copy_buffer(commandes, source.handle, destination.handle, &[VkBufferCopy::full(taille)]);
+
         // `COPY` attend la fin de la copie. Cette étape ne tient que sur 64 bits, d'où la version 2.
         v1_3.vk_cmd_write_timestamp_2(commandes, VkPipelineStageFlags2::VK_PIPELINE_STAGE_2_COPY_BIT, mesures, 1);
     });
 
     let mut temps = [0u64; 2];
+
     // SAFETY: `temps` a la place des deux valeurs de 64 bits demandées.
-    let resultat = unsafe {
-        vk.vk_get_query_pool_results(
-            device,
-            mesures,
-            0,
-            2,
-            size_of_val(&temps),
-            temps.as_mut_ptr().cast(),
-            size_of::<u64>() as u64,
-            VkQueryResultFlags::VK_QUERY_RESULT_64_BIT | VkQueryResultFlags::VK_QUERY_RESULT_WAIT_BIT,
-        )
-    };
+    let resultat =
+        unsafe { vk.vk_get_query_pool_results(device, mesures, 0, 2, size_of_val(&temps), temps.as_mut_ptr().cast(), size_of::<u64>() as u64, VkQueryResultFlags::VK_QUERY_RESULT_64_BIT | VkQueryResultFlags::VK_QUERY_RESULT_WAIT_BIT) };
     verifier(resultat, "vkGetQueryPoolResults");
     assert!(temps[1] > temps[0], "la copie doit prendre du temps : {temps:?}");
 

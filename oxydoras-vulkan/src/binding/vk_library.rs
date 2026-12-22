@@ -10,11 +10,8 @@ pub struct VkLibrary {
 }
 
 impl VkLibrary {
-    
     pub fn new(path: &str) -> Result<VkLibrary, VkLoadError> {
-        unsafe { Library::new(path) }
-            .map(|library| VkLibrary { path: path.to_string(), library })
-            .map_err(|source| VkLoadError::Library { path: path.to_string(), source })
+        unsafe { Library::new(path) }.map(|library| VkLibrary { path: path.to_string(), library }).map_err(|source| VkLoadError::Library { path: path.to_string(), source })
     }
 
     /// Charge une fonction exportée par la bibliothèque.
@@ -23,11 +20,8 @@ impl VkLibrary {
     /// `T` doit être la signature exacte de `name`, et la valeur renvoyée ne doit pas servir après la
     /// fermeture de la bibliothèque.
     pub(crate) unsafe fn get<T: Copy>(&self, name: &'static CStr) -> Result<T, VkLoadError> {
-        unsafe { self.library.get::<T>(name.to_bytes_with_nul()) }
-            .map(|symbol| *symbol)
-            .map_err(|source| VkLoadError::Symbol { name, source })
+        unsafe { self.library.get::<T>(name.to_bytes_with_nul()) }.map(|symbol| *symbol).map_err(|source| VkLoadError::Symbol { name, source })
     }
-
 }
 
 impl Display for VkLibrary {

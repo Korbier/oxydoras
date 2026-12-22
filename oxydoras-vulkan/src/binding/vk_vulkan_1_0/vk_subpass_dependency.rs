@@ -1,6 +1,4 @@
-use crate::binding::vk_vulkan_1_0::vk_flags::{
-    VkAccessFlags, VkDependencyFlagBits, VkPipelineStageFlags,
-};
+use crate::binding::vk_vulkan_1_0::vk_flags::{VkAccessFlags, VkDependencyFlagBits, VkPipelineStageFlags};
 
 #[repr(C)]
 #[derive(Debug)]
@@ -27,4 +25,3 @@ impl Default for VkSubpassDependency {
         }
     }
 }
-

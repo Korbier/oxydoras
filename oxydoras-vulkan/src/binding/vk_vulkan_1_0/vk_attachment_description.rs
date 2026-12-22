@@ -1,6 +1,4 @@
-use crate::binding::vk_vulkan_1_0::vk_constants::{
-    VkAttachmentLoadOp, VkAttachmentStoreOp, VkFormat, VkImageLayout,
-};
+use crate::binding::vk_vulkan_1_0::vk_constants::{VkAttachmentLoadOp, VkAttachmentStoreOp, VkFormat, VkImageLayout};
 use crate::binding::vk_vulkan_1_0::vk_flags::{VkAttachmentDescriptionFlags, VkSampleCountFlags};
 
 #[repr(C)]

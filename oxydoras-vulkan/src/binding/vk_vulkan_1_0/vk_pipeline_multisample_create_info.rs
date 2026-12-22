@@ -1,7 +1,5 @@
 use crate::binding::vk_vulkan_1_0::vk_constants::VkInfoStructureType;
-use crate::binding::vk_vulkan_1_0::vk_flags::{
-    VkPipelineMultisampleStateCreateFlags, VkSampleCountFlags,
-};
+use crate::binding::vk_vulkan_1_0::vk_flags::{VkPipelineMultisampleStateCreateFlags, VkSampleCountFlags};
 use crate::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkSampleMask};
 use std::ffi::c_void;
 use std::marker::PhantomData;

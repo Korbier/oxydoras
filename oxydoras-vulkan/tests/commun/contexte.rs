@@ -57,47 +57,32 @@ impl Contexte {
         let mut extensions = vec![EXT_DEBUG_UTILS_NAME.as_ptr(), VALIDATION_FEATURES_NAME.as_ptr()];
         extensions.extend(extensions_instance.iter().map(|nom| nom.as_ptr()));
         let mut controles = ValidationFeatures::synchronisation();
-        let info = VkInstanceCreateInfo::default()
-            .application_info(&application)
-            .set_enabled_layer_names(&layers)
-            .set_enabled_extension_names(&extensions)
-            .push_next(&mut controles);
+        let info = VkInstanceCreateInfo::default().application_info(&application).set_enabled_layer_names(&layers).set_enabled_extension_names(&extensions).push_next(&mut controles);
+
         let mut instance = VkHandle::null();
         let resultat = global.v1_0().vk_create_instance(&info, &mut instance);
-        assert_ne!(
-            resultat,
-            VkResult::VK_ERROR_LAYER_NOT_PRESENT,
-            "installer les validation layers, voir oxydoras-vulkan/tests/README.md"
-        );
+        assert_ne!(resultat, VkResult::VK_ERROR_LAYER_NOT_PRESENT, "installer les validation layers, voir oxydoras-vulkan/tests/README.md");
         verifier(resultat, "vkCreateInstance");
+
         // `for_instance` ajoute les fonctions des extensions activées sur l'instance.
         let global = global.for_instance(&instance).expect("fonctions de l'instance");
         let messages = Messages::ecouter(&global, &instance);
 
         // Premier device de la liste, et sa première famille de queues graphiques.
         let mut physical_devices = Vec::new();
-        verifier(
-            global.v1_0().vk_enumerate_physical_devices(&instance, &mut physical_devices),
-            "vkEnumeratePhysicalDevices",
-        );
+        verifier(global.v1_0().vk_enumerate_physical_devices(&instance, &mut physical_devices), "vkEnumeratePhysicalDevices");
         let physical_device = *physical_devices.first().expect("aucun pilote Vulkan trouvé");
         let mut familles = Vec::new();
         global.v1_0().vk_get_physical_device_queue_family_properties(&physical_device, &mut familles);
-        let famille = familles
-            .iter()
-            .position(|famille| famille.queue_flags.is_graphics())
-            .expect("aucune queue graphique") as u32;
+        let famille = familles.iter().position(|famille| famille.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
 
         let priorites = [1.0];
         let queues = [VkDeviceQueueCreateInfo::default().queue_family_index(famille).queue_priorities(&priorites)];
         let mut dynamic_rendering = VkPhysicalDeviceDynamicRenderingFeatures::enabled();
         let mut synchronization2 = VkPhysicalDeviceSynchronization2Features::enabled();
         let extensions: Vec<_> = extensions_device.iter().map(|nom| nom.as_ptr()).collect();
-        let info = VkDeviceCreateInfo::default()
-            .queue_create_infos(&queues)
-            .enabled_extension_names(&extensions)
-            .push_next(&mut dynamic_rendering)
-            .push_next(&mut synchronization2);
+        let info = VkDeviceCreateInfo::default().queue_create_infos(&queues).enabled_extension_names(&extensions).push_next(&mut dynamic_rendering).push_next(&mut synchronization2);
+
         let mut device = VkHandle::null();
         verifier(global.v1_0().vk_create_device(&physical_device, &info, &mut device), "vkCreateDevice");
 
@@ -117,11 +102,8 @@ impl Contexte {
     pub fn executer(&self, enregistrer: impl FnOnce(&VkHandle)) {
         let vk = self.vulkan.v1_0();
 
-        let info = VkCommandBufferAllocateInfo {
-            command_pool: self.command_pool.0,
-            command_buffer_count: 1,
-            ..Default::default()
-        };
+        let info = VkCommandBufferAllocateInfo { command_pool: self.command_pool.0, command_buffer_count: 1, ..Default::default() };
+
         // Le command buffer est libéré avec le command pool, à la fin du test.
         let mut command_buffers = [VkHandle::null()];
         verifier(vk.vk_allocate_command_buffers(&self.device, &info, &mut command_buffers), "vkAllocateCommandBuffers");
@@ -146,13 +128,9 @@ impl Contexte {
 
         let mut memoires = VkPhysicalDeviceMemoryProperties::default();
         vk.vk_get_physical_device_memory_properties(&self.physical_device, &mut memoires);
+
         // Le bit i de `memory_type_bits` indique si la ressource accepte le type de mémoire i.
-        let memory_type_index = (0..memoires.memory_type_count)
-            .find(|&i| {
-                besoins.memory_type_bits & (1 << i) != 0
-                    && memoires.memory_types[i as usize].property_flags.contains(proprietes)
-            })
-            .expect("aucun type de mémoire ne convient");
+        let memory_type_index = (0..memoires.memory_type_count).find(|&i| besoins.memory_type_bits & (1 << i) != 0 && memoires.memory_types[i as usize].property_flags.contains(proprietes)).expect("aucun type de mémoire ne convient");
 
         let info = VkMemoryAllocateInfo { allocation_size: besoins.size, memory_type_index, ..Default::default() };
         let mut memoire = VkNonDispatchableHandle::null();
@@ -171,6 +149,7 @@ impl Contexte {
 impl Drop for Contexte {
     fn drop(&mut self) {
         let vk = self.vulkan.v1_0();
+
         // Même en cas d'échec, il faut tout détruire.
         let _ = vk.vk_device_wait_idle(&self.device);
         vk.vk_destroy_command_pool(&self.device, self.command_pool);
@@ -179,6 +158,7 @@ impl Drop for Contexte {
         vk.vk_destroy_instance(&self.instance);
 
         let messages = self.messages.prendre();
+
         // Si le test échoue déjà, une seconde panique arrêterait tout le programme.
         if std::thread::panicking() {
             messages.iter().for_each(|message| eprintln!("validation : {message}"));

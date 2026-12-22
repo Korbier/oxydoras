@@ -1,6 +1,4 @@
-use crate::binding::vk_vulkan_1_0::vk_constants::{
-    VkComponentSwizzle, VkFormat, VkImageViewType, VkInfoStructureType,
-};
+use crate::binding::vk_vulkan_1_0::vk_constants::{VkComponentSwizzle, VkFormat, VkImageViewType, VkInfoStructureType};
 use crate::binding::vk_vulkan_1_0::vk_flags::{VkImageAspectFlags, VkImageViewCreateFlags};
 use std::ffi::c_void;
 
@@ -10,7 +8,7 @@ pub struct VkImageViewCreateInfo {
     pub s_type: VkInfoStructureType,
     pub p_next: *const c_void,
     pub flags: VkImageViewCreateFlags,
-    pub image:  *const u64,
+    pub image: *const u64,
     pub view_type: VkImageViewType,
     pub format: VkFormat,
     pub components: VkComponentMapping,

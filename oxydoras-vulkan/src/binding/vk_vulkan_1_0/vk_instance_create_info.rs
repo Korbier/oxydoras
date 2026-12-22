@@ -29,21 +29,9 @@ impl Debug for VkInstanceCreateInfo<'_> {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         let _ = writeln!(f, "InstanceCreateInfo:");
         let _ = writeln!(f, ". enabled_layer_count: {:?}", self.enabled_layer_count);
-        let _ = writeln!(
-            f,
-            ". pp_enabled_layer_names: {:?}",
-            self.pp_enabled_layer_names
-        );
-        let _ = writeln!(
-            f,
-            ". enabled_extension_count: {:?}",
-            self.enabled_extension_count
-        );
-        writeln!(
-            f,
-            ". pp_enabled_extension_names: {:?}",
-            self.pp_enabled_extension_names
-        )
+        let _ = writeln!(f, ". pp_enabled_layer_names: {:?}", self.pp_enabled_layer_names);
+        let _ = writeln!(f, ". enabled_extension_count: {:?}", self.enabled_extension_count);
+        writeln!(f, ". pp_enabled_extension_names: {:?}", self.pp_enabled_extension_names)
     }
 }
 

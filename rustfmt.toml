@@ -1,0 +1,14 @@
+# Appels de fonction sur une seule ligne, jusqu'à 240 colonnes.
+max_width = 240
+fn_call_width = 240
+attr_fn_like_width = 240
+array_width = 240
+chain_width = 240
+# Au-delà, un champ par ligne ou une branche par ligne : plus lisible.
+struct_lit_width = 110
+struct_variant_width = 110
+single_line_if_else_max_width = 110
+single_line_let_else_max_width = 110
+# L'ordre des `use` et des `mod` reste celui du fichier.
+reorder_imports = false
+reorder_modules = false

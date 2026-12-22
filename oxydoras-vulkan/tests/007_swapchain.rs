@@ -12,17 +12,11 @@ use std::sync::Mutex;
 
 use commun::{charger_vulkan, extension_disponible, verifier};
 use oxydoras_vulkan::binding::VkVoidResult;
-use oxydoras_vulkan::binding::constants::extensions::extension::{
-    EXT_DEBUG_UTILS_NAME, KHR_SURFACE_NAME, KHR_SWAPCHAIN_EXTENSION_NAME,
-};
+use oxydoras_vulkan::binding::constants::extensions::extension::{EXT_DEBUG_UTILS_NAME, KHR_SURFACE_NAME, KHR_SWAPCHAIN_EXTENSION_NAME};
 use oxydoras_vulkan::binding::constants::layers::LAYER_KHRONOS_VALIDATION_NAME;
 use oxydoras_vulkan::binding::constants::versions::VK_VERSION_1_3;
-use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_debug_utils_messenger_create_info_ext::{
-    VkDebugUtilsMessengerCallbackDataEXT, VkDebugUtilsMessengerCreateInfoEXT,
-};
-use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_flags::{
-    VkDebugUtilsMessageSeverityFlagBitsEXT, VkDebugUtilsMessageTypeFlagBitsEXT,
-};
+use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_debug_utils_messenger_create_info_ext::{VkDebugUtilsMessengerCallbackDataEXT, VkDebugUtilsMessengerCreateInfoEXT};
+use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_flags::{VkDebugUtilsMessageSeverityFlagBitsEXT, VkDebugUtilsMessageTypeFlagBitsEXT};
 use oxydoras_vulkan::binding::vk_extension::vk_khr_surface::vk_flags::VkCompositeAlphaFlagsKHR;
 use oxydoras_vulkan::binding::vk_extension::vk_khr_surface::vk_surface_capabilities_khr::VkSurfaceCapabilitiesKHR;
 use oxydoras_vulkan::binding::vk_extension::vk_khr_surface::vk_types::VkPresentModeKHR;
@@ -48,16 +42,10 @@ use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_submit_info::VkSubmitInfo;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkExtent2D};
 
 /// Garde les messages des validation layers dans le `Mutex` donné par `p_user_data`.
-unsafe extern "system" fn recevoir(
-    _: VkDebugUtilsMessageSeverityFlagBitsEXT,
-    _: VkDebugUtilsMessageTypeFlagBitsEXT,
-    donnees: *const VkDebugUtilsMessengerCallbackDataEXT,
-    p_user_data: *mut c_void,
-) -> VkBool32 {
+unsafe extern "system" fn recevoir(_: VkDebugUtilsMessageSeverityFlagBitsEXT, _: VkDebugUtilsMessageTypeFlagBitsEXT, donnees: *const VkDebugUtilsMessengerCallbackDataEXT, p_user_data: *mut c_void) -> VkBool32 {
     // SAFETY: Vulkan donne des pointeurs valides, et `p_user_data` vise le `Mutex` du test.
-    let (recus, message) = unsafe {
-        (&*(p_user_data as *const Mutex<Vec<String>>), CStr::from_ptr((*donnees).p_message))
-    };
+    let (recus, message) = unsafe { (&*(p_user_data as *const Mutex<Vec<String>>), CStr::from_ptr((*donnees).p_message)) };
+
     // Pas de `unwrap` : une panique ne doit pas traverser le code C qui nous appelle.
     if let Ok(mut recus) = recus.lock() {
         recus.push(message.to_string_lossy().into_owned());
@@ -67,12 +55,10 @@ unsafe extern "system" fn recevoir(
 
 fn ecoute(recus: &Mutex<Vec<String>>) -> VkDebugUtilsMessengerCreateInfoEXT<'static> {
     let mut info = VkDebugUtilsMessengerCreateInfoEXT::default()
-        .message_severity(
-            VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT
-                | VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT,
-        )
+        .message_severity(VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT)
         .message_type(VkDebugUtilsMessageTypeFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT)
         .pfn_user_callback(Some(recevoir));
+
     info.p_user_data = recus as *const _ as *mut c_void;
     info
 }
@@ -87,18 +73,15 @@ fn creer_surface_sans_fenetre(vulkan: &VkVulkan, instance: &VkHandle) -> VkNonDi
         p_next: *const c_void,
         flags: u32,
     }
-    type Creer = unsafe extern "system" fn(
-        VkHandle,
-        *const HeadlessSurfaceCreateInfo,
-        *const c_void,
-        *mut VkNonDispatchableHandle,
-    ) -> VkResult;
+    type Creer = unsafe extern "system" fn(VkHandle, *const HeadlessSurfaceCreateInfo, *const c_void, *mut VkNonDispatchableHandle) -> VkResult;
 
     let creer = vulkan.v1_0().vk_get_instance_proc_addr(instance, c"vkCreateHeadlessSurfaceEXT");
+
     // SAFETY: `Creer` est la signature de la fonction, et l'extension est activée.
     let creer = unsafe { std::mem::transmute::<VkVoidResult, Option<Creer>>(creer) }.expect("surface sans fenêtre");
     let info = HeadlessSurfaceCreateInfo { s_type: VkInfoStructureType(1_000_256_000), p_next: ptr::null(), flags: 0 };
     let mut surface = VkNonDispatchableHandle::null();
+
     // SAFETY: les pointeurs sont valides pendant l'appel.
     verifier(unsafe { creer(*instance, &info, ptr::null(), &mut surface) }, "vkCreateHeadlessSurfaceEXT");
     surface
@@ -115,14 +98,10 @@ fn presente_une_image_et_recree_le_swapchain() {
     // 1. L'instance. `messages`, chaîné ici, reçoit aussi les erreurs de sa création et de sa destruction.
     let application = VkApplicationInfo::default().api_version(VK_VERSION_1_3);
     let layers = [LAYER_KHRONOS_VALIDATION_NAME.as_ptr()];
-    let extensions =
-        [KHR_SURFACE_NAME.as_ptr(), EXT_HEADLESS_SURFACE_NAME.as_ptr(), EXT_DEBUG_UTILS_NAME.as_ptr()];
+    let extensions = [KHR_SURFACE_NAME.as_ptr(), EXT_HEADLESS_SURFACE_NAME.as_ptr(), EXT_DEBUG_UTILS_NAME.as_ptr()];
     let mut messages = ecoute(&recus);
-    let info = VkInstanceCreateInfo::default()
-        .application_info(&application)
-        .set_enabled_layer_names(&layers)
-        .set_enabled_extension_names(&extensions)
-        .push_next(&mut messages);
+    let info = VkInstanceCreateInfo::default().application_info(&application).set_enabled_layer_names(&layers).set_enabled_extension_names(&extensions).push_next(&mut messages);
+
     let mut instance = VkHandle::null();
     verifier(vulkan.v1_0().vk_create_instance(&info, &mut instance), "vkCreateInstance");
 
@@ -130,10 +109,7 @@ fn presente_une_image_et_recree_le_swapchain() {
     let vulkan = vulkan.for_instance(&instance).expect("fonctions de l'instance");
     let debug = vulkan.ext_debug_utils().expect("activée plus haut");
     let mut messager = VkNonDispatchableHandle::null();
-    verifier(
-        debug.vk_create_debug_utils_messenger_ext(&instance, &ecoute(&recus), &mut messager),
-        "vkCreateDebugUtilsMessengerEXT",
-    );
+    verifier(debug.vk_create_debug_utils_messenger_ext(&instance, &ecoute(&recus), &mut messager), "vkCreateDebugUtilsMessengerEXT");
     let surface = creer_surface_sans_fenetre(&vulkan, &instance);
 
     // 3. Ce que la surface accepte, avec ce GPU.
@@ -146,27 +122,15 @@ fn presente_une_image_et_recree_le_swapchain() {
 
     let khr_surface = vulkan.khr_surface().expect("activée plus haut");
     let mut presentable = VkBool32::VK_FALSE;
-    verifier(
-        khr_surface.vk_get_physical_device_surface_support_khr(&physical_device, famille, surface, &mut presentable),
-        "vkGetPhysicalDeviceSurfaceSupportKHR",
-    );
+    verifier(khr_surface.vk_get_physical_device_surface_support_khr(&physical_device, famille, surface, &mut presentable), "vkGetPhysicalDeviceSurfaceSupportKHR");
     assert!(presentable.as_bool());
     let mut capacites = VkSurfaceCapabilitiesKHR::default();
-    verifier(
-        khr_surface.vk_get_physical_device_surface_capabilities_khr(&physical_device, surface, &mut capacites),
-        "vkGetPhysicalDeviceSurfaceCapabilitiesKHR",
-    );
+    verifier(khr_surface.vk_get_physical_device_surface_capabilities_khr(&physical_device, surface, &mut capacites), "vkGetPhysicalDeviceSurfaceCapabilitiesKHR");
     let mut formats = Vec::new();
-    verifier(
-        khr_surface.vk_get_physical_device_surface_formats_khr(&physical_device, surface, &mut formats),
-        "vkGetPhysicalDeviceSurfaceFormatsKHR",
-    );
+    verifier(khr_surface.vk_get_physical_device_surface_formats_khr(&physical_device, surface, &mut formats), "vkGetPhysicalDeviceSurfaceFormatsKHR");
     let format = formats[0];
     let mut modes = Vec::new();
-    verifier(
-        khr_surface.vk_get_physical_device_surface_present_modes_khr(&physical_device, surface, &mut modes),
-        "vkGetPhysicalDeviceSurfacePresentModesKHR",
-    );
+    verifier(khr_surface.vk_get_physical_device_surface_present_modes_khr(&physical_device, surface, &mut modes), "vkGetPhysicalDeviceSurfacePresentModesKHR");
     assert!(modes.contains(&VkPresentModeKHR::VK_PRESENT_MODE_FIFO_KHR), "FIFO est garanti partout");
 
     // 4. Le device, puis `for_device`, qui ajoute le swapchain et garde les extensions de l'instance.
@@ -199,6 +163,7 @@ fn presente_une_image_et_recree_le_swapchain() {
             .present_mode(VkPresentModeKHR::VK_PRESENT_MODE_FIFO_KHR)
             .clipped(VkBool32::VK_TRUE)
             .old_swapchain(ancien);
+
         verifier(khr_swapchain.vk_create_swapchain_khr(&device, &info, &mut swapchain), "vkCreateSwapchainKHR");
         if !ancien.is_null() {
             khr_swapchain.vk_destroy_swapchain_khr(&device, ancien);
@@ -214,51 +179,23 @@ fn presente_une_image_et_recree_le_swapchain() {
     verifier(vk.vk_create_semaphore(&device, &VkSemaphoreCreateInfo::default(), &mut acquise), "vkCreateSemaphore");
     verifier(vk.vk_create_semaphore(&device, &VkSemaphoreCreateInfo::default(), &mut prete), "vkCreateSemaphore");
     let mut index = 0;
-    verifier(
-        khr_swapchain.vk_acquire_next_image_khr(
-            &device,
-            swapchain,
-            u64::MAX,
-            acquise,
-            VkNonDispatchableHandle::null(),
-            &mut index,
-        ),
-        "vkAcquireNextImageKHR",
-    );
+    verifier(khr_swapchain.vk_acquire_next_image_khr(&device, swapchain, u64::MAX, acquise, VkNonDispatchableHandle::null(), &mut index), "vkAcquireNextImageKHR");
 
     let info = VkCommandPoolCreateInfo { queue_family_index: famille, ..Default::default() };
     let mut command_pool = VkNonDispatchableHandle::null();
     verifier(vk.vk_create_command_pool(&device, &info, &mut command_pool), "vkCreateCommandPool");
-    let info =
-        VkCommandBufferAllocateInfo { command_pool: command_pool.0, command_buffer_count: 1, ..Default::default() };
+    let info = VkCommandBufferAllocateInfo { command_pool: command_pool.0, command_buffer_count: 1, ..Default::default() };
     let mut commandes = [VkHandle::null()];
     verifier(vk.vk_allocate_command_buffers(&device, &info, &mut commandes), "vkAllocateCommandBuffers");
     verifier(vk.vk_begin_command_buffer(&commandes[0], &VkCommandBufferBeginInfo::default()), "vkBeginCommandBuffer");
-    let vers_presentation = VkImageMemoryBarrier::transition_layout(
-        images[index as usize],
-        format.format,
-        1,
-        1,
-        VkImageLayout::VK_IMAGE_LAYOUT_UNDEFINED,
-        VkImageLayout::VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
-    );
-    vk.vk_cmd_pipeline_barrier(
-        &commandes[0],
-        VkPipelineStageFlags::VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
-        VkPipelineStageFlags::VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,
-        VkDependencyFlags::empty(),
-        &[],
-        &[],
-        &[vers_presentation],
-    );
+    let vers_presentation = VkImageMemoryBarrier::transition_layout(images[index as usize], format.format, 1, 1, VkImageLayout::VK_IMAGE_LAYOUT_UNDEFINED, VkImageLayout::VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
+    vk.vk_cmd_pipeline_barrier(&commandes[0], VkPipelineStageFlags::VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VkPipelineStageFlags::VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, VkDependencyFlags::empty(), &[], &[], &[vers_presentation]);
     verifier(vk.vk_end_command_buffer(&commandes[0]), "vkEndCommandBuffer");
 
     let (attendus, signales) = ([acquise], [prete]);
     let etapes = [VkPipelineStageFlags::VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT];
-    let soumission = VkSubmitInfo::default()
-        .wait_semaphores(&attendus, &etapes)
-        .command_buffers(&commandes)
-        .signal_semaphores(&signales);
+    let soumission = VkSubmitInfo::default().wait_semaphores(&attendus, &etapes).command_buffers(&commandes).signal_semaphores(&signales);
+
     verifier(vk.vk_queue_submit(&queue, &[soumission], VkNonDispatchableHandle::null()), "vkQueueSubmit");
 
     let (swapchains, index) = ([swapchain], [index]);
@@ -303,10 +240,7 @@ fn signale_une_extension_non_activee() {
     let mut device = VkHandle::null();
     verifier(vulkan.v1_0().vk_create_device(&physical_devices[0], &info, &mut device), "vkCreateDevice");
     let vulkan = vulkan.for_device(&device).expect("fonctions du device");
-    assert!(matches!(
-        vulkan.khr_swapchain().unwrap_err(),
-        VkLoadError::Extension { name } if name == KHR_SWAPCHAIN_EXTENSION_NAME
-    ));
+    assert!(matches!(vulkan.khr_swapchain().unwrap_err(), VkLoadError::Extension { name } if name == KHR_SWAPCHAIN_EXTENSION_NAME));
 
     vulkan.v1_0().vk_destroy_device(&device);
     vulkan.v1_0().vk_destroy_instance(&instance);

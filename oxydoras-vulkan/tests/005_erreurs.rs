@@ -22,6 +22,7 @@ fn lister(source: &[u32], count: &mut u32, data: *mut u32) -> VkResult {
         return VkResult::VK_SUCCESS;
     }
     let ecrits = source.len().min(*count as usize);
+
     // SAFETY: `two_step_call` a réservé `count` éléments, et `ecrits` ne le dépasse pas.
     unsafe { std::ptr::copy_nonoverlapping(source.as_ptr(), data, ecrits) };
     *count = ecrits as u32;
@@ -47,9 +48,7 @@ fn renvoie_l_erreur_du_premier_appel() {
 
 #[test]
 fn renvoie_l_erreur_du_second_appel() {
-    let resultat = two_step_call::<u32>(|count, data| {
-        if data.is_null() { lister(&[1, 2], count, data) } else { VkResult::VK_ERROR_OUT_OF_HOST_MEMORY }
-    });
+    let resultat = two_step_call::<u32>(|count, data| if data.is_null() { lister(&[1, 2], count, data) } else { VkResult::VK_ERROR_OUT_OF_HOST_MEMORY });
     assert_eq!(resultat, Err(VkResult::VK_ERROR_OUT_OF_HOST_MEMORY));
 }
 
@@ -58,6 +57,7 @@ fn recommence_si_la_liste_s_allonge() {
     let appels = Cell::new(0);
     let resultat = two_step_call(|count, data| {
         appels.set(appels.get() + 1);
+
         // Un élément apparaît après le premier appel.
         let source: &[u32] = if appels.get() == 1 { &[1] } else { &[1, 2] };
         lister(source, count, data)
@@ -85,9 +85,8 @@ fn libere_un_descriptor_set() {
     verifier(vk.vk_create_descriptor_set_layout(device, &info, &mut layout), "vkCreateDescriptorSetLayout");
 
     // Sans ce flag, les sets ne se libèrent qu'avec leur pool.
-    let info = VkDescriptorPoolCreateInfo::default()
-        .flags(VkDescriptorPoolCreateFlags::VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT)
-        .max_sets(1);
+    let info = VkDescriptorPoolCreateInfo::default().flags(VkDescriptorPoolCreateFlags::VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT).max_sets(1);
+
     let mut pool = VkNonDispatchableHandle::null();
     verifier(vk.vk_create_descriptor_pool(device, &info, &mut pool), "vkCreateDescriptorPool");
 

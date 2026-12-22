@@ -16,13 +16,8 @@ pub struct VkPipelineColorBlendAttachmentState {
 }
 
 impl VkPipelineColorBlendAttachmentState {
-
     pub fn new(with_blending: bool) -> Self {
-        if with_blending {
-            Self::with_blending()
-        } else {
-            Self::default()
-        }
+        if with_blending { Self::with_blending() } else { Self::default() }
     }
 
     pub fn with_blending() -> Self {
@@ -33,11 +28,9 @@ impl VkPipelineColorBlendAttachmentState {
             ..Self::default()
         }
     }
-
 }
 
 impl Default for VkPipelineColorBlendAttachmentState {
-
     fn default() -> Self {
         VkPipelineColorBlendAttachmentState {
             blend_enable: VkBool32::VK_FALSE,
@@ -47,11 +40,7 @@ impl Default for VkPipelineColorBlendAttachmentState {
             dst_color_blend_factor: VkBlendFactor::VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA,
             src_alpha_blend_factor: VkBlendFactor::VK_BLEND_FACTOR_ONE,
             dst_alpha_blend_factor: VkBlendFactor::VK_BLEND_FACTOR_ZERO,
-            color_write_mask: VkColorComponentFlags::VK_COLOR_COMPONENT_R_BIT
-                | VkColorComponentFlags::VK_COLOR_COMPONENT_G_BIT
-                | VkColorComponentFlags::VK_COLOR_COMPONENT_B_BIT
-                | VkColorComponentFlags::VK_COLOR_COMPONENT_A_BIT,
+            color_write_mask: VkColorComponentFlags::VK_COLOR_COMPONENT_R_BIT | VkColorComponentFlags::VK_COLOR_COMPONENT_G_BIT | VkColorComponentFlags::VK_COLOR_COMPONENT_B_BIT | VkColorComponentFlags::VK_COLOR_COMPONENT_A_BIT,
         }
     }
-
 }

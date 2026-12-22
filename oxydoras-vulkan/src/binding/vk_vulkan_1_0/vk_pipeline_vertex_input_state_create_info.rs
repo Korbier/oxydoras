@@ -1,6 +1,4 @@
-use crate::binding::vk_vulkan_1_0::vk_constants::{
-    VkFormat, VkInfoStructureType, VkVertexInputRate,
-};
+use crate::binding::vk_vulkan_1_0::vk_constants::{VkFormat, VkInfoStructureType, VkVertexInputRate};
 use crate::binding::vk_vulkan_1_0::vk_flags::VkPipelineVertexInputStateCreateFlags;
 use std::ffi::c_void;
 use std::marker::PhantomData;
@@ -78,11 +76,6 @@ pub struct VkVertexInputAttributeDescription {
 
 impl VkVertexInputAttributeDescription {
     pub fn new(binding: u32, location: u32, format: VkFormat, offset: u32) -> Self {
-        VkVertexInputAttributeDescription {
-            location,
-            binding,
-            format,
-            offset
-        }
+        VkVertexInputAttributeDescription { location, binding, format, offset }
     }
 }

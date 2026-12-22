@@ -22,10 +22,8 @@ pub struct VkImageMemoryBarrier {
 }
 
 impl VkImageMemoryBarrier {
-
     pub fn transition_layout(image_handle: VkNonDispatchableHandle, image_format: VkFormat, layer_count: u32, level_count: u32, from: VkImageLayout, to: VkImageLayout) -> Self {
-
-        let mut barrier = VkImageMemoryBarrier{
+        let mut barrier = VkImageMemoryBarrier {
             image: image_handle,
             old_layout: from,
             new_layout: to,
@@ -50,13 +48,10 @@ impl VkImageMemoryBarrier {
         }
 
         barrier
-
     }
-
 }
 
 impl Default for VkImageMemoryBarrier {
-
     fn default() -> Self {
         VkImageMemoryBarrier {
             s_type: VkInfoStructureType::VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
@@ -71,5 +66,4 @@ impl Default for VkImageMemoryBarrier {
             subresource_range: VkImageSubresourceRange::default(),
         }
     }
-
 }

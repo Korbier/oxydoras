@@ -1,7 +1,7 @@
 use crate::binding::vk_vulkan_1_0::vk_types::VkBool32;
 
 #[repr(C)]
-#[derive(Debug, Default, Copy, Clone, )]
+#[derive(Debug, Default, Copy, Clone)]
 pub struct VkPhysicalDeviceFeatures {
     pub robust_buffer_access: VkBool32,
     pub full_draw_index_uint32: VkBool32,

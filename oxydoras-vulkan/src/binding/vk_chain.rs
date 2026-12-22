@@ -45,6 +45,7 @@ pub unsafe trait VkExtends<Parent>: VkTaggedStructure {
 /// sans être lu, sauf si `KEEPS_CHAIN` garantit qu'il est encore valable.
 pub(crate) fn chain_next<Parent, T: VkExtends<Parent>>(p_next: *const c_void, next: &mut T) -> *mut c_void {
     let next_base = next as *mut T as *mut VkBaseOutStructure;
+
     // SAFETY: `T: VkTaggedStructure` garantit l'en-tête `VkBaseOutStructure`. Avec `KEEPS_CHAIN`, les `p_next`
     // parcourus viennent de `push_next`, à partir de références encore vivantes.
     unsafe {

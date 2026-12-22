@@ -30,10 +30,8 @@ pub const fn make_api_version(variant: u32, major: u32, minor: u32, patch: u32) 
 ///
 /// Recommence si la liste s'est allongée entre les deux appels (`VK_INCOMPLETE`). Toute autre valeur que
 /// `VK_SUCCESS` est renvoyée comme erreur.
-pub fn two_step_call<T: Default + Clone>(f: impl Fn(&mut u32, *mut T) -> VkResult,) -> Result<Vec<T>, VkResult> {
-
+pub fn two_step_call<T: Default + Clone>(f: impl Fn(&mut u32, *mut T) -> VkResult) -> Result<Vec<T>, VkResult> {
     loop {
-
         let mut count: u32 = u32::default();
         let result = f(&mut count, ptr::null_mut());
         if result != VkResult::VK_SUCCESS {
@@ -50,14 +48,11 @@ pub fn two_step_call<T: Default + Clone>(f: impl Fn(&mut u32, *mut T) -> VkResul
             VkResult::VK_INCOMPLETE => continue,
             error => return Err(error),
         }
-
     }
-
 }
 
 /// Comme `two_step_call`, pour les fonctions Vulkan qui ne renvoient rien et ne peuvent donc pas échouer.
-pub fn two_step_call_void<T: Default + Clone>(f: impl Fn(&mut u32, *mut T),) -> Vec<T> {
-
+pub fn two_step_call_void<T: Default + Clone>(f: impl Fn(&mut u32, *mut T)) -> Vec<T> {
     let mut count: u32 = u32::default();
     f(&mut count, ptr::null_mut());
 
@@ -66,5 +61,4 @@ pub fn two_step_call_void<T: Default + Clone>(f: impl Fn(&mut u32, *mut T),) -> 
     data.truncate(count as usize);
 
     data
-
 }

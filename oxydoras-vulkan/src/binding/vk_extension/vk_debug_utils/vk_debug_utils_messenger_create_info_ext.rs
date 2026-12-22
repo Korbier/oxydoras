@@ -1,7 +1,4 @@
-use crate::binding::vk_extension::vk_debug_utils::vk_flags::{
-    VkDebugUtilsMessageSeverityFlagBitsEXT, VkDebugUtilsMessageTypeFlagBitsEXT,
-    VkDebugUtilsMessengerCallbackDataFlagsEXT, VkDebugUtilsMessengerCreateFlagsEXT,
-};
+use crate::binding::vk_extension::vk_debug_utils::vk_flags::{VkDebugUtilsMessageSeverityFlagBitsEXT, VkDebugUtilsMessageTypeFlagBitsEXT, VkDebugUtilsMessengerCallbackDataFlagsEXT, VkDebugUtilsMessengerCreateFlagsEXT};
 use crate::binding::vk_vulkan_1_0::vk_constants::{VkInfoStructureType, VkObjectType};
 use crate::binding::vk_vulkan_1_0::vk_types::VkBool32;
 use crate::binding::vk_chain::{impl_extends, impl_tagged_structure};
@@ -47,12 +44,10 @@ impl Default for VkDebugUtilsMessengerCreateInfoEXT<'_> {
             s_type: VkInfoStructureType::VK_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT,
             p_next: ptr::null(),
             flags: VkDebugUtilsMessengerCreateFlagsEXT::default(),
-            message_severity:
-                VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT
+            message_severity: VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT
                 | VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT
                 | VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT,
-            message_type:
-                VkDebugUtilsMessageTypeFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT
+            message_type: VkDebugUtilsMessageTypeFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT
                 | VkDebugUtilsMessageTypeFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT
                 | VkDebugUtilsMessageTypeFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT,
             pfn_user_callback: None,
@@ -66,12 +61,7 @@ impl_tagged_structure!(VkDebugUtilsMessengerCreateInfoEXT);
 impl_extends!(VkDebugUtilsMessengerCreateInfoEXT => VkInstanceCreateInfo);
 
 pub type VkDebugUtilsMessengerCallbackEXT = Option<
-    unsafe extern "system" fn(
-        message_severity: VkDebugUtilsMessageSeverityFlagBitsEXT,
-        message_types: VkDebugUtilsMessageTypeFlagBitsEXT,
-        p_callback_data: *const VkDebugUtilsMessengerCallbackDataEXT,
-        p_user_data: *mut c_void,
-    ) -> VkBool32,
+    unsafe extern "system" fn(message_severity: VkDebugUtilsMessageSeverityFlagBitsEXT, message_types: VkDebugUtilsMessageTypeFlagBitsEXT, p_callback_data: *const VkDebugUtilsMessengerCallbackDataEXT, p_user_data: *mut c_void) -> VkBool32,
 >;
 
 #[repr(C)]

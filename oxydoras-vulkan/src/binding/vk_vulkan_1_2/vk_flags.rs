@@ -26,4 +26,3 @@ bitflags! {
         const VK_DESCRIPTOR_BINDING_VARIABLE_DESCRIPTOR_COUNT_BIT_EXT = 0x00000008;
     }
 }
-

@@ -22,13 +22,7 @@ impl<'a> VkPipelineViewportStateCreateInfo<'a> {
     /// Un viewport et un scissor fixes. La structure ne garde que leur adresse : `'a` oblige l'appelant à
     /// les conserver aussi longtemps qu'elle.
     pub fn new(viewport: &'a VkViewport, scissor: &'a VkRect2D) -> Self {
-        Self {
-            viewport_count: 1,
-            p_viewports: viewport,
-            scissor_count: 1,
-            p_scissors: scissor,
-            ..Self::default()
-        }
+        Self { viewport_count: 1, p_viewports: viewport, scissor_count: 1, p_scissors: scissor, ..Self::default() }
     }
 
     /// Un viewport et un scissor dynamiques, à fournir par `vk_cmd_set_viewport` et `vk_cmd_set_scissor`.
@@ -36,11 +30,7 @@ impl<'a> VkPipelineViewportStateCreateInfo<'a> {
     /// Le pipeline doit déclarer les états dynamiques `VK_DYNAMIC_STATE_VIEWPORT` et
     /// `VK_DYNAMIC_STATE_SCISSOR`. Seul leur nombre est indiqué ici.
     pub fn dynamic() -> Self {
-        Self {
-            viewport_count: 1,
-            scissor_count: 1,
-            ..Self::default()
-        }
+        Self { viewport_count: 1, scissor_count: 1, ..Self::default() }
     }
 
     /// Ajoute une extension à la chaîne `p_next`.

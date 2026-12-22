@@ -10,6 +10,7 @@ use oxydoras_vulkan::binding::vk_vulkan_1_3::vk_physical_device_dynamic_renderin
 /// Suit les `p_next` comme le ferait un pilote, et renvoie le type de chaque structure trouvée.
 fn chaine<T>(structure: &T) -> Vec<VkInfoStructureType> {
     let mut types = Vec::new();
+
     // SAFETY: les structures passées ici commencent toutes par `s_type` puis `p_next`.
     unsafe {
         let mut suivante = (*(structure as *const T).cast::<VkBaseOutStructure>()).p_next;
@@ -32,13 +33,7 @@ fn la_derniere_structure_ajoutee_est_en_tete() {
 
     let info = VkDeviceCreateInfo::default().push_next(&mut dynamic_rendering).push_next(&mut descriptor_indexing);
 
-    assert_eq!(
-        chaine(&info),
-        [
-            VkInfoStructureType::VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_FEATURES,
-            VkInfoStructureType::VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DYNAMIC_RENDERING_FEATURES,
-        ]
-    );
+    assert_eq!(chaine(&info), [VkInfoStructureType::VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_FEATURES, VkInfoStructureType::VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DYNAMIC_RENDERING_FEATURES]);
 }
 
 #[test]

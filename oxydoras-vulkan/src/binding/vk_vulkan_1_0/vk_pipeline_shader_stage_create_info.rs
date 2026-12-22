@@ -1,7 +1,5 @@
 use crate::binding::vk_vulkan_1_0::vk_constants::VkInfoStructureType;
-use crate::binding::vk_vulkan_1_0::vk_flags::{
-    VkPipelineShaderStageCreateFlags, VkShaderStageFlags,
-};
+use crate::binding::vk_vulkan_1_0::vk_flags::{VkPipelineShaderStageCreateFlags, VkShaderStageFlags};
 use std::ffi::c_void;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use std::marker::PhantomData;

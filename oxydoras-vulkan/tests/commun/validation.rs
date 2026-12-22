@@ -5,12 +5,8 @@ use std::ptr;
 use std::sync::{Arc, Mutex};
 
 use oxydoras_vulkan::binding::vk_chain::{VkExtends, VkTaggedStructure};
-use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_debug_utils_messenger_create_info_ext::{
-    VkDebugUtilsMessengerCallbackDataEXT, VkDebugUtilsMessengerCreateInfoEXT,
-};
-use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_flags::{
-    VkDebugUtilsMessageSeverityFlagBitsEXT, VkDebugUtilsMessageTypeFlagBitsEXT,
-};
+use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_debug_utils_messenger_create_info_ext::{VkDebugUtilsMessengerCallbackDataEXT, VkDebugUtilsMessengerCreateInfoEXT};
+use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_flags::{VkDebugUtilsMessageSeverityFlagBitsEXT, VkDebugUtilsMessageTypeFlagBitsEXT};
 use oxydoras_vulkan::binding::vk_vulkan::VkVulkan;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::VkInfoStructureType;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_handle::VkHandle;
@@ -64,21 +60,16 @@ impl Messages {
     pub fn ecouter(vulkan: &VkVulkan, instance: &VkHandle) -> Self {
         let recus = Arc::new(Mutex::new(Vec::new()));
         let mut info = VkDebugUtilsMessengerCreateInfoEXT::default()
-            .message_severity(
-                VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT
-                    | VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT,
-            )
+            .message_severity(VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT)
             .message_type(VkDebugUtilsMessageTypeFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT)
             .pfn_user_callback(Some(recevoir));
+
         // Rendue telle quelle à `recevoir`. `Messages` garde `recus` en vie aussi longtemps que le messager.
         info.p_user_data = Arc::as_ptr(&recus) as *mut c_void;
 
         let mut messager = VkNonDispatchableHandle::null();
         let debug = vulkan.ext_debug_utils().expect("VK_EXT_debug_utils n'est pas activée");
-        super::verifier(
-            debug.vk_create_debug_utils_messenger_ext(instance, &info, &mut messager),
-            "vkCreateDebugUtilsMessengerEXT",
-        );
+        super::verifier(debug.vk_create_debug_utils_messenger_ext(instance, &info, &mut messager), "vkCreateDebugUtilsMessengerEXT");
         Self { recus, messager }
     }
 
@@ -95,23 +86,22 @@ impl Messages {
 }
 
 /// Appelée par les validation layers, pendant l'appel Vulkan fautif.
-unsafe extern "system" fn recevoir(
-    _severite: VkDebugUtilsMessageSeverityFlagBitsEXT,
-    _type: VkDebugUtilsMessageTypeFlagBitsEXT,
-    donnees: *const VkDebugUtilsMessengerCallbackDataEXT,
-    p_user_data: *mut c_void,
-) -> VkBool32 {
+unsafe extern "system" fn recevoir(_severite: VkDebugUtilsMessageSeverityFlagBitsEXT, _type: VkDebugUtilsMessageTypeFlagBitsEXT, donnees: *const VkDebugUtilsMessengerCallbackDataEXT, p_user_data: *mut c_void) -> VkBool32 {
     let texte = |chaine: *const c_char| {
         if chaine.is_null() {
             return String::new();
         }
+
         // SAFETY: les layers donnent des chaînes C valides pendant l'appel.
         unsafe { CStr::from_ptr(chaine) }.to_string_lossy().into_owned()
     };
+
     // SAFETY: `p_user_data` est l'adresse donnée dans `ecouter`, et `donnees` est valide pendant l'appel.
     let (recus, donnees) = unsafe { (&*(p_user_data as *const Mutex<Vec<String>>), &*donnees) };
+
     // L'identifiant de la règle, à chercher dans la spécification, puis l'explication.
     let message = format!("{} : {}", texte(donnees.p_message_id_name), texte(donnees.p_message));
+
     // Pas de `unwrap` : une panique ne doit pas traverser le code C qui nous appelle.
     if let Ok(mut recus) = recus.lock() {
         recus.push(message);

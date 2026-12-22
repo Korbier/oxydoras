@@ -4,9 +4,7 @@ mod commun;
 
 use commun::{Buffer, Contexte};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_buffer_memory_barrier::VkBufferMemoryBarrier;
-use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{
-    VkAccessFlags, VkBufferUsageFlags, VkDependencyFlags, VkPipelineStageFlags,
-};
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkAccessFlags, VkBufferUsageFlags, VkDependencyFlags, VkPipelineStageFlags};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::VkBufferCopy;
 
 #[test]
@@ -31,15 +29,7 @@ fn copie_un_buffer() {
             size: destination.taille,
             ..Default::default()
         };
-        vk.vk_cmd_pipeline_barrier(
-            commandes,
-            VkPipelineStageFlags::VK_PIPELINE_STAGE_TRANSFER_BIT,
-            VkPipelineStageFlags::VK_PIPELINE_STAGE_HOST_BIT,
-            VkDependencyFlags::empty(),
-            &[],
-            &[barriere],
-            &[],
-        );
+        vk.vk_cmd_pipeline_barrier(commandes, VkPipelineStageFlags::VK_PIPELINE_STAGE_TRANSFER_BIT, VkPipelineStageFlags::VK_PIPELINE_STAGE_HOST_BIT, VkDependencyFlags::empty(), &[], &[barriere], &[]);
     });
 
     assert_eq!(destination.lire(), attendu);

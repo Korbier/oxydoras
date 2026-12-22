@@ -1,5 +1,5 @@
 use std::ffi::c_void;
-use crate::binding::vk_vulkan_1_0::vk_constants:: VkInfoStructureType;
+use crate::binding::vk_vulkan_1_0::vk_constants::VkInfoStructureType;
 use crate::binding::vk_vulkan_1_2::vk_flags::VkDescriptorBindingFlags;
 use std::marker::PhantomData;
 use crate::binding::vk_chain::{impl_extends, impl_tagged_structure};

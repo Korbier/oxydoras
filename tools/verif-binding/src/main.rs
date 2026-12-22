@@ -48,20 +48,15 @@ fn run() -> Result<bool, String> {
     }
     let (registry_path, binding_path) = registry_path.zip(binding_path).ok_or(USAGE)?;
 
-    let read =
-        |path: &PathBuf| std::fs::read_to_string(path).map_err(|e| format!("{} : {e}", path.display()));
-    let config: Config =
-        toml::from_str(&read(&config_path)?).map_err(|e| format!("{} : {e}", config_path.display()))?;
+    let read = |path: &PathBuf| std::fs::read_to_string(path).map_err(|e| format!("{} : {e}", path.display()));
+    let config: Config = toml::from_str(&read(&config_path)?).map_err(|e| format!("{} : {e}", config_path.display()))?;
     let registry = registry::Registry::parse(&read(&registry_path)?)?;
     let binding = binding::Binding::read_dir(&binding_path, &binding_path.to_string_lossy())?;
     let report = check::check(&registry, &binding, &config);
 
     // Un dossier déplacé ou un registre illisible ne doit pas passer pour un binding conforme.
     if report.structures == 0 || report.constants == 0 || report.functions == 0 {
-        return Err(format!(
-            "rien à comparer ({} structures, {} constantes, {} fonctions) ; vérifie les chemins",
-            report.structures, report.constants, report.functions
-        ));
+        return Err(format!("rien à comparer ({} structures, {} constantes, {} fonctions) ; vérifie les chemins", report.structures, report.constants, report.functions));
     }
 
     print_text(&report, &registry.header_version);
@@ -69,12 +64,7 @@ fn run() -> Result<bool, String> {
         print_annotations(&report);
     }
     if let Some(path) = std::env::var_os("GITHUB_STEP_SUMMARY") {
-        std::fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(path)
-            .and_then(|mut file| file.write_all(markdown(&report, &registry.header_version).as_bytes()))
-            .map_err(|e| format!("résumé GitHub : {e}"))?;
+        std::fs::OpenOptions::new().create(true).append(true).open(path).and_then(|mut file| file.write_all(markdown(&report, &registry.header_version).as_bytes())).map_err(|e| format!("résumé GitHub : {e}"))?;
     }
     Ok(count(&report, Severity::Error) == 0)
 }

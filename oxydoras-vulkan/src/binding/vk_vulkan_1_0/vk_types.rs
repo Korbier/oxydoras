@@ -92,7 +92,6 @@ impl VkOffset3D {
     pub fn z(&self) -> u32 {
         self.2
     }
-
 }
 
 impl Display for VkOffset3D {
@@ -105,7 +104,6 @@ impl Display for VkOffset3D {
 #[derive(Copy, Clone, Debug, Default)]
 pub struct VkBool32(u32);
 impl VkBool32 {
-
     pub const VK_FALSE: VkBool32 = VkBool32(0);
     pub const VK_TRUE: VkBool32 = VkBool32(1);
 
@@ -114,22 +112,13 @@ impl VkBool32 {
     }
 
     pub fn from_bool(value: bool) -> Self {
-        if value {
-            VkBool32::VK_TRUE
-        } else {
-            VkBool32::VK_FALSE
-        }
+        if value { VkBool32::VK_TRUE } else { VkBool32::VK_FALSE }
     }
-
 }
 
 impl Display for VkBool32 {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
-        if self.0 != 0 {
-            write!(f, "VK_TRUE")
-        } else {
-            write!(f, "VK_FALSE")
-        }
+        if self.0 != 0 { write!(f, "VK_TRUE") } else { write!(f, "VK_FALSE") }
     }
 }
 
@@ -137,7 +126,6 @@ impl Display for VkBool32 {
 #[repr(C)]
 pub struct VkViewport(f32, f32, f32, f32, f32, f32);
 impl VkViewport {
-
     pub fn new(x: f32, y: f32, width: f32, height: f32, min_depth: f32, max_depth: f32) -> Self {
         VkViewport(x, y, width, height, min_depth, max_depth)
     }
@@ -164,7 +152,6 @@ impl VkViewport {
     pub fn max_depth(&self) -> f32 {
         self.5
     }
-
 }
 
 #[repr(C)]
@@ -175,7 +162,6 @@ pub struct VkRect2D {
 }
 
 impl VkRect2D {
-
     pub fn new(extent: &VkExtent2D) -> Self {
         VkRect2D { offset: Default::default(), extent: extent.clone() }
     }
@@ -183,7 +169,6 @@ impl VkRect2D {
     pub fn with_offset(offset: VkOffset2D, extent: &VkExtent2D) -> Self {
         VkRect2D { offset, extent: extent.clone() }
     }
-
 }
 
 #[repr(C)]
@@ -251,14 +236,14 @@ pub struct VkClearDepthStencilValue {
 pub struct VkMemoryRequirements {
     pub size: VkDeviceSize,
     pub alignment: VkDeviceSize,
-    pub memory_type_bits: u32
+    pub memory_type_bits: u32,
 }
 
 #[repr(C)]
 #[derive(Copy, Clone, Debug, Default)]
 pub struct VkMemoryType {
     pub property_flags: VkMemoryPropertyFlags,
-    pub heap_index: u32
+    pub heap_index: u32,
 }
 
 #[repr(C)]
@@ -278,11 +263,7 @@ pub struct VkBufferCopy {
 
 impl VkBufferCopy {
     pub fn full(size: VkDeviceSize) -> VkBufferCopy {
-        VkBufferCopy {
-            src_offset: 0,
-            dst_offset: 0,
-            size,
-        }
+        VkBufferCopy { src_offset: 0, dst_offset: 0, size }
     }
 }
 
@@ -312,5 +293,3 @@ pub struct VkDescriptorPoolSize {
     pub descriptor_type: VkDescriptorType,
     pub descriptor_count: u32,
 }
-
-

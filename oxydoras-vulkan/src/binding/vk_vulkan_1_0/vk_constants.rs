@@ -40,7 +40,6 @@ impl VkObjectType {
 #[repr(transparent)]
 pub struct VkResult(i32);
 impl VkResult {
-
     pub fn from(value: i32) -> VkResult {
         VkResult(value)
     }
@@ -69,7 +68,6 @@ impl VkResult {
     pub const VK_ERROR_OUT_OF_DATE_KHR: VkResult = VkResult(-1000001004);
 
     pub const ERR_EXTENT_IS_ZERO: VkResult = VkResult(-2000000001);
-
 }
 
 impl Error for VkResult {}
@@ -96,10 +94,10 @@ impl VkInfoStructureType {
     pub const VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO: VkInfoStructureType = VkInfoStructureType(3);
     pub const VK_STRUCTURE_TYPE_SUBMIT_INFO: VkInfoStructureType = VkInfoStructureType(4);
     pub const VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO: VkInfoStructureType = VkInfoStructureType(5);
-    pub const VK_STRUCTURE_TYPE_FENCE_CREATE_INFO : VkInfoStructureType = VkInfoStructureType(8);
-    pub const VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO : VkInfoStructureType = VkInfoStructureType(9);
-    pub const VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO : VkInfoStructureType = VkInfoStructureType(11);
-    pub const VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO : VkInfoStructureType = VkInfoStructureType(12);
+    pub const VK_STRUCTURE_TYPE_FENCE_CREATE_INFO: VkInfoStructureType = VkInfoStructureType(8);
+    pub const VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO: VkInfoStructureType = VkInfoStructureType(9);
+    pub const VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO: VkInfoStructureType = VkInfoStructureType(11);
+    pub const VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO: VkInfoStructureType = VkInfoStructureType(12);
     pub const VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO: VkInfoStructureType = VkInfoStructureType(14);
     pub const VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO: VkInfoStructureType = VkInfoStructureType(15);
     pub const VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO: VkInfoStructureType = VkInfoStructureType(16);
@@ -127,11 +125,11 @@ impl VkInfoStructureType {
     pub const VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO: VkInfoStructureType = VkInfoStructureType(40);
     pub const VK_STRUCTURE_TYPE_COMMAND_BUFFER_INHERITANCE_INFO: VkInfoStructureType = VkInfoStructureType(41);
     pub const VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO: VkInfoStructureType = VkInfoStructureType(42);
-    pub const VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO : VkInfoStructureType = VkInfoStructureType(43);
-    pub const VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER : VkInfoStructureType = VkInfoStructureType(44);
-    pub const VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER : VkInfoStructureType = VkInfoStructureType(45);
-    pub const VK_STRUCTURE_TYPE_MEMORY_BARRIER : VkInfoStructureType = VkInfoStructureType(46);
-    pub const VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_BINDING_FLAGS_CREATE_INFO : VkInfoStructureType = VkInfoStructureType(1000161000);
+    pub const VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO: VkInfoStructureType = VkInfoStructureType(43);
+    pub const VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER: VkInfoStructureType = VkInfoStructureType(44);
+    pub const VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER: VkInfoStructureType = VkInfoStructureType(45);
+    pub const VK_STRUCTURE_TYPE_MEMORY_BARRIER: VkInfoStructureType = VkInfoStructureType(46);
+    pub const VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_BINDING_FLAGS_CREATE_INFO: VkInfoStructureType = VkInfoStructureType(1000161000);
 }
 
 #[repr(transparent)]
@@ -160,8 +158,8 @@ impl VkImageType {
 #[derive(Copy, Clone, Debug, Default)]
 pub struct VkImageTiling(u32);
 impl VkImageTiling {
-    pub const VK_IMAGE_TILING_OPTIMAL : VkImageTiling = VkImageTiling(0);
-    pub const VK_IMAGE_TILING_LINEAR : VkImageTiling = VkImageTiling(1);
+    pub const VK_IMAGE_TILING_OPTIMAL: VkImageTiling = VkImageTiling(0);
+    pub const VK_IMAGE_TILING_LINEAR: VkImageTiling = VkImageTiling(1);
 }
 
 #[repr(transparent)]
@@ -182,25 +180,14 @@ impl VkImageViewType {
 #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/VkFormat.html>"]
 pub struct VkFormat(pub i32);
 impl VkFormat {
-
     pub fn has_stencil_component(self) -> bool {
-        matches!(
-            self,
-            VkFormat::VK_FORMAT_D16_UNORM_S8_UINT |
-            VkFormat::VK_FORMAT_D24_UNORM_S8_UINT |
-            VkFormat::VK_FORMAT_D32_SFLOAT_S8_UINT
-        )
+        matches!(self, VkFormat::VK_FORMAT_D16_UNORM_S8_UINT | VkFormat::VK_FORMAT_D24_UNORM_S8_UINT | VkFormat::VK_FORMAT_D32_SFLOAT_S8_UINT)
     }
 
     pub fn has_depth_component(self) -> bool {
         matches!(
             self,
-            VkFormat::VK_FORMAT_D16_UNORM |
-            VkFormat::VK_FORMAT_X8_D24_UNORM_PACK32 |
-            VkFormat::VK_FORMAT_D32_SFLOAT |
-            VkFormat::VK_FORMAT_D16_UNORM_S8_UINT |
-            VkFormat::VK_FORMAT_D24_UNORM_S8_UINT |
-            VkFormat::VK_FORMAT_D32_SFLOAT_S8_UINT
+            VkFormat::VK_FORMAT_D16_UNORM | VkFormat::VK_FORMAT_X8_D24_UNORM_PACK32 | VkFormat::VK_FORMAT_D32_SFLOAT | VkFormat::VK_FORMAT_D16_UNORM_S8_UINT | VkFormat::VK_FORMAT_D24_UNORM_S8_UINT | VkFormat::VK_FORMAT_D32_SFLOAT_S8_UINT
         )
     }
 
@@ -817,14 +804,10 @@ impl VkPrimitiveTopology {
     pub const VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST: VkPrimitiveTopology = VkPrimitiveTopology(3);
     pub const VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP: VkPrimitiveTopology = VkPrimitiveTopology(4);
     pub const VK_PRIMITIVE_TOPOLOGY_TRIANGLE_FAN: VkPrimitiveTopology = VkPrimitiveTopology(5);
-    pub const VK_PRIMITIVE_TOPOLOGY_LINE_LIST_WITH_ADJACENCY: VkPrimitiveTopology =
-        VkPrimitiveTopology(6);
-    pub const VK_PRIMITIVE_TOPOLOGY_LINE_STRIP_WITH_ADJACENCY: VkPrimitiveTopology =
-        VkPrimitiveTopology(7);
-    pub const VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST_WITH_ADJACENCY: VkPrimitiveTopology =
-        VkPrimitiveTopology(8);
-    pub const VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP_WITH_ADJACENCY: VkPrimitiveTopology =
-        VkPrimitiveTopology(9);
+    pub const VK_PRIMITIVE_TOPOLOGY_LINE_LIST_WITH_ADJACENCY: VkPrimitiveTopology = VkPrimitiveTopology(6);
+    pub const VK_PRIMITIVE_TOPOLOGY_LINE_STRIP_WITH_ADJACENCY: VkPrimitiveTopology = VkPrimitiveTopology(7);
+    pub const VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST_WITH_ADJACENCY: VkPrimitiveTopology = VkPrimitiveTopology(8);
+    pub const VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP_WITH_ADJACENCY: VkPrimitiveTopology = VkPrimitiveTopology(9);
     pub const VK_PRIMITIVE_TOPOLOGY_PATCH_LIST: VkPrimitiveTopology = VkPrimitiveTopology(10);
 }
 
@@ -1002,25 +985,25 @@ impl VkCommandBufferLevel {
 #[derive(Copy, Clone, Debug, Default)]
 pub struct VkSubpassContents(u32);
 impl VkSubpassContents {
-    pub const VK_SUBPASS_CONTENTS_INLINE : VkSubpassContents = VkSubpassContents(0);
-    pub const VK_SUBPASS_CONTENTS_SECONDARY_COMMAND_BUFFERS : VkSubpassContents = VkSubpassContents(1);
-    pub const VK_SUBPASS_CONTENTS_INLINE_AND_SECONDARY_COMMAND_BUFFERS_KHR : VkSubpassContents = VkSubpassContents(1000451000);
-    pub const VK_SUBPASS_CONTENTS_INLINE_AND_SECONDARY_COMMAND_BUFFERS_EXT : VkSubpassContents = VkSubpassContents::VK_SUBPASS_CONTENTS_INLINE_AND_SECONDARY_COMMAND_BUFFERS_KHR;
+    pub const VK_SUBPASS_CONTENTS_INLINE: VkSubpassContents = VkSubpassContents(0);
+    pub const VK_SUBPASS_CONTENTS_SECONDARY_COMMAND_BUFFERS: VkSubpassContents = VkSubpassContents(1);
+    pub const VK_SUBPASS_CONTENTS_INLINE_AND_SECONDARY_COMMAND_BUFFERS_KHR: VkSubpassContents = VkSubpassContents(1000451000);
+    pub const VK_SUBPASS_CONTENTS_INLINE_AND_SECONDARY_COMMAND_BUFFERS_EXT: VkSubpassContents = VkSubpassContents::VK_SUBPASS_CONTENTS_INLINE_AND_SECONDARY_COMMAND_BUFFERS_KHR;
 }
 
 #[repr(transparent)]
 #[derive(Copy, Clone, Debug, Default)]
-pub struct VkIndexType (u32);
-impl VkIndexType  {
+pub struct VkIndexType(u32);
+impl VkIndexType {
     pub const VK_INDEX_TYPE_UINT16: VkIndexType = VkIndexType(0);
-    pub const VK_INDEX_TYPE_UINT32 : VkIndexType = VkIndexType(1);
-    pub const VK_INDEX_TYPE_UINT8 : VkIndexType = VkIndexType(1000265000);
+    pub const VK_INDEX_TYPE_UINT32: VkIndexType = VkIndexType(1);
+    pub const VK_INDEX_TYPE_UINT8: VkIndexType = VkIndexType(1000265000);
 }
 
 #[repr(transparent)]
 #[derive(Copy, Clone, Debug, Default, Hash, Eq, PartialEq)]
-pub struct VkDescriptorType (i32);
-impl VkDescriptorType  {
+pub struct VkDescriptorType(i32);
+impl VkDescriptorType {
     pub const VK_DESCRIPTOR_TYPE_SAMPLER: VkDescriptorType = VkDescriptorType(0);
     pub const VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER: VkDescriptorType = VkDescriptorType(1);
     pub const VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE: VkDescriptorType = VkDescriptorType(2);
@@ -1052,16 +1035,16 @@ impl VkDescriptorType {
 
 #[repr(transparent)]
 #[derive(Copy, Clone, Debug, Default)]
-pub struct VkFilter (u32);
-impl VkFilter  {
+pub struct VkFilter(u32);
+impl VkFilter {
     pub const VK_FILTER_NEAREST: VkFilter = VkFilter(0);
     pub const VK_FILTER_LINEAR: VkFilter = VkFilter(1);
 }
 
 #[repr(transparent)]
 #[derive(Copy, Clone, Debug, Default)]
-pub struct VkSamplerMipmapMode (u32);
-impl VkSamplerMipmapMode  {
+pub struct VkSamplerMipmapMode(u32);
+impl VkSamplerMipmapMode {
     pub const VK_SAMPLER_MIPMAP_MODE_NEAREST: VkSamplerMipmapMode = VkSamplerMipmapMode(0);
     pub const VK_SAMPLER_MIPMAP_MODE_LINEAR: VkSamplerMipmapMode = VkSamplerMipmapMode(1);
 }
@@ -1079,7 +1062,7 @@ impl VkSamplerAddressMode {
 
 #[repr(transparent)]
 #[derive(Copy, Clone, Debug, Default)]
-pub struct VkBorderColor (u32);
+pub struct VkBorderColor(u32);
 impl VkBorderColor {
     pub const VK_BORDER_COLOR_FLOAT_TRANSPARENT_BLACK: VkBorderColor = VkBorderColor(0);
     pub const VK_BORDER_COLOR_INT_TRANSPARENT_BLACK: VkBorderColor = VkBorderColor(1);
@@ -1091,9 +1074,9 @@ impl VkBorderColor {
 
 #[repr(transparent)]
 #[derive(Copy, Clone, Debug, Default, Hash, Eq, PartialEq)]
-pub struct VkQueryType (i32);
+pub struct VkQueryType(i32);
 impl VkQueryType {
-    pub const VK_QUERY_TYPE_OCCLUSION : VkQueryType = VkQueryType(0);
-    pub const VK_QUERY_TYPE_PIPELINE_STATISTICS : VkQueryType = VkQueryType(1);
-    pub const VK_QUERY_TYPE_TIMESTAMP : VkQueryType = VkQueryType(2);
+    pub const VK_QUERY_TYPE_OCCLUSION: VkQueryType = VkQueryType(0);
+    pub const VK_QUERY_TYPE_PIPELINE_STATISTICS: VkQueryType = VkQueryType(1);
+    pub const VK_QUERY_TYPE_TIMESTAMP: VkQueryType = VkQueryType(2);
 }
