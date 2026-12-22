@@ -1,3 +1,6 @@
+use std::ffi::CStr;
+use std::fmt::Display;
+
 #[derive(Debug)]
 pub enum VkLoadError {
     Library { path: String, source: libloading::Error },

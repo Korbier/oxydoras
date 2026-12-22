@@ -1,6 +1,7 @@
 use libloading::Library;
 use std::fmt::Display;
 use std::ffi::CStr;
+use crate::binding::vk_load_error::VkLoadError;
 
 #[derive(Debug)]
 pub struct VkLibrary {
@@ -16,6 +17,11 @@ impl VkLibrary {
             .map_err(|source| VkLoadError::Library { path: path.to_string(), source })
     }
 
+    /// Charge une fonction exportée par la bibliothèque.
+    ///
+    /// # Safety
+    /// `T` doit être la signature exacte de `name`, et la valeur renvoyée ne doit pas servir après la
+    /// fermeture de la bibliothèque.
     pub(crate) unsafe fn get<T: Copy>(&self, name: &'static CStr) -> Result<T, VkLoadError> {
         unsafe { self.library.get::<T>(name.to_bytes_with_nul()) }
             .map(|symbol| *symbol)

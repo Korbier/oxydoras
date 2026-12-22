@@ -1,4 +1,5 @@
-use crate::binding::vk_library::{VkLibrary, VkLoadError};
+use crate::binding::vk_library::VkLibrary;
+use crate::binding::vk_load_error::VkLoadError;
 use crate::binding::vk_vulkan_1_0::vk_handle::VkHandle;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::binding::vk_vulkan_1_3::vk_flags::VkPipelineStageFlags2;
