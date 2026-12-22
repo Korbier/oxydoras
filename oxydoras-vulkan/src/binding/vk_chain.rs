@@ -29,17 +29,27 @@ pub unsafe trait VkTaggedStructure {}
 ///
 /// # Safety
 /// `Self` doit figurer dans l'attribut `structextends` de `Parent` dans `vk.xml`.
-pub unsafe trait VkExtends<Parent>: VkTaggedStructure {}
+pub unsafe trait VkExtends<Parent>: VkTaggedStructure {
+    /// `Self` peut porter sa propre chaîne, à conserver quand on l'ajoute à `Parent`.
+    ///
+    /// Réservé aux structures qui ont un `push_next`. L'implémentation doit alors donner la même durée de vie à
+    /// `Self` et à `Parent` : la structure n'est plus utilisable après l'ajout, donc sa chaîne ne peut pas être
+    /// relue une fois périmée.
+    const KEEPS_CHAIN: bool = false;
+}
 
-/// Insère `next` (ainsi que sa propre chaîne) en tête de la chaîne `p_next` d'une structure parente,
-/// et renvoie la nouvelle valeur du `p_next` parent.
-pub(crate) fn chain_next<T: VkTaggedStructure>(p_next: *const c_void, next: &mut T) -> *mut c_void {
+/// Insère `next` en tête de la chaîne `p_next` d'une structure parente, et renvoie la nouvelle valeur du
+/// `p_next` parent.
+///
+/// Le `p_next` que `next` garde d'un ajout précédent peut viser une structure détruite depuis : il est écrasé
+/// sans être lu, sauf si `KEEPS_CHAIN` garantit qu'il est encore valable.
+pub(crate) fn chain_next<Parent, T: VkExtends<Parent>>(p_next: *const c_void, next: &mut T) -> *mut c_void {
     let next_base = next as *mut T as *mut VkBaseOutStructure;
-    // SAFETY: `T: VkTaggedStructure` garantit l'en-tête `VkBaseOutStructure`. Les `p_next` de la chaîne de
-    // `next` n'ont pu être construits que par `push_next`, à partir de références encore vivantes.
+    // SAFETY: `T: VkTaggedStructure` garantit l'en-tête `VkBaseOutStructure`. Avec `KEEPS_CHAIN`, les `p_next`
+    // parcourus viennent de `push_next`, à partir de références encore vivantes.
     unsafe {
         let mut last = next_base;
-        while !(*last).p_next.is_null() {
+        while T::KEEPS_CHAIN && !(*last).p_next.is_null() {
             last = (*last).p_next;
         }
         (*last).p_next = p_next as *mut VkBaseOutStructure;

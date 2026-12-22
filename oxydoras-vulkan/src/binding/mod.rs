@@ -8,6 +8,7 @@ mod vk_loader;
 mod vk_device_fn;
 pub mod vk_vulkan;
 pub mod vk_allocator;
+pub mod vk_chain;
 pub mod vk_extension;
 
 pub mod vk_vulkan_1_0;
