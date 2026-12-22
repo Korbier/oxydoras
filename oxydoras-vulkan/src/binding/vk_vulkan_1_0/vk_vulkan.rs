@@ -44,9 +44,14 @@ use crate::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkBufferCopy, VkBufferIm
 use crate::binding::vk_vulkan_1_0::vk_write_descriptor_set::VkWriteDescriptorSet;
 use crate::binding::{two_step_call, two_step_call_void, VkVoidResult};
 
+/// Fonctions globales, d'instance et de physical device, prises dans le loader.
+///
+/// `vk_destroy_device` reste ici, à côté de `vk_create_device` : un device doit pouvoir être détruit même si
+/// le chargement de ses fonctions a échoué.
 #[derive(Debug)]
 pub struct VkVulkan {
     vk_get_instance_proc_addr: VkGetInstanceProcAddr,
+    vk_get_device_proc_addr: VkGetDeviceProcAddr,
     vk_enumerate_instance_extension_properties: VkEnumerateInstanceExtensionProperties,
     vk_enumerate_instance_layer_properties: VkEnumerateInstanceLayerProperties,
     vk_create_instance: VkCreateInstance,
@@ -57,8 +62,14 @@ pub struct VkVulkan {
     vk_get_physical_device_queue_family_properties: VkGetPhysicalDeviceQueueFamilyProperties,
     vk_create_device: VkCreateDevice,
     vk_destroy_device: VkDestroyDevice,
-    vk_get_device_queue: VkGetDeviceQueue,
     vk_enumerate_device_extension_properties: VkEnumerateDeviceExtensionProperties,
+    vk_get_physical_device_memory_properties: VkGetPhysicalDeviceMemoryProperties,
+}
+
+/// Fonctions qui agissent sur un device, une queue ou un command buffer, demandées au device lui-même.
+#[derive(Debug)]
+pub struct VkVulkanDevice {
+    vk_get_device_queue: VkGetDeviceQueue,
     vk_create_image: VkCreateImage,
     vk_destroy_image: VkDestroyImage,
     vk_create_image_view: VkCreateImageView,
@@ -97,7 +108,6 @@ pub struct VkVulkan {
     vk_create_buffer: VkCreateBuffer,
     vk_destroy_buffer: VkDestroyBuffer,
     vk_get_buffer_memory_requirements: VkGetBufferMemoryRequirements,
-    vk_get_physical_device_memory_properties: VkGetPhysicalDeviceMemoryProperties,
     vk_allocate_memory: VkAllocateMemory,
     vk_free_memory: VkFreeMemory,
     vk_bind_buffer_memory: VkBindBufferMemory,
@@ -134,6 +144,7 @@ impl VkVulkan {
     pub(crate) fn new(vk_library: &VkLibrary) -> Result<Self, VkLoadError> {
         Ok(Self {
             vk_get_instance_proc_addr: unsafe { vk_library.get(c"vkGetInstanceProcAddr")? },
+            vk_get_device_proc_addr: unsafe { vk_library.get(c"vkGetDeviceProcAddr")? },
             vk_enumerate_instance_extension_properties: unsafe { vk_library.get(c"vkEnumerateInstanceExtensionProperties")? },
             vk_enumerate_instance_layer_properties: unsafe { vk_library.get(c"vkEnumerateInstanceLayerProperties")? },
             vk_create_instance: unsafe { vk_library.get(c"vkCreateInstance")? },
@@ -144,83 +155,93 @@ impl VkVulkan {
             vk_get_physical_device_queue_family_properties: unsafe { vk_library.get(c"vkGetPhysicalDeviceQueueFamilyProperties")? },
             vk_create_device: unsafe { vk_library.get(c"vkCreateDevice")? },
             vk_destroy_device: unsafe { vk_library.get(c"vkDestroyDevice")? },
-            vk_get_device_queue: unsafe { vk_library.get(c"vkGetDeviceQueue")? },
             vk_enumerate_device_extension_properties: unsafe { vk_library.get(c"vkEnumerateDeviceExtensionProperties")? },
-            vk_create_image: unsafe { vk_library.get(c"vkCreateImage")? },
-            vk_destroy_image: unsafe { vk_library.get(c"vkDestroyImage")? },
-            vk_create_image_view: unsafe { vk_library.get(c"vkCreateImageView")? },
-            vk_destroy_image_view: unsafe { vk_library.get(c"vkDestroyImageView")? },
-            vk_create_shader_module: unsafe { vk_library.get(c"vkCreateShaderModule")? },
-            vk_destroy_shader_module: unsafe { vk_library.get(c"vkDestroyShaderModule")? },
-            vk_create_pipeline_layout: unsafe { vk_library.get(c"vkCreatePipelineLayout")? },
-            vk_destroy_pipeline_layout: unsafe { vk_library.get(c"vkDestroyPipelineLayout")? },
-            vk_create_render_pass: unsafe { vk_library.get(c"vkCreateRenderPass")? },
-            vk_destroy_render_pass: unsafe { vk_library.get(c"vkDestroyRenderPass")? },
-            vk_create_graphics_pipelines: unsafe { vk_library.get(c"vkCreateGraphicsPipelines")? },
-            vk_destroy_pipeline: unsafe { vk_library.get(c"vkDestroyPipeline")? },
-            vk_create_framebuffer: unsafe { vk_library.get(c"vkCreateFramebuffer")? },
-            vk_destroy_framebuffer: unsafe { vk_library.get(c"vkDestroyFramebuffer")? },
-            vk_create_command_pool: unsafe { vk_library.get(c"vkCreateCommandPool")? },
-            vk_destroy_command_pool: unsafe { vk_library.get(c"vkDestroyCommandPool")? },
-            vk_allocate_command_buffers: unsafe { vk_library.get(c"vkAllocateCommandBuffers")? },
-            vk_begin_command_buffer: unsafe { vk_library.get(c"vkBeginCommandBuffer")? },
-            vk_cmd_begin_render_pass: unsafe { vk_library.get(c"vkCmdBeginRenderPass")? },
-            vk_cmd_bind_pipeline: unsafe { vk_library.get(c"vkCmdBindPipeline")? },
-            vk_cmd_set_viewport: unsafe { vk_library.get(c"vkCmdSetViewport")? },
-            vk_cmd_set_scissor: unsafe { vk_library.get(c"vkCmdSetScissor")? },
-            vk_cmd_draw: unsafe { vk_library.get(c"vkCmdDraw")? },
-            vk_cmd_end_render_pass: unsafe { vk_library.get(c"vkCmdEndRenderPass")? },
-            vk_end_command_buffer: unsafe { vk_library.get(c"vkEndCommandBuffer")? },
-            vk_create_semaphore: unsafe { vk_library.get(c"vkCreateSemaphore")? },
-            vk_destroy_semaphore: unsafe { vk_library.get(c"vkDestroySemaphore")? },
-            vk_queue_submit: unsafe { vk_library.get(c"vkQueueSubmit")? },
-            vk_device_wait_idle: unsafe { vk_library.get(c"vkDeviceWaitIdle")? },
-            vk_queue_wait_idle: unsafe { vk_library.get(c"vkQueueWaitIdle")? },
-            vk_reset_command_buffer: unsafe { vk_library.get(c"vkResetCommandBuffer")? },
-            vk_create_fence: unsafe { vk_library.get(c"vkCreateFence")? },
-            vk_destroy_fence: unsafe { vk_library.get(c"vkDestroyFence")? },
-            vk_wait_for_fences: unsafe { vk_library.get(c"vkWaitForFences")? },
-            vk_reset_fences: unsafe { vk_library.get(c"vkResetFences")? },
-            vk_create_buffer: unsafe { vk_library.get(c"vkCreateBuffer")? },
-            vk_destroy_buffer: unsafe { vk_library.get(c"vkDestroyBuffer")? },
-            vk_get_buffer_memory_requirements: unsafe { vk_library.get(c"vkGetBufferMemoryRequirements")? },
             vk_get_physical_device_memory_properties: unsafe { vk_library.get(c"vkGetPhysicalDeviceMemoryProperties")? },
-            vk_allocate_memory: unsafe { vk_library.get(c"vkAllocateMemory")? },
-            vk_free_memory: unsafe { vk_library.get(c"vkFreeMemory")? },
-            vk_bind_buffer_memory: unsafe { vk_library.get(c"vkBindBufferMemory")? },
-            vk_bind_image_memory: unsafe { vk_library.get(c"vkBindImageMemory")? },
-            vk_map_memory: unsafe { vk_library.get(c"vkMapMemory")? },
-            vk_unmap_memory: unsafe { vk_library.get(c"vkUnmapMemory")? },
-            vk_cmd_bind_vertex_buffer: unsafe { vk_library.get(c"vkCmdBindVertexBuffers")? },
-            vk_cmd_copy_buffer: unsafe { vk_library.get(c"vkCmdCopyBuffer")? },
-            vk_cmd_copy_buffer_to_image: unsafe { vk_library.get(c"vkCmdCopyBufferToImage")? },
-            vk_cmd_bind_index_buffer: unsafe { vk_library.get(c"vkCmdBindIndexBuffer")? },
-            vk_cmd_draw_indexed: unsafe { vk_library.get(c"vkCmdDrawIndexed")? },
-            vk_cmd_draw_indexed_indirect: unsafe { vk_library.get(c"vkCmdDrawIndexedIndirect")? },
-            vk_create_descriptor_set_layout: unsafe { vk_library.get(c"vkCreateDescriptorSetLayout")? },
-            vk_destroy_descriptor_set_layout: unsafe { vk_library.get(c"vkDestroyDescriptorSetLayout")? },
-            vk_create_descriptor_pool: unsafe { vk_library.get(c"vkCreateDescriptorPool")? },
-            vk_reset_descriptor_pool: unsafe { vk_library.get(c"vkResetDescriptorPool")? },
-            vk_destroy_descriptor_pool: unsafe { vk_library.get(c"vkDestroyDescriptorPool")? },
-            vk_allocate_descriptor_sets: unsafe { vk_library.get(c"vkAllocateDescriptorSets")? },
-            vk_free_descriptor_sets: unsafe { vk_library.get(c"vkFreeDescriptorSets")? },
-            vk_update_descriptor_sets: unsafe { vk_library.get(c"vkUpdateDescriptorSets")? },
-            vk_cmd_bind_descriptor_sets: unsafe { vk_library.get(c"vkCmdBindDescriptorSets")? },
-            vk_get_image_memory_requirements: unsafe { vk_library.get(c"vkGetImageMemoryRequirements")? },
-            vk_cmd_pipeline_barrier: unsafe { vk_library.get(c"vkCmdPipelineBarrier")? },
-            vk_create_sampler: unsafe { vk_library.get(c"vkCreateSampler")? },
-            vk_destroy_sampler: unsafe { vk_library.get(c"vkDestroySampler")? },
-            vk_cmd_push_constants: unsafe { vk_library.get(c"vkCmdPushConstants")? },
-            vk_create_query_pool: unsafe { vk_library.get(c"vkCreateQueryPool")? },
-            vk_destroy_query_pool: unsafe { vk_library.get(c"vkDestroyQueryPool")? },
-            vk_get_query_pool_results: unsafe { vk_library.get(c"vkGetQueryPoolResults")? },
-            vk_cmd_reset_query_pool: unsafe { vk_library.get(c"vkCmdResetQueryPool")? },
+        })
+    }
+}
+
+impl VkVulkanDevice {
+    pub(crate) fn new(vulkan: &VkVulkan, device: &VkHandle) -> Result<Self, VkLoadError> {
+        Ok(Self {
+            vk_get_device_queue: unsafe { vulkan.vk_get_device_proc(device, c"vkGetDeviceQueue")? },
+            vk_create_image: unsafe { vulkan.vk_get_device_proc(device, c"vkCreateImage")? },
+            vk_destroy_image: unsafe { vulkan.vk_get_device_proc(device, c"vkDestroyImage")? },
+            vk_create_image_view: unsafe { vulkan.vk_get_device_proc(device, c"vkCreateImageView")? },
+            vk_destroy_image_view: unsafe { vulkan.vk_get_device_proc(device, c"vkDestroyImageView")? },
+            vk_create_shader_module: unsafe { vulkan.vk_get_device_proc(device, c"vkCreateShaderModule")? },
+            vk_destroy_shader_module: unsafe { vulkan.vk_get_device_proc(device, c"vkDestroyShaderModule")? },
+            vk_create_pipeline_layout: unsafe { vulkan.vk_get_device_proc(device, c"vkCreatePipelineLayout")? },
+            vk_destroy_pipeline_layout: unsafe { vulkan.vk_get_device_proc(device, c"vkDestroyPipelineLayout")? },
+            vk_create_render_pass: unsafe { vulkan.vk_get_device_proc(device, c"vkCreateRenderPass")? },
+            vk_destroy_render_pass: unsafe { vulkan.vk_get_device_proc(device, c"vkDestroyRenderPass")? },
+            vk_create_graphics_pipelines: unsafe { vulkan.vk_get_device_proc(device, c"vkCreateGraphicsPipelines")? },
+            vk_destroy_pipeline: unsafe { vulkan.vk_get_device_proc(device, c"vkDestroyPipeline")? },
+            vk_create_framebuffer: unsafe { vulkan.vk_get_device_proc(device, c"vkCreateFramebuffer")? },
+            vk_destroy_framebuffer: unsafe { vulkan.vk_get_device_proc(device, c"vkDestroyFramebuffer")? },
+            vk_create_command_pool: unsafe { vulkan.vk_get_device_proc(device, c"vkCreateCommandPool")? },
+            vk_destroy_command_pool: unsafe { vulkan.vk_get_device_proc(device, c"vkDestroyCommandPool")? },
+            vk_allocate_command_buffers: unsafe { vulkan.vk_get_device_proc(device, c"vkAllocateCommandBuffers")? },
+            vk_begin_command_buffer: unsafe { vulkan.vk_get_device_proc(device, c"vkBeginCommandBuffer")? },
+            vk_cmd_begin_render_pass: unsafe { vulkan.vk_get_device_proc(device, c"vkCmdBeginRenderPass")? },
+            vk_cmd_bind_pipeline: unsafe { vulkan.vk_get_device_proc(device, c"vkCmdBindPipeline")? },
+            vk_cmd_set_viewport: unsafe { vulkan.vk_get_device_proc(device, c"vkCmdSetViewport")? },
+            vk_cmd_set_scissor: unsafe { vulkan.vk_get_device_proc(device, c"vkCmdSetScissor")? },
+            vk_cmd_draw: unsafe { vulkan.vk_get_device_proc(device, c"vkCmdDraw")? },
+            vk_cmd_end_render_pass: unsafe { vulkan.vk_get_device_proc(device, c"vkCmdEndRenderPass")? },
+            vk_end_command_buffer: unsafe { vulkan.vk_get_device_proc(device, c"vkEndCommandBuffer")? },
+            vk_create_semaphore: unsafe { vulkan.vk_get_device_proc(device, c"vkCreateSemaphore")? },
+            vk_destroy_semaphore: unsafe { vulkan.vk_get_device_proc(device, c"vkDestroySemaphore")? },
+            vk_queue_submit: unsafe { vulkan.vk_get_device_proc(device, c"vkQueueSubmit")? },
+            vk_device_wait_idle: unsafe { vulkan.vk_get_device_proc(device, c"vkDeviceWaitIdle")? },
+            vk_queue_wait_idle: unsafe { vulkan.vk_get_device_proc(device, c"vkQueueWaitIdle")? },
+            vk_reset_command_buffer: unsafe { vulkan.vk_get_device_proc(device, c"vkResetCommandBuffer")? },
+            vk_create_fence: unsafe { vulkan.vk_get_device_proc(device, c"vkCreateFence")? },
+            vk_destroy_fence: unsafe { vulkan.vk_get_device_proc(device, c"vkDestroyFence")? },
+            vk_wait_for_fences: unsafe { vulkan.vk_get_device_proc(device, c"vkWaitForFences")? },
+            vk_reset_fences: unsafe { vulkan.vk_get_device_proc(device, c"vkResetFences")? },
+            vk_create_buffer: unsafe { vulkan.vk_get_device_proc(device, c"vkCreateBuffer")? },
+            vk_destroy_buffer: unsafe { vulkan.vk_get_device_proc(device, c"vkDestroyBuffer")? },
+            vk_get_buffer_memory_requirements: unsafe { vulkan.vk_get_device_proc(device, c"vkGetBufferMemoryRequirements")? },
+            vk_allocate_memory: unsafe { vulkan.vk_get_device_proc(device, c"vkAllocateMemory")? },
+            vk_free_memory: unsafe { vulkan.vk_get_device_proc(device, c"vkFreeMemory")? },
+            vk_bind_buffer_memory: unsafe { vulkan.vk_get_device_proc(device, c"vkBindBufferMemory")? },
+            vk_bind_image_memory: unsafe { vulkan.vk_get_device_proc(device, c"vkBindImageMemory")? },
+            vk_map_memory: unsafe { vulkan.vk_get_device_proc(device, c"vkMapMemory")? },
+            vk_unmap_memory: unsafe { vulkan.vk_get_device_proc(device, c"vkUnmapMemory")? },
+            vk_cmd_bind_vertex_buffer: unsafe { vulkan.vk_get_device_proc(device, c"vkCmdBindVertexBuffers")? },
+            vk_cmd_copy_buffer: unsafe { vulkan.vk_get_device_proc(device, c"vkCmdCopyBuffer")? },
+            vk_cmd_copy_buffer_to_image: unsafe { vulkan.vk_get_device_proc(device, c"vkCmdCopyBufferToImage")? },
+            vk_cmd_bind_index_buffer: unsafe { vulkan.vk_get_device_proc(device, c"vkCmdBindIndexBuffer")? },
+            vk_cmd_draw_indexed: unsafe { vulkan.vk_get_device_proc(device, c"vkCmdDrawIndexed")? },
+            vk_cmd_draw_indexed_indirect: unsafe { vulkan.vk_get_device_proc(device, c"vkCmdDrawIndexedIndirect")? },
+            vk_create_descriptor_set_layout: unsafe { vulkan.vk_get_device_proc(device, c"vkCreateDescriptorSetLayout")? },
+            vk_destroy_descriptor_set_layout: unsafe { vulkan.vk_get_device_proc(device, c"vkDestroyDescriptorSetLayout")? },
+            vk_create_descriptor_pool: unsafe { vulkan.vk_get_device_proc(device, c"vkCreateDescriptorPool")? },
+            vk_reset_descriptor_pool: unsafe { vulkan.vk_get_device_proc(device, c"vkResetDescriptorPool")? },
+            vk_destroy_descriptor_pool: unsafe { vulkan.vk_get_device_proc(device, c"vkDestroyDescriptorPool")? },
+            vk_allocate_descriptor_sets: unsafe { vulkan.vk_get_device_proc(device, c"vkAllocateDescriptorSets")? },
+            vk_free_descriptor_sets: unsafe { vulkan.vk_get_device_proc(device, c"vkFreeDescriptorSets")? },
+            vk_update_descriptor_sets: unsafe { vulkan.vk_get_device_proc(device, c"vkUpdateDescriptorSets")? },
+            vk_cmd_bind_descriptor_sets: unsafe { vulkan.vk_get_device_proc(device, c"vkCmdBindDescriptorSets")? },
+            vk_get_image_memory_requirements: unsafe { vulkan.vk_get_device_proc(device, c"vkGetImageMemoryRequirements")? },
+            vk_cmd_pipeline_barrier: unsafe { vulkan.vk_get_device_proc(device, c"vkCmdPipelineBarrier")? },
+            vk_create_sampler: unsafe { vulkan.vk_get_device_proc(device, c"vkCreateSampler")? },
+            vk_destroy_sampler: unsafe { vulkan.vk_get_device_proc(device, c"vkDestroySampler")? },
+            vk_cmd_push_constants: unsafe { vulkan.vk_get_device_proc(device, c"vkCmdPushConstants")? },
+            vk_create_query_pool: unsafe { vulkan.vk_get_device_proc(device, c"vkCreateQueryPool")? },
+            vk_destroy_query_pool: unsafe { vulkan.vk_get_device_proc(device, c"vkDestroyQueryPool")? },
+            vk_get_query_pool_results: unsafe { vulkan.vk_get_device_proc(device, c"vkGetQueryPoolResults")? },
+            vk_cmd_reset_query_pool: unsafe { vulkan.vk_get_device_proc(device, c"vkCmdResetQueryPool")? },
         })
     }
 }
 
 type VkGetInstanceProcAddr =
     unsafe extern "system" fn(instance: *const u8, p_name: *const c_char) -> VkVoidResult;
+
+type VkGetDeviceProcAddr =
+    unsafe extern "system" fn(device: *const u8, p_name: *const c_char) -> VkVoidResult;
 
 pub type VkEnumerateInstanceExtensionProperties = unsafe extern "system" fn(
     p_layer_name: *const c_char,
@@ -785,6 +806,29 @@ impl VkVulkan {
         unsafe { (self.vk_get_instance_proc_addr)(instance.raw_ptr(), name.as_ptr()) }
     }
 
+    /// Charge une fonction en la demandant au device, sans passer par le relais du loader.
+    ///
+    /// # Safety
+    /// `T` doit être la signature exacte de `name`, et la valeur renvoyée ne doit servir qu'avec ce device,
+    /// ses queues et ses command buffers.
+    pub(crate) unsafe fn vk_get_device_proc<T: Copy>(&self, device: &VkHandle, name: &'static CStr) -> Result<T, VkLoadError> {
+
+        const { assert!(size_of::<T>() == size_of::<unsafe extern "system" fn()>(), "T doit être un pointeur de fonction") };
+
+        let function = self
+            .vk_get_device_proc_addr(device, name)
+            .ok_or(VkLoadError::Command { name })?;
+
+        // SAFETY: les tailles sont égales, et l'appelant garantit la signature.
+        Ok(unsafe { std::mem::transmute_copy(&function) })
+
+    }
+
+    #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetDeviceProcAddr.html>"]
+    pub fn vk_get_device_proc_addr(&self, device: &VkHandle, name: &CStr) -> VkVoidResult {
+        unsafe { (self.vk_get_device_proc_addr)(device.raw_ptr(), name.as_ptr()) }
+    }
+
     pub fn vk_enumerate_instance_extension_properties(
         &self,
     ) -> Result<Vec<ExtensionProperties>, VkResult> {
@@ -889,13 +933,6 @@ impl VkVulkan {
         unsafe { (self.vk_destroy_device)(device.raw_ptr(), ptr::null()) }
     }
 
-    #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetDeviceQueue.html>"]
-    pub fn vk_get_device_queue(&self, device: &VkHandle, queue_family_index: u32, queue_index: u32, p_queue: &mut VkHandle, ) -> VkVoidResult {
-        unsafe {
-            (self.vk_get_device_queue)(device.raw_ptr(), queue_family_index, queue_index, p_queue)
-        }
-    }
-
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkEnumerateDeviceExtensionProperties.html>"]
     pub fn vk_enumerate_device_extension_properties(&self, physical_device: &VkHandle, extension_properties: &mut Vec<ExtensionProperties>, ) -> VkResult {
         let result = two_step_call(|count, data| unsafe {
@@ -913,6 +950,23 @@ impl VkVulkan {
             return VkResult::VK_SUCCESS;
         }
         result.err().unwrap()
+    }
+
+    #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetPhysicalDeviceMemoryProperties.html>"]
+    pub fn vk_get_physical_device_memory_properties(&self, physical_device: &VkHandle, p_memory_properties: &mut VkPhysicalDeviceMemoryProperties) {
+        unsafe {
+            (self.vk_get_physical_device_memory_properties)(physical_device.raw_ptr(), p_memory_properties)
+        }
+    }
+}
+
+impl VkVulkanDevice {
+
+    #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetDeviceQueue.html>"]
+    pub fn vk_get_device_queue(&self, device: &VkHandle, queue_family_index: u32, queue_index: u32, p_queue: &mut VkHandle, ) -> VkVoidResult {
+        unsafe {
+            (self.vk_get_device_queue)(device.raw_ptr(), queue_family_index, queue_index, p_queue)
+        }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateImage.html>"]
@@ -1174,13 +1228,6 @@ impl VkVulkan {
     pub fn vk_get_buffer_memory_requirements(&self, device: &VkHandle, buffer: VkNonDispatchableHandle, p_memory_requirements: &mut VkMemoryRequirements) {
         unsafe {
             (self.vk_get_buffer_memory_requirements)(device.raw_ptr(), buffer, p_memory_requirements);
-        }
-    }
-
-    #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetPhysicalDeviceMemoryProperties.html>"]
-    pub fn vk_get_physical_device_memory_properties(&self, physical_device: &VkHandle, p_memory_properties: &mut VkPhysicalDeviceMemoryProperties) {
-        unsafe {
-            (self.vk_get_physical_device_memory_properties)(physical_device.raw_ptr(), p_memory_properties)
         }
     }
 
