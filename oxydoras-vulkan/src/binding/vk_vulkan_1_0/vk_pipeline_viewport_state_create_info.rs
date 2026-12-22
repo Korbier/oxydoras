@@ -1,11 +1,12 @@
 use crate::binding::vk_vulkan_1_0::vk_constants::VkInfoStructureType;
 use crate::binding::vk_vulkan_1_0::vk_flags::VkPipelineViewportStateCreateFlags;
-use crate::binding::vk_vulkan_1_0::vk_types::{VkExtent2D, VkOffset2D, VkRect2D, VkViewport};
+use crate::binding::vk_vulkan_1_0::vk_types::{VkRect2D, VkViewport};
 use std::ffi::c_void;
+use std::marker::PhantomData;
 
 #[repr(C)]
 #[derive(Debug)]
-pub struct VkPipelineViewportStateCreateInfo {
+pub struct VkPipelineViewportStateCreateInfo<'a> {
     pub s_type: VkInfoStructureType,
     pub p_next: *const c_void,
     pub flags: VkPipelineViewportStateCreateFlags,
@@ -13,26 +14,36 @@ pub struct VkPipelineViewportStateCreateInfo {
     pub p_viewports: *const VkViewport,
     pub scissor_count: u32,
     pub p_scissors: *const VkRect2D,
+    _marker: PhantomData<&'a ()>,
 }
 
-impl VkPipelineViewportStateCreateInfo {
-    pub fn new(width: u32, height: u32) -> Self {
-        VkPipelineViewportStateCreateInfo {
-            s_type: VkInfoStructureType::VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO,
-            p_next: std::ptr::null(),
-            flags: VkPipelineViewportStateCreateFlags::empty(),
+impl<'a> VkPipelineViewportStateCreateInfo<'a> {
+    /// Un viewport et un scissor fixes. La structure ne garde que leur adresse : `'a` oblige l'appelant à
+    /// les conserver aussi longtemps qu'elle.
+    pub fn new(viewport: &'a VkViewport, scissor: &'a VkRect2D) -> Self {
+        Self {
             viewport_count: 1,
-            p_viewports: &VkViewport::new(0.0, 0.0, width as f32, height as f32, 0.0, 1.0),
+            p_viewports: viewport,
             scissor_count: 1,
-            p_scissors: &VkRect2D {
-                offset: VkOffset2D::new(0, 0),
-                extent: VkExtent2D::new(width, height),
-            },
+            p_scissors: scissor,
+            ..Self::default()
+        }
+    }
+
+    /// Un viewport et un scissor dynamiques, à fournir par `vk_cmd_set_viewport` et `vk_cmd_set_scissor`.
+    ///
+    /// Le pipeline doit déclarer les états dynamiques `VK_DYNAMIC_STATE_VIEWPORT` et
+    /// `VK_DYNAMIC_STATE_SCISSOR`. Seul leur nombre est indiqué ici.
+    pub fn dynamic() -> Self {
+        Self {
+            viewport_count: 1,
+            scissor_count: 1,
+            ..Self::default()
         }
     }
 }
 
-impl Default for VkPipelineViewportStateCreateInfo {
+impl Default for VkPipelineViewportStateCreateInfo<'_> {
     fn default() -> Self {
         VkPipelineViewportStateCreateInfo {
             s_type: VkInfoStructureType::VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO,
@@ -42,6 +53,7 @@ impl Default for VkPipelineViewportStateCreateInfo {
             p_viewports: std::ptr::null(),
             scissor_count: 0,
             p_scissors: std::ptr::null(),
+            _marker: PhantomData,
         }
     }
 }
