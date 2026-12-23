@@ -11,13 +11,6 @@ pub struct RawSemaphore {
     device: Arc<RawDevice>,
 }
 
-/// Wrapper pattern
-///
-/// new(...)
-///     Creates the Vulkan object.
-///
-/// handle()
-///     Returns the underlying Vulkan handle.
 impl RawSemaphore {
     pub fn new(device: &Arc<RawDevice>) -> Result<Self, VkError> {
         let create_info = VkSemaphoreCreateInfo::default();

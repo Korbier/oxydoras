@@ -22,13 +22,6 @@ pub struct RawShaderModule {
     pub(crate) stage: VkShaderStageFlags,
 }
 
-/// Wrapper pattern
-///
-/// new(...)
-///     Creates the Vulkan object.
-///
-/// handle()
-///     Returns the underlying Vulkan handle.
 impl RawShaderModule {
     pub fn new(device: &Arc<RawDevice>, description: &RawShaderModuleDescription) -> Result<Self, VkError> {
         let shader_module_create_info = VkShaderModuleCreateInfo::default().code(description.source);

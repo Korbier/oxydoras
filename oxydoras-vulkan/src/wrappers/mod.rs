@@ -3,6 +3,12 @@
 //!
 //! Le préfixe `Raw` les distingue du binding (`VkBuffer`) et de toolkit, qui porte les noms simples (`Buffer`).
 //!
+//! Tous suivent le même modèle :
+//!
+//! - `RawXxx::new(parent, &description)` crée l'objet Vulkan ;
+//! - `handle()` donne son handle, pour appeler le binding ;
+//! - `Drop` le détruit.
+//!
 //! # Ce que les wrappers garantissent
 //!
 //! C'est ici que se trouvent les blocs `unsafe` qui appellent le binding. Un wrapper garantit que :
@@ -39,7 +45,7 @@ pub mod sampler;
 pub mod swap_chain;
 pub mod swap_chain_image;
 pub mod debugger;
-pub mod macro_display;
+mod macro_display;
 pub mod pipeline;
 pub mod queue;
 pub mod device_memory;

@@ -24,8 +24,8 @@ pub struct SwapChainDescription<'a> {
     pub frame_count: u32,
 
     /// Les mêmes familles que dans `DeviceDescription`.
-    pub queue_present_family: u32,
-    pub queue_graphic_family: u32,
+    pub present_queue_family: u32,
+    pub graphic_queue_family: u32,
 
     /// Le swapchain à remplacer, par exemple après un changement de taille de la fenêtre. Il ne peut servir qu'une
     /// fois. Le garder tant que le GPU utilise ses images.
@@ -53,8 +53,8 @@ impl SwapChain {
             pre_transform: details.capabilities.current_transform,
             composite_alpha: SwapChainSelector::select_composite_alpha(&details),
             old_swapchain: description.old_swap_chain.map(|swap_chain| &*swap_chain.raw_swap_chain),
-            queue_present_family: description.queue_present_family,
-            queue_graphic_family: description.queue_graphic_family,
+            present_queue_family: description.present_queue_family,
+            graphic_queue_family: description.graphic_queue_family,
         };
         let raw_swap_chain = Arc::new(RawSwapChain::new(device.raw(), surface, &raw_description)?);
 
@@ -92,7 +92,7 @@ impl SwapChain {
     }
 
     pub fn swap_chain_image_count(&self) -> u32 {
-        self.raw_swap_chain.get_image_count()
+        self.raw_swap_chain.image_count()
     }
 
     pub fn format(&self) -> VkFormat {

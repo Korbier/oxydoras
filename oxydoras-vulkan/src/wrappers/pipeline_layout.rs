@@ -19,13 +19,6 @@ pub struct RawPipelineLayout {
     device: Arc<RawDevice>,
 }
 
-/// Wrapper pattern
-///
-/// new(...)
-///     Creates the Vulkan object.
-///
-/// handle()
-///     Returns the underlying Vulkan handle.
 impl RawPipelineLayout {
     pub fn new(device: &Arc<RawDevice>, description: &RawPipelineLayoutDescription) -> Result<Self, VkError> {
         let set_layouts: Vec<_> = description.set_layouts.iter().map(|layout| layout.handle()).collect();

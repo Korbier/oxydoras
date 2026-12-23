@@ -19,13 +19,6 @@ pub struct RawSwapChainImage {
     swap_chain: Arc<RawSwapChain>,
 }
 
-/// Wrapper pattern
-///
-/// new(...)
-///     Creates the Vulkan object.
-///
-/// handle()
-///     Returns the underlying Vulkan handle.
 impl RawSwapChainImage {
     /// `index` est la position de l'image dans `RawSwapChain::images`. Panique s'il est trop grand.
     pub fn new(swap_chain: &Arc<RawSwapChain>, index: usize) -> Result<Self, VkError> {

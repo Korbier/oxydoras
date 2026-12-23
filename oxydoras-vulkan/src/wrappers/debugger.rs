@@ -15,13 +15,6 @@ pub struct RawDebugger {
     instance: Arc<RawInstance>,
 }
 
-/// Wrapper pattern
-///
-/// new(...)
-///     Creates the Vulkan object.
-///
-/// handle()
-///     Returns the underlying Vulkan handle.
 impl RawDebugger {
     /// # Safety
     /// Vulkan appelle `callback` lui-même : elle doit lire ses paramètres comme la spécification le décrit, ne pas appeler

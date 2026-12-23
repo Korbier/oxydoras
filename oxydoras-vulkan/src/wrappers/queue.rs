@@ -11,15 +11,15 @@ pub struct RawQueue {
 }
 
 impl RawQueue {
-    /// `indice` est une famille de queues, demandée dans `RawDeviceDescription`.
-    pub fn new(device: &Arc<RawDevice>, indice: u32) -> Result<Self, VkError> {
-        if !device.has_queue_family(indice) {
-            return Err(VkError::DeviceQueueFamilyNotRequested { family: indice });
+    /// `queue_family_index` est une famille de queues, demandée dans `RawDeviceDescription`.
+    pub fn new(device: &Arc<RawDevice>, queue_family_index: u32) -> Result<Self, VkError> {
+        if !device.has_queue_family(queue_family_index) {
+            return Err(VkError::DeviceQueueFamilyNotRequested { family: queue_family_index });
         }
 
         let mut vk_handle = VkHandle::default();
         // SAFETY: le device a créé une queue de cette famille, vérifié au-dessus.
-        unsafe { device.vulkan().v1_0().vk_get_device_queue(&device.vk_handle, indice, 0, &mut vk_handle) };
+        unsafe { device.vulkan().v1_0().vk_get_device_queue(&device.vk_handle, queue_family_index, 0, &mut vk_handle) };
 
         Ok(Self { vk_handle, device: Arc::clone(device) })
     }

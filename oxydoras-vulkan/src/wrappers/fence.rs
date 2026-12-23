@@ -19,13 +19,6 @@ pub struct RawFence {
     device: Arc<RawDevice>,
 }
 
-/// Wrapper pattern
-///
-/// new(...)
-///     Creates the Vulkan object.
-///
-/// handle()
-///     Returns the underlying Vulkan handle.
 impl RawFence {
     pub fn new(device: &Arc<RawDevice>, description: &RawFenceDescription) -> Result<Self, VkError> {
         let create_info = VkFenceCreateInfo::default().flags(if description.signaled {
@@ -60,9 +53,9 @@ impl RawFence {
     /// `true` si la fence est signalée, `false` si `timeout`, en nanosecondes, est écoulé avant.
     ///
     /// Un `timeout` de 0 n'attend pas : il indique seulement si le GPU a fini.
-    pub fn wait_for(&self, wait_all: bool, timeout: u64) -> Result<bool, VkError> {
+    pub fn wait_for(&self, timeout: u64) -> Result<bool, VkError> {
         // SAFETY: la fence et son device sont valides tant que `self` existe.
-        match unsafe { self.device.vulkan().v1_0().vk_wait_for_fences(&self.device.vk_handle, &[self.vk_handle], VkBool32::from_bool(wait_all), timeout) } {
+        match unsafe { self.device.vulkan().v1_0().vk_wait_for_fences(&self.device.vk_handle, &[self.vk_handle], VkBool32::VK_TRUE, timeout) } {
             VkResult::VK_SUCCESS => Ok(true),
             VkResult::VK_TIMEOUT => Ok(false),
             erreur => Err(erreur.into()),

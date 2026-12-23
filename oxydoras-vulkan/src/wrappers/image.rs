@@ -43,12 +43,12 @@ pub struct RawImage {
     //Creation informations
     pub(crate) usage: VkImageUsageFlags,
     pub(crate) format: VkFormat,
-    pub extent: VkExtent3D,
-    pub layers: u32,
-    pub mip_levels: u32,
+    pub(crate) extent: VkExtent3D,
+    pub(crate) layers: u32,
+    pub(crate) mip_levels: u32,
 
     //Other informations
-    pub size: VkDeviceSize,
+    pub(crate) size: VkDeviceSize,
 
     //Memory
     memory: Option<Arc<RawDeviceMemory>>,
@@ -56,13 +56,6 @@ pub struct RawImage {
     pub(crate) memory_properties: VkMemoryPropertyFlags,
 }
 
-/// Wrapper pattern
-///
-/// new(...)
-///     Creates the Vulkan object.
-///
-/// handle()
-///     Returns the underlying Vulkan handle.
 impl RawImage {
     pub fn new(device: &Arc<RawDevice>, image_description: &RawImageDescription) -> Result<Self, VkError> {
         let create_infos = VkImageCreateInfo::default()
@@ -120,6 +113,14 @@ impl RawImage {
 
     pub fn format(&self) -> VkFormat {
         self.format
+    }
+
+    pub fn extent(&self) -> VkExtent3D {
+        self.extent
+    }
+
+    pub fn mip_levels(&self) -> u32 {
+        self.mip_levels
     }
 
     pub fn layers(&self) -> u32 {
