@@ -11,10 +11,10 @@ use crate::wrappers::queue::RawQueue;
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct DeviceDescription<'a> {
-    pub graphic_queue_indice: u32,
-    pub transfer_queue_indice: u32,
-    pub compute_queue_indice: u32,
-    pub present_queue_indice: u32,
+    pub graphic_queue_family: u32,
+    pub transfer_queue_family: u32,
+    pub compute_queue_family: u32,
+    pub present_queue_family: u32,
 
     /// Active les options Vulkan dont le bindless a besoin. Le GPU doit les proposer, voir
     /// `PhysicalDevice::support_descriptor_indexing_features`.
@@ -51,19 +51,19 @@ impl Device {
             enabled_features: &enabled_features,
             descriptor_indexing_features: Device::create_descriptor_indexing_features(device_description.use_bindless_descriptor),
             dynamic_rendering_features: Device::create_dynamic_rendering_features(device_description.use_dynamic_rendering),
-            graphic_queue_indice: device_description.graphic_queue_indice,
-            transfer_queue_indice: device_description.transfer_queue_indice,
-            compute_queue_indice: device_description.compute_queue_indice,
-            present_queue_indice: device_description.present_queue_indice,
+            graphic_queue_family: device_description.graphic_queue_family,
+            transfer_queue_family: device_description.transfer_queue_family,
+            compute_queue_family: device_description.compute_queue_family,
+            present_queue_family: device_description.present_queue_family,
         };
 
         let raw_device = Arc::new(RawDevice::new(physical_device.raw_physical_device(), raw_device_description)?);
 
         let device = Device {
-            raw_graphic_queue: RawQueue::new(&raw_device, device_description.graphic_queue_indice)?,
-            raw_transfer_queue: RawQueue::new(&raw_device, device_description.transfer_queue_indice)?,
-            raw_present_queue: RawQueue::new(&raw_device, device_description.present_queue_indice)?,
-            raw_compute_queue: RawQueue::new(&raw_device, device_description.compute_queue_indice)?,
+            raw_graphic_queue: RawQueue::new(&raw_device, device_description.graphic_queue_family)?,
+            raw_transfer_queue: RawQueue::new(&raw_device, device_description.transfer_queue_family)?,
+            raw_present_queue: RawQueue::new(&raw_device, device_description.present_queue_family)?,
+            raw_compute_queue: RawQueue::new(&raw_device, device_description.compute_queue_family)?,
             physical_device,
             raw_device,
         };

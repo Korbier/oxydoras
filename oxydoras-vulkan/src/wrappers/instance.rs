@@ -23,13 +23,6 @@ pub struct RawInstance {
     pub(crate) vk_handle: VkHandle,
 }
 
-/// Wrapper pattern
-///
-/// new(...)
-///     Creates the Vulkan object.
-///
-/// handle()
-///     Returns the underlying Vulkan handle.
 impl RawInstance {
     pub fn new(vk_vulkan: &VkVulkan, description: &RawInstanceDescription) -> Result<Self, VkError> {
         let app_info = VkApplicationInfo::default()

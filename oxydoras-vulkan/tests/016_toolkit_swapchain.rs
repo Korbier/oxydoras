@@ -78,10 +78,10 @@ fn cree_et_recree_un_swapchain() -> Result<(), VkError> {
 
     let extensions = [VkName::new(KHR_SWAPCHAIN_EXTENSION_NAME)];
     let description = DeviceDescription {
-        graphic_queue_indice: famille,
-        transfer_queue_indice: famille,
-        compute_queue_indice: famille,
-        present_queue_indice: famille,
+        graphic_queue_family: famille,
+        transfer_queue_family: famille,
+        compute_queue_family: famille,
+        present_queue_family: famille,
         extensions: &extensions,
         ..Default::default()
     };
@@ -92,12 +92,12 @@ fn cree_et_recree_un_swapchain() -> Result<(), VkError> {
         height: 64,
         vsync: true,
         frame_count: 2,
-        queue_present_family: famille,
-        queue_graphic_family: famille,
+        present_queue_family: famille,
+        graphic_queue_family: famille,
         old_swap_chain: None,
     };
     let ancien = SwapChain::new(&device, &surface, &description)?;
-    assert_eq!(ancien.raw_swap_chain().get_present_mode(), VkPresentModeKHR::VK_PRESENT_MODE_FIFO_KHR);
+    assert_eq!(ancien.raw_swap_chain().present_mode(), VkPresentModeKHR::VK_PRESENT_MODE_FIFO_KHR);
 
     // Fenêtre réduite : pas de nouveau swapchain, et l'ancien reste valable.
     let reduite = SwapChain::new(&device, &surface, &SwapChainDescription { width: 0, height: 0, old_swap_chain: Some(&ancien), ..description });

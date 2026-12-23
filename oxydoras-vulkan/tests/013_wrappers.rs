@@ -114,10 +114,10 @@ impl Moteur {
             enabled_features: &features,
             descriptor_indexing_features: bindless,
             dynamic_rendering_features: VkPhysicalDeviceDynamicRenderingFeatures::enabled(),
-            graphic_queue_indice: famille,
-            transfer_queue_indice: famille,
-            compute_queue_indice: famille,
-            present_queue_indice: famille,
+            graphic_queue_family: famille,
+            transfer_queue_family: famille,
+            compute_queue_family: famille,
+            present_queue_family: famille,
         };
         let device = Arc::new(RawDevice::new(physical_device.raw_physical_device(), description)?);
 
@@ -161,7 +161,7 @@ fn cree_un_pipeline() -> Result<(), VkError> {
         ..Default::default()
     };
     let pipeline = RawPipeline::new(device, &layout, &description)?;
-    assert!(!pipeline.handle().is_null());
+    assert!(pipeline.to_string().starts_with("RawPipeline[@"), "{pipeline}");
 
     drop(pipeline);
     drop(layout);
@@ -233,9 +233,9 @@ fn cree_les_autres_objets() -> Result<(), VkError> {
 
     let semaphore = RawSemaphore::new(device)?;
     let fence = RawFence::new(device, &RawFenceDescription { signaled: true })?; // déjà signalée : l'attente se termine tout de suite
-    assert!(fence.wait_for(true, 0)?);
+    assert!(fence.wait_for(0)?);
     fence.reset()?;
-    assert!(!fence.wait_for(true, 0)?); // plus signalée : ce n'est pas une erreur
+    assert!(!fence.wait_for(0)?); // plus signalée : ce n'est pas une erreur
 
     drop(fence);
     drop(semaphore);

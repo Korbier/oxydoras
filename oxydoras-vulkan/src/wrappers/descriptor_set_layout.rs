@@ -25,13 +25,6 @@ pub struct RawDescriptorSetLayout {
     pub(crate) bindings: Vec<VkDescriptorSetLayoutBinding<'static>>,
 }
 
-/// Wrapper pattern
-///
-/// new(...)
-///     Creates the Vulkan object.
-///
-/// handle()
-///     Returns the underlying Vulkan handle.
 impl RawDescriptorSetLayout {
     pub fn new(device: &Arc<RawDevice>, description: &RawDescriptorSetLayoutDescription) -> Result<Self, VkError> {
         let RawDescriptorSetLayoutDescription { bindings, binding_flags } = *description;

@@ -25,13 +25,6 @@ pub struct RawDescriptorPool {
     device: Arc<RawDevice>,
 }
 
-/// Wrapper pattern
-///
-/// new(...)
-///     Creates the Vulkan object.
-///
-/// handle()
-///     Returns the underlying Vulkan handle.
 impl RawDescriptorPool {
     pub fn new(device: &Arc<RawDevice>, description: &RawDescriptorPoolDescription) -> Result<Self, VkError> {
         let create_info = VkDescriptorPoolCreateInfo::default()

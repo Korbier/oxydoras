@@ -71,13 +71,6 @@ pub struct RawPipeline {
     device: Arc<RawDevice>,
 }
 
-/// Wrapper pattern
-///
-/// new(...)
-///     Creates the Vulkan object.
-///
-/// handle()
-///     Returns the underlying Vulkan handle.
 impl RawPipeline {
     pub fn new(device: &Arc<RawDevice>, pipeline_layout: &RawPipelineLayout, description: &RawPipelineDescription) -> Result<Self, VkError> {
         // Une variable par structure : `create_info` ne garde que leur adresse, elles doivent donc vivre jusqu'à la création.

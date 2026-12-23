@@ -60,13 +60,6 @@ pub struct RawSampler {
     device: Arc<RawDevice>,
 }
 
-/// Wrapper pattern
-///
-/// new(...)
-///     Creates the Vulkan object.
-///
-/// handle()
-///     Returns the underlying Vulkan handle.
 impl RawSampler {
     pub fn new(device: &Arc<RawDevice>, description: &RawSamplerDescription) -> Result<Self, VkError> {
         let create_infos = VkSamplerCreateInfo::default()

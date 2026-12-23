@@ -79,10 +79,10 @@ fn le_swapchain_garde_ses_parents_en_vie() -> Result<(), VkError> {
 
     let extensions = [VkName::new(KHR_SWAPCHAIN_EXTENSION_NAME)];
     let description = DeviceDescription {
-        graphic_queue_indice: famille,
-        transfer_queue_indice: famille,
-        compute_queue_indice: famille,
-        present_queue_indice: famille,
+        graphic_queue_family: famille,
+        transfer_queue_family: famille,
+        compute_queue_family: famille,
+        present_queue_family: famille,
         extensions: &extensions,
         ..Default::default()
     };
@@ -96,8 +96,8 @@ fn le_swapchain_garde_ses_parents_en_vie() -> Result<(), VkError> {
         pre_transform: capacites.current_transform,
         composite_alpha: VkCompositeAlphaFlagsKHR::VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR,
         old_swapchain: None,
-        queue_present_family: famille,
-        queue_graphic_family: famille,
+        present_queue_family: famille,
+        graphic_queue_family: famille,
     };
     assert!(capacites.supported_composite_alpha.contains(description.composite_alpha));
     let ancien = RawSwapChain::new(device.raw(), &surface, &description)?;
@@ -107,7 +107,7 @@ fn le_swapchain_garde_ses_parents_en_vie() -> Result<(), VkError> {
     let swap_chain = RawSwapChain::new(device.raw(), &surface, &description)?;
     device.raw().wait_idle()?;
     drop(ancien);
-    assert!(swap_chain.get_image_count() >= capacites.min_image_count);
+    assert!(swap_chain.image_count() >= capacites.min_image_count);
     assert!(swap_chain.images().iter().all(|image| !image.is_null()));
 
     // Dans le mauvais ordre exprès : le swapchain garde le device et la surface, qui gardent l'instance.

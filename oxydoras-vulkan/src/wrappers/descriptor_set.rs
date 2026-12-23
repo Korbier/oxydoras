@@ -8,10 +8,6 @@ pub struct RawDescriptorSet {
 }
 
 impl RawDescriptorSet {
-    pub(crate) fn _from_handle(handle: VkNonDispatchableHandle) -> Self {
-        Self { vk_handle: handle }
-    }
-
     pub fn handle(&self) -> VkNonDispatchableHandle {
         self.vk_handle
     }

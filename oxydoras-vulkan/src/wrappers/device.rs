@@ -22,10 +22,10 @@ pub struct RawDeviceDescription<'a> {
     pub enabled_features: &'a VkPhysicalDeviceFeatures,
     pub descriptor_indexing_features: VkPhysicalDeviceDescriptorIndexingFeatures<'a>,
     pub dynamic_rendering_features: VkPhysicalDeviceDynamicRenderingFeatures<'a>,
-    pub graphic_queue_indice: u32,
-    pub transfer_queue_indice: u32,
-    pub compute_queue_indice: u32,
-    pub present_queue_indice: u32,
+    pub graphic_queue_family: u32,
+    pub transfer_queue_family: u32,
+    pub compute_queue_family: u32,
+    pub present_queue_family: u32,
 }
 
 #[derive(Debug)]
@@ -37,13 +37,6 @@ pub struct RawDevice {
     _instance: Arc<RawInstance>,
 }
 
-/// Wrapper pattern
-///
-/// new(...)
-///     Creates the Vulkan object.
-///
-/// handle()
-///     Returns the underlying Vulkan handle.
 impl RawDevice {
     /// La description est donnée par valeur, contrairement aux autres : Vulkan chaîne les options en écrivant dedans.
     pub fn new(physical_device: &RawPhysicalDevice, mut device_description: RawDeviceDescription) -> Result<Self, VkError> {
@@ -105,10 +98,10 @@ impl RawDevice {
     /// Une seule entrée par famille : Vulkan refuse les doublons.
     fn list_queue_families(device_description: &RawDeviceDescription) -> Vec<u32> {
         let mut device_indices: HashSet<u32> = HashSet::new();
-        device_indices.insert(device_description.graphic_queue_indice);
-        device_indices.insert(device_description.transfer_queue_indice);
-        device_indices.insert(device_description.present_queue_indice);
-        device_indices.insert(device_description.compute_queue_indice);
+        device_indices.insert(device_description.graphic_queue_family);
+        device_indices.insert(device_description.transfer_queue_family);
+        device_indices.insert(device_description.present_queue_family);
+        device_indices.insert(device_description.compute_queue_family);
 
         device_indices.into_iter().collect()
     }

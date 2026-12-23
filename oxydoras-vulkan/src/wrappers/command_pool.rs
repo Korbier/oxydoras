@@ -20,13 +20,6 @@ pub struct RawCommandPool {
     device: Arc<RawDevice>,
 }
 
-/// Wrapper pattern
-///
-/// new(...)
-///     Creates the Vulkan object.
-///
-/// handle()
-///     Returns the underlying Vulkan handle.
 impl RawCommandPool {
     pub fn new(device: &Arc<RawDevice>, description: &RawCommandPoolDescription) -> Result<Self, VkError> {
         let create_info = VkCommandPoolCreateInfo::default().queue_family_index(description.queue_family_index).flags(VkCommandPoolCreateFlags::VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT);

@@ -32,8 +32,8 @@ pub struct RawSwapChainDescription<'a> {
     /// fois, et ne donne plus de nouvelle image ensuite. Le garder tant que le GPU utilise ses images.
     pub old_swapchain: Option<&'a RawSwapChain>,
 
-    pub queue_present_family: u32,
-    pub queue_graphic_family: u32,
+    pub present_queue_family: u32,
+    pub graphic_queue_family: u32,
 }
 
 #[derive(Debug)]
@@ -43,24 +43,17 @@ pub struct RawSwapChain {
     /// Vulkan demande que la surface survive au swapchain.
     _surface: Arc<RawSurface>,
 
-    pub surface_format: VkSurfaceFormatKHR,
-    pub present_mode: VkPresentModeKHR,
-    pub image_extent: VkExtent2D,
+    pub(crate) surface_format: VkSurfaceFormatKHR,
+    pub(crate) present_mode: VkPresentModeKHR,
+    pub(crate) image_extent: VkExtent2D,
 
     /// Elles appartiennent au swapchain, qui les détruit avec lui.
     images: Vec<VkNonDispatchableHandle>,
 }
 
-/// Wrapper pattern
-///
-/// new(...)
-///     Creates the Vulkan object.
-///
-/// handle()
-///     Returns the underlying Vulkan handle.
 impl RawSwapChain {
     pub fn new(device: &Arc<RawDevice>, surface: &Arc<RawSurface>, description: &RawSwapChainDescription) -> Result<Self, VkError> {
-        let queue_family_indices = [description.queue_graphic_family, description.queue_present_family];
+        let queue_family_indices = [description.graphic_queue_family, description.present_queue_family];
 
         let mut swap_chain_create_info = VkSwapchainCreateInfoKHR::default()
             .surface(surface.vk_handle)
@@ -75,7 +68,7 @@ impl RawSwapChain {
             .clipped(VkBool32::VK_TRUE)
             .old_swapchain(description.old_swapchain.map(RawSwapChain::handle).unwrap_or_default());
 
-        if description.queue_graphic_family != description.queue_present_family {
+        if description.graphic_queue_family != description.present_queue_family {
             swap_chain_create_info = swap_chain_create_info.image_sharing_mode(VkSharingMode::VK_SHARING_MODE_CONCURRENT).queue_family_indices(&queue_family_indices);
         }
 
@@ -124,20 +117,20 @@ impl RawSwapChain {
         &self.device
     }
 
-    pub fn get_surface_format(&self) -> VkSurfaceFormatKHR {
+    pub fn surface_format(&self) -> VkSurfaceFormatKHR {
         self.surface_format
     }
 
-    pub fn get_present_mode(&self) -> VkPresentModeKHR {
+    pub fn present_mode(&self) -> VkPresentModeKHR {
         self.present_mode
     }
 
-    pub fn get_image_extent(&self) -> VkExtent2D {
+    pub fn image_extent(&self) -> VkExtent2D {
         self.image_extent
     }
 
     /// Le nombre d'images réellement créées, au moins `min_image_count`.
-    pub fn get_image_count(&self) -> u32 {
+    pub fn image_count(&self) -> u32 {
         self.images.len() as u32
     }
 

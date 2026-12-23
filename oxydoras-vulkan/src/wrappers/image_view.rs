@@ -19,13 +19,6 @@ pub struct RawImageView {
     image: Arc<RawImage>,
 }
 
-/// Wrapper pattern
-///
-/// new(...)
-///     Creates the Vulkan object.
-///
-/// handle()
-///     Returns the underlying Vulkan handle.
 impl RawImageView {
     pub fn new(image: &Arc<RawImage>, description: &RawImageViewDescription) -> Result<Self, VkError> {
         let create_info = VkImageViewCreateInfo::default().image(image.vk_handle).format(image.format).view_type(description.view_type).subresource_range(description.image_subresource_range);
