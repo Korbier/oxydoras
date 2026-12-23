@@ -1,13 +1,11 @@
 use std::sync::Arc;
-use crate::binding::vk_vulkan_1_0::vk_constants::{VkFormat, VkImageTiling, VkImageViewType};
+use crate::binding::vk_vulkan_1_0::vk_constants::{VkFormat, VkImageViewType};
 use crate::binding::vk_vulkan_1_0::vk_flags::{VkImageAspectFlags, VkImageUsageFlags};
 use crate::binding::vk_vulkan_1_0::vk_image_view_create_info::VkImageSubresourceRange;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
-use crate::binding::vk_vulkan_1_0::vk_types::VkDeviceSize;
 use crate::errors::vk_error::VkError;
 use crate::toolkit::context::device::Device;
-use crate::toolkit::memory::{MemoryAllocation, ResourceKind};
-use crate::wrappers::device_memory::RawDeviceMemory;
+use crate::wrappers::allocation::RawAllocation;
 use crate::wrappers::image::{RawImage, RawImageDescription};
 use crate::wrappers::image_view::{RawImageView, RawImageViewDescription};
 
@@ -17,27 +15,20 @@ use crate::wrappers::image_view::{RawImageView, RawImageViewDescription};
 #[derive(Debug)]
 pub struct Image {
     raw_image: Arc<RawImage>,
-    allocation: Arc<MemoryAllocation>,
+    raw_allocation: Arc<RawAllocation>,
     raw_image_view: Option<RawImageView>,
 }
 
 impl Image {
     pub fn new(device: &Device, image_description: &RawImageDescription) -> Result<Self, VkError> {
-        let mut raw_image = RawImage::new(device.raw(), image_description)?;
-
-        let kind = if image_description.tiling == VkImageTiling::VK_IMAGE_TILING_LINEAR {
-            ResourceKind::Linear
-        } else {
-            ResourceKind::Optimal
-        };
-        let allocation = Arc::new(device.allocate_memory(raw_image.memory_requirements(), raw_image.memory_properties, kind)?);
-        raw_image.bind(allocation.raw_device_memory(), allocation.offset())?;
-        raw_image.memory_owner = Some(allocation.clone());
+        let memory_properties = Device::complete_memory_properties(image_description.memory_properties);
+        let mut raw_image = RawImage::new(device.raw(), &RawImageDescription { memory_properties, ..*image_description })?;
+        let raw_allocation = raw_image.allocate(device.raw_allocator())?;
 
         let raw_image = Arc::new(raw_image);
         let raw_image_view = if Image::can_have_view(raw_image.usage) { Some(Image::new_image_view(&raw_image)?) } else { None };
 
-        Ok(Self { raw_image, allocation, raw_image_view })
+        Ok(Self { raw_image, raw_allocation, raw_image_view })
     }
 
     pub fn handle(&self) -> VkNonDispatchableHandle {
@@ -56,13 +47,9 @@ impl Image {
         self.raw_image_view.as_ref().ok_or(VkError::ImageNoDefaultView)
     }
 
-    /// Partagée avec d'autres ressources : cette image n'en occupe qu'une portion, à partir de `memory_offset`.
-    pub fn raw_device_memory(&self) -> &RawDeviceMemory {
-        self.allocation.raw_device_memory()
-    }
-
-    pub fn memory_offset(&self) -> VkDeviceSize {
-        self.allocation.offset()
+    /// La portion de mémoire que cette image occupe.
+    pub fn raw_allocation(&self) -> &RawAllocation {
+        &self.raw_allocation
     }
 
     /// Une vue de plus, par exemple sur une seule couche. Elle peut survivre à `Image`.

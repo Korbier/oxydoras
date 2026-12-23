@@ -21,6 +21,7 @@ pub enum VkError {
     DeviceQueueFamilyNotRequested { family: u32 },
     DeviceNoSuitableMemoryType { type_filter: u32, properties: VkMemoryPropertyFlags },
 
+    MemoryNotHostVisible,
     MemoryInvalidOffset { offset: VkDeviceSize, size: VkDeviceSize, alignment: VkDeviceSize, memory_size: VkDeviceSize },
 
     BufferAlreadyBound,
@@ -56,6 +57,7 @@ impl Display for VkError {
             VkError::DevicePresentQueueNotSupported => write!(f, "[PhysicalDevice] ce GPU ne sait pas présenter sur cette surface"),
             VkError::DeviceQueueFamilyNotRequested { family } => write!(f, "[Device] la famille de queues {family} n'a pas été demandée à la création du device"),
             VkError::DeviceNoSuitableMemoryType { type_filter, properties } => write!(f, "[Device] aucun type de mémoire ne convient : type_filter={type_filter:#010b} properties={properties:?}"),
+            VkError::MemoryNotHostVisible => write!(f, "[Allocation] sa mémoire n'est pas HOST_VISIBLE : le CPU ne peut pas y accéder"),
             VkError::MemoryInvalidOffset { offset, size, alignment, memory_size } => write!(f, "[DeviceMemory] offset={offset} n'est pas un multiple de {alignment}, ou {size} octets n'y tiennent pas (memory_size={memory_size})"),
             VkError::BufferAlreadyBound => write!(f, "[Buffer] déjà associé à une mémoire"),
             VkError::BufferNotMapped => write!(f, "[Buffer] pas mappé : appeler map() d'abord"),

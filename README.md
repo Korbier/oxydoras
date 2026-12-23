@@ -7,6 +7,7 @@ Un moteur de rendu 3D en Rust, sur Vulkan. Le projet est avant tout pédagogique
 | Dossier | Contenu |
 | --- | --- |
 | `oxydoras-vulkan` | L'accès à Vulkan, en trois couches (voir plus bas) |
+| `oxydoras-ext-vma` | Le binding de [Vulkan Memory Allocator](https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator) (VMA), la bibliothèque C++ d'AMD qui gère la mémoire du GPU. Il ne dépend pas de `oxydoras-vulkan` |
 | `oxydoras-vulkan/tests` | Les tests, qui servent aussi d'exemples. À lire dans l'ordre : le binding d'abord, puis les wrappers et toolkit |
 | `tools/verif-binding` | L'outil qui compare le binding au registre officiel de Khronos |
 | `constats` | Les relectures du code, par date |
@@ -21,11 +22,11 @@ Un moteur de rendu 3D en Rust, sur Vulkan. Le projet est avant tout pédagogique
 
 ## Compiler
 
-Il faut [Rust](https://rustup.rs/) et un système 64 bits, Windows ou Linux. À l'exécution, il faut un pilote Vulkan 1.3.
+Il faut [Rust](https://rustup.rs/), un compilateur C++ pour VMA et un système 64 bits, Windows ou Linux. Sous Windows, le compilateur vient avec les outils de Visual Studio dont Rust se sert déjà (« Développement Desktop en C++ »). Sous Linux, c'est `g++`. À l'exécution, il faut un pilote Vulkan 1.3.
 
 ```sh
 cargo build
-cargo test -p oxydoras-vulkan
+cargo test --workspace
 ```
 
 Les tests demandent aussi les validation layers, fournies par le [SDK Vulkan](https://vulkan.lunarg.com/). Leur [mode d'emploi](oxydoras-vulkan/tests/README.md) détaille l'installation, y compris sans GPU.
@@ -41,7 +42,7 @@ cargo run -p oxydoras-vulkan --example triangle
 ```sh
 cargo fmt --all
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test -p oxydoras-vulkan
+cargo test --workspace
 ```
 
 Les actions GitHub refont ces vérifications, et comparent le binding à Khronos.

@@ -6,6 +6,8 @@ use crate::binding::vk_vulkan_1_0::vk_flags::{VkImageCreateFlags, VkImageUsageFl
 use crate::binding::vk_vulkan_1_0::vk_image_create_info::VkImageCreateInfo;
 use crate::binding::vk_vulkan_1_0::vk_types::{VkDeviceSize, VkExtent3D, VkMemoryRequirements};
 use crate::errors::vk_error::VkError;
+use crate::wrappers::allocation::{AllocationTarget, RawAllocation};
+use crate::wrappers::allocator::RawAllocator;
 use crate::wrappers::device::RawDevice;
 use crate::wrappers::device_memory::RawDeviceMemory;
 
@@ -49,10 +51,8 @@ pub struct RawImage {
     pub(crate) mip_levels: u32,
 
     //Memory
-    memory: Option<Arc<RawDeviceMemory>>,
-    /// La portion de mémoire prêtée par toolkit. Une vue peut garder l'image en vie : la portion doit attendre avec elle, et
-    /// n'être rendue qu'après `vkDestroyImage`.
-    pub(crate) memory_owner: Option<Arc<dyn Debug>>,
+    /// Une `RawDeviceMemory` ou une `RawAllocation`, à ne rendre qu'après `vkDestroyImage`.
+    memory: Option<Arc<dyn Debug>>,
     pub(crate) memory_requirements: VkMemoryRequirements,
     pub(crate) memory_properties: VkMemoryPropertyFlags,
 }
@@ -88,7 +88,6 @@ impl RawImage {
             layers: image_description.layers,
             mip_levels: image_description.mip_levels,
             memory: None,
-            memory_owner: None,
             memory_requirements,
             memory_properties: image_description.memory_properties,
         })
@@ -128,6 +127,21 @@ impl RawImage {
         &self.memory_requirements
     }
 
+    /// Demande à `allocator` une portion de mémoire qui a les propriétés de la description, et l'associe à l'image. Vulkan n'autorise
+    /// qu'un seul appel, à `allocate` ou à `bind`.
+    ///
+    /// L'image garde la portion en vie. La valeur renvoyée sert à la lire ou à y écrire.
+    pub fn allocate(&mut self, allocator: &Arc<RawAllocator>) -> Result<Arc<RawAllocation>, VkError> {
+        if self.memory.is_some() {
+            return Err(VkError::ImageAlreadyBound);
+        }
+
+        // SAFETY: le handle est valide, et n'a pas encore de mémoire, vérifié au-dessus. `memory` retient l'allocation jusqu'après la destruction dans `Drop`.
+        let allocation = Arc::new(unsafe { RawAllocation::new(allocator, AllocationTarget::Image(self.vk_handle), &self.memory_requirements, self.memory_properties) }?);
+        self.memory = Some(allocation.clone());
+        Ok(allocation)
+    }
+
     /// Associe l'image à la mémoire, à partir de `offset` (en octets), et la garde en vie autant que l'image. Vulkan n'autorise
     /// qu'un seul appel.
     ///
@@ -140,7 +154,7 @@ impl RawImage {
 
         // SAFETY: l'image n'a pas encore de mémoire, et `offset` convient, vérifiés au-dessus. Le type de `memory` revient à l'appelant : voir `wrappers`.
         unsafe { self.device.vulkan().v1_0().vk_bind_image_memory(&self.device.vk_handle, self.vk_handle, memory.handle(), offset) }.into_result()?;
-        self.memory = Some(Arc::clone(memory));
+        self.memory = Some(memory.clone());
         Ok(())
     }
 }

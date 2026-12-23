@@ -9,6 +9,8 @@ macro_rules! impl_display {
     };
 }
 
+impl_display!(allocation::RawAllocation);
+impl_display!(allocator::RawAllocator);
 impl_display!(buffer::RawBuffer);
 impl_display!(command_buffer::RawCommandBuffer);
 impl_display!(command_pool::RawCommandPool);

@@ -809,11 +809,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "oxydoras-ext-vma"
+version = "0.1.0"
+dependencies = [
+ "bitflags 2.13.2",
+ "cc",
+]
+
+[[package]]
 name = "oxydoras-vulkan"
 version = "0.1.0"
 dependencies = [
  "bitflags 2.13.2",
  "libloading 0.9.1",
+ "oxydoras-ext-vma",
  "tracing",
  "tracing-subscriber",
  "winit",

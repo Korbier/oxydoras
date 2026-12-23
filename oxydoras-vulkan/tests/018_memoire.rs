@@ -1,7 +1,7 @@
 //! Exemple : plusieurs buffers et images de toolkit qui se partagent la mémoire du GPU.
 //!
-//! Vulkan limite le nombre d'allocations. `Device` réserve donc de gros blocs, et `Buffer::new` et `Image::new` en
-//! prennent chacun une portion.
+//! Vulkan limite le nombre d'allocations. `Device` confie donc la mémoire à VMA, qui réserve de gros blocs. `Buffer::new` et
+//! `Image::new` en prennent chacun une portion. `021_vma.rs` montre VMA lui-même.
 
 mod commun;
 
@@ -94,8 +94,8 @@ fn partage_la_memoire() -> Result<(), VkError> {
 
 fn partager_entre_buffers(device: &Device) -> Result<(), VkError> {
     let mut buffers = (0..100).map(|_| creer_buffer(device, 100)).collect::<Result<Vec<_>, _>>()?;
-    let memoire = buffers[0].raw_device_memory().handle();
-    assert!(buffers.iter().all(|buffer| buffer.raw_device_memory().handle() == memoire), "une seule allocation pour tous");
+    let memoire = buffers[0].raw_allocation().device_memory();
+    assert!(buffers.iter().all(|buffer| buffer.raw_allocation().device_memory() == memoire), "une seule allocation pour tous");
 
     // Tous mappés en même temps, et chacun écrit chez lui.
     for (valeur, buffer) in (0u8..).zip(&mut buffers) {
@@ -111,23 +111,32 @@ fn partager_entre_buffers(device: &Device) -> Result<(), VkError> {
     assert!(matches!(buffers[1].read(), Err(VkError::BufferNotMapped)));
     assert_eq!(buffers[2].read()?, [2; 100]);
 
-    // Une place libérée resservira.
-    let place = buffers.remove(50).memory_offset();
-    assert_eq!(creer_buffer(device, 100)?.memory_offset(), place);
-
-    // Un gros buffer a sa propre mémoire.
+    // Un gros buffer ne tient pas dans le premier bloc : VMA en réserve un autre.
     let gros = creer_buffer(device, 40 * 1024 * 1024)?;
-    assert!(gros.raw_device_memory().handle() != memoire);
-    assert_eq!(gros.memory_offset(), 0);
+    assert!(gros.raw_allocation().device_memory() != memoire);
+
+    // Chaque buffer rend sa place en partant.
+    assert_eq!(nombre_allocations(device), 101);
+    buffers.remove(50);
+    assert_eq!(nombre_allocations(device), 100);
+    drop((buffers, gros));
+    assert_eq!(nombre_allocations(device), 0);
     Ok(())
 }
 
 fn partager_entre_images(device: &Device) -> Result<(), VkError> {
     let buffer = creer_buffer(device, 100)?;
     let (image, voisine) = (creer_image(device)?, creer_image(device)?);
-    assert!(image.raw_device_memory().handle() == voisine.raw_device_memory().handle());
-    assert!(image.memory_offset() != voisine.memory_offset());
-    assert!(image.raw_device_memory().handle() != buffer.raw_device_memory().handle(), "jamais dans le bloc d'un buffer");
+    assert!(image.raw_allocation().device_memory() == voisine.raw_allocation().device_memory());
+
+    // Buffers et images peuvent partager un bloc : VMA garde l'écart que Vulkan demande entre eux.
+    let allocations = [buffer.raw_allocation(), image.raw_allocation(), voisine.raw_allocation()];
+    for (index, a) in allocations.iter().enumerate() {
+        for b in &allocations[index + 1..] {
+            let separees = a.offset() + a.size() <= b.offset() || b.offset() + b.size() <= a.offset();
+            assert!(a.device_memory() != b.device_memory() || separees, "deux ressources se chevauchent");
+        }
+    }
 
     // Une vue garde l'image en vie : sa place ne se libère qu'avec la vue.
     let description = RawImageViewDescription {
@@ -140,12 +149,16 @@ fn partager_entre_images(device: &Device) -> Result<(), VkError> {
         },
     };
     let vue = image.create_view(&description)?;
-    let place = image.memory_offset();
     drop(image);
-    assert!(creer_image(device)?.memory_offset() != place);
+    assert_eq!(nombre_allocations(device), 3);
     drop(vue);
-    assert_eq!(creer_image(device)?.memory_offset(), place);
+    assert_eq!(nombre_allocations(device), 2);
     Ok(())
+}
+
+/// Les ressources qui occupent la mémoire en ce moment.
+fn nombre_allocations(device: &Device) -> u32 {
+    device.raw_allocator().heap_budgets().iter().map(|memoire| memoire.statistics.allocation_count).sum()
 }
 
 fn creer_buffer(device: &Device, taille: u64) -> Result<Buffer, VkError> {

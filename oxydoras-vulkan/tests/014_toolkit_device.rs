@@ -106,7 +106,7 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
         // Chaque objet garde le device en vie : l'ordre dans lequel on les lâche ne compte pas.
         let description = RawBufferDescription::new(16, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT);
         let mut buffer = Buffer::new(&device, &description)?;
-        assert!(!buffer.handle().is_null() && !buffer.raw_device_memory().handle().is_null());
+        assert!(!buffer.handle().is_null() && !buffer.raw_allocation().device_memory().is_null());
         let description = RawImageDescription {
             format: VkFormat::VK_FORMAT_R8G8B8A8_UNORM,
             extent: VkExtent3D::from(VkExtent2D::new(4, 4)),
@@ -116,7 +116,7 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
             ..Default::default()
         };
         let image = Image::new(&device, &description)?;
-        assert!(!image.handle().is_null() && !image.raw_device_memory().handle().is_null());
+        assert!(!image.handle().is_null() && !image.raw_allocation().device_memory().is_null());
         assert!(!image.raw_image_view()?.handle().is_null());
 
         // Une image de profondeur, seulement lue par un shader. Puis une image qui ne sert qu'à des copies : pas de vue.
