@@ -4,10 +4,7 @@ use crate::binding::vk_vulkan_1_0::vk_handle::VkHandle;
 use crate::binding::vk_vulkan_1_0::vk_physical_device_features::VkPhysicalDeviceFeatures;
 use crate::binding::vk_vulkan_1_0::vk_physical_device_properties::VkPhysicalDeviceProperties;
 use crate::binding::vk_vulkan_1_1::vk_physical_device_features_2::VkPhysicalDeviceFeatures2;
-use crate::binding::vk_vulkan_1_1::vk_physical_device_properties_2::VkPhysicalDeviceProperties2;
 use crate::binding::vk_vulkan_1_1::vk_queue_family_properties_2::VkQueueFamilyProperties2;
-use std::ffi::CStr;
-use crate::binding::vk_vulkan_1_0::vk_flags::VkMemoryPropertyFlags;
 use crate::binding::vk_vulkan_1_0::vk_physical_device_memory_properties::VkPhysicalDeviceMemoryProperties;
 use crate::binding::vk_vulkan_1_2::vk_physical_device_descriptor_indexing_features::VkPhysicalDeviceDescriptorIndexingFeatures;
 use crate::binding::vk_vulkan_1_3::vk_physical_device_dynamic_rendering_features::VkPhysicalDeviceDynamicRenderingFeatures;
@@ -23,27 +20,24 @@ pub struct RawPhysicalDevice {
 
     pub(crate) properties: VkPhysicalDeviceProperties,
     pub(crate) features: VkPhysicalDeviceFeatures,
-    pub(crate) dynamic_rendering_features: VkPhysicalDeviceDynamicRenderingFeatures,
-    pub(crate) descriptor_indexing_features: VkPhysicalDeviceDescriptorIndexingFeatures,
+    pub(crate) dynamic_rendering_features: VkPhysicalDeviceDynamicRenderingFeatures<'static>,
+    pub(crate) descriptor_indexing_features: VkPhysicalDeviceDescriptorIndexingFeatures<'static>,
 }
 
 impl RawPhysicalDevice {
-
     pub fn from_handle(vk_vulkan: &VkVulkan, physical_device_handle: VkHandle) -> Result<Self, VkError> {
- 
-        let (mut features, mut dynamic_rendering_features, mut descriptor_indexing_features) = Self::retrieve_features(vk_vulkan, &physical_device_handle)?;
-      
+        let (features, dynamic_rendering_features, descriptor_indexing_features) = Self::retrieve_features(vk_vulkan, &physical_device_handle);
+
         Ok(RawPhysicalDevice {
             vk_handle: physical_device_handle,
             extension_properties: vk_vulkan.v1_0().vk_enumerate_device_extension_properties(&physical_device_handle)?,
             queue_families: vk_vulkan.v1_1().vk_get_physical_device_queue_family_properties_2(&physical_device_handle),
-            memory_properties: Self::retrieve_memory_properties(vk_vulkan, &physical_device_handle)?,
-            properties: Self::retrieve_properties(vk_vulkan, &physical_device_handle)?,
+            memory_properties: Self::retrieve_memory_properties(vk_vulkan, &physical_device_handle),
+            properties: Self::retrieve_properties(vk_vulkan, &physical_device_handle),
             features,
             dynamic_rendering_features,
             descriptor_indexing_features,
         })
-        
     }
 
     pub fn handle(&self) -> VkHandle {
@@ -62,37 +56,48 @@ impl RawPhysicalDevice {
         &self.queue_families
     }
 
+    pub fn dynamic_rendering_features(&self) -> &VkPhysicalDeviceDynamicRenderingFeatures<'static> {
+        &self.dynamic_rendering_features
+    }
+
+    pub fn descriptor_indexing_features(&self) -> &VkPhysicalDeviceDescriptorIndexingFeatures<'static> {
+        &self.descriptor_indexing_features
+    }
+
+    pub fn extension_properties(&self) -> &[VkExtensionProperties] {
+        &self.extension_properties
+    }
+
     pub fn memory_properties(&self) -> &VkPhysicalDeviceMemoryProperties {
         &self.memory_properties
     }
-
 }
 
 impl RawPhysicalDevice {
-    fn retrieve_features(vk_vulkan: &VkVulkan, physical_device_handle: &VkHandle) -> Result<(VkPhysicalDeviceFeatures, VkPhysicalDeviceDynamicRenderingFeatures, VkPhysicalDeviceDescriptorIndexingFeatures), VkError> {
-        
+    /// Un appel par structure : chaînées ensemble, elles garderaient dans leur `p_next` l'adresse d'une variable locale
+    /// qui n'existe plus au retour. Seule dans sa chaîne, une structure garde un `p_next` nul.
+    fn retrieve_features(vk_vulkan: &VkVulkan, physical_device_handle: &VkHandle) -> (VkPhysicalDeviceFeatures, VkPhysicalDeviceDynamicRenderingFeatures<'static>, VkPhysicalDeviceDescriptorIndexingFeatures<'static>) {
         let mut dynamic_rendering_features = VkPhysicalDeviceDynamicRenderingFeatures::default();
-        let mut descriptor_indexing_features = VkPhysicalDeviceDescriptorIndexingFeatures::default();
-        let mut features = VkPhysicalDeviceFeatures2::default()
-            .push_next(&mut dynamic_rendering_features)
-            .push_next(&mut descriptor_indexing_features);
-
+        let mut features = VkPhysicalDeviceFeatures2::default().push_next(&mut dynamic_rendering_features);
         vk_vulkan.v1_1().vk_get_physical_device_features_2(physical_device_handle, &mut features);
 
-        Ok((features.features, dynamic_rendering_features, descriptor_indexing_features))
+        let mut descriptor_indexing_features = VkPhysicalDeviceDescriptorIndexingFeatures::default();
+        let mut features = VkPhysicalDeviceFeatures2::default().push_next(&mut descriptor_indexing_features);
+        vk_vulkan.v1_1().vk_get_physical_device_features_2(physical_device_handle, &mut features);
+        let features = features.features;
 
+        (features, dynamic_rendering_features, descriptor_indexing_features)
     }
 
-    fn retrieve_memory_properties(vk_vulkan: &VkVulkan, physical_device_handle: &VkHandle) -> Result<VkPhysicalDeviceMemoryProperties, VkError> {
+    fn retrieve_memory_properties(vk_vulkan: &VkVulkan, physical_device_handle: &VkHandle) -> VkPhysicalDeviceMemoryProperties {
         let mut memory_properties = VkPhysicalDeviceMemoryProperties::default();
         vk_vulkan.v1_0().vk_get_physical_device_memory_properties(physical_device_handle, &mut memory_properties);
-        Ok(memory_properties)
+        memory_properties
     }
 
-    fn retrieve_properties(vk_vulkan: &VkVulkan, physical_device_handle: &VkHandle) -> Result<VkPhysicalDeviceProperties, VkError> {
+    fn retrieve_properties(vk_vulkan: &VkVulkan, physical_device_handle: &VkHandle) -> VkPhysicalDeviceProperties {
         let mut properties = VkPhysicalDeviceProperties::default();
         vk_vulkan.v1_0().vk_get_physical_device_properties(physical_device_handle, &mut properties);
-        Ok(properties)
+        properties
     }
-
 }

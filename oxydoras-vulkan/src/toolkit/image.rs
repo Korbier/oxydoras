@@ -62,7 +62,7 @@ impl Image {
         }
 
         let requirements = &raw_image.memory_requirements;
-        let memory_type_index = device.raw_physical_device().find_memory_type(requirements.memory_type_bits, memory_properties)?;
+        let memory_type_index = device.physical_device().find_memory_type(requirements.memory_type_bits, memory_properties)?;
         let raw_device_memory = Arc::new(RawDeviceMemory::new(device.raw(), &RawDeviceMemoryDescription { size: requirements.size, memory_type_index })?);
 
         raw_image.bind(&raw_device_memory)?;

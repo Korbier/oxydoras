@@ -24,7 +24,9 @@ use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_pipeline_vertex_input_state_crea
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkDescriptorPoolSize, VkExtent2D, VkExtent3D};
 use oxydoras_vulkan::binding::vk_vulkan_1_2::vk_physical_device_descriptor_indexing_features::VkPhysicalDeviceDescriptorIndexingFeatures;
 use oxydoras_vulkan::binding::vk_vulkan_1_3::vk_physical_device_dynamic_rendering_features::VkPhysicalDeviceDynamicRenderingFeatures;
+use oxydoras_vulkan::binding::vk_vulkan_1_2::vk_flags::VkDescriptorBindingFlags;
 use oxydoras_vulkan::errors::vk_error::VkError;
+use oxydoras_vulkan::toolkit::context::physical_device::PhysicalDevice;
 use oxydoras_vulkan::wrappers::buffer::{RawBuffer, RawBufferDescription};
 use oxydoras_vulkan::wrappers::command_pool::{RawCommandPool, RawCommandPoolDescription};
 use oxydoras_vulkan::wrappers::debugger::{RawDebugger, RawDebuggerDescription};
@@ -36,7 +38,6 @@ use oxydoras_vulkan::wrappers::fence::RawFence;
 use oxydoras_vulkan::wrappers::image::{RawImage, RawImageDescription};
 use oxydoras_vulkan::wrappers::image_view::{RawImageView, RawImageViewDescription};
 use oxydoras_vulkan::wrappers::instance::{RawInstance, RawInstanceDescription};
-use oxydoras_vulkan::wrappers::physical_device::RawPhysicalDevice;
 use oxydoras_vulkan::wrappers::pipeline::{RawPipeline, RawPipelineDescription};
 use oxydoras_vulkan::wrappers::pipeline_layout::{RawPipelineLayout, RawPipelineLayoutDescription};
 use oxydoras_vulkan::wrappers::sampler::RawSampler;
@@ -72,7 +73,8 @@ unsafe extern "system" fn recevoir(severite: VkDebugUtilsMessageSeverityFlagBits
 struct Moteur {
     instance: Arc<RawInstance>,
     debugger: RawDebugger,
-    physical_device: RawPhysicalDevice,
+    /// Celui de toolkit, qui sait choisir un type de mémoire.
+    physical_device: PhysicalDevice,
     device: Arc<RawDevice>,
     famille: u32,
 }
@@ -96,12 +98,12 @@ impl Moteur {
         let debugger = RawDebugger::new(vulkan, &instance, RawDebuggerDescription { callback: Some(recevoir) })?;
 
         let handle = *instance.enumerate_physical_devices(vulkan)?.first().expect("aucun pilote Vulkan trouvé");
-        let physical_device = RawPhysicalDevice::from_handle(vulkan, handle)?;
-        let famille = physical_device.queue_families().iter().position(|famille| famille.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
+        let physical_device = PhysicalDevice::new(vulkan, handle)?;
+        let famille = physical_device.raw_physical_device().queue_families().iter().position(|famille| famille.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
 
         let features = VkPhysicalDeviceFeatures::default();
 
-        // `RawDescriptorSetLayout::bindless` a besoin de ces options.
+        // Les flags donnés à `RawDescriptorSetLayout` ont besoin de ces options.
         let bindless = VkPhysicalDeviceDescriptorIndexingFeatures::default()
             .runtime_descriptor_array(VkBool32::VK_TRUE)
             .descriptor_binding_partially_bound(VkBool32::VK_TRUE)
@@ -119,7 +121,7 @@ impl Moteur {
             compute_queue_indice: famille,
             present_queue_indice: famille,
         };
-        let device = Arc::new(RawDevice::new(&instance, &physical_device, description)?);
+        let device = Arc::new(RawDevice::new(&instance, physical_device.raw_physical_device(), description)?);
 
         Ok(Self { instance, debugger, physical_device, device, famille })
     }
@@ -204,8 +206,8 @@ fn cree_les_autres_objets() -> Result<(), VkError> {
     let sampler = RawSampler::new(vulkan, device)?;
 
     let bindings = [VkDescriptorSetLayoutBinding::default().descriptor_type(VkDescriptorType::VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER).descriptor_count(1).stage_flags(VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT)];
-    let layout = RawDescriptorSetLayout::new(vulkan, device, &bindings)?;
-    let bindless = RawDescriptorSetLayout::bindless(vulkan, device, &bindings)?;
+    let layout = RawDescriptorSetLayout::new(device, &bindings, &[])?;
+    let bindless = RawDescriptorSetLayout::new(device, &bindings, &[VkDescriptorBindingFlags::VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT])?;
     assert!(layout.get_binding(0).is_some());
 
     let taille = VkDescriptorPoolSize { descriptor_type: VkDescriptorType::VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, descriptor_count: 1 };
@@ -224,8 +226,8 @@ fn cree_les_autres_objets() -> Result<(), VkError> {
     semaphore.destroy(vulkan, device);
     command_pool.destroy(vulkan, device);
     descriptor_pool.destroy(vulkan, device);
-    bindless.destroy(vulkan, device);
-    layout.destroy(vulkan, device);
+    drop(bindless);
+    drop(layout);
     sampler.destroy(vulkan, device);
     drop(memoire_image);
     drop(view); // la dernière à garder l'image et sa mémoire
