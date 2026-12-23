@@ -1,16 +1,17 @@
 use std::fmt::{Display, Formatter};
 use std::io::Error;
+use crate::binding::vk_load_error::VkLoadError;
 use crate::binding::vk_vulkan_1_0::vk_constants::VkResult;
 use crate::binding::vk_vulkan_1_0::vk_flags::VkMemoryPropertyFlags;
 
 #[derive(Debug)]
 pub enum VkError {
-
     Vulkan(VkResult),
+    Load(VkLoadError),
 
     SurfaceCreationError,
 
-    PhysicalDeviceFeatureNotSupported{feature: String},
+    PhysicalDeviceFeatureNotSupported { feature: String },
 
     DeviceNotFound,
     DeviceGraphicQueueNotSupported,
@@ -27,14 +28,13 @@ pub enum VkError {
     ShaderModuleFileError { cause: Error },
 
     SwapChainNoSuitableSurfaceFormat,
-
 }
-
 
 impl Display for VkError {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         match self {
             VkError::Vulkan(result) => write!(f, "VkResult = {:?}", result),
+            VkError::Load(error) => write!(f, "{error}"),
             VkError::SurfaceCreationError => write!(f, "[Surface] Surface creation error"),
             VkError::PhysicalDeviceFeatureNotSupported { feature } => write!(f, "[PhysicalDevice] Feature not supported : {}", feature),
             VkError::DeviceNotFound => write!(f, "[PhysicalDevice] Device not found"),
@@ -47,11 +47,10 @@ impl Display for VkError {
             VkError::BufferWriteOutOfBounds { offset, write_size, buffer_size } => write!(f, "[Buffer] Write out of bounds: offset={offset} + write_size={write_size} > buffer_size={buffer_size}"),
             VkError::CommandPoolNoBufferCreated => write!(f, "[CommandPool] No buffer created"),
             VkError::ShaderModuleFileError { cause } => write!(f, "[ShaderModule] Error during shader module loading : {}", cause),
-            VkError::SwapChainNoSuitableSurfaceFormat => write!(f, "[SwapChain] No suitable surface format found")
+            VkError::SwapChainNoSuitableSurfaceFormat => write!(f, "[SwapChain] No suitable surface format found"),
         }
     }
 }
-
 
 impl From<VkResult> for VkError {
     fn from(value: VkResult) -> Self {
@@ -59,16 +58,16 @@ impl From<VkResult> for VkError {
     }
 }
 
-impl VkResult {
-    pub fn into_result(self) -> Result<(), VkError> {
-        if self == Self::VK_SUCCESS {
-            Ok(())
-        } else {
-            Err(self.into())
-        }
+impl From<VkLoadError> for VkError {
+    fn from(value: VkLoadError) -> Self {
+        VkError::Load(value)
     }
 }
 
-impl std::error::Error for VkError {
-
+impl VkResult {
+    pub fn into_result(self) -> Result<(), VkError> {
+        if self == Self::VK_SUCCESS { Ok(()) } else { Err(self.into()) }
+    }
 }
+
+impl std::error::Error for VkError {}

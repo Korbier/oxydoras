@@ -8,15 +8,11 @@ pub struct CommandBuffer {
 }
 
 impl CommandBuffer {
-
-    pub(crate) fn from_handle(handle: VkHandle,) -> Self {
-        Self {
-            vk_handle: handle,
-        }
+    pub(crate) fn from_handle(handle: VkHandle) -> Self {
+        Self { vk_handle: handle }
     }
 
     pub fn handle(&self) -> VkHandle {
         self.vk_handle
     }
-
 }

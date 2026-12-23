@@ -24,22 +24,16 @@ pub struct Fence {
 ///     Releases the Vulkan resource.
 impl Fence {
     pub fn new(vk_vulkan: &VkVulkan, vk_device: &Device, signaled: bool) -> Result<Self, VkError> {
-
         let mut fence = Fence::default();
-        let mut create_info = VkFenceCreateInfo::default();
+        let create_info = VkFenceCreateInfo::default().flags(if signaled { VkFenceCreateFlags::VK_FENCE_CREATE_SIGNALED_BIT } else { VkFenceCreateFlags::empty() });
 
-        if signaled {
-            create_info.flags = VkFenceCreateFlags::VK_FENCE_CREATE_SIGNALED_BIT;
-        }
-
-        let result = vk_vulkan.vk_vulkan_1_0.vk_create_fence(&vk_device.vk_handle, &create_info, &mut fence.vk_handle);
+        let result = vk_vulkan.v1_0().vk_create_fence(&vk_device.vk_handle, &create_info, &mut fence.vk_handle);
 
         if result != VkResult::VK_SUCCESS {
             return Err(result.into());
         }
 
         Ok(fence)
-
     }
 
     pub fn handle(&self) -> VkNonDispatchableHandle {
@@ -47,18 +41,16 @@ impl Fence {
     }
 
     pub fn destroy(&self, vk_vulkan: &VkVulkan, vk_device: &Device) {
-        vk_vulkan.vk_vulkan_1_0.vk_destroy_fence(&vk_device.vk_handle, self.vk_handle);
+        vk_vulkan.v1_0().vk_destroy_fence(&vk_device.vk_handle, self.vk_handle);
     }
 }
 
 impl Fence {
-
-    pub fn wait_for(&self, vk_vulkan: &VkVulkan, vk_device: &Device, wait_all: bool, timeout: u64) ->  Result<(), VkError> {
-        vk_vulkan.vk_vulkan_1_0.vk_wait_for_fences(&vk_device.vk_handle, &[self.vk_handle], VkBool32::from_bool(wait_all), timeout).into_result()
+    pub fn wait_for(&self, vk_vulkan: &VkVulkan, vk_device: &Device, wait_all: bool, timeout: u64) -> Result<(), VkError> {
+        vk_vulkan.v1_0().vk_wait_for_fences(&vk_device.vk_handle, &[self.vk_handle], VkBool32::from_bool(wait_all), timeout).into_result()
     }
 
-    pub fn reset(&self, vk_vulkan: &VkVulkan, vk_device: &Device) ->  Result<(), VkError> {
-        vk_vulkan.vk_vulkan_1_0.vk_reset_fences(&vk_device.vk_handle, &[self.vk_handle]).into_result()
+    pub fn reset(&self, vk_vulkan: &VkVulkan, vk_device: &Device) -> Result<(), VkError> {
+        vk_vulkan.v1_0().vk_reset_fences(&vk_device.vk_handle, &[self.vk_handle]).into_result()
     }
-
 }

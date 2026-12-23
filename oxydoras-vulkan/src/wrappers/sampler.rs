@@ -21,20 +21,17 @@ pub struct Sampler {
 /// destroy(...)
 ///     Releases the Vulkan resource.
 impl Sampler {
-
     pub fn new(vk_vulkan: &VkVulkan, vk_device: &Device) -> Result<Self, VkError> {
-
         let mut sampler = Sampler::default();
 
         let create_infos = VkSamplerCreateInfo::default();
-        let result = vk_vulkan.vk_vulkan_1_0.vk_create_sampler(&vk_device.vk_handle, &create_infos, &mut sampler.vk_handle);
+        let result = vk_vulkan.v1_0().vk_create_sampler(&vk_device.vk_handle, &create_infos, &mut sampler.vk_handle);
 
         if result != VkResult::VK_SUCCESS {
             return Err(result.into());
         }
 
         Ok(sampler)
-
     }
 
     pub fn handle(&self) -> VkNonDispatchableHandle {
@@ -42,8 +39,6 @@ impl Sampler {
     }
 
     pub fn destroy(&self, vk_vulkan: &VkVulkan, vk_device: &Device) {
-        vk_vulkan.vk_vulkan_1_0.vk_destroy_sampler(&vk_device.vk_handle, self.vk_handle);
+        vk_vulkan.v1_0().vk_destroy_sampler(&vk_device.vk_handle, self.vk_handle);
     }
-
-
 }

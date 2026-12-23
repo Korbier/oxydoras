@@ -17,6 +17,7 @@ Chaque test est aussi un exemple : il montre comment se servir du binding, puis 
 | `010_messages.rs` | Afficher les messages de Vulkan avec `tracing`, et choisir lesquels |
 | `011_descripteurs.rs` | Décrire les ressources d'un shader et remplir un descriptor set |
 | `012_formats.rs` | Changer la disposition d'une image selon son format (sans pilote) |
+| `013_wrappers.rs` | Créer les objets avec les wrappers, de l'instance au pipeline |
 
 Les numéros vont du plus simple au plus évolué : pour découvrir le binding, lis-les dans l'ordre.
 
