@@ -27,6 +27,9 @@ pub enum VkError {
     BufferWriteOutOfBounds { offset: usize, write_size: usize, buffer_size: usize },
 
     ImageAlreadyBound,
+    ImageNoDefaultView,
+
+    DescriptorSetLayoutFlagsMismatch { binding_count: usize, flags_count: usize },
 
     CommandPoolNoBufferCreated,
 
@@ -56,6 +59,8 @@ impl Display for VkError {
             VkError::BufferNotHostVisible => write!(f, "[Buffer] Memory is not HOST_VISIBLE, so it cannot be mapped"),
             VkError::BufferWriteOutOfBounds { offset, write_size, buffer_size } => write!(f, "[Buffer] Write out of bounds: offset={offset} + write_size={write_size} > buffer_size={buffer_size}"),
             VkError::ImageAlreadyBound => write!(f, "[Image] Already bound to a memory"),
+            VkError::ImageNoDefaultView => write!(f, "[Image] No default view: the image is only used for copies"),
+            VkError::DescriptorSetLayoutFlagsMismatch { binding_count, flags_count } => write!(f, "[DescriptorSetLayout] binding_flags has {flags_count} elements for {binding_count} bindings"),
             VkError::CommandPoolNoBufferCreated => write!(f, "[CommandPool] No buffer created"),
             VkError::ShaderModuleFileError { path, .. } => write!(f, "[ShaderModule] Error during shader module loading : {path}"),
             VkError::ShaderModuleInvalidSpirv => write!(f, "[ShaderModule] The source is not SPIR-V : compile the shader first, for example with glslangValidator"),

@@ -156,7 +156,7 @@ fn dessiner(instance: &RawInstance, device: &Device, famille: u32) -> Result<Vec
     // Le CPU lira le buffer : il doit voir ce que le GPU y a écrit.
     let vers_cpu = VkBufferMemoryBarrier::default().src_access_mask(VkAccessFlags::VK_ACCESS_TRANSFER_WRITE_BIT).dst_access_mask(VkAccessFlags::VK_ACCESS_HOST_READ_BIT).buffer(lecture.handle()).size(octets);
 
-    let couleurs = [VkRenderingAttachmentInfo::color(image.raw_image_view().handle(), FOND)];
+    let couleurs = [VkRenderingAttachmentInfo::color(image.raw_image_view()?.handle(), FOND)];
     let rendu = VkRenderingInfo::default().render_area(VkRect2D::new(&taille)).layer_count(1).color_attachments(&couleurs);
     let region = VkBufferImageCopy {
         image_subresource: VkImageSubresourceLayers { aspect_mask: VkImageAspectFlags::VK_IMAGE_ASPECT_COLOR_BIT, layer_count: 1, ..Default::default() },

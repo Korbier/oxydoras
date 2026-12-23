@@ -115,7 +115,15 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
         };
         let image = Image::new(&device, &description)?;
         assert!(!image.handle().is_null() && !image.raw_device_memory().handle().is_null());
-        assert!(!image.raw_image_view().handle().is_null());
+        assert!(!image.raw_image_view()?.handle().is_null());
+
+        // Une image de profondeur, seulement lue par un shader. Puis une image qui ne sert qu'à des copies : pas de vue.
+        let copie = VkImageUsageFlags::VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VkImageUsageFlags::VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+        let cas = [(VkFormat::VK_FORMAT_D16_UNORM, VkImageUsageFlags::VK_IMAGE_USAGE_SAMPLED_BIT, true), (VkFormat::VK_FORMAT_R8G8B8A8_UNORM, copie, false)];
+        for (format, usage, avec_vue) in cas {
+            let image = Image::new(&device, &RawImageDescription { format, usage, ..description })?;
+            assert_eq!(image.raw_image_view().is_ok(), avec_vue, "{format:?}");
+        }
 
         // Une vue sur la deuxième couche seulement, qui survit à l'image.
         let description = RawImageViewDescription {
@@ -192,4 +200,14 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
     let messages = MESSAGES.lock().unwrap();
     assert!(messages.is_empty(), "les validation layers signalent :\n{}", messages.join("\n"));
     Ok(())
+}
+
+/// Sans pilote : tous les GPU n'acceptent pas les formats qui ont un stencil.
+#[test]
+fn choisit_l_aspect_de_la_vue() {
+    let aspect = Image::default_view_aspect;
+    assert_eq!(aspect(VkFormat::VK_FORMAT_R8G8B8A8_UNORM), VkImageAspectFlags::VK_IMAGE_ASPECT_COLOR_BIT);
+    assert_eq!(aspect(VkFormat::VK_FORMAT_D32_SFLOAT), VkImageAspectFlags::VK_IMAGE_ASPECT_DEPTH_BIT);
+    assert_eq!(aspect(VkFormat::VK_FORMAT_S8_UINT), VkImageAspectFlags::VK_IMAGE_ASPECT_STENCIL_BIT);
+    assert_eq!(aspect(VkFormat::VK_FORMAT_D24_UNORM_S8_UINT), VkImageAspectFlags::VK_IMAGE_ASPECT_DEPTH_BIT);
 }
