@@ -4,6 +4,7 @@
 
 mod commun;
 
+use std::error::Error;
 use std::ffi::CStr;
 use std::sync::{Arc, Mutex};
 
@@ -133,6 +134,12 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
         let resultat = ShaderModule::new(&device, VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT, chemin.to_str().unwrap());
         let _ = std::fs::remove_file(&chemin);
         assert!(matches!(resultat, Err(VkError::ShaderModuleFileError { .. })));
+
+        // Le message donne le chemin, et `source()` la cause.
+        let erreur = ShaderModule::new(&device, VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT, "absent.spv").unwrap_err();
+        assert!(erreur.to_string().contains("absent.spv"));
+        let cause = erreur.source().and_then(|cause| cause.downcast_ref::<std::io::Error>()).expect("la cause");
+        assert_eq!(cause.kind(), std::io::ErrorKind::NotFound);
 
         // Des types mélangés : en bindless, tous ne peuvent pas changer après le bind.
         let types = [VkDescriptorType::VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VkDescriptorType::VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, VkDescriptorType::VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VkDescriptorType::VK_DESCRIPTOR_TYPE_STORAGE_IMAGE];

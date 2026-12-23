@@ -45,8 +45,15 @@ impl Drop for RawFence {
 }
 
 impl RawFence {
-    pub fn wait_for(&self, wait_all: bool, timeout: u64) -> Result<(), VkError> {
-        self.device.vulkan().v1_0().vk_wait_for_fences(&self.device.vk_handle, &[self.vk_handle], VkBool32::from_bool(wait_all), timeout).into_result()
+    /// `true` si la fence est signalée, `false` si `timeout`, en nanosecondes, est écoulé avant.
+    ///
+    /// Un `timeout` de 0 n'attend pas : il indique seulement si le GPU a fini.
+    pub fn wait_for(&self, wait_all: bool, timeout: u64) -> Result<bool, VkError> {
+        match self.device.vulkan().v1_0().vk_wait_for_fences(&self.device.vk_handle, &[self.vk_handle], VkBool32::from_bool(wait_all), timeout) {
+            VkResult::VK_SUCCESS => Ok(true),
+            VkResult::VK_TIMEOUT => Ok(false),
+            erreur => Err(erreur.into()),
+        }
     }
 
     pub fn reset(&self) -> Result<(), VkError> {

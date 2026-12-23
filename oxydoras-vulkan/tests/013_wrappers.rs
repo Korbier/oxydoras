@@ -216,8 +216,9 @@ fn cree_les_autres_objets() -> Result<(), VkError> {
 
     let semaphore = RawSemaphore::new(device)?;
     let fence = RawFence::new(device, true)?; // déjà signalée : l'attente se termine tout de suite
-    fence.wait_for(true, 0)?;
+    assert!(fence.wait_for(true, 0)?);
     fence.reset()?;
+    assert!(!fence.wait_for(true, 0)?); // plus signalée : ce n'est pas une erreur
 
     drop(fence);
     drop(semaphore);
