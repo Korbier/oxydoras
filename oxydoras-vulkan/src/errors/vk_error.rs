@@ -24,6 +24,8 @@ pub enum VkError {
     BufferNotHostVisible,
     BufferWriteOutOfBounds { offset: usize, write_size: usize, buffer_size: usize },
 
+    ImageAlreadyBound,
+
     CommandPoolNoBufferCreated,
 
     ShaderModuleFileError { cause: Error },
@@ -47,6 +49,7 @@ impl Display for VkError {
             VkError::BufferNotMapped => write!(f, "[Buffer] Not mapped; call map() first"),
             VkError::BufferNotHostVisible => write!(f, "[Buffer] Memory is not HOST_VISIBLE, so it cannot be mapped"),
             VkError::BufferWriteOutOfBounds { offset, write_size, buffer_size } => write!(f, "[Buffer] Write out of bounds: offset={offset} + write_size={write_size} > buffer_size={buffer_size}"),
+            VkError::ImageAlreadyBound => write!(f, "[Image] Already bound to a memory"),
             VkError::CommandPoolNoBufferCreated => write!(f, "[CommandPool] No buffer created"),
             VkError::ShaderModuleFileError { cause } => write!(f, "[ShaderModule] Error during shader module loading : {}", cause),
             VkError::SwapChainNoSuitableSurfaceFormat => write!(f, "[SwapChain] No suitable surface format found"),

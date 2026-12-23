@@ -14,9 +14,10 @@ use oxydoras_vulkan::binding::constants::versions::VK_VERSION_1_3;
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_debug_utils_messenger_create_info_ext::VkDebugUtilsMessengerCallbackDataEXT;
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_flags::{VkDebugUtilsMessageSeverityFlagBitsEXT, VkDebugUtilsMessageTypeFlagBitsEXT};
 use oxydoras_vulkan::binding::vk_name::VkName;
-use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkCommandBufferLevel, VkDescriptorType, VkFormat, VkVertexInputRate};
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkCommandBufferLevel, VkDescriptorType, VkFormat, VkImageViewType, VkVertexInputRate};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_descriptor_set_layout_binding::VkDescriptorSetLayoutBinding;
-use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkBufferUsageFlags, VkImageUsageFlags, VkMemoryPropertyFlags, VkShaderStageFlags};
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkBufferUsageFlags, VkImageAspectFlags, VkImageUsageFlags, VkMemoryPropertyFlags, VkShaderStageFlags};
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_image_view_create_info::VkImageSubresourceRange;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_physical_device_features::VkPhysicalDeviceFeatures;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_pipeline_color_blend_attachment_state::VkPipelineColorBlendAttachmentState;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_pipeline_vertex_input_state_create_info::{VkVertexInputAttributeDescription, VkVertexInputBindingDescription};
@@ -33,7 +34,7 @@ use oxydoras_vulkan::wrappers::device::{RawDevice, RawDeviceDescription};
 use oxydoras_vulkan::wrappers::device_memory::{RawDeviceMemory, RawDeviceMemoryDescription};
 use oxydoras_vulkan::wrappers::fence::RawFence;
 use oxydoras_vulkan::wrappers::image::{RawImage, RawImageDescription};
-use oxydoras_vulkan::wrappers::image_view::RawImageView;
+use oxydoras_vulkan::wrappers::image_view::{RawImageView, RawImageViewDescription};
 use oxydoras_vulkan::wrappers::instance::{RawInstance, RawInstanceDescription};
 use oxydoras_vulkan::wrappers::physical_device::RawPhysicalDevice;
 use oxydoras_vulkan::wrappers::pipeline::{RawPipeline, RawPipelineDescription};
@@ -180,12 +181,23 @@ fn cree_les_autres_objets() -> Result<(), VkError> {
         memory_properties: VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
         ..Default::default()
     };
-    let image = RawImage::new(device, &description)?;
+    let mut image = RawImage::new(device, &description)?;
     let besoins = image.memory_requirements();
     let memory_type_index = moteur.physical_device.find_memory_type(besoins.memory_type_bits, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT)?;
-    let memoire_image = RawDeviceMemory::new(device, &RawDeviceMemoryDescription { size: besoins.size, memory_type_index })?;
+    let memoire_image = Arc::new(RawDeviceMemory::new(device, &RawDeviceMemoryDescription { size: besoins.size, memory_type_index })?);
     image.bind(&memoire_image)?;
-    let view = RawImageView::from_image(vulkan, device, &image)?;
+    assert!(matches!(image.bind(&memoire_image), Err(VkError::ImageAlreadyBound)));
+
+    let description = RawImageViewDescription {
+        view_type: VkImageViewType::VK_IMAGE_VIEW_TYPE_2D,
+        image_subresource_range: VkImageSubresourceRange {
+            aspect_mask: VkImageAspectFlags::VK_IMAGE_ASPECT_COLOR_BIT,
+            layer_count: 1,
+            level_count: 1,
+            ..Default::default()
+        },
+    };
+    let view = RawImageView::new(&Arc::new(image), &description)?;
     let sampler = RawSampler::new(vulkan, device)?;
 
     let bindings = [VkDescriptorSetLayoutBinding::default().descriptor_type(VkDescriptorType::VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER).descriptor_count(1).stage_flags(VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT)];
@@ -212,10 +224,9 @@ fn cree_les_autres_objets() -> Result<(), VkError> {
     bindless.destroy(vulkan, device);
     layout.destroy(vulkan, device);
     sampler.destroy(vulkan, device);
-    view.destroy(vulkan, device);
-    drop(image); // avant sa mémoire
     drop(memoire_image);
-    drop(buffer);
+    drop(view); // la dernière à garder l'image et sa mémoire
+    drop(buffer); // avant sa mémoire
     drop(memoire);
     moteur.detruire()
 }
