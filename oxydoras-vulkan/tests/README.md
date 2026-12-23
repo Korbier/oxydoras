@@ -24,6 +24,7 @@ Chaque test est aussi un exemple : il montre comment se servir du binding, puis 
 | `017_wrappers_triangle.rs` | Dessiner le triangle de `006` avec les wrappers et toolkit, puis vérifier ses pixels |
 | `018_memoire.rs` | Partager la mémoire du GPU entre plusieurs buffers et images de toolkit |
 | `019_choix_du_gpu.rs` | Choisir le GPU et ses queues avec toolkit, comprendre un refus, et mesurer le temps du GPU avec `synchronization2` |
+| `020_debugger.rs` | Choisir les messages de Vulkan à recevoir avec les wrappers, y compris pendant la création et la destruction de l'instance |
 
 Les numéros vont du plus simple au plus évolué : pour découvrir le binding, lis-les dans l'ordre.
 

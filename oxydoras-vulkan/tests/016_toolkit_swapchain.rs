@@ -61,10 +61,11 @@ fn cree_et_recree_un_swapchain() -> Result<(), VkError> {
         engine_name: c"oxydoras",
         engine_version: 1,
         api_version: VK_VERSION_1_3,
+        debugger: None,
     };
     let instance = Arc::new(RawInstance::new(&vulkan, &description)?);
     // SAFETY: `recevoir` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
-    let debugger = unsafe { RawDebugger::new(&instance, &RawDebuggerDescription { callback: Some(recevoir) }) }?;
+    let debugger = RawDebugger::new(&instance, &unsafe { RawDebuggerDescription::new(recevoir) })?;
 
     // SAFETY: la surface vient d'être créée avec cette instance, et rien d'autre ne la détruit.
     let surface = Arc::new(unsafe { RawSurface::from_handle(&instance, creer_surface_sans_fenetre(instance.vulkan(), &instance.handle())) }?);

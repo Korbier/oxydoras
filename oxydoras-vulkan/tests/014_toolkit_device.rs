@@ -61,11 +61,12 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
         engine_name: c"oxydoras",
         engine_version: 1,
         api_version: VK_VERSION_1_3,
+        debugger: None,
     };
     let vulkan = charger_vulkan();
     let instance = Arc::new(RawInstance::new(&vulkan, &description)?);
     // SAFETY: `recevoir` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
-    let debugger = unsafe { RawDebugger::new(&instance, &RawDebuggerDescription { callback: Some(recevoir) }) }?;
+    let debugger = RawDebugger::new(&instance, &unsafe { RawDebuggerDescription::new(recevoir) })?;
 
     let extensions = [VkName::new(KHR_SWAPCHAIN_EXTENSION_NAME)];
     let options = [

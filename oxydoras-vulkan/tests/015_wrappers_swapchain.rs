@@ -57,10 +57,11 @@ fn le_swapchain_garde_ses_parents_en_vie() -> Result<(), VkError> {
         engine_name: c"oxydoras",
         engine_version: 1,
         api_version: VK_VERSION_1_3,
+        debugger: None,
     };
     let instance = Arc::new(RawInstance::new(&vulkan, &description)?);
     // SAFETY: `recevoir` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
-    let debugger = unsafe { RawDebugger::new(&instance, &RawDebuggerDescription { callback: Some(recevoir) }) }?;
+    let debugger = RawDebugger::new(&instance, &unsafe { RawDebuggerDescription::new(recevoir) })?;
 
     // SAFETY: la surface vient d'être créée avec cette instance, et rien d'autre ne la détruit.
     let surface = Arc::new(unsafe { RawSurface::from_handle(&instance, creer_surface_sans_fenetre(instance.vulkan(), &instance.handle())) }?);
@@ -105,6 +106,8 @@ fn le_swapchain_garde_ses_parents_en_vie() -> Result<(), VkError> {
     // La fenêtre change de taille : le nouveau swapchain remplace l'ancien, que l'on détruit quand le GPU a fini.
     let description = RawSwapChainDescription { image_extent: VkExtent2D::new(128, 128), old_swapchain: Some(&ancien), ..description };
     let swap_chain = RawSwapChain::new(device.raw(), &surface, &description)?;
+    // Un swapchain ne se remplace qu'une fois.
+    assert!(matches!(RawSwapChain::new(device.raw(), &surface, &description), Err(VkError::SwapChainAlreadyReplaced)));
     device.raw().wait_idle()?;
     drop(ancien);
     assert!(swap_chain.image_count() >= capacites.min_image_count);

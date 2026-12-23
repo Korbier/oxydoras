@@ -6,6 +6,7 @@ use crate::binding::vk_vulkan_1_0::vk_constants::VkResult;
 use crate::binding::vk_vulkan_1_0::vk_handle::VkHandle;
 use crate::binding::vk_vulkan_1_0::vk_instance_create_info::VkInstanceCreateInfo;
 use crate::errors::vk_error::VkError;
+use crate::wrappers::debugger::RawDebuggerDescription;
 
 pub struct RawInstanceDescription<'a> {
     pub enabled_extension: Vec<VkName<'a>>,
@@ -15,6 +16,10 @@ pub struct RawInstanceDescription<'a> {
     pub engine_name: &'a CStr,
     pub engine_version: u32,
     pub api_version: u32,
+
+    /// Reçoit les messages de la création et de la destruction de l'instance, que `RawDebugger` ne peut pas voir. Pour les
+    /// autres, créer aussi un `RawDebugger`. Demande `VK_EXT_debug_utils` dans `enabled_extension`.
+    pub debugger: Option<RawDebuggerDescription>,
 }
 
 #[derive(Debug)]
@@ -32,7 +37,11 @@ impl RawInstance {
             .engine_version(description.engine_version)
             .api_version(description.api_version);
 
-        let create_info = VkInstanceCreateInfo::default().application_info(&app_info).set_enabled_layer_names(&description.enabled_layers).set_enabled_extension_names(&description.enabled_extension);
+        let mut debugger = description.debugger.as_ref().map(RawDebuggerDescription::create_info);
+        let mut create_info = VkInstanceCreateInfo::default().application_info(&app_info).set_enabled_layer_names(&description.enabled_layers).set_enabled_extension_names(&description.enabled_extension);
+        if let Some(debugger) = &mut debugger {
+            create_info = create_info.push_next(debugger);
+        }
 
         let mut vk_handle = VkHandle::default();
         // SAFETY: la description ne contient que des données qui vivent jusqu'à la fin de l'appel.
