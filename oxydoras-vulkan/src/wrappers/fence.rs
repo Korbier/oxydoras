@@ -7,6 +7,12 @@ use crate::binding::vk_vulkan_1_0::vk_types::VkBool32;
 use crate::errors::vk_error::VkError;
 use crate::wrappers::device::RawDevice;
 
+#[derive(Debug, Default, Clone, Copy)]
+pub struct RawFenceDescription {
+    /// Créée déjà signalée : la première attente se termine tout de suite. Utile pour la première frame.
+    pub signaled: bool,
+}
+
 #[derive(Debug)]
 pub struct RawFence {
     pub(crate) vk_handle: VkNonDispatchableHandle,
@@ -21,8 +27,12 @@ pub struct RawFence {
 /// handle()
 ///     Returns the underlying Vulkan handle.
 impl RawFence {
-    pub fn new(device: &Arc<RawDevice>, signaled: bool) -> Result<Self, VkError> {
-        let create_info = VkFenceCreateInfo::default().flags(if signaled { VkFenceCreateFlags::VK_FENCE_CREATE_SIGNALED_BIT } else { VkFenceCreateFlags::empty() });
+    pub fn new(device: &Arc<RawDevice>, description: &RawFenceDescription) -> Result<Self, VkError> {
+        let create_info = VkFenceCreateInfo::default().flags(if description.signaled {
+            VkFenceCreateFlags::VK_FENCE_CREATE_SIGNALED_BIT
+        } else {
+            VkFenceCreateFlags::empty()
+        });
 
         let mut vk_handle = VkNonDispatchableHandle::default();
         // SAFETY: le device est valide, et la description ne contient que des données qui vivent jusqu'à la fin de l'appel.

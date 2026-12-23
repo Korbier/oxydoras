@@ -3,7 +3,7 @@ use crate::binding::vk_vulkan_1_0::vk_flags::VkShaderStageFlags;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::errors::vk_error::VkError;
 use crate::toolkit::context::device::Device;
-use crate::wrappers::shader_module::RawShaderModule;
+use crate::wrappers::shader_module::{RawShaderModule, RawShaderModuleDescription};
 
 /// Un shader lu depuis un fichier SPIR-V.
 #[derive(Debug)]
@@ -14,7 +14,7 @@ pub struct ShaderModule {
 impl ShaderModule {
     pub fn new(device: &Device, stage: VkShaderStageFlags, source_path: &str) -> Result<Self, VkError> {
         let source = ShaderModule::read_source(source_path).map_err(|cause| VkError::ShaderModuleFileError { path: source_path.to_owned(), cause })?;
-        let raw_shader_module = RawShaderModule::new(device.raw(), stage, &source)?;
+        let raw_shader_module = RawShaderModule::new(device.raw(), &RawShaderModuleDescription { stage, source: &source })?;
 
         Ok(Self { raw_shader_module })
     }

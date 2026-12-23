@@ -60,7 +60,7 @@ fn le_swapchain_garde_ses_parents_en_vie() -> Result<(), VkError> {
     };
     let instance = Arc::new(RawInstance::new(&vulkan, &description)?);
     // SAFETY: `recevoir` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
-    let debugger = unsafe { RawDebugger::new(&instance, RawDebuggerDescription { callback: Some(recevoir) }) }?;
+    let debugger = unsafe { RawDebugger::new(&instance, &RawDebuggerDescription { callback: Some(recevoir) }) }?;
 
     // SAFETY: la surface vient d'être créée avec cette instance, et rien d'autre ne la détruit.
     let surface = Arc::new(unsafe { RawSurface::from_handle(&instance, creer_surface_sans_fenetre(instance.vulkan(), &instance.handle())) }?);

@@ -14,7 +14,7 @@ use oxydoras_vulkan::binding::constants::versions::VK_VERSION_1_3;
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_debug_utils_messenger_create_info_ext::VkDebugUtilsMessengerCallbackDataEXT;
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_flags::{VkDebugUtilsMessageSeverityFlagBitsEXT, VkDebugUtilsMessageTypeFlagBitsEXT};
 use oxydoras_vulkan::binding::vk_name::VkName;
-use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkCommandBufferLevel, VkDescriptorType, VkFormat, VkImageViewType, VkVertexInputRate};
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkCompareOp, VkFilter, VkSamplerAddressMode, VkCommandBufferLevel, VkDescriptorType, VkFormat, VkImageViewType, VkVertexInputRate};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_descriptor_set_layout_binding::VkDescriptorSetLayoutBinding;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkBufferUsageFlags, VkImageAspectFlags, VkImageUsageFlags, VkMemoryPropertyFlags, VkShaderStageFlags};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_image_view_create_info::VkImageSubresourceRange;
@@ -30,20 +30,20 @@ use oxydoras_vulkan::toolkit::context::physical_device::PhysicalDevice;
 use oxydoras_vulkan::wrappers::buffer::{RawBuffer, RawBufferDescription};
 use oxydoras_vulkan::wrappers::command_pool::{RawCommandPool, RawCommandPoolDescription};
 use oxydoras_vulkan::wrappers::debugger::{RawDebugger, RawDebuggerDescription};
-use oxydoras_vulkan::wrappers::descriptor_pool::RawDescriptorPool;
-use oxydoras_vulkan::wrappers::descriptor_set_layout::RawDescriptorSetLayout;
+use oxydoras_vulkan::wrappers::descriptor_pool::{RawDescriptorPool, RawDescriptorPoolDescription};
+use oxydoras_vulkan::wrappers::descriptor_set_layout::{RawDescriptorSetLayout, RawDescriptorSetLayoutDescription};
 use oxydoras_vulkan::wrappers::device::{RawDevice, RawDeviceDescription};
 use oxydoras_vulkan::wrappers::device_memory::{RawDeviceMemory, RawDeviceMemoryDescription};
-use oxydoras_vulkan::wrappers::fence::RawFence;
+use oxydoras_vulkan::wrappers::fence::{RawFence, RawFenceDescription};
 use oxydoras_vulkan::wrappers::image::{RawImage, RawImageDescription};
 use oxydoras_vulkan::wrappers::image_view::{RawImageView, RawImageViewDescription};
 use oxydoras_vulkan::wrappers::instance::{RawInstance, RawInstanceDescription};
 use oxydoras_vulkan::wrappers::pipeline::{RawPipeline, RawPipelineDescription};
 use oxydoras_vulkan::wrappers::pipeline_layout::{RawPipelineLayout, RawPipelineLayoutDescription};
 use oxydoras_vulkan::wrappers::queue::RawQueue;
-use oxydoras_vulkan::wrappers::sampler::RawSampler;
+use oxydoras_vulkan::wrappers::sampler::{RawSampler, RawSamplerDescription};
 use oxydoras_vulkan::wrappers::semaphore::RawSemaphore;
-use oxydoras_vulkan::wrappers::shader_module::RawShaderModule;
+use oxydoras_vulkan::wrappers::shader_module::{RawShaderModule, RawShaderModuleDescription};
 
 const VERTEX_SHADER: &[u8] = include_bytes!("shaders/triangle.vert.spv");
 const FRAGMENT_SHADER: &[u8] = include_bytes!("shaders/triangle.frag.spv");
@@ -95,7 +95,7 @@ impl Moteur {
         let instance = Arc::new(RawInstance::new(&vulkan, &description)?);
 
         // SAFETY: `recevoir` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
-        let debugger = unsafe { RawDebugger::new(&instance, RawDebuggerDescription { callback: Some(recevoir) }) }?;
+        let debugger = unsafe { RawDebugger::new(&instance, &RawDebuggerDescription { callback: Some(recevoir) }) }?;
 
         let physical_device = PhysicalDevice::enumerate(&instance)?.into_iter().next().expect("aucun pilote Vulkan trouvé");
         let famille = physical_device.raw_physical_device().queue_families().iter().position(|famille| famille.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
@@ -142,7 +142,10 @@ fn cree_un_pipeline() -> Result<(), VkError> {
     let moteur = Moteur::new()?;
     let device = &moteur.device;
 
-    let shaders = [RawShaderModule::new(device, VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT, &mots(VERTEX_SHADER))?, RawShaderModule::new(device, VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT, &mots(FRAGMENT_SHADER))?];
+    let shaders = [
+        RawShaderModule::new(device, &RawShaderModuleDescription { stage: VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT, source: &mots(VERTEX_SHADER) })?,
+        RawShaderModule::new(device, &RawShaderModuleDescription { stage: VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT, source: &mots(FRAGMENT_SHADER) })?,
+    ];
     let layout = RawPipelineLayout::new(device, &RawPipelineLayoutDescription { set_layouts: &[], push_constant_ranges: &[] })?;
 
     // Un sommet : une position (2 `f32`) puis une couleur (3 `f32`), comme dans `shaders/triangle.vert`.
@@ -202,16 +205,22 @@ fn cree_les_autres_objets() -> Result<(), VkError> {
         },
     };
     let view = RawImageView::new(&Arc::new(image), &description)?;
-    let sampler = RawSampler::new(device)?;
+    let sampler = RawSampler::new(device, &RawSamplerDescription::default())?;
+
+    // Une texture sans répétition ni flou, et un sampler pour lire une ombre.
+    let bord = VkSamplerAddressMode::VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+    let description = RawSamplerDescription { mag_filter: VkFilter::VK_FILTER_NEAREST, address_mode_u: bord, address_mode_v: bord, ..Default::default() };
+    let pixels = RawSampler::new(device, &description)?;
+    let ombre = RawSampler::new(device, &RawSamplerDescription { compare_op: Some(VkCompareOp::VK_COMPARE_OP_LESS), ..Default::default() })?;
 
     let bindings = [VkDescriptorSetLayoutBinding::default().descriptor_type(VkDescriptorType::VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER).descriptor_count(1).stage_flags(VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT)];
-    let layout = RawDescriptorSetLayout::new(device, &bindings, &[])?;
-    let bindless = RawDescriptorSetLayout::new(device, &bindings, &[VkDescriptorBindingFlags::VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT])?;
+    let layout = RawDescriptorSetLayout::new(device, &RawDescriptorSetLayoutDescription { bindings: &bindings, ..Default::default() })?;
+    let bindless = RawDescriptorSetLayout::new(device, &RawDescriptorSetLayoutDescription { bindings: &bindings, binding_flags: &[VkDescriptorBindingFlags::VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT] })?;
     assert!(layout.get_binding(0).is_some());
     let pipeline_layout = RawPipelineLayout::new(device, &RawPipelineLayoutDescription { set_layouts: &[&layout, &bindless], push_constant_ranges: &[] })?;
 
     let taille = VkDescriptorPoolSize { descriptor_type: VkDescriptorType::VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, descriptor_count: 1 };
-    let descriptor_pool = RawDescriptorPool::new(device, 1, &[taille], true)?;
+    let descriptor_pool = RawDescriptorPool::new(device, &RawDescriptorPoolDescription { max_sets: 1, pool_sizes: &[taille], update_after_bind: true })?;
 
     let command_pool = RawCommandPool::new(device, &RawCommandPoolDescription { queue_family_index: moteur.famille })?;
     let command_buffers = command_pool.allocate_command_buffers(VkCommandBufferLevel::VK_COMMAND_BUFFER_LEVEL_PRIMARY, 2)?;
@@ -223,7 +232,7 @@ fn cree_les_autres_objets() -> Result<(), VkError> {
     assert!(matches!(RawQueue::new(device, inconnue), Err(VkError::DeviceQueueFamilyNotRequested { family }) if family == inconnue));
 
     let semaphore = RawSemaphore::new(device)?;
-    let fence = RawFence::new(device, true)?; // déjà signalée : l'attente se termine tout de suite
+    let fence = RawFence::new(device, &RawFenceDescription { signaled: true })?; // déjà signalée : l'attente se termine tout de suite
     assert!(fence.wait_for(true, 0)?);
     fence.reset()?;
     assert!(!fence.wait_for(true, 0)?); // plus signalée : ce n'est pas une erreur
@@ -235,6 +244,8 @@ fn cree_les_autres_objets() -> Result<(), VkError> {
     drop(pipeline_layout);
     drop(bindless);
     drop(layout);
+    drop(ombre);
+    drop(pixels);
     drop(sampler);
     drop(memoire_image);
     drop(view); // la dernière à garder l'image et sa mémoire

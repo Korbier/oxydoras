@@ -6,6 +6,14 @@ use crate::wrappers::device::RawDevice;
 use crate::binding::vk_vulkan_1_0::vk_constants::VkResult;
 use crate::errors::vk_error::VkError;
 
+#[derive(Debug, Default, Clone, Copy)]
+pub struct RawShaderModuleDescription<'a> {
+    pub stage: VkShaderStageFlags,
+
+    /// Du SPIR-V, que Vulkan copie : il n'a pas besoin de vivre après l'appel.
+    pub source: &'a [u32],
+}
+
 #[derive(Debug)]
 pub struct RawShaderModule {
     pub(crate) vk_handle: VkNonDispatchableHandle,
@@ -22,9 +30,8 @@ pub struct RawShaderModule {
 /// handle()
 ///     Returns the underlying Vulkan handle.
 impl RawShaderModule {
-    /// `source` est du SPIR-V, que Vulkan copie : elle n'a pas besoin de vivre après l'appel.
-    pub fn new(device: &Arc<RawDevice>, stage: VkShaderStageFlags, source: &[u32]) -> Result<Self, VkError> {
-        let shader_module_create_info = VkShaderModuleCreateInfo::default().code(source);
+    pub fn new(device: &Arc<RawDevice>, description: &RawShaderModuleDescription) -> Result<Self, VkError> {
+        let shader_module_create_info = VkShaderModuleCreateInfo::default().code(description.source);
 
         let mut vk_handle = VkNonDispatchableHandle::default();
         // SAFETY: le device est valide, et la description ne contient que des données qui vivent jusqu'à la fin de l'appel.
@@ -33,7 +40,7 @@ impl RawShaderModule {
             return Err(result.into());
         }
 
-        Ok(Self { vk_handle, device: Arc::clone(device), stage })
+        Ok(Self { vk_handle, device: Arc::clone(device), stage: description.stage })
     }
 
     pub fn handle(&self) -> VkNonDispatchableHandle {

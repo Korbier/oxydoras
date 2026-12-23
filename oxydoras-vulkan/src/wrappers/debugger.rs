@@ -26,7 +26,7 @@ impl RawDebugger {
     /// # Safety
     /// Vulkan appelle `callback` lui-même : elle doit lire ses paramètres comme la spécification le décrit, ne pas appeler
     /// Vulkan et ne pas laisser sortir de panique. `vk_debug_callback`, du binding, respecte ces règles.
-    pub unsafe fn new(instance: &Arc<RawInstance>, description: RawDebuggerDescription) -> Result<Self, VkError> {
+    pub unsafe fn new(instance: &Arc<RawInstance>, description: &RawDebuggerDescription) -> Result<Self, VkError> {
         let debug_utils_messenger_create_info = VkDebugUtilsMessengerCreateInfoEXT::default().pfn_user_callback(description.callback);
 
         let mut vk_handle = VkNonDispatchableHandle::default();

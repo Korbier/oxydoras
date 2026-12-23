@@ -24,6 +24,10 @@ pub struct DeviceDescription<'a> {
     /// `PhysicalDevice::support_dynamic_rendering_features`.
     pub use_dynamic_rendering: bool,
 
+    /// Active l'anisotropie, dont `RawSamplerDescription::max_anisotropy` a besoin. Le GPU doit la proposer, voir
+    /// `PhysicalDevice::support_sampler_anysotropy`.
+    pub use_sampler_anisotropy: bool,
+
     pub extensions: &'a [VkName<'a>],
 }
 
@@ -40,7 +44,7 @@ pub struct Device {
 
 impl Device {
     pub fn new(physical_device: PhysicalDevice, device_description: &DeviceDescription) -> Result<Self, VkError> {
-        let enabled_features = VkPhysicalDeviceFeatures::default();
+        let enabled_features = VkPhysicalDeviceFeatures { sampler_anisotropy: VkBool32::from_bool(device_description.use_sampler_anisotropy), ..Default::default() };
 
         let raw_device_description = RawDeviceDescription {
             enabled_extensions: device_description.extensions,

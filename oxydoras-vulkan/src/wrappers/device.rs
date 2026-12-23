@@ -45,6 +45,7 @@ pub struct RawDevice {
 /// handle()
 ///     Returns the underlying Vulkan handle.
 impl RawDevice {
+    /// La description est donnée par valeur, contrairement aux autres : Vulkan chaîne les options en écrivant dedans.
     pub fn new(physical_device: &RawPhysicalDevice, mut device_description: RawDeviceDescription) -> Result<Self, VkError> {
         let instance = physical_device.instance();
         let queue_families = RawDevice::list_queue_families(&device_description);

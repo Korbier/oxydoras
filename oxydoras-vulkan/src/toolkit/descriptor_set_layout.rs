@@ -4,7 +4,7 @@ use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchable
 use crate::binding::vk_vulkan_1_2::vk_flags::VkDescriptorBindingFlags;
 use crate::errors::vk_error::VkError;
 use crate::toolkit::context::device::Device;
-use crate::wrappers::descriptor_set_layout::RawDescriptorSetLayout;
+use crate::wrappers::descriptor_set_layout::{RawDescriptorSetLayout, RawDescriptorSetLayoutDescription};
 
 #[derive(Debug)]
 pub struct DescriptorSetLayout {
@@ -13,7 +13,7 @@ pub struct DescriptorSetLayout {
 
 impl DescriptorSetLayout {
     pub fn new(device: &Device, bindings: &[VkDescriptorSetLayoutBinding<'static>]) -> Result<Self, VkError> {
-        let raw_descriptor_set_layout = RawDescriptorSetLayout::new(device.raw(), bindings, &[])?;
+        let raw_descriptor_set_layout = RawDescriptorSetLayout::new(device.raw(), &RawDescriptorSetLayoutDescription { bindings, ..Default::default() })?;
 
         Ok(Self { raw_descriptor_set_layout })
     }
@@ -24,7 +24,7 @@ impl DescriptorSetLayout {
     /// Le device doit avoir été créé avec `use_bindless_descriptor`.
     pub fn bindless(device: &Device, bindings: &[VkDescriptorSetLayoutBinding<'static>]) -> Result<Self, VkError> {
         let binding_flags: Vec<_> = bindings.iter().map(|binding| DescriptorSetLayout::bindless_flags(binding.descriptor_type)).collect();
-        let raw_descriptor_set_layout = RawDescriptorSetLayout::new(device.raw(), bindings, &binding_flags)?;
+        let raw_descriptor_set_layout = RawDescriptorSetLayout::new(device.raw(), &RawDescriptorSetLayoutDescription { bindings, binding_flags: &binding_flags })?;
 
         Ok(Self { raw_descriptor_set_layout })
     }
