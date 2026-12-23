@@ -218,6 +218,11 @@ fn cree_les_autres_objets() -> Result<(), VkError> {
     let layout = RawDescriptorSetLayout::new(device, &RawDescriptorSetLayoutDescription { bindings: &bindings, ..Default::default() })?;
     let bindless = RawDescriptorSetLayout::new(device, &RawDescriptorSetLayoutDescription { bindings: &bindings, binding_flags: &[VkDescriptorBindingFlags::VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT] })?;
     assert!(layout.get_binding(0).is_some());
+
+    // Deux flags pour un seul binding : refusé avant d'appeler Vulkan.
+    let flags = [VkDescriptorBindingFlags::VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT; 2];
+    let resultat = RawDescriptorSetLayout::new(device, &RawDescriptorSetLayoutDescription { bindings: &bindings, binding_flags: &flags });
+    assert!(matches!(resultat, Err(VkError::DescriptorSetLayoutFlagsMismatch { binding_count: 1, flags_count: 2 })));
     let pipeline_layout = RawPipelineLayout::new(device, &RawPipelineLayoutDescription { set_layouts: &[&layout, &bindless], push_constant_ranges: &[] })?;
 
     let taille = VkDescriptorPoolSize { descriptor_type: VkDescriptorType::VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, descriptor_count: 1 };

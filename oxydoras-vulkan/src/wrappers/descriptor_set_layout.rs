@@ -13,7 +13,7 @@ use std::sync::Arc;
 pub struct RawDescriptorSetLayoutDescription<'a> {
     pub bindings: &'a [VkDescriptorSetLayoutBinding<'static>],
 
-    /// Vide, ou un élément par binding, dans le même ordre.
+    /// Vide, ou un élément par binding, dans le même ordre. Sinon, `new` renvoie `VkError::DescriptorSetLayoutFlagsMismatch`.
     pub binding_flags: &'a [VkDescriptorBindingFlags],
 }
 
@@ -28,6 +28,11 @@ pub struct RawDescriptorSetLayout {
 impl RawDescriptorSetLayout {
     pub fn new(device: &Arc<RawDevice>, description: &RawDescriptorSetLayoutDescription) -> Result<Self, VkError> {
         let RawDescriptorSetLayoutDescription { bindings, binding_flags } = *description;
+        // Vulkan lirait au-delà de la slice la plus courte.
+        if !binding_flags.is_empty() && binding_flags.len() != bindings.len() {
+            return Err(VkError::DescriptorSetLayoutFlagsMismatch { binding_count: bindings.len(), flags_count: binding_flags.len() });
+        }
+
         let mut binding_flags_create_info = VkDescriptorSetLayoutBindingFlagsCreateInfo::default().binding_flags(binding_flags);
         let mut create_info = VkDescriptorSetLayoutCreateInfo::default().bindings(bindings);
 

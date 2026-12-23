@@ -1,5 +1,4 @@
 use std::sync::Arc;
-use crate::binding::vk_vulkan_1_0::vk_types::VkSharingMode;
 use crate::binding::vk_vulkan_1_0::vk_buffer_create_info::VkBufferCreateInfo;
 use crate::binding::vk_vulkan_1_0::vk_constants::VkResult;
 use crate::binding::vk_vulkan_1_0::vk_flags::{VkBufferUsageFlags, VkMemoryPropertyFlags};
@@ -14,12 +13,11 @@ pub struct RawBufferDescription {
     pub size: u64,
     pub usage: VkBufferUsageFlags,
     pub memory_properties: VkMemoryPropertyFlags,
-    pub sharing_mode: VkSharingMode,
 }
 
 impl RawBufferDescription {
     pub fn new(size: u64, usage: VkBufferUsageFlags, memory_properties: VkMemoryPropertyFlags) -> Self {
-        Self { size, usage, memory_properties, sharing_mode: VkSharingMode::VK_SHARING_MODE_EXCLUSIVE }
+        Self { size, usage, memory_properties }
     }
 }
 
@@ -39,7 +37,8 @@ pub struct RawBuffer {
 
 impl RawBuffer {
     pub fn new(device: &Arc<RawDevice>, buffer_description: &RawBufferDescription) -> Result<Self, VkError> {
-        let create_infos = VkBufferCreateInfo::default().size(buffer_description.size).usage(buffer_description.usage).sharing_mode(buffer_description.sharing_mode);
+        // `EXCLUSIVE` par défaut : une seule famille de queues se sert du buffer.
+        let create_infos = VkBufferCreateInfo::default().size(buffer_description.size).usage(buffer_description.usage);
 
         let mut vk_handle = VkNonDispatchableHandle::default();
         // SAFETY: le device est valide, et la description ne contient que des données qui vivent jusqu'à la fin de l'appel.
