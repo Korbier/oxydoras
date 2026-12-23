@@ -1,26 +1,38 @@
-use crate::binding::vk_vulkan::VkVulkan;
+use std::sync::Arc;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::errors::vk_error::VkError;
+use crate::wrappers::instance::RawInstance;
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct RawSurface {
     pub(crate) vk_handle: VkNonDispatchableHandle,
+    instance: Arc<RawInstance>,
 }
 
 /// Allocated by a window context.
 impl RawSurface {
-    pub fn from_handle(surface_handle: *mut u64) -> Result<Self, VkError> {
-        let surface = RawSurface { vk_handle: VkNonDispatchableHandle::from(surface_handle) };
+    /// Prend possession de la surface : `Drop` la détruira.
+    ///
+    /// # Safety
+    ///
+    /// `surface_handle` est une surface valide, créée avec `instance`, et personne d'autre ne la détruit.
+    pub unsafe fn from_handle(instance: &Arc<RawInstance>, surface_handle: VkNonDispatchableHandle) -> Result<Self, VkError> {
+        // Sans cette extension, `Drop` ne pourrait pas détruire la surface.
+        instance.vulkan().khr_surface()?;
 
-        Ok(surface)
+        Ok(Self { vk_handle: surface_handle, instance: Arc::clone(instance) })
     }
 
     pub fn handle(&self) -> VkNonDispatchableHandle {
         self.vk_handle
     }
+}
 
-    pub fn destroy(&self, vk_vulkan: &VkVulkan, instance: &crate::wrappers::instance::RawInstance) -> Result<(), VkError> {
-        vk_vulkan.khr_surface()?.vk_destroy_surface_khr(&instance.vk_handle, self.vk_handle);
-        Ok(())
+impl Drop for RawSurface {
+    fn drop(&mut self) {
+        // Toujours `Ok` ici : `from_handle` l'a vérifié.
+        if let Ok(khr_surface) = self.instance.vulkan().khr_surface() {
+            khr_surface.vk_destroy_surface_khr(&self.instance.vk_handle, self.vk_handle);
+        }
     }
 }

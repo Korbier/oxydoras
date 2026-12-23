@@ -1,8 +1,8 @@
 use std::ffi::CStr;
-use crate::binding::vk_vulkan::VkVulkan;
 use crate::binding::vk_vulkan_1_0::vk_flags::VkMemoryPropertyFlags;
 use crate::binding::vk_vulkan_1_0::vk_handle::VkHandle;
 use crate::errors::vk_error::VkError;
+use crate::wrappers::instance::RawInstance;
 use crate::wrappers::physical_device::RawPhysicalDevice;
 
 #[derive(Debug)]
@@ -11,8 +11,8 @@ pub struct PhysicalDevice {
 }
 
 impl PhysicalDevice {
-    pub fn new(vk_vulkan: &VkVulkan, physical_device_handle: VkHandle) -> Result<Self, VkError> {
-        Ok(Self { raw_physical_device: RawPhysicalDevice::from_handle(vk_vulkan, physical_device_handle)? })
+    pub fn new(instance: &RawInstance, physical_device_handle: VkHandle) -> Result<Self, VkError> {
+        Ok(Self { raw_physical_device: RawPhysicalDevice::from_handle(instance, physical_device_handle)? })
     }
 
     pub fn raw_physical_device(&self) -> &RawPhysicalDevice {

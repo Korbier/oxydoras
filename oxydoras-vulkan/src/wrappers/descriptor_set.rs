@@ -2,7 +2,7 @@ use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchable
 
 /// Allocated by a VkDescriptorPool.
 /// Lifetime is managed by the pool.
-#[derive(Debug, Default, Copy, Clone)]
+#[derive(Debug, Copy, Clone)]
 pub struct RawDescriptorSet {
     pub(crate) vk_handle: VkNonDispatchableHandle,
 }

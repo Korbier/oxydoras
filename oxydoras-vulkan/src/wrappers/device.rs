@@ -82,8 +82,8 @@ impl Drop for RawDevice {
 }
 
 impl RawDevice {
-    pub fn wait_idle(&self, vk_vulkan: &VkVulkan) -> Result<(), VkError> {
-        vk_vulkan.v1_0().vk_device_wait_idle(&self.vk_handle).into_result()
+    pub fn wait_idle(&self) -> Result<(), VkError> {
+        self.vulkan.v1_0().vk_device_wait_idle(&self.vk_handle).into_result()
     }
 }
 

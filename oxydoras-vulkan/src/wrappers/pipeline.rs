@@ -1,4 +1,4 @@
-use crate::binding::vk_vulkan::VkVulkan;
+use std::sync::Arc;
 use crate::binding::vk_vulkan_1_0::vk_constants::{VkCompareOp, VkDynamicState, VkFormat};
 use crate::binding::vk_vulkan_1_0::vk_flags::VkCullModeFlags;
 use crate::binding::vk_vulkan_1_0::vk_graphics_pipeline_create_info::VkGraphicsPipelineCreateInfo;
@@ -65,9 +65,10 @@ impl Default for RawPipelineDescription<'_> {
     }
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct RawPipeline {
     pub(crate) vk_handle: VkNonDispatchableHandle,
+    device: Arc<RawDevice>,
 }
 
 /// Wrapper pattern
@@ -77,13 +78,8 @@ pub struct RawPipeline {
 ///
 /// handle()
 ///     Returns the underlying Vulkan handle.
-///
-/// destroy(...)
-///     Releases the Vulkan resource.
 impl RawPipeline {
-    pub fn new(vk_vulkan: &VkVulkan, vk_device: &RawDevice, pipeline_layout: &RawPipelineLayout, description: &RawPipelineDescription) -> Result<Self, VkError> {
-        let mut pipeline = RawPipeline::default();
-
+    pub fn new(device: &Arc<RawDevice>, pipeline_layout: &RawPipelineLayout, description: &RawPipelineDescription) -> Result<Self, VkError> {
         // Une variable par structure : `create_info` ne garde que leur adresse, elles doivent donc vivre jusqu'à la création.
         let shader_stages = RawPipeline::create_shader_stages_create_info(description);
         let vertex_input_state = RawPipeline::create_pipeline_vertex_input_state_create_info(description);
@@ -115,19 +111,19 @@ impl RawPipeline {
 
         let mut pipelines = [VkNonDispatchableHandle::default()];
 
-        vk_vulkan.v1_0().vk_create_graphics_pipelines(&vk_device.vk_handle, VkNonDispatchableHandle::null(), &[create_info], &mut pipelines).into_result()?;
+        device.vulkan().v1_0().vk_create_graphics_pipelines(&device.vk_handle, VkNonDispatchableHandle::null(), &[create_info], &mut pipelines).into_result()?;
 
-        pipeline.vk_handle = pipelines[0];
-
-        Ok(pipeline)
+        Ok(Self { vk_handle: pipelines[0], device: Arc::clone(device) })
     }
 
     pub fn handle(&self) -> VkNonDispatchableHandle {
         self.vk_handle
     }
+}
 
-    pub fn destroy(&self, vk_vulkan: &VkVulkan, device: &RawDevice) {
-        vk_vulkan.v1_0().vk_destroy_pipeline(&device.vk_handle, self.vk_handle);
+impl Drop for RawPipeline {
+    fn drop(&mut self) {
+        self.device.vulkan().v1_0().vk_destroy_pipeline(&self.device.vk_handle, self.vk_handle);
     }
 }
 

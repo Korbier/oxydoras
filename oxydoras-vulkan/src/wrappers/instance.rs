@@ -78,7 +78,7 @@ impl Drop for RawInstance {
 
 //Public
 impl RawInstance {
-    pub fn enumerate_physical_devices(&self, vk_vulkan: &VkVulkan) -> Result<Vec<VkHandle>, VkError> {
-        Ok(vk_vulkan.v1_0().vk_enumerate_physical_devices(&self.vk_handle)?)
+    pub fn enumerate_physical_devices(&self) -> Result<Vec<VkHandle>, VkError> {
+        Ok(self.vulkan.v1_0().vk_enumerate_physical_devices(&self.vk_handle)?)
     }
 }
