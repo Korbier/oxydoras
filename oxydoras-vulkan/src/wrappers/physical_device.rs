@@ -1,3 +1,4 @@
+use std::sync::Arc;
 use crate::binding::vk_vulkan::VkVulkan;
 use crate::binding::vk_vulkan_1_0::vk_extension_properties::VkExtensionProperties;
 use crate::binding::vk_vulkan_1_0::vk_handle::VkHandle;
@@ -11,9 +12,11 @@ use crate::binding::vk_vulkan_1_3::vk_physical_device_dynamic_rendering_features
 use crate::errors::vk_error::VkError;
 use crate::wrappers::instance::RawInstance;
 
+/// Un GPU et ce qu'il sait faire. Pas de `Drop` : il appartient à l'instance.
 #[derive(Debug)]
 pub struct RawPhysicalDevice {
     pub(crate) vk_handle: VkHandle,
+    instance: Arc<RawInstance>,
 
     pub(crate) extension_properties: Vec<VkExtensionProperties>,
     pub(crate) queue_families: Vec<VkQueueFamilyProperties2>,
@@ -26,13 +29,19 @@ pub struct RawPhysicalDevice {
 }
 
 impl RawPhysicalDevice {
-    /// `physical_device_handle` vient de `RawInstance::enumerate_physical_devices`, sur la même instance.
-    pub fn from_handle(instance: &RawInstance, physical_device_handle: VkHandle) -> Result<Self, VkError> {
+    /// Tous les GPU de la machine, dans l'ordre donné par Vulkan.
+    pub fn enumerate(instance: &Arc<RawInstance>) -> Result<Vec<Self>, VkError> {
+        instance.enumerate_physical_devices()?.into_iter().map(|handle| Self::from_handle(instance, handle)).collect()
+    }
+
+    /// Privée : `physical_device_handle` doit venir de `instance`.
+    fn from_handle(instance: &Arc<RawInstance>, physical_device_handle: VkHandle) -> Result<Self, VkError> {
         let vk_vulkan = instance.vulkan();
         let (features, dynamic_rendering_features, descriptor_indexing_features) = Self::retrieve_features(vk_vulkan, &physical_device_handle);
 
         Ok(RawPhysicalDevice {
             vk_handle: physical_device_handle,
+            instance: Arc::clone(instance),
             // SAFETY: `physical_device_handle` vient de cette instance, voir `from_handle`.
             extension_properties: unsafe { vk_vulkan.v1_0().vk_enumerate_device_extension_properties(&physical_device_handle) }?,
             // SAFETY: `physical_device_handle` vient de cette instance, voir `from_handle`.
@@ -47,6 +56,10 @@ impl RawPhysicalDevice {
 
     pub fn handle(&self) -> VkHandle {
         self.vk_handle
+    }
+
+    pub(crate) fn instance(&self) -> &Arc<RawInstance> {
+        &self.instance
     }
 
     pub fn properties(&self) -> &VkPhysicalDeviceProperties {

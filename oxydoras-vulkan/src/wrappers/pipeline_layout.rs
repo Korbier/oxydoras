@@ -4,11 +4,12 @@ use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchable
 use crate::binding::vk_vulkan_1_0::vk_pipeline_layout_create_info::VkPipelineLayoutCreateInfo;
 use crate::binding::vk_vulkan_1_0::vk_types::VkPushConstantRange;
 use crate::errors::vk_error::VkError;
+use crate::wrappers::descriptor_set_layout::RawDescriptorSetLayout;
 use crate::wrappers::device::RawDevice;
 
 #[derive(Debug, Clone, Copy)]
 pub struct RawPipelineLayoutDescription<'a> {
-    pub set_layouts: &'a [VkNonDispatchableHandle],
+    pub set_layouts: &'a [&'a RawDescriptorSetLayout],
     pub push_constant_ranges: &'a [VkPushConstantRange],
 }
 
@@ -27,7 +28,8 @@ pub struct RawPipelineLayout {
 ///     Returns the underlying Vulkan handle.
 impl RawPipelineLayout {
     pub fn new(device: &Arc<RawDevice>, description: &RawPipelineLayoutDescription) -> Result<Self, VkError> {
-        let create_info = VkPipelineLayoutCreateInfo::default().set_layouts(description.set_layouts).push_constant_ranges(description.push_constant_ranges);
+        let set_layouts: Vec<_> = description.set_layouts.iter().map(|layout| layout.handle()).collect();
+        let create_info = VkPipelineLayoutCreateInfo::default().set_layouts(&set_layouts).push_constant_ranges(description.push_constant_ranges);
 
         let mut vk_handle = VkNonDispatchableHandle::default();
         // SAFETY: le device est valide, et la description ne contient que des données qui vivent jusqu'à la fin de l'appel.

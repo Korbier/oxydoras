@@ -40,6 +40,7 @@ use oxydoras_vulkan::wrappers::image_view::{RawImageView, RawImageViewDescriptio
 use oxydoras_vulkan::wrappers::instance::{RawInstance, RawInstanceDescription};
 use oxydoras_vulkan::wrappers::pipeline::{RawPipeline, RawPipelineDescription};
 use oxydoras_vulkan::wrappers::pipeline_layout::{RawPipelineLayout, RawPipelineLayoutDescription};
+use oxydoras_vulkan::wrappers::queue::RawQueue;
 use oxydoras_vulkan::wrappers::sampler::RawSampler;
 use oxydoras_vulkan::wrappers::semaphore::RawSemaphore;
 use oxydoras_vulkan::wrappers::shader_module::RawShaderModule;
@@ -93,10 +94,10 @@ impl Moteur {
         };
         let instance = Arc::new(RawInstance::new(&vulkan, &description)?);
 
-        let debugger = RawDebugger::new(&instance, RawDebuggerDescription { callback: Some(recevoir) })?;
+        // SAFETY: `recevoir` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
+        let debugger = unsafe { RawDebugger::new(&instance, RawDebuggerDescription { callback: Some(recevoir) }) }?;
 
-        let handle = *instance.enumerate_physical_devices()?.first().expect("aucun pilote Vulkan trouvé");
-        let physical_device = PhysicalDevice::new(&instance, handle)?;
+        let physical_device = PhysicalDevice::enumerate(&instance)?.into_iter().next().expect("aucun pilote Vulkan trouvé");
         let famille = physical_device.raw_physical_device().queue_families().iter().position(|famille| famille.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
 
         let features = VkPhysicalDeviceFeatures::default();
@@ -118,7 +119,7 @@ impl Moteur {
             compute_queue_indice: famille,
             present_queue_indice: famille,
         };
-        let device = Arc::new(RawDevice::new(&instance, physical_device.raw_physical_device(), description)?);
+        let device = Arc::new(RawDevice::new(physical_device.raw_physical_device(), description)?);
 
         Ok(Self { instance, debugger, physical_device, device, famille })
     }
@@ -126,6 +127,7 @@ impl Moteur {
     /// Détruit le device et l'instance, puis échoue si les validation layers ont signalé quelque chose.
     fn detruire(self) -> Result<(), VkError> {
         drop(self.device);
+        drop(self.physical_device); // garde aussi l'instance en vie
         drop(self.debugger);
         drop(self.instance);
 
@@ -206,6 +208,7 @@ fn cree_les_autres_objets() -> Result<(), VkError> {
     let layout = RawDescriptorSetLayout::new(device, &bindings, &[])?;
     let bindless = RawDescriptorSetLayout::new(device, &bindings, &[VkDescriptorBindingFlags::VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT])?;
     assert!(layout.get_binding(0).is_some());
+    let pipeline_layout = RawPipelineLayout::new(device, &RawPipelineLayoutDescription { set_layouts: &[&layout, &bindless], push_constant_ranges: &[] })?;
 
     let taille = VkDescriptorPoolSize { descriptor_type: VkDescriptorType::VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, descriptor_count: 1 };
     let descriptor_pool = RawDescriptorPool::new(device, 1, &[taille], true)?;
@@ -213,6 +216,11 @@ fn cree_les_autres_objets() -> Result<(), VkError> {
     let command_pool = RawCommandPool::new(device, &RawCommandPoolDescription { queue_family_index: moteur.famille })?;
     let command_buffers = command_pool.allocate_command_buffers(VkCommandBufferLevel::VK_COMMAND_BUFFER_LEVEL_PRIMARY, 2)?;
     assert_eq!(command_buffers.len(), 2);
+
+    // Le device n'a créé une queue que pour `famille`.
+    RawQueue::new(device, moteur.famille)?.wait_idle()?;
+    let inconnue = moteur.famille + 1;
+    assert!(matches!(RawQueue::new(device, inconnue), Err(VkError::DeviceQueueFamilyNotRequested { family }) if family == inconnue));
 
     let semaphore = RawSemaphore::new(device)?;
     let fence = RawFence::new(device, true)?; // déjà signalée : l'attente se termine tout de suite
@@ -224,6 +232,7 @@ fn cree_les_autres_objets() -> Result<(), VkError> {
     drop(semaphore);
     drop(command_pool);
     drop(descriptor_pool);
+    drop(pipeline_layout);
     drop(bindless);
     drop(layout);
     drop(sampler);

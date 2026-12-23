@@ -7,7 +7,6 @@ use crate::binding::vk_vulkan_1_3::vk_physical_device_dynamic_rendering_features
 use crate::errors::vk_error::VkError;
 use crate::toolkit::context::physical_device::PhysicalDevice;
 use crate::wrappers::device::{RawDevice, RawDeviceDescription};
-use crate::wrappers::instance::RawInstance;
 use crate::wrappers::queue::RawQueue;
 
 #[derive(Debug, Default, Clone, Copy)]
@@ -40,7 +39,7 @@ pub struct Device {
 }
 
 impl Device {
-    pub fn new(instance: &Arc<RawInstance>, physical_device: PhysicalDevice, device_description: &DeviceDescription) -> Result<Self, VkError> {
+    pub fn new(physical_device: PhysicalDevice, device_description: &DeviceDescription) -> Result<Self, VkError> {
         let enabled_features = VkPhysicalDeviceFeatures::default();
 
         let raw_device_description = RawDeviceDescription {
@@ -54,7 +53,7 @@ impl Device {
             present_queue_indice: device_description.present_queue_indice,
         };
 
-        let raw_device = Arc::new(RawDevice::new(instance, physical_device.raw_physical_device(), raw_device_description)?);
+        let raw_device = Arc::new(RawDevice::new(physical_device.raw_physical_device(), raw_device_description)?);
 
         let device = Device {
             raw_graphic_queue: RawQueue::new(&raw_device, device_description.graphic_queue_indice)?,
