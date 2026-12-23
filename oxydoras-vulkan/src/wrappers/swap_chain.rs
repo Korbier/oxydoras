@@ -4,7 +4,6 @@ use crate::binding::vk_extension::vk_khr_surface::vk_surface_format_khr::VkSurfa
 use crate::binding::vk_extension::vk_khr_surface::vk_types::VkPresentModeKHR;
 use crate::binding::vk_extension::vk_khr_swapchain::vk_swapchain_create_info_khr::VkSwapchainCreateInfoKHR;
 use crate::binding::vk_vulkan_1_0::vk_types::VkSharingMode;
-use crate::binding::vk_vulkan::VkVulkan;
 use crate::binding::vk_vulkan_1_0::vk_constants::VkResult;
 use crate::binding::vk_vulkan_1_0::vk_flags::VkImageUsageFlags;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
@@ -12,7 +11,7 @@ use crate::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkExtent2D};
 use crate::errors::vk_error::VkError;
 use crate::wrappers::device::RawDevice;
 use crate::wrappers::surface::RawSurface;
-use std::cell::Cell;
+use std::sync::Arc;
 
 #[derive(Debug, Clone, Copy)]
 pub struct RawSwapChainDescription {
@@ -25,9 +24,12 @@ pub struct RawSwapChainDescription {
     pub queue_graphic_family: u32,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct RawSwapChain {
-    pub(crate) vk_handle: Cell<VkNonDispatchableHandle>,
+    pub(crate) vk_handle: VkNonDispatchableHandle,
+    device: Arc<RawDevice>,
+    /// Vulkan demande que la surface survive au swapchain.
+    _surface: Arc<RawSurface>,
 
     pub surface_format: VkSurfaceFormatKHR,
     pub present_mode: VkPresentModeKHR,
@@ -42,17 +44,12 @@ pub struct RawSwapChain {
 ///
 /// handle()
 ///     Returns the underlying Vulkan handle.
-///
-/// destroy(...)
-///     Releases the Vulkan resource.
 impl RawSwapChain {
-    pub fn new(vk_vulkan: &VkVulkan, vk_device: &RawDevice, vk_surface: &RawSurface, description: &RawSwapChainDescription) -> Result<Self, VkError> {
-        let mut swap_chain = RawSwapChain::default();
-
+    pub fn new(device: &Arc<RawDevice>, surface: &Arc<RawSurface>, description: &RawSwapChainDescription) -> Result<Self, VkError> {
         let queue_family_indices = [description.queue_graphic_family, description.queue_present_family];
 
         let mut swap_chain_create_info = VkSwapchainCreateInfoKHR::default()
-            .surface(vk_surface.vk_handle)
+            .surface(surface.vk_handle)
             .min_image_count(description.image_count)
             .image_format(description.surface_format.format)
             .image_color_space(description.surface_format.color_space)
@@ -67,32 +64,34 @@ impl RawSwapChain {
             swap_chain_create_info = swap_chain_create_info.image_sharing_mode(VkSharingMode::VK_SHARING_MODE_CONCURRENT).queue_family_indices(&queue_family_indices);
         }
 
-        let result = vk_vulkan.khr_swapchain()?.vk_create_swapchain_khr(&vk_device.vk_handle, &swap_chain_create_info, swap_chain.vk_handle.get_mut());
+        let mut vk_handle = VkNonDispatchableHandle::default();
+        let result = device.vulkan().khr_swapchain()?.vk_create_swapchain_khr(&device.vk_handle, &swap_chain_create_info, &mut vk_handle);
         if result != VkResult::VK_SUCCESS {
             return Err(result.into());
         }
 
-        swap_chain.surface_format = description.surface_format;
-        swap_chain.present_mode = description.present_mode;
-        swap_chain.image_extent = description.image_extent;
-        swap_chain.image_count = description.image_count;
-
-        Ok(swap_chain)
+        Ok(Self {
+            vk_handle,
+            device: Arc::clone(device),
+            _surface: Arc::clone(surface),
+            surface_format: description.surface_format,
+            present_mode: description.present_mode,
+            image_extent: description.image_extent,
+            image_count: description.image_count,
+        })
     }
 
     pub fn handle(&self) -> VkNonDispatchableHandle {
-        self.vk_handle.get()
+        self.vk_handle
     }
+}
 
-    /// Idempotent : un appel sur un swapchain deja detruit est un no-op, ce qui evite
-    /// un double-free / use-after-free si `destroy` est appele plusieurs fois.
-    pub fn destroy(&self, vk_vulkan: &VkVulkan, vk_device: &RawDevice) -> Result<(), VkError> {
-        if self.vk_handle.get().is_null() {
-            panic!("RawSwapChain already destroyed or not initialized");
+impl Drop for RawSwapChain {
+    fn drop(&mut self) {
+        // Toujours `Ok` ici : `new` s'en est déjà servi, sur le même device.
+        if let Ok(khr_swapchain) = self.device.vulkan().khr_swapchain() {
+            khr_swapchain.vk_destroy_swapchain_khr(&self.device.vk_handle, self.vk_handle);
         }
-        vk_vulkan.khr_swapchain()?.vk_destroy_swapchain_khr(&vk_device.vk_handle, self.vk_handle.get());
-        self.vk_handle.set(VkNonDispatchableHandle::null());
-        Ok(())
     }
 }
 
@@ -114,7 +113,7 @@ impl RawSwapChain {
         self.image_count
     }
 
-    pub fn fetch_images(&self, vk_vulkan: &VkVulkan, vk_device: &RawDevice) -> Result<Vec<VkNonDispatchableHandle>, VkError> {
-        Ok(vk_vulkan.khr_swapchain()?.vk_get_swapchain_images_khr(&vk_device.vk_handle, self.handle())?)
+    pub fn fetch_images(&self) -> Result<Vec<VkNonDispatchableHandle>, VkError> {
+        Ok(self.device.vulkan().khr_swapchain()?.vk_get_swapchain_images_khr(&self.device.vk_handle, self.handle())?)
     }
 }

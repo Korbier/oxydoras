@@ -1,13 +1,14 @@
-use crate::binding::vk_vulkan::VkVulkan;
+use std::sync::Arc;
 use crate::binding::vk_vulkan_1_0::vk_constants::VkResult;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::binding::vk_vulkan_1_0::vk_semaphore_create_info::VkSemaphoreCreateInfo;
 use crate::errors::vk_error::VkError;
 use crate::wrappers::device::RawDevice;
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct RawSemaphore {
     pub(crate) vk_handle: VkNonDispatchableHandle,
+    device: Arc<RawDevice>,
 }
 
 /// Wrapper pattern
@@ -17,28 +18,26 @@ pub struct RawSemaphore {
 ///
 /// handle()
 ///     Returns the underlying Vulkan handle.
-///
-/// destroy(...)
-///     Releases the Vulkan resource.
 impl RawSemaphore {
-    pub fn new(vk_vulkan: &VkVulkan, vk_device: &RawDevice) -> Result<Self, VkError> {
-        let mut semaphore = RawSemaphore::default();
+    pub fn new(device: &Arc<RawDevice>) -> Result<Self, VkError> {
         let create_info = VkSemaphoreCreateInfo::default();
 
-        let result = vk_vulkan.v1_0().vk_create_semaphore(&vk_device.vk_handle, &create_info, &mut semaphore.vk_handle);
-
+        let mut vk_handle = VkNonDispatchableHandle::default();
+        let result = device.vulkan().v1_0().vk_create_semaphore(&device.vk_handle, &create_info, &mut vk_handle);
         if result != VkResult::VK_SUCCESS {
             return Err(result.into());
         }
 
-        Ok(semaphore)
+        Ok(Self { vk_handle, device: Arc::clone(device) })
     }
 
     pub fn handle(&self) -> VkNonDispatchableHandle {
         self.vk_handle
     }
+}
 
-    pub fn destroy(&self, vk_vulkan: &VkVulkan, vk_device: &RawDevice) {
-        vk_vulkan.v1_0().vk_destroy_semaphore(&vk_device.vk_handle, self.vk_handle);
+impl Drop for RawSemaphore {
+    fn drop(&mut self) {
+        self.device.vulkan().v1_0().vk_destroy_semaphore(&self.device.vk_handle, self.vk_handle);
     }
 }

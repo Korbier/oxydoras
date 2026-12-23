@@ -93,12 +93,10 @@ impl Moteur {
         };
         let instance = Arc::new(RawInstance::new(&vulkan, &description)?);
 
-        // L'instance, puis le device, gardent leur propre `VkVulkan`, avec les fonctions de leurs extensions.
-        let vulkan = instance.vulkan();
-        let debugger = RawDebugger::new(vulkan, &instance, RawDebuggerDescription { callback: Some(recevoir) })?;
+        let debugger = RawDebugger::new(&instance, RawDebuggerDescription { callback: Some(recevoir) })?;
 
-        let handle = *instance.enumerate_physical_devices(vulkan)?.first().expect("aucun pilote Vulkan trouvé");
-        let physical_device = PhysicalDevice::new(vulkan, handle)?;
+        let handle = *instance.enumerate_physical_devices()?.first().expect("aucun pilote Vulkan trouvé");
+        let physical_device = PhysicalDevice::new(&instance, handle)?;
         let famille = physical_device.raw_physical_device().queue_families().iter().position(|famille| famille.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
 
         let features = VkPhysicalDeviceFeatures::default();
@@ -129,7 +127,7 @@ impl Moteur {
     /// Détruit le device et l'instance, puis échoue si les validation layers ont signalé quelque chose.
     fn detruire(self) -> Result<(), VkError> {
         drop(self.device);
-        self.debugger.destroy(self.instance.vulkan(), &self.instance)?;
+        drop(self.debugger);
         drop(self.instance);
 
         let messages = MESSAGES.lock().unwrap();
@@ -141,10 +139,10 @@ impl Moteur {
 #[test]
 fn cree_un_pipeline() -> Result<(), VkError> {
     let moteur = Moteur::new()?;
-    let (vulkan, device) = (moteur.device.vulkan(), &moteur.device);
+    let device = &moteur.device;
 
     let shaders = [RawShaderModule::new(device, VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT, &mots(VERTEX_SHADER))?, RawShaderModule::new(device, VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT, &mots(FRAGMENT_SHADER))?];
-    let layout = RawPipelineLayout::new(vulkan, device, &RawPipelineLayoutDescription { set_layouts: &[], push_constant_ranges: &[] })?;
+    let layout = RawPipelineLayout::new(device, &RawPipelineLayoutDescription { set_layouts: &[], push_constant_ranges: &[] })?;
 
     // Un sommet : une position (2 `f32`) puis une couleur (3 `f32`), comme dans `shaders/triangle.vert`.
     let bindings = [VkVertexInputBindingDescription { binding: 0, stride: 20, input_rate: VkVertexInputRate::VK_VERTEX_INPUT_RATE_VERTEX }];
@@ -158,11 +156,11 @@ fn cree_un_pipeline() -> Result<(), VkError> {
         rendering_color_attachment_formats: &[VkFormat::VK_FORMAT_R8G8B8A8_UNORM],
         ..Default::default()
     };
-    let pipeline = RawPipeline::new(vulkan, device, &layout, &description)?;
+    let pipeline = RawPipeline::new(device, &layout, &description)?;
     assert!(!pipeline.handle().is_null());
 
-    pipeline.destroy(vulkan, device);
-    layout.destroy(vulkan, device);
+    drop(pipeline);
+    drop(layout);
     drop(shaders);
     moteur.detruire()
 }
@@ -170,7 +168,7 @@ fn cree_un_pipeline() -> Result<(), VkError> {
 #[test]
 fn cree_les_autres_objets() -> Result<(), VkError> {
     let moteur = Moteur::new()?;
-    let (vulkan, device) = (moteur.device.vulkan(), &moteur.device);
+    let device = &moteur.device;
 
     let mut buffer = RawBuffer::new(device, &RawBufferDescription::new(16, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT))?;
     let besoins = buffer.memory_requirements();
@@ -203,7 +201,7 @@ fn cree_les_autres_objets() -> Result<(), VkError> {
         },
     };
     let view = RawImageView::new(&Arc::new(image), &description)?;
-    let sampler = RawSampler::new(vulkan, device)?;
+    let sampler = RawSampler::new(device)?;
 
     let bindings = [VkDescriptorSetLayoutBinding::default().descriptor_type(VkDescriptorType::VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER).descriptor_count(1).stage_flags(VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT)];
     let layout = RawDescriptorSetLayout::new(device, &bindings, &[])?;
@@ -211,24 +209,24 @@ fn cree_les_autres_objets() -> Result<(), VkError> {
     assert!(layout.get_binding(0).is_some());
 
     let taille = VkDescriptorPoolSize { descriptor_type: VkDescriptorType::VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, descriptor_count: 1 };
-    let descriptor_pool = RawDescriptorPool::new(vulkan, device, 1, &[taille], true)?;
+    let descriptor_pool = RawDescriptorPool::new(device, 1, &[taille], true)?;
 
-    let command_pool = RawCommandPool::new(vulkan, device, &RawCommandPoolDescription { queue_family_index: moteur.famille })?;
-    let command_buffers = command_pool.allocate_command_buffers(vulkan, device, VkCommandBufferLevel::VK_COMMAND_BUFFER_LEVEL_PRIMARY, 2)?;
+    let command_pool = RawCommandPool::new(device, &RawCommandPoolDescription { queue_family_index: moteur.famille })?;
+    let command_buffers = command_pool.allocate_command_buffers(VkCommandBufferLevel::VK_COMMAND_BUFFER_LEVEL_PRIMARY, 2)?;
     assert_eq!(command_buffers.len(), 2);
 
-    let semaphore = RawSemaphore::new(vulkan, device)?;
-    let fence = RawFence::new(vulkan, device, true)?; // déjà signalée : l'attente se termine tout de suite
-    fence.wait_for(vulkan, device, true, 0)?;
-    fence.reset(vulkan, device)?;
+    let semaphore = RawSemaphore::new(device)?;
+    let fence = RawFence::new(device, true)?; // déjà signalée : l'attente se termine tout de suite
+    fence.wait_for(true, 0)?;
+    fence.reset()?;
 
-    fence.destroy(vulkan, device);
-    semaphore.destroy(vulkan, device);
-    command_pool.destroy(vulkan, device);
-    descriptor_pool.destroy(vulkan, device);
+    drop(fence);
+    drop(semaphore);
+    drop(command_pool);
+    drop(descriptor_pool);
     drop(bindless);
     drop(layout);
-    sampler.destroy(vulkan, device);
+    drop(sampler);
     drop(memoire_image);
     drop(view); // la dernière à garder l'image et sa mémoire
     drop(memoire);

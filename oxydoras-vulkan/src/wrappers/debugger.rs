@@ -1,5 +1,5 @@
+use std::sync::Arc;
 use crate::binding::vk_extension::vk_debug_utils::vk_debug_utils_messenger_create_info_ext::{VkDebugUtilsMessengerCallbackEXT, VkDebugUtilsMessengerCreateInfoEXT};
-use crate::binding::vk_vulkan::VkVulkan;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::errors::vk_error::VkError;
 use crate::wrappers::instance::RawInstance;
@@ -9,9 +9,10 @@ pub struct RawDebuggerDescription {
     pub callback: VkDebugUtilsMessengerCallbackEXT,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct RawDebugger {
     pub(crate) vk_handle: VkNonDispatchableHandle,
+    instance: Arc<RawInstance>,
 }
 
 /// Wrapper pattern
@@ -21,26 +22,26 @@ pub struct RawDebugger {
 ///
 /// handle()
 ///     Returns the underlying Vulkan handle.
-///
-/// destroy(...)
-///     Releases the Vulkan resource.
 impl RawDebugger {
-    pub fn new(vk_vulkan: &VkVulkan, instance: &RawInstance, description: RawDebuggerDescription) -> Result<Self, VkError> {
-        let mut debugger = RawDebugger::default();
-
+    pub fn new(instance: &Arc<RawInstance>, description: RawDebuggerDescription) -> Result<Self, VkError> {
         let debug_utils_messenger_create_info = VkDebugUtilsMessengerCreateInfoEXT::default().pfn_user_callback(description.callback);
 
-        vk_vulkan.ext_debug_utils()?.vk_create_debug_utils_messenger_ext(&instance.vk_handle, &debug_utils_messenger_create_info, &mut debugger.vk_handle).into_result()?;
+        let mut vk_handle = VkNonDispatchableHandle::default();
+        instance.vulkan().ext_debug_utils()?.vk_create_debug_utils_messenger_ext(&instance.vk_handle, &debug_utils_messenger_create_info, &mut vk_handle).into_result()?;
 
-        Ok(debugger)
+        Ok(Self { vk_handle, instance: Arc::clone(instance) })
     }
 
     pub fn handle(&self) -> VkNonDispatchableHandle {
         self.vk_handle
     }
+}
 
-    pub fn destroy(&self, vk_vulkan: &VkVulkan, instance: &RawInstance) -> Result<(), VkError> {
-        vk_vulkan.ext_debug_utils()?.vk_destroy_debug_utils_messenger_ext(&instance.vk_handle, self.vk_handle);
-        Ok(())
+impl Drop for RawDebugger {
+    fn drop(&mut self) {
+        // Toujours `Ok` ici : `new` s'en est déjà servi, sur la même instance.
+        if let Ok(debug_utils) = self.instance.vulkan().ext_debug_utils() {
+            debug_utils.vk_destroy_debug_utils_messenger_ext(&self.instance.vk_handle, self.vk_handle);
+        }
     }
 }

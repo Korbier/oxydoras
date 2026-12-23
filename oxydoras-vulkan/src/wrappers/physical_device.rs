@@ -9,8 +9,9 @@ use crate::binding::vk_vulkan_1_0::vk_physical_device_memory_properties::VkPhysi
 use crate::binding::vk_vulkan_1_2::vk_physical_device_descriptor_indexing_features::VkPhysicalDeviceDescriptorIndexingFeatures;
 use crate::binding::vk_vulkan_1_3::vk_physical_device_dynamic_rendering_features::VkPhysicalDeviceDynamicRenderingFeatures;
 use crate::errors::vk_error::VkError;
+use crate::wrappers::instance::RawInstance;
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct RawPhysicalDevice {
     pub(crate) vk_handle: VkHandle,
 
@@ -25,7 +26,9 @@ pub struct RawPhysicalDevice {
 }
 
 impl RawPhysicalDevice {
-    pub fn from_handle(vk_vulkan: &VkVulkan, physical_device_handle: VkHandle) -> Result<Self, VkError> {
+    /// `physical_device_handle` vient de `RawInstance::enumerate_physical_devices`, sur la même instance.
+    pub fn from_handle(instance: &RawInstance, physical_device_handle: VkHandle) -> Result<Self, VkError> {
+        let vk_vulkan = instance.vulkan();
         let (features, dynamic_rendering_features, descriptor_indexing_features) = Self::retrieve_features(vk_vulkan, &physical_device_handle);
 
         Ok(RawPhysicalDevice {

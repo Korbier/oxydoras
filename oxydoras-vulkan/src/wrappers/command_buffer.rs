@@ -2,7 +2,7 @@ use crate::binding::vk_vulkan_1_0::vk_handle::VkHandle;
 
 /// Allocated by a VkCommandPool.
 /// Lifetime is managed by the pool.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct RawCommandBuffer {
     pub(crate) vk_handle: VkHandle,
 }
