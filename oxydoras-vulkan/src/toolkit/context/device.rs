@@ -3,6 +3,7 @@ use crate::binding::vk_vulkan::VkVulkan;
 use crate::binding::vk_vulkan_1_0::vk_physical_device_features::VkPhysicalDeviceFeatures;
 use crate::binding::vk_vulkan_1_0::vk_types::VkBool32;
 use crate::binding::vk_vulkan_1_2::vk_physical_device_descriptor_indexing_features::VkPhysicalDeviceDescriptorIndexingFeatures;
+use crate::binding::vk_vulkan_1_3::vk_physical_device_dynamic_rendering_features::VkPhysicalDeviceDynamicRenderingFeatures;
 use crate::errors::vk_error::VkError;
 use crate::wrappers::device::{RawDevice, RawDeviceDescription};
 use crate::wrappers::physical_device::RawPhysicalDevice;
@@ -18,6 +19,9 @@ pub struct DeviceDescription<'a> {
     /// Active les options Vulkan dont le bindless a besoin. Le GPU doit les proposer, voir
     /// `RawPhysicalDevice::support_descriptor_indexing_features`.
     pub use_bindless_descriptor: bool,
+
+    /// Active le dynamic rendering, dont `RawPipeline` a besoin. Le GPU doit le proposer, voir
+    /// `RawPhysicalDevice::support_dynamic_rendering_features`.
     pub use_dynamic_rendering: bool,
 
     pub extensions: &'a [VkName<'a>],
@@ -89,9 +93,7 @@ impl Device {
 }
 
 impl Device {
-    
     fn create_descriptor_indexing_features(use_bindless_descriptor: bool) -> VkPhysicalDeviceDescriptorIndexingFeatures<'static> {
-        
         let enabled = VkBool32::from_bool(use_bindless_descriptor);
 
         VkPhysicalDeviceDescriptorIndexingFeatures::default()
@@ -101,16 +103,11 @@ impl Device {
             .descriptor_binding_storage_buffer_update_after_bind(enabled)
             .shader_sampled_image_array_non_uniform_indexing(enabled)
             .descriptor_binding_variable_descriptor_count(enabled)
-
     }
 
     fn create_dynamic_rendering_features(use_dynamic_rendering: bool) -> VkPhysicalDeviceDynamicRenderingFeatures<'static> {
-        
         let enabled = VkBool32::from_bool(use_dynamic_rendering);
-        
-        VkPhysicalDeviceDynamicRenderingFeatures::default()
-            .dynamic_rendering(enabled)
-            
-    }
 
+        VkPhysicalDeviceDynamicRenderingFeatures::default().dynamic_rendering(enabled)
+    }
 }

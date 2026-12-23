@@ -54,7 +54,12 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
     let handle = *instance.enumerate_physical_devices(&vulkan)?.first().expect("aucun pilote Vulkan trouvé");
 
     let extensions = [VkName::new(KHR_SWAPCHAIN_EXTENSION_NAME)];
-    let options = [DeviceDescription::default(), DeviceDescription { extensions: &extensions, ..Default::default() }, DeviceDescription { use_bindless_descriptor: true, ..Default::default() }];
+    let options = [
+        DeviceDescription::default(),
+        DeviceDescription { extensions: &extensions, ..Default::default() },
+        DeviceDescription { use_bindless_descriptor: true, ..Default::default() },
+        DeviceDescription { use_dynamic_rendering: true, ..Default::default() },
+    ];
     for option in options {
         let physical_device = RawPhysicalDevice::from_handle(&vulkan, handle)?;
         if option.use_bindless_descriptor && !physical_device.support_descriptor_indexing_features() {

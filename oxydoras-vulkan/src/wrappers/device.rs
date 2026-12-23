@@ -42,11 +42,9 @@ pub struct RawDevice {
 /// destroy(...)
 ///     Releases the Vulkan resource.
 impl RawDevice {
-    pub fn new(vk_vulkan: &VkVulkan, physical_device: &RawPhysicalDevice, device_description: RawDeviceDescription) -> Result<Self, VkError> {
-
-
-        let device_queue_create_info = RawDevice::create_queue_create_info(device_description);
-        let device_create_info = RawDevice::create_device_create_info(device_description, device_queue_create_info);
+    pub fn new(vk_vulkan: &VkVulkan, physical_device: &RawPhysicalDevice, mut device_description: RawDeviceDescription) -> Result<Self, VkError> {
+        let device_queue_create_infos = RawDevice::create_queue_create_infos(&device_description);
+        let device_create_info = RawDevice::create_device_create_info(&mut device_description, &device_queue_create_infos);
 
         let mut vk_device = RawDevice::default();
 
@@ -78,32 +76,24 @@ impl RawDevice {
 }
 
 impl RawDevice {
-
-    fn create_queue_create_info(device_description: &RawDeviceDescription) -> VkDeviceQueueCreateInfo {
-               
+    /// Une seule entrée par famille : Vulkan refuse les doublons.
+    fn create_queue_create_infos(device_description: &RawDeviceDescription) -> Vec<VkDeviceQueueCreateInfo<'static>> {
         let mut device_indices: HashSet<u32> = HashSet::new();
         device_indices.insert(device_description.graphic_queue_indice);
         device_indices.insert(device_description.transfer_queue_indice);
         device_indices.insert(device_description.present_queue_indice);
         device_indices.insert(device_description.compute_queue_indice);
 
-        let mut device_queue_create_info: Vec<VkDeviceQueueCreateInfo> = Vec::new();
-
-        for index in device_indices.iter() {
-            device_queue_create_info.push(RawDevice::create_queue_create_info(*index as _));
-        }
-
-        device_queue_create_info
-
+        device_indices.into_iter().map(|index| VkDeviceQueueCreateInfo::default().queue_family_index(index).queue_priorities(&QUEUE_PRIORITIES)).collect()
     }
 
-    fn create_device_create_info(device_description: &RawDeviceDescription, device_queue_create_info: Vec<VkDeviceQueueCreateInfo>) -> VkDeviceCreateInfo {
+    /// `&mut` car `push_next` écrit dans les options pour les chaîner entre elles.
+    fn create_device_create_info<'a>(device_description: &'a mut RawDeviceDescription<'_>, device_queue_create_infos: &'a [VkDeviceQueueCreateInfo<'a>]) -> VkDeviceCreateInfo<'a> {
         VkDeviceCreateInfo::default()
-            .queue_create_infos(&device_queue_create_info)
+            .queue_create_infos(device_queue_create_infos)
             .enabled_extension_names(device_description.enabled_extensions)
             .enabled_features(device_description.enabled_features)
-            .push_next(&device_description.descriptor_indexing_features)
-            .push_next(&device_description.dynamic_rendering_features)
+            .push_next(&mut device_description.descriptor_indexing_features)
+            .push_next(&mut device_description.dynamic_rendering_features)
     }
-
 }
