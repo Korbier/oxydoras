@@ -26,6 +26,10 @@ impl RawSurface {
     pub fn handle(&self) -> VkNonDispatchableHandle {
         self.vk_handle
     }
+
+    pub(crate) fn instance(&self) -> &Arc<RawInstance> {
+        &self.instance
+    }
 }
 
 impl Drop for RawSurface {

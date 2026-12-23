@@ -32,6 +32,7 @@ pub enum VkError {
     ShaderModuleFileError { path: String, cause: Error },
 
     SwapChainNoSuitableSurfaceFormat,
+    SwapChainZeroExtent,
 }
 
 impl Display for VkError {
@@ -55,6 +56,7 @@ impl Display for VkError {
             VkError::CommandPoolNoBufferCreated => write!(f, "[CommandPool] No buffer created"),
             VkError::ShaderModuleFileError { path, .. } => write!(f, "[ShaderModule] Error during shader module loading : {path}"),
             VkError::SwapChainNoSuitableSurfaceFormat => write!(f, "[SwapChain] No suitable surface format found"),
+            VkError::SwapChainZeroExtent => write!(f, "[SwapChain] The surface has no area, the window is probably minimized"),
         }
     }
 }

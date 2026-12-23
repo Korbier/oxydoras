@@ -7,11 +7,9 @@
 mod commun;
 
 use std::ffi::{CStr, c_void};
-use std::ptr;
 use std::sync::Mutex;
 
-use commun::{charger_vulkan, extension_disponible, verifier};
-use oxydoras_vulkan::binding::VkVoidResult;
+use commun::{EXT_HEADLESS_SURFACE_NAME, charger_vulkan, creer_surface_sans_fenetre, extension_disponible, verifier};
 use oxydoras_vulkan::binding::constants::extensions::extension::{EXT_DEBUG_UTILS_NAME, KHR_SURFACE_NAME, KHR_SWAPCHAIN_EXTENSION_NAME};
 use oxydoras_vulkan::binding::constants::layers::LAYER_KHRONOS_VALIDATION_NAME;
 use oxydoras_vulkan::binding::constants::versions::VK_VERSION_1_3;
@@ -24,12 +22,11 @@ use oxydoras_vulkan::binding::vk_extension::vk_khr_swapchain::vk_present_info_kh
 use oxydoras_vulkan::binding::vk_extension::vk_khr_swapchain::vk_swapchain_create_info_khr::VkSwapchainCreateInfoKHR;
 use oxydoras_vulkan::binding::vk_load_error::VkLoadError;
 use oxydoras_vulkan::binding::vk_name::VkName;
-use oxydoras_vulkan::binding::vk_vulkan::VkVulkan;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_application_info::VkApplicationInfo;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_command_buffer_allocate_info::VkCommandBufferAllocateInfo;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_command_buffer_begin_info::VkCommandBufferBeginInfo;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_command_pool_create_info::VkCommandPoolCreateInfo;
-use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkImageLayout, VkInfoStructureType, VkResult};
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::VkImageLayout;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_device_create_info::VkDeviceCreateInfo;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_device_queue_create_info::VkDeviceQueueCreateInfo;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkDependencyFlags, VkImageUsageFlags, VkPipelineStageFlags};
@@ -61,30 +58,6 @@ fn ecoute(recus: &Mutex<Vec<String>>) -> VkDebugUtilsMessengerCreateInfoEXT<'sta
 
     info.p_user_data = recus as *const _ as *mut c_void;
     info
-}
-
-const EXT_HEADLESS_SURFACE_NAME: &CStr = c"VK_EXT_headless_surface";
-
-/// `VK_EXT_headless_surface` ne sert qu'aux tests : ses déclarations restent ici.
-fn creer_surface_sans_fenetre(vulkan: &VkVulkan, instance: &VkHandle) -> VkNonDispatchableHandle {
-    #[repr(C)]
-    struct HeadlessSurfaceCreateInfo {
-        s_type: VkInfoStructureType,
-        p_next: *const c_void,
-        flags: u32,
-    }
-    type Creer = unsafe extern "system" fn(VkHandle, *const HeadlessSurfaceCreateInfo, *const c_void, *mut VkNonDispatchableHandle) -> VkResult;
-
-    let creer = vulkan.v1_0().vk_get_instance_proc_addr(instance, c"vkCreateHeadlessSurfaceEXT");
-
-    // SAFETY: `Creer` est la signature de la fonction, et l'extension est activée.
-    let creer = unsafe { std::mem::transmute::<VkVoidResult, Option<Creer>>(creer) }.expect("surface sans fenêtre");
-    let info = HeadlessSurfaceCreateInfo { s_type: VkInfoStructureType(1_000_256_000), p_next: ptr::null(), flags: 0 };
-    let mut surface = VkNonDispatchableHandle::null();
-
-    // SAFETY: les pointeurs sont valides pendant l'appel.
-    verifier(unsafe { creer(*instance, &info, ptr::null(), &mut surface) }, "vkCreateHeadlessSurfaceEXT");
-    surface
 }
 
 #[test]

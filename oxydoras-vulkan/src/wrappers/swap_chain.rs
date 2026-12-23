@@ -117,6 +117,10 @@ impl Drop for RawSwapChain {
 
 //Public
 impl RawSwapChain {
+    pub(crate) fn device(&self) -> &Arc<RawDevice> {
+        &self.device
+    }
+
     pub fn get_surface_format(&self) -> VkSurfaceFormatKHR {
         self.surface_format
     }

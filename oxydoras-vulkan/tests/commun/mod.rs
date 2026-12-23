@@ -8,12 +8,14 @@
 mod buffer;
 mod contexte;
 mod image;
+mod surface;
 mod triangle;
 mod validation;
 
 pub use buffer::Buffer;
 pub use contexte::Contexte;
 pub use image::Image;
+pub use surface::{EXT_HEADLESS_SURFACE_NAME, creer_surface_sans_fenetre};
 pub use triangle::Triangle;
 
 use std::ffi::CStr;

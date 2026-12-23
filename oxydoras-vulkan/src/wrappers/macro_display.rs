@@ -27,5 +27,6 @@ impl_display!(crate::wrappers::semaphore::RawSemaphore);
 impl_display!(crate::wrappers::shader_module::RawShaderModule);
 impl_display!(crate::wrappers::surface::RawSurface);
 impl_display!(crate::wrappers::swap_chain::RawSwapChain);
+impl_display!(crate::wrappers::swap_chain_image::RawSwapChainImage);
 
 impl_display!(crate::wrappers::debugger::RawDebugger);
