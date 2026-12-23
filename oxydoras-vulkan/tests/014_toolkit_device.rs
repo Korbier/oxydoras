@@ -31,6 +31,7 @@ use oxydoras_vulkan::wrappers::buffer::RawBufferDescription;
 use oxydoras_vulkan::wrappers::debugger::{RawDebugger, RawDebuggerDescription};
 use oxydoras_vulkan::wrappers::image::RawImageDescription;
 use oxydoras_vulkan::wrappers::image_view::RawImageViewDescription;
+use oxydoras_vulkan::wrappers::sampler::{RawSampler, RawSamplerDescription};
 use oxydoras_vulkan::wrappers::instance::{RawInstance, RawInstanceDescription};
 
 const VERTEX_SHADER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/shaders/triangle.vert.spv");
@@ -64,7 +65,7 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
     let vulkan = charger_vulkan();
     let instance = Arc::new(RawInstance::new(&vulkan, &description)?);
     // SAFETY: `recevoir` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
-    let debugger = unsafe { RawDebugger::new(&instance, RawDebuggerDescription { callback: Some(recevoir) }) }?;
+    let debugger = unsafe { RawDebugger::new(&instance, &RawDebuggerDescription { callback: Some(recevoir) }) }?;
 
     let extensions = [VkName::new(KHR_SWAPCHAIN_EXTENSION_NAME)];
     let options = [
@@ -72,10 +73,14 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
         DeviceDescription { extensions: &extensions, ..Default::default() },
         DeviceDescription { use_bindless_descriptor: true, ..Default::default() },
         DeviceDescription { use_dynamic_rendering: true, ..Default::default() },
+        DeviceDescription { use_sampler_anisotropy: true, ..Default::default() },
     ];
     for option in options {
         let physical_device = PhysicalDevice::enumerate(&instance)?.into_iter().next().expect("aucun pilote Vulkan trouvé");
         if option.use_bindless_descriptor && !physical_device.support_descriptor_indexing_features() {
+            continue;
+        }
+        if option.use_sampler_anisotropy && !physical_device.support_sampler_anysotropy() {
             continue;
         }
 
@@ -125,6 +130,9 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
         };
         let vue = image.create_view(&description)?;
 
+        // L'anisotropie doit être activée sur le device, sinon les validation layers le signalent.
+        let sampler = RawSampler::new(device.raw(), &RawSamplerDescription { max_anisotropy: option.use_sampler_anisotropy.then_some(4.0), ..Default::default() })?;
+
         let shader = ShaderModule::new(&device, VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT, VERTEX_SHADER)?;
         assert!(!shader.handle().is_null());
 
@@ -157,6 +165,7 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
         drop(device);
         drop(image);
         drop(vue);
+        drop(sampler);
         drop(shader);
         drop(layout);
 

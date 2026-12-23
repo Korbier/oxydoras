@@ -9,6 +9,14 @@ use crate::errors::vk_error::VkError;
 use crate::wrappers::device::RawDevice;
 use std::sync::Arc;
 
+#[derive(Debug, Default, Clone, Copy)]
+pub struct RawDescriptorSetLayoutDescription<'a> {
+    pub bindings: &'a [VkDescriptorSetLayoutBinding<'static>],
+
+    /// Vide, ou un élément par binding, dans le même ordre.
+    pub binding_flags: &'a [VkDescriptorBindingFlags],
+}
+
 #[derive(Debug)]
 pub struct RawDescriptorSetLayout {
     pub(crate) vk_handle: VkNonDispatchableHandle,
@@ -25,8 +33,8 @@ pub struct RawDescriptorSetLayout {
 /// handle()
 ///     Returns the underlying Vulkan handle.
 impl RawDescriptorSetLayout {
-    /// `binding_flags` est vide, ou contient un élément par binding, dans le même ordre.
-    pub fn new(device: &Arc<RawDevice>, bindings: &[VkDescriptorSetLayoutBinding<'static>], binding_flags: &[VkDescriptorBindingFlags]) -> Result<Self, VkError> {
+    pub fn new(device: &Arc<RawDevice>, description: &RawDescriptorSetLayoutDescription) -> Result<Self, VkError> {
+        let RawDescriptorSetLayoutDescription { bindings, binding_flags } = *description;
         let mut binding_flags_create_info = VkDescriptorSetLayoutBindingFlagsCreateInfo::default().binding_flags(binding_flags);
         let mut create_info = VkDescriptorSetLayoutCreateInfo::default().bindings(bindings);
 
