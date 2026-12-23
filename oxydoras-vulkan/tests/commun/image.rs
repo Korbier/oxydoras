@@ -1,4 +1,5 @@
 use oxydoras_vulkan::binding::VkVoidResult;
+use oxydoras_vulkan::binding::vk_vulkan::VkVulkan;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_buffer_memory_barrier::VkBufferMemoryBarrier;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkFormat, VkImageLayout};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkAccessFlags, VkBufferUsageFlags, VkDependencyFlags, VkImageAspectFlags, VkImageUsageFlags, VkMemoryPropertyFlags, VkPipelineStageFlags};
@@ -56,7 +57,7 @@ impl Image {
         };
 
         contexte.executer(|commandes| {
-            copier_image_vers_buffer(contexte, commandes, self.handle, buffer.handle, &region);
+            copier_image_vers_buffer(&contexte.vulkan, &contexte.instance, commandes, self.handle, buffer.handle, &region);
             let barriere = VkBufferMemoryBarrier::default().src_access_mask(VkAccessFlags::VK_ACCESS_TRANSFER_WRITE_BIT).dst_access_mask(VkAccessFlags::VK_ACCESS_HOST_READ_BIT).buffer(buffer.handle).size(buffer.taille);
             unsafe { contexte.vulkan.v1_0().vk_cmd_pipeline_barrier(commandes, VkPipelineStageFlags::VK_PIPELINE_STAGE_TRANSFER_BIT, VkPipelineStageFlags::VK_PIPELINE_STAGE_HOST_BIT, VkDependencyFlags::empty(), &[], &[barriere], &[]) };
         });
@@ -79,8 +80,10 @@ impl Image {
 type CmdCopyImageToBuffer = unsafe extern "system" fn(VkHandle, VkNonDispatchableHandle, VkImageLayout, VkNonDispatchableHandle, u32, *const VkBufferImageCopy);
 
 /// `vkCmdCopyImageToBuffer`, que le binding ne propose pas encore : elle est chargée à la main.
-fn copier_image_vers_buffer(contexte: &Contexte, commandes: &VkHandle, image: VkNonDispatchableHandle, buffer: VkNonDispatchableHandle, region: &VkBufferImageCopy) {
-    let fonction = unsafe { contexte.vulkan.v1_0().vk_get_instance_proc_addr(&contexte.instance, c"vkCmdCopyImageToBuffer") };
+///
+/// L'image doit être dans la disposition `TRANSFER_SRC_OPTIMAL`.
+pub fn copier_image_vers_buffer(vulkan: &VkVulkan, instance: &VkHandle, commandes: &VkHandle, image: VkNonDispatchableHandle, buffer: VkNonDispatchableHandle, region: &VkBufferImageCopy) {
+    let fonction = unsafe { vulkan.v1_0().vk_get_instance_proc_addr(instance, c"vkCmdCopyImageToBuffer") };
 
     // SAFETY: le type est la signature de la commande, et `region` vit pendant l'appel.
     unsafe {
