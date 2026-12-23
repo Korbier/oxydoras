@@ -2,5 +2,6 @@
 compile_error!("oxydoras-vulkan ne gère que les systèmes 64 bits");
 
 pub mod binding;
+pub mod errors;
 pub mod wrappers;
 
