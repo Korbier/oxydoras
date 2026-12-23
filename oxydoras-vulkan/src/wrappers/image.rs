@@ -1,14 +1,12 @@
-use crate::binding::vk_vulkan::VkVulkan;
+use std::sync::Arc;
 use crate::binding::vk_vulkan_1_0::vk_constants::{VkFormat, VkImageTiling, VkImageType, VkResult};
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
-use std::cell::Cell;
 use crate::binding::vk_vulkan_1_0::vk_flags::{VkImageCreateFlags, VkImageUsageFlags, VkMemoryPropertyFlags};
 use crate::binding::vk_vulkan_1_0::vk_image_create_info::VkImageCreateInfo;
-use crate::binding::vk_vulkan_1_0::vk_memory_allocation_info::VkMemoryAllocateInfo;
 use crate::binding::vk_vulkan_1_0::vk_types::{VkDeviceSize, VkExtent3D, VkMemoryRequirements};
 use crate::errors::vk_error::VkError;
 use crate::wrappers::device::RawDevice;
-use crate::wrappers::physical_device::RawPhysicalDevice;
+use crate::wrappers::device_memory::RawDeviceMemory;
 
 #[derive(Debug, Clone, Copy)]
 pub struct RawImageDescription {
@@ -37,10 +35,10 @@ impl Default for RawImageDescription {
     }
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct RawImage {
-
     pub(crate) vk_handle: VkNonDispatchableHandle,
+    device: Arc<RawDevice>,
 
     //Creation informations
     pub(crate) usage: VkImageUsageFlags,
@@ -64,12 +62,8 @@ pub struct RawImage {
 ///
 /// handle()
 ///     Returns the underlying Vulkan handle.
-///
-/// destroy(...)
-///     Releases the Vulkan resource.
 impl RawImage {
     pub fn new(device: &Arc<RawDevice>, image_description: &RawImageDescription) -> Result<Self, VkError> {
-
         let create_infos = VkImageCreateInfo::default()
             .image_type(VkImageType::VK_IMAGE_TYPE_2D)
             .extent(image_description.extent)
@@ -87,7 +81,9 @@ impl RawImage {
             return Err(result.into());
         }
 
-        let image = Self {
+        let memory_requirements = RawImage::get_memory_requirements(device, vk_handle);
+
+        Ok(Self {
             vk_handle,
             device: Arc::clone(device),
             usage: image_description.usage,
@@ -95,33 +91,25 @@ impl RawImage {
             extent: image_description.extent,
             layers: image_description.layers,
             mip_levels: image_description.mip_levels,
-            memory_requirements: RawImage::get_memory_requirements(device.vulkan(), device.vk_handle, &image),
-            size: image.memory_requirements.size,
+            size: memory_requirements.size,
+            memory_requirements,
             memory_properties: image_description.memory_properties,
-        };
-
-        Ok(image)
+        })
     }
 
     pub fn handle(&self) -> VkNonDispatchableHandle {
-        self.vk_handle.get()
+        self.vk_handle
     }
-
 }
 
 impl Drop for RawImage {
     fn drop(&mut self) {
-        self.device.vulkan().v1_0().vk_destroy_image(&self.device.vk_handle, self.vk_handle.get());
+        self.device.vulkan().v1_0().vk_destroy_image(&self.device.vk_handle, self.vk_handle);
     }
 }
 
 //Public
 impl RawImage {
-    #[expect(dead_code, reason = "servira aux images du swapchain (#119)")]
-    pub(crate) fn from_handle(handle: VkNonDispatchableHandle, format: VkFormat, extent: VkExtent3D, layers: u32) -> Self {
-        RawImage { vk_handle: Cell::new(handle), format, extent, layers, ..Default::default() }
-    }
-
     pub fn size(&self) -> VkDeviceSize {
         self.size
     }
@@ -140,16 +128,15 @@ impl RawImage {
 
     /// Associe l'image au début de `memory`, qui doit rester en vie autant que lui.
     pub fn bind(&self, memory: &RawDeviceMemory) -> Result<(), VkError> {
-        self.device.vulkan().v1_0().vk_bind_image_memory(&self.device.vk_handle, self.vk_handle.get(), memory.handle(), 0).into_result()
+        self.device.vulkan().v1_0().vk_bind_image_memory(&self.device.vk_handle, self.vk_handle, memory.handle(), 0).into_result()
     }
-
 }
 
 //Private
 impl RawImage {
-    fn get_memory_requirements(vk_vulkan: &VkVulkan, vk_device: &RawDevice, image: &RawImage) -> VkMemoryRequirements {
+    fn get_memory_requirements(device: &RawDevice, vk_handle: VkNonDispatchableHandle) -> VkMemoryRequirements {
         let mut memory_requirements = VkMemoryRequirements::default();
-        vk_vulkan.v1_0().vk_get_image_memory_requirements(&vk_device.vk_handle, image.vk_handle.get(), &mut memory_requirements);
+        device.vulkan().v1_0().vk_get_image_memory_requirements(&device.vk_handle, vk_handle, &mut memory_requirements);
         memory_requirements
     }
 }

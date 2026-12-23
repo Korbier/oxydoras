@@ -1,4 +1,4 @@
-//! Exemple : créer un device, ses queues et un buffer avec toolkit.
+//! Exemple : créer un device, ses queues, un buffer et une image avec toolkit.
 //!
 //! `013_wrappers.rs` crée le device avec le wrapper `RawDevice`.
 
@@ -14,13 +14,16 @@ use oxydoras_vulkan::binding::constants::versions::VK_VERSION_1_3;
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_debug_utils_messenger_create_info_ext::VkDebugUtilsMessengerCallbackDataEXT;
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_flags::{VkDebugUtilsMessageSeverityFlagBitsEXT, VkDebugUtilsMessageTypeFlagBitsEXT};
 use oxydoras_vulkan::binding::vk_name::VkName;
-use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkBufferUsageFlags, VkMemoryPropertyFlags};
-use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::VkBool32;
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::VkFormat;
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkBufferUsageFlags, VkImageUsageFlags, VkMemoryPropertyFlags};
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkExtent2D, VkExtent3D};
 use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::toolkit::buffer::Buffer;
 use oxydoras_vulkan::toolkit::context::device::{Device, DeviceDescription};
+use oxydoras_vulkan::toolkit::image::Image;
 use oxydoras_vulkan::wrappers::buffer::RawBufferDescription;
 use oxydoras_vulkan::wrappers::debugger::{RawDebugger, RawDebuggerDescription};
+use oxydoras_vulkan::wrappers::image::RawImageDescription;
 use oxydoras_vulkan::wrappers::instance::{RawInstance, RawInstanceDescription};
 use oxydoras_vulkan::wrappers::physical_device::RawPhysicalDevice;
 
@@ -86,11 +89,21 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
             device.raw().queue_wait_idle(device.raw().vulkan(), &queue.handle())?;
         }
 
-        // Le buffer garde le device en vie : l'ordre dans lequel on les lâche ne compte pas.
+        // Le buffer et l'image gardent le device en vie : l'ordre dans lequel on les lâche ne compte pas.
         let description = RawBufferDescription::new(16, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT);
         let mut buffer = Buffer::new(&device, &description)?;
         assert!(!buffer.handle().is_null() && !buffer.raw_device_memory().handle().is_null());
+        let description = RawImageDescription {
+            format: VkFormat::VK_FORMAT_R8G8B8A8_UNORM,
+            extent: VkExtent3D::from(VkExtent2D::new(4, 4)),
+            usage: VkImageUsageFlags::VK_IMAGE_USAGE_SAMPLED_BIT,
+            memory_properties: VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
+            ..Default::default()
+        };
+        let image = Image::new(&device, &description)?;
+        assert!(!image.handle().is_null() && !image.raw_device_memory().handle().is_null());
         drop(device);
+        drop(image);
 
         assert!(matches!(buffer.write(&[1.0f32]), Err(VkError::BufferNotMapped)));
         buffer.map()?;

@@ -53,7 +53,7 @@ impl RawImageView {
     pub fn new(vk_vulkan: &VkVulkan, vk_device: &RawDevice, vk_image: &RawImage, description: &RawImageViewDescription) -> Result<Self, VkError> {
         let mut image_view = RawImageView::default();
 
-        let create_info = VkImageViewCreateInfo::default().image(vk_image.vk_handle.get()).format(vk_image.format).view_type(description.view_type).subresource_range(description.image_subresource_range);
+        let create_info = VkImageViewCreateInfo::default().image(vk_image.vk_handle).format(vk_image.format).view_type(description.view_type).subresource_range(description.image_subresource_range);
 
         let result = vk_vulkan.v1_0().vk_create_image_view(&vk_device.vk_handle, &create_info, &mut image_view.vk_handle);
 
