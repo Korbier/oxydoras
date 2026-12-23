@@ -30,6 +30,7 @@ use oxydoras_vulkan::wrappers::debugger::{RawDebugger, RawDebuggerDescription};
 use oxydoras_vulkan::wrappers::descriptor_pool::RawDescriptorPool;
 use oxydoras_vulkan::wrappers::descriptor_set_layout::RawDescriptorSetLayout;
 use oxydoras_vulkan::wrappers::device::{RawDevice, RawDeviceDescription};
+use oxydoras_vulkan::wrappers::device_memory::{RawDeviceMemory, RawDeviceMemoryDescription};
 use oxydoras_vulkan::wrappers::fence::RawFence;
 use oxydoras_vulkan::wrappers::image::{RawImage, RawImageDescription};
 use oxydoras_vulkan::wrappers::image_view::RawImageView;
@@ -66,7 +67,7 @@ struct Moteur {
     instance: Arc<RawInstance>,
     debugger: RawDebugger,
     physical_device: RawPhysicalDevice,
-    device: RawDevice,
+    device: Arc<RawDevice>,
     famille: u32,
 }
 
@@ -112,7 +113,7 @@ impl Moteur {
             compute_queue_indice: famille,
             present_queue_indice: famille,
         };
-        let device = RawDevice::new(&instance, &physical_device, description)?;
+        let device = Arc::new(RawDevice::new(&instance, &physical_device, description)?);
 
         Ok(Self { instance, debugger, physical_device, device, famille })
     }
@@ -166,11 +167,11 @@ fn cree_les_autres_objets() -> Result<(), VkError> {
     let moteur = Moteur::new()?;
     let (vulkan, device) = (moteur.device.vulkan(), &moteur.device);
 
-    let mut buffer = RawBuffer::new(vulkan, device, &RawBufferDescription::new(16, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT))?;
-    buffer.allocate(vulkan, &moteur.physical_device, device)?;
-    buffer.write(&[1.0f32, 2.0, 3.0, 4.0])?;
-    let trop_long = vec![0u8; buffer.size() as usize + 1];
-    assert!(matches!(buffer.write(&trop_long), Err(VkError::BufferWriteOutOfBounds { .. })));
+    let buffer = RawBuffer::new(device, &RawBufferDescription::new(16, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT))?;
+    let besoins = buffer.memory_requirements();
+    let memory_type_index = moteur.physical_device.find_memory_type(besoins.memory_type_bits, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT)?;
+    let memoire = RawDeviceMemory::new(device, &RawDeviceMemoryDescription { size: besoins.size, memory_type_index })?;
+    buffer.bind(&memoire)?;
 
     let description = RawImageDescription {
         format: VkFormat::VK_FORMAT_R8G8B8A8_UNORM,
@@ -210,7 +211,8 @@ fn cree_les_autres_objets() -> Result<(), VkError> {
     sampler.destroy(vulkan, device);
     view.destroy(vulkan, device);
     image.destroy(vulkan, device);
-    buffer.destroy(vulkan, device);
+    drop(buffer); // avant sa mémoire
+    drop(memoire);
     moteur.detruire()
 }
 
