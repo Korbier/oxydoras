@@ -14,11 +14,23 @@ use crate::wrappers::surface::RawSurface;
 use std::sync::Arc;
 
 #[derive(Debug, Clone, Copy)]
-pub struct RawSwapChainDescription {
+pub struct RawSwapChainDescription<'a> {
     pub surface_format: VkSurfaceFormatKHR,
     pub present_mode: VkPresentModeKHR,
     pub image_extent: VkExtent2D,
-    pub image_count: u32,
+
+    /// Le pilote peut en créer plus : `RawSwapChain::images` donne celles qui existent.
+    pub min_image_count: u32,
+
+    /// En général `current_transform` de la surface : l'écran n'a alors rien à tourner lui-même.
+    pub pre_transform: VkSurfaceTransformFlagsKHR,
+
+    /// Une des valeurs de `supported_composite_alpha` de la surface. `OPAQUE` pour une fenêtre sans transparence.
+    pub composite_alpha: VkCompositeAlphaFlagsKHR,
+
+    /// Le swapchain à remplacer, par exemple après un changement de taille de la fenêtre. Il ne peut servir qu'une
+    /// fois, et ne donne plus de nouvelle image ensuite. Le garder tant que le GPU utilise ses images.
+    pub old_swapchain: Option<&'a RawSwapChain>,
 
     pub queue_present_family: u32,
     pub queue_graphic_family: u32,
@@ -34,7 +46,9 @@ pub struct RawSwapChain {
     pub surface_format: VkSurfaceFormatKHR,
     pub present_mode: VkPresentModeKHR,
     pub image_extent: VkExtent2D,
-    pub image_count: u32,
+
+    /// Elles appartiennent au swapchain, qui les détruit avec lui.
+    images: Vec<VkNonDispatchableHandle>,
 }
 
 /// Wrapper pattern
@@ -50,35 +64,41 @@ impl RawSwapChain {
 
         let mut swap_chain_create_info = VkSwapchainCreateInfoKHR::default()
             .surface(surface.vk_handle)
-            .min_image_count(description.image_count)
+            .min_image_count(description.min_image_count)
             .image_format(description.surface_format.format)
             .image_color_space(description.surface_format.color_space)
             .image_extent(description.image_extent)
             .image_usage(VkImageUsageFlags::VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT)
-            .pre_transform(VkSurfaceTransformFlagsKHR::VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR)
-            .composite_alpha(VkCompositeAlphaFlagsKHR::VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR)
+            .pre_transform(description.pre_transform)
+            .composite_alpha(description.composite_alpha)
             .present_mode(description.present_mode)
-            .clipped(VkBool32::VK_TRUE);
+            .clipped(VkBool32::VK_TRUE)
+            .old_swapchain(description.old_swapchain.map(RawSwapChain::handle).unwrap_or_default());
 
         if description.queue_graphic_family != description.queue_present_family {
             swap_chain_create_info = swap_chain_create_info.image_sharing_mode(VkSharingMode::VK_SHARING_MODE_CONCURRENT).queue_family_indices(&queue_family_indices);
         }
 
+        let khr_swapchain = device.vulkan().khr_swapchain()?;
         let mut vk_handle = VkNonDispatchableHandle::default();
-        let result = device.vulkan().khr_swapchain()?.vk_create_swapchain_khr(&device.vk_handle, &swap_chain_create_info, &mut vk_handle);
+        let result = khr_swapchain.vk_create_swapchain_khr(&device.vk_handle, &swap_chain_create_info, &mut vk_handle);
         if result != VkResult::VK_SUCCESS {
             return Err(result.into());
         }
 
-        Ok(Self {
+        // Dès maintenant dans la struct : si la lecture des images échoue, `Drop` détruit le swapchain.
+        let mut swap_chain = Self {
             vk_handle,
             device: Arc::clone(device),
             _surface: Arc::clone(surface),
             surface_format: description.surface_format,
             present_mode: description.present_mode,
             image_extent: description.image_extent,
-            image_count: description.image_count,
-        })
+            images: Vec::new(),
+        };
+        swap_chain.images = khr_swapchain.vk_get_swapchain_images_khr(&device.vk_handle, vk_handle)?;
+
+        Ok(swap_chain)
     }
 
     pub fn handle(&self) -> VkNonDispatchableHandle {
@@ -109,11 +129,13 @@ impl RawSwapChain {
         self.image_extent
     }
 
+    /// Le nombre d'images réellement créées, au moins `min_image_count`.
     pub fn get_image_count(&self) -> u32 {
-        self.image_count
+        self.images.len() as u32
     }
 
-    pub fn fetch_images(&self) -> Result<Vec<VkNonDispatchableHandle>, VkError> {
-        Ok(self.device.vulkan().khr_swapchain()?.vk_get_swapchain_images_khr(&self.device.vk_handle, self.handle())?)
+    /// `vkAcquireNextImageKHR` donne un indice dans cette liste.
+    pub fn images(&self) -> &[VkNonDispatchableHandle] {
+        &self.images
     }
 }

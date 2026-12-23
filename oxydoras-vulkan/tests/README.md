@@ -19,7 +19,7 @@ Chaque test est aussi un exemple : il montre comment se servir du binding, puis 
 | `012_formats.rs` | Changer la disposition d'une image selon son format (sans pilote) |
 | `013_wrappers.rs` | Créer les objets avec les wrappers, de l'instance au pipeline |
 | `014_toolkit_device.rs` | Créer un device, ses queues, un buffer, une image, un shader et un layout de descriptors avec toolkit, avec une extension, le bindless ou le dynamic rendering |
-| `015_wrappers_swapchain.rs` | Créer un swapchain avec les wrappers, qui garde en vie le device, la surface et l'instance |
+| `015_wrappers_swapchain.rs` | Créer un swapchain avec les wrappers, puis le recréer pour changer de taille ; il garde en vie le device, la surface et l'instance |
 
 Les numéros vont du plus simple au plus évolué : pour découvrir le binding, lis-les dans l'ordre.
 
