@@ -180,8 +180,11 @@ fn cree_les_autres_objets() -> Result<(), VkError> {
         memory_properties: VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
         ..Default::default()
     };
-    let mut image = RawImage::new(vulkan, device, &description)?;
-    image.allocate(vulkan, &moteur.physical_device, device)?;
+    let image = RawImage::new(device, &description)?;
+    let besoins = image.memory_requirements();
+    let memory_type_index = moteur.physical_device.find_memory_type(besoins.memory_type_bits, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT)?;
+    let memoire_image = RawDeviceMemory::new(device, &RawDeviceMemoryDescription { size: besoins.size, memory_type_index })?;
+    image.bind(&memoire_image)?;
     let view = RawImageView::from_image(vulkan, device, &image)?;
     let sampler = RawSampler::new(vulkan, device)?;
 
@@ -210,8 +213,9 @@ fn cree_les_autres_objets() -> Result<(), VkError> {
     layout.destroy(vulkan, device);
     sampler.destroy(vulkan, device);
     view.destroy(vulkan, device);
-    image.destroy(vulkan, device);
-    drop(buffer); // avant sa mémoire
+    drop(image); // avant sa mémoire
+    drop(memoire_image);
+    drop(buffer);
     drop(memoire);
     moteur.detruire()
 }
