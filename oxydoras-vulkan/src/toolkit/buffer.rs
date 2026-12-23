@@ -1,24 +1,21 @@
 use std::ffi::c_void;
-use std::ptr;
-use std::sync::Arc;
-use crate::binding::vk_vulkan_1_0::vk_constants::VkResult;
-use crate::binding::vk_vulkan_1_0::vk_flags::{VkMemoryMapFlags, VkMemoryPropertyFlags};
+use std::{ptr, slice};
+use crate::binding::vk_vulkan_1_0::vk_flags::VkMemoryPropertyFlags;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::binding::vk_vulkan_1_0::vk_types::VkDeviceSize;
 use crate::errors::vk_error::VkError;
 use crate::toolkit::context::device::Device;
+use crate::toolkit::memory::{MemoryAllocation, ResourceKind};
 use crate::wrappers::buffer::{RawBuffer, RawBufferDescription};
-use crate::wrappers::device::RawDevice;
-use crate::wrappers::device_memory::{RawDeviceMemory, RawDeviceMemoryDescription};
+use crate::wrappers::device_memory::RawDeviceMemory;
 
-/// Un buffer et sa mémoire.
+/// Un buffer et sa mémoire, une portion d'un bloc partagé avec d'autres ressources.
 ///
-/// `raw_buffer` garde sa mémoire en vie : l'ordre des champs ne compte pas.
+/// L'ordre des champs compte : Rust détruit `raw_buffer` d'abord, puis `allocation` rend la portion.
 #[derive(Debug)]
 pub struct Buffer {
-    raw_device: Arc<RawDevice>,
     raw_buffer: RawBuffer,
-    raw_device_memory: Arc<RawDeviceMemory>,
+    allocation: MemoryAllocation,
 
     /// L'adresse donnée par `map`. Valable seulement si `mapped`.
     data: *mut c_void,
@@ -27,11 +24,11 @@ pub struct Buffer {
 
 impl Buffer {
     pub fn new(device: &Device, buffer_description: &RawBufferDescription) -> Result<Self, VkError> {
-        let raw_device = Arc::clone(device.raw());
-        let mut raw_buffer = RawBuffer::new(&raw_device, buffer_description)?;
-        let raw_device_memory = Buffer::allocate(device, &mut raw_buffer)?;
+        let mut raw_buffer = RawBuffer::new(device.raw(), buffer_description)?;
+        let allocation = device.allocate_memory(raw_buffer.memory_requirements(), buffer_description.memory_properties, ResourceKind::Linear)?;
+        raw_buffer.bind(allocation.raw_device_memory(), allocation.offset())?;
 
-        Ok(Self { raw_device, raw_buffer, raw_device_memory, data: ptr::null_mut(), mapped: false })
+        Ok(Self { raw_buffer, allocation, data: ptr::null_mut(), mapped: false })
     }
 
     pub fn handle(&self) -> VkNonDispatchableHandle {
@@ -42,11 +39,16 @@ impl Buffer {
         &self.raw_buffer
     }
 
+    /// Partagée avec d'autres ressources : ce buffer n'en occupe qu'une portion, à partir de `memory_offset`.
     pub fn raw_device_memory(&self) -> &RawDeviceMemory {
-        &self.raw_device_memory
+        self.allocation.raw_device_memory()
     }
 
-    /// Rend la mémoire accessible au CPU, jusqu'à la destruction du buffer. Elle doit être `HOST_VISIBLE`.
+    pub fn memory_offset(&self) -> VkDeviceSize {
+        self.allocation.offset()
+    }
+
+    /// Rend le buffer accessible au CPU, jusqu'à sa destruction. Sa mémoire doit être `HOST_VISIBLE`.
     pub fn map(&mut self) -> Result<(), VkError> {
         if self.mapped {
             return Ok(());
@@ -56,24 +58,15 @@ impl Buffer {
             return Err(VkError::BufferNotHostVisible);
         }
 
-        // SAFETY: la mémoire appartient à ce buffer, fait au moins cette taille, et n'est pas déjà mappée, vérifié au-dessus.
-        let result = unsafe { self.raw_device.vulkan().v1_0().vk_map_memory(&self.raw_device.vk_handle, self.raw_device_memory.handle(), 0, self.raw_buffer.size(), VkMemoryMapFlags::default(), &mut self.data) };
-        if result != VkResult::VK_SUCCESS {
-            return Err(result.into());
-        }
-
+        self.data = self.allocation.map()?;
         self.mapped = true;
 
         Ok(())
     }
 
+    /// Interdit les lectures et les écritures jusqu'au prochain `map`. Le bloc de mémoire reste mappé, car d'autres buffers
+    /// peuvent s'en servir : cela ne coûte rien.
     pub fn unmap(&mut self) {
-        if !self.mapped {
-            return;
-        }
-
-        // SAFETY: la mémoire est mappée, et `data` n'est plus lu ensuite.
-        unsafe { self.raw_device.vulkan().v1_0().vk_unmap_memory(&self.raw_device.vk_handle, self.raw_device_memory.handle()) };
         self.data = ptr::null_mut();
         self.mapped = false;
     }
@@ -100,32 +93,14 @@ impl Buffer {
 
         Ok(())
     }
-}
 
-impl Buffer {
-    fn allocate(device: &Device, raw_buffer: &mut RawBuffer) -> Result<Arc<RawDeviceMemory>, VkError> {
-        // Avec `HOST_COHERENT`, le GPU voit les écritures du CPU sans `vkFlushMappedMemoryRanges`. Vulkan garantit
-        // qu'un type de mémoire ayant les deux existe.
-        let mut memory_properties = raw_buffer.memory_properties;
-        if memory_properties.contains(VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT) {
-            memory_properties |= VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+    /// Copie le contenu du buffer. Si le GPU y écrit, il doit avoir fini.
+    pub fn read(&self) -> Result<Vec<u8>, VkError> {
+        if !self.mapped {
+            return Err(VkError::BufferNotMapped);
         }
 
-        let requirements = &raw_buffer.memory_requirements;
-        let memory_type_index = device.physical_device().find_memory_type(requirements.memory_type_bits, memory_properties)?;
-        let raw_device_memory = Arc::new(RawDeviceMemory::new(device.raw(), &RawDeviceMemoryDescription { size: requirements.size, memory_type_index })?);
-
-        raw_buffer.bind(&raw_device_memory)?;
-
-        Ok(raw_device_memory)
-    }
-}
-
-impl Drop for Buffer {
-    fn drop(&mut self) {
-        if self.mapped {
-            // SAFETY: la mémoire est mappée, et `data` n'est plus lu ensuite.
-            unsafe { self.raw_device.vulkan().v1_0().vk_unmap_memory(&self.raw_device.vk_handle, self.raw_device_memory.handle()) };
-        }
+        // SAFETY: `map` a rendu accessibles `size` octets à partir de `self.data`, et n'importe quel octet est un `u8` valide.
+        Ok(unsafe { slice::from_raw_parts(self.data.cast::<u8>(), self.raw_buffer.size() as usize) }.to_vec())
     }
 }

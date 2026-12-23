@@ -179,8 +179,10 @@ fn cree_les_autres_objets() -> Result<(), VkError> {
     let besoins = buffer.memory_requirements();
     let memory_type_index = moteur.physical_device.find_memory_type(besoins.memory_type_bits, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT)?;
     let memoire = Arc::new(RawDeviceMemory::new(device, &RawDeviceMemoryDescription { size: besoins.size, memory_type_index })?);
-    buffer.bind(&memoire)?;
-    assert!(matches!(buffer.bind(&memoire), Err(VkError::BufferAlreadyBound)));
+    // Trop loin pour cette mémoire : refusé avant d'appeler Vulkan.
+    assert!(matches!(buffer.bind(&memoire, memoire.size()), Err(VkError::MemoryInvalidOffset { .. })));
+    buffer.bind(&memoire, 0)?;
+    assert!(matches!(buffer.bind(&memoire, 0), Err(VkError::BufferAlreadyBound)));
 
     let description = RawImageDescription {
         format: VkFormat::VK_FORMAT_R8G8B8A8_UNORM,
@@ -193,8 +195,8 @@ fn cree_les_autres_objets() -> Result<(), VkError> {
     let besoins = image.memory_requirements();
     let memory_type_index = moteur.physical_device.find_memory_type(besoins.memory_type_bits, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT)?;
     let memoire_image = Arc::new(RawDeviceMemory::new(device, &RawDeviceMemoryDescription { size: besoins.size, memory_type_index })?);
-    image.bind(&memoire_image)?;
-    assert!(matches!(image.bind(&memoire_image), Err(VkError::ImageAlreadyBound)));
+    image.bind(&memoire_image, 0)?;
+    assert!(matches!(image.bind(&memoire_image, 0), Err(VkError::ImageAlreadyBound)));
 
     let description = RawImageViewDescription {
         view_type: VkImageViewType::VK_IMAGE_VIEW_TYPE_2D,

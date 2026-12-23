@@ -1,11 +1,13 @@
 use std::sync::Arc;
 use crate::binding::vk_name::VkName;
 use crate::binding::vk_vulkan_1_0::vk_physical_device_features::VkPhysicalDeviceFeatures;
-use crate::binding::vk_vulkan_1_0::vk_types::VkBool32;
+use crate::binding::vk_vulkan_1_0::vk_flags::VkMemoryPropertyFlags;
+use crate::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkMemoryRequirements};
 use crate::binding::vk_vulkan_1_2::vk_physical_device_descriptor_indexing_features::VkPhysicalDeviceDescriptorIndexingFeatures;
 use crate::binding::vk_vulkan_1_3::vk_physical_device_dynamic_rendering_features::VkPhysicalDeviceDynamicRenderingFeatures;
 use crate::errors::vk_error::VkError;
 use crate::toolkit::context::physical_device::PhysicalDevice;
+use crate::toolkit::memory::{MemoryAllocation, MemoryAllocator, ResourceKind};
 use crate::wrappers::device::{RawDevice, RawDeviceDescription};
 use crate::wrappers::queue::RawQueue;
 
@@ -35,6 +37,7 @@ pub struct DeviceDescription<'a> {
 pub struct Device {
     raw_device: Arc<RawDevice>,
     physical_device: PhysicalDevice,
+    memory_allocator: MemoryAllocator,
 
     pub(crate) raw_graphic_queue: RawQueue,
     pub(crate) raw_transfer_queue: RawQueue,
@@ -64,6 +67,7 @@ impl Device {
             raw_transfer_queue: RawQueue::new(&raw_device, device_description.transfer_queue_family)?,
             raw_present_queue: RawQueue::new(&raw_device, device_description.present_queue_family)?,
             raw_compute_queue: RawQueue::new(&raw_device, device_description.compute_queue_family)?,
+            memory_allocator: MemoryAllocator::default(),
             physical_device,
             raw_device,
         };
@@ -93,6 +97,11 @@ impl Device {
 
     pub fn raw_compute_queue(&self) -> &RawQueue {
         &self.raw_compute_queue
+    }
+
+    /// Une portion de mémoire pour une ressource, dans un bloc partagé avec d'autres.
+    pub(crate) fn allocate_memory(&self, requirements: &VkMemoryRequirements, properties: VkMemoryPropertyFlags, kind: ResourceKind) -> Result<MemoryAllocation, VkError> {
+        self.memory_allocator.allocate(&self.raw_device, &self.physical_device, requirements, properties, kind)
     }
 }
 
