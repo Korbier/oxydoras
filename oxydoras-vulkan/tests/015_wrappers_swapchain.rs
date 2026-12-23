@@ -6,11 +6,9 @@
 mod commun;
 
 use std::ffi::{CStr, c_void};
-use std::ptr;
 use std::sync::{Arc, Mutex};
 
-use commun::{charger_vulkan, extension_disponible, verifier};
-use oxydoras_vulkan::binding::VkVoidResult;
+use commun::{EXT_HEADLESS_SURFACE_NAME, charger_vulkan, creer_surface_sans_fenetre, extension_disponible};
 use oxydoras_vulkan::binding::constants::extensions::extension::{EXT_DEBUG_UTILS_NAME, KHR_SURFACE_NAME, KHR_SWAPCHAIN_EXTENSION_NAME};
 use oxydoras_vulkan::binding::constants::layers::LAYER_KHRONOS_VALIDATION_NAME;
 use oxydoras_vulkan::binding::constants::versions::VK_VERSION_1_3;
@@ -20,9 +18,6 @@ use oxydoras_vulkan::binding::vk_extension::vk_khr_surface::vk_flags::VkComposit
 use oxydoras_vulkan::binding::vk_extension::vk_khr_surface::vk_surface_capabilities_khr::VkSurfaceCapabilitiesKHR;
 use oxydoras_vulkan::binding::vk_extension::vk_khr_surface::vk_types::VkPresentModeKHR;
 use oxydoras_vulkan::binding::vk_name::VkName;
-use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkInfoStructureType, VkResult};
-use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_handle::VkHandle;
-use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkExtent2D};
 use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::toolkit::context::device::{Device, DeviceDescription};
@@ -31,8 +26,6 @@ use oxydoras_vulkan::wrappers::debugger::{RawDebugger, RawDebuggerDescription};
 use oxydoras_vulkan::wrappers::instance::{RawInstance, RawInstanceDescription};
 use oxydoras_vulkan::wrappers::surface::RawSurface;
 use oxydoras_vulkan::wrappers::swap_chain::{RawSwapChain, RawSwapChainDescription};
-
-const EXT_HEADLESS_SURFACE_NAME: &CStr = c"VK_EXT_headless_surface";
 
 /// Les fautes signalées par les validation layers.
 static MESSAGES: Mutex<Vec<String>> = Mutex::new(Vec::new());
@@ -47,28 +40,6 @@ unsafe extern "system" fn recevoir(severite: VkDebugUtilsMessageSeverityFlagBits
         }
     }
     VkBool32::VK_FALSE
-}
-
-/// Dans le moteur, c'est la fenêtre qui fournit la surface.
-fn creer_surface_sans_fenetre(instance: &RawInstance) -> VkNonDispatchableHandle {
-    #[repr(C)]
-    struct HeadlessSurfaceCreateInfo {
-        s_type: VkInfoStructureType,
-        p_next: *const c_void,
-        flags: u32,
-    }
-    type Creer = unsafe extern "system" fn(VkHandle, *const HeadlessSurfaceCreateInfo, *const c_void, *mut VkNonDispatchableHandle) -> VkResult;
-
-    let creer = instance.vulkan().v1_0().vk_get_instance_proc_addr(&instance.handle(), c"vkCreateHeadlessSurfaceEXT");
-
-    // SAFETY: `Creer` est la signature de la fonction, et l'extension est activée.
-    let creer = unsafe { std::mem::transmute::<VkVoidResult, Option<Creer>>(creer) }.expect("surface sans fenêtre");
-    let info = HeadlessSurfaceCreateInfo { s_type: VkInfoStructureType(1_000_256_000), p_next: ptr::null(), flags: 0 };
-    let mut surface = VkNonDispatchableHandle::null();
-
-    // SAFETY: les pointeurs sont valides pendant l'appel.
-    verifier(unsafe { creer(instance.handle(), &info, ptr::null(), &mut surface) }, "vkCreateHeadlessSurfaceEXT");
-    surface
 }
 
 #[test]
@@ -91,7 +62,7 @@ fn le_swapchain_garde_ses_parents_en_vie() -> Result<(), VkError> {
     let debugger = RawDebugger::new(&instance, RawDebuggerDescription { callback: Some(recevoir) })?;
 
     // SAFETY: la surface vient d'être créée avec cette instance, et rien d'autre ne la détruit.
-    let surface = Arc::new(unsafe { RawSurface::from_handle(&instance, creer_surface_sans_fenetre(&instance)) }?);
+    let surface = Arc::new(unsafe { RawSurface::from_handle(&instance, creer_surface_sans_fenetre(instance.vulkan(), &instance.handle())) }?);
 
     // Ce que la surface accepte, avec ce GPU.
     let handle = *instance.enumerate_physical_devices()?.first().expect("aucun pilote Vulkan trouvé");

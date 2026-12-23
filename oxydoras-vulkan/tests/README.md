@@ -20,6 +20,7 @@ Chaque test est aussi un exemple : il montre comment se servir du binding, puis 
 | `013_wrappers.rs` | Créer les objets avec les wrappers, de l'instance au pipeline |
 | `014_toolkit_device.rs` | Créer un device, ses queues, un buffer, une image, un shader et un layout de descriptors avec toolkit, avec une extension, le bindless ou le dynamic rendering |
 | `015_wrappers_swapchain.rs` | Créer un swapchain avec les wrappers, puis le recréer pour changer de taille ; il garde en vie le device, la surface et l'instance |
+| `016_toolkit_swapchain.rs` | Créer et recréer un swapchain avec toolkit, qui choisit le format, le mode de présentation et la taille |
 
 Les numéros vont du plus simple au plus évolué : pour découvrir le binding, lis-les dans l'ordre.
 
@@ -35,7 +36,7 @@ cargo test -p oxydoras-vulkan
 
 - Le nom du fichier varie selon la version de Mesa (`lvp_icd.x86_64.json` par exemple).
 - Sans `VK_DRIVER_FILES`, les tests utilisent le premier GPU de la machine. C'est utile aussi : lavapipe tolère des erreurs qu'un vrai pilote ne pardonne pas.
-- Sous Windows, le [SDK Vulkan](https://vulkan.lunarg.com/) fournit les validation layers, et les tests utilisent alors ton GPU. Le test de présentation de `007_swapchain.rs` et celui de `015_wrappers_swapchain.rs` sont ignorés, avec un message, si le pilote ne propose pas `VK_EXT_headless_surface`.
+- Sous Windows, le [SDK Vulkan](https://vulkan.lunarg.com/) fournit les validation layers, et les tests utilisent alors ton GPU. Le test de présentation de `007_swapchain.rs` et ceux de `015_wrappers_swapchain.rs` et `016_toolkit_swapchain.rs` sont ignorés, avec un message, si le pilote ne propose pas `VK_EXT_headless_surface`.
 - cargo s'arrête au premier fichier en échec. Pour tous les lancer quand même : `cargo test -p oxydoras-vulkan --no-fail-fast`
 - Pour un seul fichier, avec ses messages : `cargo test -p oxydoras-vulkan --test 000_instance -- --nocapture`
 
@@ -90,7 +91,7 @@ Règle du projet : un nouveau développement, un nouveau test.
 3. Détruis ce que tu as créé. À la fin du test, `Contexte` échoue si les validation layers ont signalé quelque chose, objets oubliés compris.
 4. Ajoute une ligne au tableau ci-dessus pour un nouveau fichier.
 
-`commun/` contient les outils partagés : le contexte, un buffer accessible au CPU, une image de rendu, un triangle et la réception des messages de validation.
+`commun/` contient les outils partagés : le contexte, un buffer accessible au CPU, une image de rendu, une surface sans fenêtre, un triangle et la réception des messages de validation.
 
 ## Modifier un shader
 

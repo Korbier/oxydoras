@@ -21,6 +21,7 @@ pub mod descriptor_pool;
 pub mod descriptor_set;
 pub mod sampler;
 pub mod swap_chain;
+pub mod swap_chain_image;
 pub mod debugger;
 pub mod macro_display;
 pub mod pipeline;
