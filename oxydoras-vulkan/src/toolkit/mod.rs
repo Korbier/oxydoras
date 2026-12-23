@@ -1,3 +1,26 @@
+//! La couche à utiliser en priorité : des objets prêts à l'emploi, bâtis sur les [wrappers](crate::wrappers).
+//!
+//! Un wrapper (`RawBuffer`) gère un seul objet Vulkan et laisse tous les réglages à l'appelant. Ici, un type (`Buffer`) peut
+//! en posséder plusieurs, comme un buffer et sa mémoire, et fait les choix courants. Son wrapper reste accessible, par
+//! exemple avec `Buffer::raw_buffer`, pour ce que toolkit ne propose pas.
+//!
+//! # Par où commencer
+//!
+//! 1. Créer un `RawInstance`, et un `RawDebugger` pendant le développement. Ils n'ont pas d'équivalent ici.
+//! 2. Choisir le GPU avec [`DeviceSelector::select`](context::device_selector::DeviceSelector::select), puis créer le
+//!    [`Device`](context::device::Device).
+//! 3. Créer les ressources : [`Buffer`](buffer::Buffer), [`Image`](image::Image), [`ShaderModule`](shader_module::ShaderModule),
+//!    [`DescriptorSetLayout`](descriptor_set_layout::DescriptorSetLayout). Buffers et images se partagent de gros blocs de
+//!    mémoire.
+//! 4. Pour une fenêtre, créer un [`SwapChain`](swap_chain::SwapChain).
+//!
+//! Les tests `014` à `019` montrent chaque étape.
+//!
+//! # Durée de vie
+//!
+//! `new` crée, `Drop` détruit, et chaque objet garde en vie ceux dont il dépend. Il reste à attendre que le GPU ait fini avant
+//! de laisser partir un objet qu'il utilise : voir la liste complète dans [`wrappers`](crate::wrappers).
+
 pub mod buffer;
 pub mod context;
 pub mod descriptor_set_layout;

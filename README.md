@@ -6,10 +6,18 @@ Un moteur de rendu 3D en Rust, sur Vulkan. Le projet est avant tout pédagogique
 
 | Dossier | Contenu |
 | --- | --- |
-| `oxydoras-vulkan` | Le binding Vulkan : fonctions, structures et constantes |
-| `oxydoras-vulkan/tests` | Les tests, qui servent aussi d'exemples. À lire dans l'ordre pour découvrir le binding |
+| `oxydoras-vulkan` | L'accès à Vulkan, en trois couches (voir plus bas) |
+| `oxydoras-vulkan/tests` | Les tests, qui servent aussi d'exemples. À lire dans l'ordre : le binding d'abord, puis les wrappers et toolkit |
 | `tools/verif-binding` | L'outil qui compare le binding au registre officiel de Khronos |
 | `constats` | Les relectures du code, par date |
+
+## Les couches de `oxydoras-vulkan`
+
+| Module | Rôle | Exemple |
+| --- | --- | --- |
+| `binding` | Les fonctions, structures et constantes de Vulkan, telles quelles. Les fonctions sont `unsafe` | `VkBuffer` |
+| `wrappers` | Un type par objet Vulkan, qui le détruit tout seul et garde ses parents en vie. Tous les réglages restent à l'appelant | `RawBuffer` |
+| `toolkit` | Des objets prêts à l'emploi, qui font les choix courants : GPU, mémoire, swapchain. À utiliser en priorité | `Buffer` |
 
 ## Compiler
 

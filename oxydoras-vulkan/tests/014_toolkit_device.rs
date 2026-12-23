@@ -149,13 +149,13 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
         // Du texte, dont la taille n'est pas un multiple de 4 : ce n'est pas du SPIR-V.
         let chemin = std::env::temp_dir().join(format!("oxydoras-shader-{}.spv", std::process::id()));
         std::fs::write(&chemin, b"12345").expect("écriture du fichier");
-        let resultat = ShaderModule::new(&device, VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT, chemin.to_str().unwrap());
+        let resultat = ShaderModule::new(&device, VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT, &chemin);
         let _ = std::fs::remove_file(&chemin);
         assert!(matches!(resultat, Err(VkError::ShaderModuleFileError { .. })));
 
         // Le code source au lieu du SPIR-V, avec une taille multiple de 4 : refusé ici, au lieu d'un crash à la création du pipeline.
         std::fs::write(&chemin, b"void main() { gl_Position = 0; }").expect("écriture du fichier");
-        let resultat = ShaderModule::new(&device, VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT, chemin.to_str().unwrap());
+        let resultat = ShaderModule::new(&device, VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT, &chemin);
         let _ = std::fs::remove_file(&chemin);
         assert!(matches!(resultat, Err(VkError::ShaderModuleInvalidSpirv)));
 
