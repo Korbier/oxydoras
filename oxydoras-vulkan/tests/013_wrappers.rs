@@ -107,8 +107,7 @@ impl Moteur {
             .descriptor_binding_partially_bound(VkBool32::VK_TRUE)
             .descriptor_binding_sampled_image_update_after_bind(VkBool32::VK_TRUE)
             .descriptor_binding_storage_buffer_update_after_bind(VkBool32::VK_TRUE)
-            .shader_sampled_image_array_non_uniform_indexing(VkBool32::VK_TRUE)
-            .descriptor_binding_variable_descriptor_count(VkBool32::VK_TRUE);
+            .shader_sampled_image_array_non_uniform_indexing(VkBool32::VK_TRUE);
         let description = RawDeviceDescription {
             enabled_extensions: &[],
             enabled_features: &features,

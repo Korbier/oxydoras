@@ -53,6 +53,5 @@ impl PhysicalDevice {
             && features.descriptor_binding_sampled_image_update_after_bind.as_bool()
             && features.descriptor_binding_storage_buffer_update_after_bind.as_bool()
             && features.shader_sampled_image_array_non_uniform_indexing.as_bool()
-            && features.descriptor_binding_variable_descriptor_count.as_bool()
     }
 }

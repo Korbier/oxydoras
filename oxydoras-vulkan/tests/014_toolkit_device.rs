@@ -134,13 +134,18 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
         let _ = std::fs::remove_file(&chemin);
         assert!(matches!(resultat, Err(VkError::ShaderModuleFileError { .. })));
 
-        let bindings = [VkDescriptorSetLayoutBinding::default().descriptor_type(VkDescriptorType::VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER).descriptor_count(16).stage_flags(VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT)];
+        // Des types mélangés : en bindless, tous ne peuvent pas changer après le bind.
+        let types = [VkDescriptorType::VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VkDescriptorType::VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, VkDescriptorType::VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VkDescriptorType::VK_DESCRIPTOR_TYPE_STORAGE_IMAGE];
+        let bindings: Vec<_> = (0..)
+            .zip(types)
+            .map(|(binding, descriptor_type)| VkDescriptorSetLayoutBinding::default().binding(binding).descriptor_type(descriptor_type).descriptor_count(4).stage_flags(VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT))
+            .collect();
         let layout = if option.use_bindless_descriptor {
             DescriptorSetLayout::bindless(&device, &bindings)?
         } else {
             DescriptorSetLayout::new(&device, &bindings)?
         };
-        assert!(!layout.handle().is_null() && layout.bindings().len() == 1);
+        assert!(!layout.handle().is_null() && layout.bindings().len() == types.len());
 
         drop(device);
         drop(image);
