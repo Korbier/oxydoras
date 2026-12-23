@@ -47,11 +47,17 @@ impl Drop for RawCommandPool {
 }
 
 impl RawCommandPool {
-    pub fn allocate_command_buffer(&self, level: VkCommandBufferLevel) -> Result<RawCommandBuffer, VkError> {
+    /// Un command buffer, qui garde le pool en vie : d'où le `Arc`.
+    pub fn allocate_command_buffer(self: &Arc<Self>, level: VkCommandBufferLevel) -> Result<RawCommandBuffer, VkError> {
         self.allocate_command_buffers(level, 1)?.pop().ok_or(VkError::CommandPoolNoBufferCreated)
     }
 
-    pub fn allocate_command_buffers(&self, level: VkCommandBufferLevel, command_buffer_count: u32) -> Result<Vec<RawCommandBuffer>, VkError> {
+    pub fn allocate_command_buffers(self: &Arc<Self>, level: VkCommandBufferLevel, command_buffer_count: u32) -> Result<Vec<RawCommandBuffer>, VkError> {
+        // Vulkan interdit d'en demander zéro.
+        if command_buffer_count == 0 {
+            return Ok(Vec::new());
+        }
+
         let command_buffers = &mut vec![VkHandle::default(); command_buffer_count as usize];
 
         let allocate_info = VkCommandBufferAllocateInfo::default().command_pool(self.vk_handle).level(level).command_buffer_count(command_buffer_count);
@@ -62,6 +68,6 @@ impl RawCommandPool {
             return Err(result.into());
         }
 
-        Ok(command_buffers.iter().map(|handle| RawCommandBuffer::from_handle(*handle)).collect())
+        Ok(command_buffers.iter().map(|handle| RawCommandBuffer::from_handle(self, *handle)).collect())
     }
 }
