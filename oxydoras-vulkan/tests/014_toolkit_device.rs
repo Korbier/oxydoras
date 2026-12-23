@@ -8,7 +8,7 @@ use std::ffi::CStr;
 use std::sync::Mutex;
 
 use commun::charger_vulkan;
-use oxydoras_vulkan::binding::constants::extensions::extension::EXT_DEBUG_UTILS_NAME;
+use oxydoras_vulkan::binding::constants::extensions::extension::{EXT_DEBUG_UTILS_NAME, KHR_SURFACE_NAME, KHR_SWAPCHAIN_EXTENSION_NAME};
 use oxydoras_vulkan::binding::constants::layers::LAYER_KHRONOS_VALIDATION_NAME;
 use oxydoras_vulkan::binding::constants::versions::VK_VERSION_1_3;
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_debug_utils_messenger_create_info_ext::VkDebugUtilsMessengerCallbackDataEXT;
@@ -16,7 +16,7 @@ use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_flags::{VkDebugUt
 use oxydoras_vulkan::binding::vk_name::VkName;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::VkBool32;
 use oxydoras_vulkan::errors::vk_error::VkError;
-use oxydoras_vulkan::toolkit::context::device::{Device, DeviceDescription, DeviceFeatures};
+use oxydoras_vulkan::toolkit::context::device::{Device, DeviceDescription};
 use oxydoras_vulkan::wrappers::debugger::{RawDebugger, RawDebuggerDescription};
 use oxydoras_vulkan::wrappers::instance::{RawInstance, RawInstanceDescription};
 use oxydoras_vulkan::wrappers::physical_device::RawPhysicalDevice;
@@ -39,7 +39,7 @@ unsafe extern "system" fn recevoir(severite: VkDebugUtilsMessageSeverityFlagBits
 #[test]
 fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
     let description = RawInstanceDescription {
-        enabled_extension: vec![VkName::new(EXT_DEBUG_UTILS_NAME)],
+        enabled_extension: vec![VkName::new(EXT_DEBUG_UTILS_NAME), VkName::new(KHR_SURFACE_NAME)],
         enabled_layers: vec![VkName::new(LAYER_KHRONOS_VALIDATION_NAME)],
         application_name: c"test du device de toolkit",
         application_version: 1,
@@ -53,11 +53,8 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
     let debugger = RawDebugger::new(&vulkan, &instance, RawDebuggerDescription { callback: Some(recevoir) })?;
     let handle = *instance.enumerate_physical_devices(&vulkan)?.first().expect("aucun pilote Vulkan trouvé");
 
-    let options = [
-        DeviceDescription::default(),
-        DeviceDescription { features: DeviceFeatures { runtime_descriptor_array: true, ..Default::default() }, ..Default::default() },
-        DeviceDescription { use_bindless_descriptor: true, ..Default::default() },
-    ];
+    let extensions = [VkName::new(KHR_SWAPCHAIN_EXTENSION_NAME)];
+    let options = [DeviceDescription::default(), DeviceDescription { extensions: &extensions, ..Default::default() }, DeviceDescription { use_bindless_descriptor: true, ..Default::default() }];
     for option in options {
         let physical_device = RawPhysicalDevice::from_handle(&vulkan, handle)?;
         if option.use_bindless_descriptor && !physical_device.support_descriptor_indexing_features() {

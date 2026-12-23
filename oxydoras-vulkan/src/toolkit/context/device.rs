@@ -9,30 +9,17 @@ use crate::wrappers::physical_device::RawPhysicalDevice;
 use crate::wrappers::queue::RawQueue;
 
 #[derive(Debug, Default, Clone, Copy)]
-pub struct DeviceExtensions {}
-
-#[derive(Debug, Default, Clone, Copy)]
-pub struct DeviceFeatures {
-    pub runtime_descriptor_array: bool,
-    pub descriptor_binding_partially_bound: bool,
-    pub descriptor_binding_sampled_image_update_after_bind: bool,
-    pub descriptor_binding_storage_buffer_update_after_bind: bool,
-    pub shader_sampled_image_array_non_uniform_indexing: bool,
-    pub descriptor_binding_variable_descriptor_count: bool,
-}
-
-#[derive(Debug, Default, Clone, Copy)]
-pub struct DeviceDescription {
+pub struct DeviceDescription<'a> {
     pub graphic_queue_indice: u32,
     pub transfer_queue_indice: u32,
     pub compute_queue_indice: u32,
     pub present_queue_indice: u32,
 
-    /// Active les six options de `DeviceFeatures` d'un coup.
+    /// Active les options Vulkan dont le bindless a besoin. Le GPU doit les proposer, voir
+    /// `RawPhysicalDevice::support_descriptor_indexing_features`.
     pub use_bindless_descriptor: bool,
 
-    pub extensions: DeviceExtensions,
-    pub features: DeviceFeatures,
+    pub extensions: &'a [VkName<'a>],
 }
 
 #[derive(Debug)]
@@ -49,12 +36,11 @@ pub struct Device {
 impl Device {
     pub fn new(vk_vulkan: &VkVulkan, raw_physical_device: RawPhysicalDevice, device_description: &DeviceDescription) -> Result<Self, VkError> {
         let enabled_features = VkPhysicalDeviceFeatures::default();
-        let enabled_extensions = Device::create_enabled_extensions(device_description);
 
         let raw_device_description = RawDeviceDescription {
-            enabled_extensions: &enabled_extensions,
+            enabled_extensions: device_description.extensions,
             enabled_features: &enabled_features,
-            descriptor_indexing_features: Device::create_descriptor_indexing_features(device_description),
+            descriptor_indexing_features: Device::create_descriptor_indexing_features(device_description.use_bindless_descriptor),
             graphic_queue_indice: device_description.graphic_queue_indice,
             transfer_queue_indice: device_description.transfer_queue_indice,
             compute_queue_indice: device_description.compute_queue_indice,
@@ -101,21 +87,15 @@ impl Device {
 }
 
 impl Device {
-    fn create_descriptor_indexing_features(device_description: &DeviceDescription) -> VkPhysicalDeviceDescriptorIndexingFeatures<'static> {
-        let features = &device_description.features;
-        let enabled = |feature: bool| VkBool32::from_bool(device_description.use_bindless_descriptor || feature);
+    fn create_descriptor_indexing_features(use_bindless_descriptor: bool) -> VkPhysicalDeviceDescriptorIndexingFeatures<'static> {
+        let enabled = VkBool32::from_bool(use_bindless_descriptor);
 
         VkPhysicalDeviceDescriptorIndexingFeatures::default()
-            .runtime_descriptor_array(enabled(features.runtime_descriptor_array))
-            .descriptor_binding_partially_bound(enabled(features.descriptor_binding_partially_bound))
-            .descriptor_binding_sampled_image_update_after_bind(enabled(features.descriptor_binding_sampled_image_update_after_bind))
-            .descriptor_binding_storage_buffer_update_after_bind(enabled(features.descriptor_binding_storage_buffer_update_after_bind))
-            .shader_sampled_image_array_non_uniform_indexing(enabled(features.shader_sampled_image_array_non_uniform_indexing))
-            .descriptor_binding_variable_descriptor_count(enabled(features.descriptor_binding_variable_descriptor_count))
-    }
-
-    fn create_enabled_extensions(_device_description: &DeviceDescription) -> Vec<VkName<'static>> {
-        // Set the extensions based on device_description.extensions
-        Vec::new()
+            .runtime_descriptor_array(enabled)
+            .descriptor_binding_partially_bound(enabled)
+            .descriptor_binding_sampled_image_update_after_bind(enabled)
+            .descriptor_binding_storage_buffer_update_after_bind(enabled)
+            .shader_sampled_image_array_non_uniform_indexing(enabled)
+            .descriptor_binding_variable_descriptor_count(enabled)
     }
 }
