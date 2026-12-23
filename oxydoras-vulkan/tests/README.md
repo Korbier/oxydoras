@@ -39,7 +39,9 @@ cargo test -p oxydoras-vulkan
 - cargo s'arrête au premier fichier en échec. Pour tous les lancer quand même : `cargo test -p oxydoras-vulkan --no-fail-fast`
 - Pour un seul fichier, avec ses messages : `cargo test -p oxydoras-vulkan --test 000_instance -- --nocapture`
 
-L'action GitHub « CI » lance la même commande à chaque push sur `main` et sur chaque pull request qui touche au code. Si les tests et la conformité Khronos passent, elle construit aussi l'exemple `triangle` pour Windows, en debug et en release : les deux se téléchargent en bas de la page de l'exécution, section « Artifacts ». Il leur faut les validation layers, donc le SDK Vulkan.
+L'action GitHub « CI » lance la même commande à chaque push sur `main` et sur chaque pull request qui touche au code.
+
+Pour obtenir l'exemple `triangle` en exécutable Windows, debug et release, lance l'action « Exécutables Windows » à la main : onglet Actions, bouton « Run workflow ». Elle part toujours de `main`, et les fichiers se téléchargent en bas de la page de l'exécution, section « Artifacts ». Il leur faut les validation layers, donc le SDK Vulkan.
 
 ## Essayer une autre version de Vulkan
 
