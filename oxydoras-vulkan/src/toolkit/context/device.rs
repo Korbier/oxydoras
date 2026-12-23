@@ -1,11 +1,12 @@
+use std::sync::Arc;
 use crate::binding::vk_name::VkName;
-use crate::binding::vk_vulkan::VkVulkan;
 use crate::binding::vk_vulkan_1_0::vk_physical_device_features::VkPhysicalDeviceFeatures;
 use crate::binding::vk_vulkan_1_0::vk_types::VkBool32;
 use crate::binding::vk_vulkan_1_2::vk_physical_device_descriptor_indexing_features::VkPhysicalDeviceDescriptorIndexingFeatures;
 use crate::binding::vk_vulkan_1_3::vk_physical_device_dynamic_rendering_features::VkPhysicalDeviceDynamicRenderingFeatures;
 use crate::errors::vk_error::VkError;
 use crate::wrappers::device::{RawDevice, RawDeviceDescription};
+use crate::wrappers::instance::RawInstance;
 use crate::wrappers::physical_device::RawPhysicalDevice;
 use crate::wrappers::queue::RawQueue;
 
@@ -29,7 +30,7 @@ pub struct DeviceDescription<'a> {
 
 #[derive(Debug)]
 pub struct Device {
-    raw_device: RawDevice,
+    raw_device: Arc<RawDevice>,
     raw_physical_device: RawPhysicalDevice,
 
     pub(crate) raw_graphic_queue: RawQueue,
@@ -39,7 +40,7 @@ pub struct Device {
 }
 
 impl Device {
-    pub fn new(vk_vulkan: &VkVulkan, raw_physical_device: RawPhysicalDevice, device_description: &DeviceDescription) -> Result<Self, VkError> {
+    pub fn new(instance: &Arc<RawInstance>, raw_physical_device: RawPhysicalDevice, device_description: &DeviceDescription) -> Result<Self, VkError> {
         let enabled_features = VkPhysicalDeviceFeatures::default();
 
         let raw_device_description = RawDeviceDescription {
@@ -53,13 +54,13 @@ impl Device {
             present_queue_indice: device_description.present_queue_indice,
         };
 
-        let raw_device = RawDevice::new(vk_vulkan, &raw_physical_device, raw_device_description)?;
+        let raw_device = Arc::new(RawDevice::new(instance, &raw_physical_device, raw_device_description)?);
 
         let device = Device {
-            raw_graphic_queue: RawQueue::new(vk_vulkan, &raw_device, device_description.graphic_queue_indice)?,
-            raw_transfer_queue: RawQueue::new(vk_vulkan, &raw_device, device_description.transfer_queue_indice)?,
-            raw_present_queue: RawQueue::new(vk_vulkan, &raw_device, device_description.present_queue_indice)?,
-            raw_compute_queue: RawQueue::new(vk_vulkan, &raw_device, device_description.compute_queue_indice)?,
+            raw_graphic_queue: RawQueue::new(raw_device.vulkan(), &raw_device, device_description.graphic_queue_indice)?,
+            raw_transfer_queue: RawQueue::new(raw_device.vulkan(), &raw_device, device_description.transfer_queue_indice)?,
+            raw_present_queue: RawQueue::new(raw_device.vulkan(), &raw_device, device_description.present_queue_indice)?,
+            raw_compute_queue: RawQueue::new(raw_device.vulkan(), &raw_device, device_description.compute_queue_indice)?,
             raw_physical_device,
             raw_device,
         };
@@ -67,7 +68,7 @@ impl Device {
         Ok(device)
     }
 
-    pub fn raw(&self) -> &RawDevice {
+    pub fn raw(&self) -> &Arc<RawDevice> {
         &self.raw_device
     }
 

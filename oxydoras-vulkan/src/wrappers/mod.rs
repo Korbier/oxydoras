@@ -25,3 +25,4 @@ pub mod debugger;
 pub mod macro_display;
 pub mod pipeline;
 pub mod queue;
+pub mod device_memory;

@@ -19,3 +19,8 @@ tracing-subscriber = { version = "0.3", default-features = false, features = ["f
 # Ouvre la fenêtre de l'exemple `triangle`.
 [target.'cfg(windows)'.dev-dependencies]
 winit = "0.30"
+
+# `VkHandle` n'est ni `Send` ni `Sync`, donc un `Arc<RawDevice>` non plus : le compilateur garantit que seul le thread de
+# rendu parle à Vulkan. `Arc` reste choisi pour pouvoir lever cette limite plus tard.
+[lints.clippy]
+arc_with_non_send_sync = "allow"

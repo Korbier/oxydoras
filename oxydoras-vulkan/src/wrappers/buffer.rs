@@ -12,6 +12,7 @@ use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchable
 use crate::binding::vk_vulkan_1_0::vk_types::{VkDeviceSize, VkMemoryRequirements};
 use crate::errors::vk_error::VkError;
 use crate::wrappers::device::RawDevice;
+use crate::wrappers::device_memory::RawDeviceMemory;
 use crate::wrappers::physical_device::RawPhysicalDevice;
 
 #[derive(Debug, Clone, Copy)]
@@ -143,6 +144,11 @@ impl RawBuffer {
         trace!("{} size={} usage={:?}", self.handle(), self.size, self.usage);
 
         Ok(())
+    }
+
+    /// Associe le buffer au début de `memory`, qui doit rester en vie autant que lui.
+    pub fn bind(&self, device: &RawDevice, memory: &RawDeviceMemory) -> Result<(), VkError> {
+        device.vulkan().v1_0().vk_bind_buffer_memory(&device.vk_handle, self.vk_handle.get(), memory.handle(), 0).into_result()
     }
 
     pub fn write<T: Copy>(&mut self, slice: &[T]) -> Result<(), VkError> {

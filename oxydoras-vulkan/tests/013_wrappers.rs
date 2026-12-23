@@ -5,7 +5,7 @@
 mod commun;
 
 use std::ffi::CStr;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use commun::charger_vulkan;
 use oxydoras_vulkan::binding::constants::extensions::extension::EXT_DEBUG_UTILS_NAME;
@@ -14,7 +14,6 @@ use oxydoras_vulkan::binding::constants::versions::VK_VERSION_1_3;
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_debug_utils_messenger_create_info_ext::VkDebugUtilsMessengerCallbackDataEXT;
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_flags::{VkDebugUtilsMessageSeverityFlagBitsEXT, VkDebugUtilsMessageTypeFlagBitsEXT};
 use oxydoras_vulkan::binding::vk_name::VkName;
-use oxydoras_vulkan::binding::vk_vulkan::VkVulkan;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkCommandBufferLevel, VkDescriptorType, VkFormat, VkVertexInputRate};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_descriptor_set_layout_binding::VkDescriptorSetLayoutBinding;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkBufferUsageFlags, VkImageUsageFlags, VkMemoryPropertyFlags, VkShaderStageFlags};
@@ -64,8 +63,7 @@ unsafe extern "system" fn recevoir(severite: VkDebugUtilsMessageSeverityFlagBits
 }
 
 struct Moteur {
-    vulkan: VkVulkan,
-    instance: RawInstance,
+    instance: Arc<RawInstance>,
     debugger: RawDebugger,
     physical_device: RawPhysicalDevice,
     device: RawDevice,
@@ -84,14 +82,14 @@ impl Moteur {
             engine_version: 1,
             api_version: VK_VERSION_1_3,
         };
-        let instance = RawInstance::new(&vulkan, &description)?;
+        let instance = Arc::new(RawInstance::new(&vulkan, &description)?);
 
-        // Après chaque création, `for_instance` puis `for_device` ajoutent les fonctions des extensions.
-        let vulkan = vulkan.for_instance(&instance.handle())?;
-        let debugger = RawDebugger::new(&vulkan, &instance, RawDebuggerDescription { callback: Some(recevoir) })?;
+        // L'instance, puis le device, gardent leur propre `VkVulkan`, avec les fonctions de leurs extensions.
+        let vulkan = instance.vulkan();
+        let debugger = RawDebugger::new(vulkan, &instance, RawDebuggerDescription { callback: Some(recevoir) })?;
 
-        let handle = *instance.enumerate_physical_devices(&vulkan)?.first().expect("aucun pilote Vulkan trouvé");
-        let physical_device = RawPhysicalDevice::from_handle(&vulkan, handle)?;
+        let handle = *instance.enumerate_physical_devices(vulkan)?.first().expect("aucun pilote Vulkan trouvé");
+        let physical_device = RawPhysicalDevice::from_handle(vulkan, handle)?;
         let famille = physical_device.queue_families().iter().position(|famille| famille.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
 
         let features = VkPhysicalDeviceFeatures::default();
@@ -114,17 +112,16 @@ impl Moteur {
             compute_queue_indice: famille,
             present_queue_indice: famille,
         };
-        let device = RawDevice::new(&vulkan, &physical_device, description)?;
-        let vulkan = vulkan.for_device(&device.handle())?;
+        let device = RawDevice::new(&instance, &physical_device, description)?;
 
-        Ok(Self { vulkan, instance, debugger, physical_device, device, famille })
+        Ok(Self { instance, debugger, physical_device, device, famille })
     }
 
     /// Détruit le device et l'instance, puis échoue si les validation layers ont signalé quelque chose.
     fn detruire(self) -> Result<(), VkError> {
-        self.device.destroy(&self.vulkan);
-        self.debugger.destroy(&self.vulkan, &self.instance)?;
-        self.instance.destroy(&self.vulkan);
+        drop(self.device);
+        self.debugger.destroy(self.instance.vulkan(), &self.instance)?;
+        drop(self.instance);
 
         let messages = MESSAGES.lock().unwrap();
         assert!(messages.is_empty(), "les validation layers signalent :\n{}", messages.join("\n"));
@@ -135,7 +132,7 @@ impl Moteur {
 #[test]
 fn cree_un_pipeline() -> Result<(), VkError> {
     let moteur = Moteur::new()?;
-    let (vulkan, device) = (&moteur.vulkan, &moteur.device);
+    let (vulkan, device) = (moteur.device.vulkan(), &moteur.device);
 
     let shaders = [
         RawShaderModule::new(vulkan, device, RawShaderModuleDescription { source_path: VERTEX_SHADER, stage: VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT })?,
@@ -167,7 +164,7 @@ fn cree_un_pipeline() -> Result<(), VkError> {
 #[test]
 fn cree_les_autres_objets() -> Result<(), VkError> {
     let moteur = Moteur::new()?;
-    let (vulkan, device) = (&moteur.vulkan, &moteur.device);
+    let (vulkan, device) = (moteur.device.vulkan(), &moteur.device);
 
     let mut buffer = RawBuffer::new(vulkan, device, &RawBufferDescription::new(16, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT))?;
     buffer.allocate(vulkan, &moteur.physical_device, device)?;
@@ -225,7 +222,7 @@ fn refuse_un_shader_mal_forme() -> Result<(), VkError> {
     let chemin = std::env::temp_dir().join(format!("oxydoras-shader-{}.spv", std::process::id()));
     std::fs::write(&chemin, b"12345").expect("écriture du fichier");
     let description = RawShaderModuleDescription { source_path: chemin.to_str().unwrap(), stage: VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT };
-    let resultat = RawShaderModule::new(&moteur.vulkan, &moteur.device, description);
+    let resultat = RawShaderModule::new(moteur.device.vulkan(), &moteur.device, description);
     let _ = std::fs::remove_file(&chemin);
 
     assert!(matches!(resultat, Err(VkError::ShaderModuleFileError { .. })));
