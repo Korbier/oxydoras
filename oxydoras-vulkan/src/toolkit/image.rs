@@ -11,16 +11,17 @@ use crate::wrappers::image::{RawImage, RawImageDescription};
 /// avant sa mémoire.
 #[derive(Debug)]
 pub struct Image {
-    raw_image: RawImage,
+    raw_image: Arc<RawImage>,
     raw_device_memory: RawDeviceMemory,
+    raw_image_view: RawImageView,
 }
 
 impl Image {
     pub fn new(device: &Device, image_description: &RawImageDescription) -> Result<Self, VkError> {
-        let raw_image = RawImage::new(device.raw(), image_description)?;
+        let raw_image = Arc::new(RawImage::new(device.raw(), image_description)?);
         let raw_device_memory = Image::allocate(device, &raw_image)?;
-
-        Ok(Self { raw_image, raw_device_memory })
+        let raw_image_view = Image::new_image_view(device, &raw_image)?;
+        Ok(Self { raw_image, raw_device_memory, raw_image_view })
     }
 
     pub fn handle(&self) -> VkNonDispatchableHandle {
@@ -31,8 +32,16 @@ impl Image {
         &self.raw_image
     }
 
+    pub fn raw_image_view(&self) -> &RawImageView {
+        &self.raw_image_view
+    }
+
     pub fn raw_device_memory(&self) -> &RawDeviceMemory {
         &self.raw_device_memory
+    }
+
+    pub fn create_view(&self, description: &RawImageViewDescription) -> Result<RawImageView, VkError> {
+        RawImageView::new(self.device.raw(), &self.raw_image, description)
     }
 }
 
@@ -51,5 +60,26 @@ impl Image {
         raw_image.bind(&raw_device_memory)?;
 
         Ok(raw_device_memory)
+    }
+
+    fn new_image_view(device: &Device, raw_image: &RawImage) -> Result<RawImageView, VkError> {
+        let description = RawImageViewDescription {
+            view_type: if raw_image.layers > 1 {
+                VkImageViewType::VK_IMAGE_VIEW_TYPE_2D_ARRAY
+            } else {
+                VkImageViewType::VK_IMAGE_VIEW_TYPE_2D
+            },
+            image_subresource_range: VkImageSubresourceRange {
+                aspect_mask: if raw_image.usage.contains(VkImageUsageFlags::VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT) {
+                    VkImageAspectFlags::VK_IMAGE_ASPECT_DEPTH_BIT
+                } else {
+                    VkImageAspectFlags::VK_IMAGE_ASPECT_COLOR_BIT
+                },
+                layer_count: raw_image.layers,
+                level_count: raw_image.mip_levels,
+                ..Default::default()
+            },
+        };
+        RawImageView::new(device.raw(), raw_image, &description)
     }
 }
