@@ -1,0 +1,13 @@
+[package]
+name = "oxydoras-ext-vma"
+version = "0.1.0"
+edition = "2024"
+description = "Binding écrit à la main de Vulkan Memory Allocator (VMA), sans dépendre d'un binding Vulkan particulier"
+publish = false
+
+[dependencies]
+bitflags = "2.13.1"
+
+# Compile VMA, qui est en C++ : voir build.rs.
+[build-dependencies]
+cc = "1.2"
