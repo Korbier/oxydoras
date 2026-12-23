@@ -11,25 +11,25 @@ use crate::binding::vk_vulkan_1_0::vk_memory_allocation_info::VkMemoryAllocateIn
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::binding::vk_vulkan_1_0::vk_types::{VkDeviceSize, VkMemoryRequirements};
 use crate::errors::vk_error::VkError;
-use crate::wrappers::device::Device;
-use crate::wrappers::physical_device::PhysicalDevice;
+use crate::wrappers::device::RawDevice;
+use crate::wrappers::physical_device::RawPhysicalDevice;
 
 #[derive(Debug, Clone, Copy)]
-pub struct BufferDescription {
+pub struct RawBufferDescription {
     pub size: u64,
     pub usage: VkBufferUsageFlags,
     pub memory_properties: VkMemoryPropertyFlags,
     pub sharing_mode: VkSharingMode,
 }
 
-impl BufferDescription {
+impl RawBufferDescription {
     pub fn new(size: u64, usage: VkBufferUsageFlags, memory_properties: VkMemoryPropertyFlags) -> Self {
         Self { size, usage, memory_properties, sharing_mode: VkSharingMode::VK_SHARING_MODE_EXCLUSIVE }
     }
 }
 
 #[derive(Debug, Default)]
-pub struct Buffer {
+pub struct RawBuffer {
     pub(crate) requested_size: VkDeviceSize,
     pub(crate) size: VkDeviceSize,
 
@@ -54,9 +54,9 @@ pub struct Buffer {
 ///
 /// destroy(...)
 ///     Releases the Vulkan resource.
-impl Buffer {
-    pub fn new(vk_vulkan: &VkVulkan, vk_device: &Device, buffer_description: &BufferDescription) -> Result<Self, VkError> {
-        let mut buffer = Buffer::default();
+impl RawBuffer {
+    pub fn new(vk_vulkan: &VkVulkan, vk_device: &RawDevice, buffer_description: &RawBufferDescription) -> Result<Self, VkError> {
+        let mut buffer = RawBuffer::default();
 
         let create_infos = VkBufferCreateInfo::default().size(buffer_description.size).usage(buffer_description.usage).sharing_mode(buffer_description.sharing_mode);
 
@@ -67,7 +67,7 @@ impl Buffer {
         }
 
         buffer.usage = buffer_description.usage;
-        buffer.memory_requirements = Buffer::get_memory_requirements(vk_vulkan, vk_device, &buffer);
+        buffer.memory_requirements = RawBuffer::get_memory_requirements(vk_vulkan, vk_device, &buffer);
         buffer.requested_size = buffer_description.size;
         buffer.size = buffer.memory_requirements.size;
         buffer.memory_properties = buffer_description.memory_properties;
@@ -84,7 +84,7 @@ impl Buffer {
     }
 
     /// Releases the buffer and its memory if they were allocated.
-    pub fn destroy(&self, vk_vulkan: &VkVulkan, vk_device: &Device) {
+    pub fn destroy(&self, vk_vulkan: &VkVulkan, vk_device: &RawDevice) {
         if self.vk_handle.get().is_null() {
             return;
         }
@@ -103,7 +103,7 @@ impl Buffer {
     }
 }
 
-impl Buffer {
+impl RawBuffer {
     pub fn size(&self) -> VkDeviceSize {
         self.size
     }
@@ -112,7 +112,7 @@ impl Buffer {
         self.requested_size
     }
 
-    pub fn allocate(&mut self, vk_vulkan: &VkVulkan, vk_physical_device: &PhysicalDevice, vk_device: &Device) -> Result<(), VkError> {
+    pub fn allocate(&mut self, vk_vulkan: &VkVulkan, vk_physical_device: &RawPhysicalDevice, vk_device: &RawDevice) -> Result<(), VkError> {
         let memory_type_index = vk_physical_device.find_memory_type(self.memory_requirements.memory_type_bits, self.memory_properties)?;
 
         let allocate_infos = VkMemoryAllocateInfo::default().allocation_size(self.size).memory_type_index(memory_type_index);
@@ -172,8 +172,8 @@ impl Buffer {
 }
 
 //Private
-impl Buffer {
-    fn get_memory_requirements(vk_vulkan: &VkVulkan, vk_device: &Device, buffer: &Buffer) -> VkMemoryRequirements {
+impl RawBuffer {
+    fn get_memory_requirements(vk_vulkan: &VkVulkan, vk_device: &RawDevice, buffer: &RawBuffer) -> VkMemoryRequirements {
         let mut memory_requirements = VkMemoryRequirements::default();
         vk_vulkan.v1_0().vk_get_buffer_memory_requirements(&vk_device.vk_handle, buffer.vk_handle.get(), &mut memory_requirements);
         memory_requirements

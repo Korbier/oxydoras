@@ -6,16 +6,16 @@ use crate::binding::vk_vulkan_1_0::vk_flags::{VkCommandPoolCreateFlags};
 use crate::binding::vk_vulkan_1_0::vk_handle::VkHandle;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::errors::vk_error::VkError;
-use crate::wrappers::command_buffer::CommandBuffer;
-use crate::wrappers::device::Device;
+use crate::wrappers::command_buffer::RawCommandBuffer;
+use crate::wrappers::device::RawDevice;
 
 #[derive(Debug, Clone, Copy)]
-pub struct CommandPoolDescription {
+pub struct RawCommandPoolDescription {
     pub queue_family_index: u32,
 }
 
 #[derive(Debug, Default)]
-pub struct CommandPool {
+pub struct RawCommandPool {
     pub(crate) vk_handle: VkNonDispatchableHandle,
 }
 
@@ -29,9 +29,9 @@ pub struct CommandPool {
 ///
 /// destroy(...)
 ///     Releases the Vulkan resource.
-impl CommandPool {
-    pub fn new(vk_vulkan: &VkVulkan, vk_device: &Device, description: &CommandPoolDescription) -> Result<Self, VkError> {
-        let mut command_pool = CommandPool::default();
+impl RawCommandPool {
+    pub fn new(vk_vulkan: &VkVulkan, vk_device: &RawDevice, description: &RawCommandPoolDescription) -> Result<Self, VkError> {
+        let mut command_pool = RawCommandPool::default();
 
         let create_info = VkCommandPoolCreateInfo::default().queue_family_index(description.queue_family_index).flags(VkCommandPoolCreateFlags::VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT);
 
@@ -47,17 +47,17 @@ impl CommandPool {
         self.vk_handle
     }
 
-    pub fn destroy(&self, vk_vulkan: &VkVulkan, vk_device: &Device) {
+    pub fn destroy(&self, vk_vulkan: &VkVulkan, vk_device: &RawDevice) {
         vk_vulkan.v1_0().vk_destroy_command_pool(&vk_device.vk_handle, self.vk_handle);
     }
 }
 
-impl CommandPool {
-    pub fn allocate_command_buffer(&self, vk_vulkan: &VkVulkan, vk_device: &Device, level: VkCommandBufferLevel) -> Result<CommandBuffer, VkError> {
+impl RawCommandPool {
+    pub fn allocate_command_buffer(&self, vk_vulkan: &VkVulkan, vk_device: &RawDevice, level: VkCommandBufferLevel) -> Result<RawCommandBuffer, VkError> {
         self.allocate_command_buffers(vk_vulkan, vk_device, level, 1)?.pop().ok_or(VkError::CommandPoolNoBufferCreated)
     }
 
-    pub fn allocate_command_buffers(&self, vk_vulkan: &VkVulkan, vk_device: &Device, level: VkCommandBufferLevel, command_buffer_count: u32) -> Result<Vec<CommandBuffer>, VkError> {
+    pub fn allocate_command_buffers(&self, vk_vulkan: &VkVulkan, vk_device: &RawDevice, level: VkCommandBufferLevel, command_buffer_count: u32) -> Result<Vec<RawCommandBuffer>, VkError> {
         let command_buffers = &mut vec![VkHandle::default(); command_buffer_count as usize];
 
         let allocate_info = VkCommandBufferAllocateInfo::default().command_pool(self.vk_handle).level(level).command_buffer_count(command_buffer_count);
@@ -67,6 +67,6 @@ impl CommandPool {
             return Err(result.into());
         }
 
-        Ok(command_buffers.iter().map(|handle| CommandBuffer::from_handle(*handle)).collect())
+        Ok(command_buffers.iter().map(|handle| RawCommandBuffer::from_handle(*handle)).collect())
     }
 }

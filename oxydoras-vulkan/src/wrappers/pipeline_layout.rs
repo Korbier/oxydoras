@@ -4,16 +4,16 @@ use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchable
 use crate::binding::vk_vulkan_1_0::vk_pipeline_layout_create_info::VkPipelineLayoutCreateInfo;
 use crate::binding::vk_vulkan_1_0::vk_types::VkPushConstantRange;
 use crate::errors::vk_error::VkError;
-use crate::wrappers::device::Device;
+use crate::wrappers::device::RawDevice;
 
 #[derive(Debug, Clone, Copy)]
-pub struct PipelineLayoutDescription<'a> {
+pub struct RawPipelineLayoutDescription<'a> {
     pub set_layouts: &'a [VkNonDispatchableHandle],
     pub push_constant_ranges: &'a [VkPushConstantRange],
 }
 
 #[derive(Debug, Default)]
-pub struct PipelineLayout {
+pub struct RawPipelineLayout {
     pub(crate) vk_handle: VkNonDispatchableHandle,
 }
 
@@ -27,9 +27,9 @@ pub struct PipelineLayout {
 ///
 /// destroy(...)
 ///     Releases the Vulkan resource.
-impl PipelineLayout {
-    pub fn new(vk_vulkan: &VkVulkan, vk_device: &Device, description: &PipelineLayoutDescription) -> Result<Self, VkError> {
-        let mut pipeline_layout = PipelineLayout::default();
+impl RawPipelineLayout {
+    pub fn new(vk_vulkan: &VkVulkan, vk_device: &RawDevice, description: &RawPipelineLayoutDescription) -> Result<Self, VkError> {
+        let mut pipeline_layout = RawPipelineLayout::default();
 
         let create_info = VkPipelineLayoutCreateInfo::default().set_layouts(description.set_layouts).push_constant_ranges(description.push_constant_ranges);
 
@@ -46,7 +46,7 @@ impl PipelineLayout {
         self.vk_handle
     }
 
-    pub fn destroy(&self, vk_vulkan: &VkVulkan, device: &Device) {
+    pub fn destroy(&self, vk_vulkan: &VkVulkan, device: &RawDevice) {
         vk_vulkan.v1_0().vk_destroy_pipeline_layout(&device.vk_handle, self.vk_handle);
     }
 }

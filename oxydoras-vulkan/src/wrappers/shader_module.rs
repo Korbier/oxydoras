@@ -2,19 +2,19 @@ use crate::binding::vk_vulkan::VkVulkan;
 use crate::binding::vk_vulkan_1_0::vk_flags::VkShaderStageFlags;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::binding::vk_vulkan_1_0::vk_shader_module_create_info::VkShaderModuleCreateInfo;
-use crate::wrappers::device::Device;
+use crate::wrappers::device::RawDevice;
 use std::{fs, io};
 use crate::binding::vk_vulkan_1_0::vk_constants::VkResult;
 use crate::errors::vk_error::VkError;
 
 #[derive(Debug, Clone, Copy)]
-pub struct ShaderModuleDescription<'a> {
+pub struct RawShaderModuleDescription<'a> {
     pub source_path: &'a str,
     pub stage: VkShaderStageFlags,
 }
 
 #[derive(Debug, Default)]
-pub struct VkShaderModule {
+pub struct RawShaderModule {
     pub(crate) vk_handle: VkNonDispatchableHandle,
     pub(crate) source: Vec<u32>,
     pub(crate) stage: VkShaderStageFlags,
@@ -30,9 +30,9 @@ pub struct VkShaderModule {
 ///
 /// destroy(...)
 ///     Releases the Vulkan resource.
-impl VkShaderModule {
-    pub fn new(vk_vulkan: &VkVulkan, device: &Device, description: ShaderModuleDescription) -> Result<Self, VkError> {
-        let mut shader_module = VkShaderModule::default();
+impl RawShaderModule {
+    pub fn new(vk_vulkan: &VkVulkan, device: &RawDevice, description: RawShaderModuleDescription) -> Result<Self, VkError> {
+        let mut shader_module = RawShaderModule::default();
 
         let bytes = fs::read(description.source_path).map_err(|err| VkError::ShaderModuleFileError { cause: err })?;
 
@@ -60,7 +60,7 @@ impl VkShaderModule {
         self.vk_handle
     }
 
-    pub fn destroy(&self, vk_vulkan: &VkVulkan, device: &Device) {
+    pub fn destroy(&self, vk_vulkan: &VkVulkan, device: &RawDevice) {
         vk_vulkan.v1_0().vk_destroy_shader_module(&device.vk_handle, self.vk_handle);
     }
 }

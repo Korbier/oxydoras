@@ -10,13 +10,13 @@ use crate::binding::vk_vulkan_1_0::vk_types::VkBool32;
 use crate::binding::vk_vulkan_1_2::vk_physical_device_descriptor_indexing_features::VkPhysicalDeviceDescriptorIndexingFeatures;
 use crate::binding::vk_vulkan_1_3::vk_physical_device_dynamic_rendering_features::VkPhysicalDeviceDynamicRenderingFeatures;
 use crate::errors::vk_error::VkError;
-use crate::wrappers::physical_device::PhysicalDevice;
+use crate::wrappers::physical_device::RawPhysicalDevice;
 
 /// Priorités des queues : `static` pour que le pointeur reste valide jusqu'à `vkCreateDevice`.
 static QUEUE_PRIORITIES: [f32; 1] = [1.0];
 
 #[derive(Debug, Clone, Copy)]
-pub struct DeviceDescription<'a> {
+pub struct RawDeviceDescription<'a> {
     pub enabled_extensions: &'a [VkName<'a>],
     pub enabled_features: &'a VkPhysicalDeviceFeatures,
     pub graphic_queue_indice: u32,
@@ -26,7 +26,7 @@ pub struct DeviceDescription<'a> {
 }
 
 #[derive(Debug, Default)]
-pub struct Device {
+pub struct RawDevice {
     pub(crate) vk_handle: VkHandle,
     pub(crate) vk_graphic_queue: VkHandle,
     pub(crate) vk_transfer_queue: VkHandle,
@@ -44,8 +44,8 @@ pub struct Device {
 ///
 /// destroy(...)
 ///     Releases the Vulkan resource.
-impl Device {
-    pub fn new(vk_vulkan: &VkVulkan, physical_device: &PhysicalDevice, device_description: &DeviceDescription) -> Result<Self, VkError> {
+impl RawDevice {
+    pub fn new(vk_vulkan: &VkVulkan, physical_device: &RawPhysicalDevice, device_description: &RawDeviceDescription) -> Result<Self, VkError> {
         let mut device_indices: HashSet<u32> = HashSet::new();
         device_indices.insert(device_description.graphic_queue_indice);
         device_indices.insert(device_description.transfer_queue_indice);
@@ -55,7 +55,7 @@ impl Device {
         let mut device_queue_create_info: Vec<VkDeviceQueueCreateInfo> = Vec::new();
 
         for index in device_indices.iter() {
-            device_queue_create_info.push(Device::create_queue_create_info(*index as _));
+            device_queue_create_info.push(RawDevice::create_queue_create_info(*index as _));
         }
 
         let mut descriptor_indexing_features = VkPhysicalDeviceDescriptorIndexingFeatures::default()
@@ -74,7 +74,7 @@ impl Device {
             .push_next(&mut descriptor_indexing_features)
             .push_next(&mut dynamic_rendering_features);
 
-        let mut vk_device = Device::default();
+        let mut vk_device = RawDevice::default();
 
         let result = vk_vulkan.v1_0().vk_create_device(&physical_device.vk_handle, &device_create_info, &mut vk_device.vk_handle);
         if result != VkResult::VK_SUCCESS {
@@ -98,7 +98,7 @@ impl Device {
     }
 }
 
-impl Device {
+impl RawDevice {
     pub fn graphic_queue(&self) -> VkHandle {
         self.vk_graphic_queue
     }
@@ -124,7 +124,7 @@ impl Device {
     }
 }
 
-impl Device {
+impl RawDevice {
     fn create_queue_create_info(family_index: u32) -> VkDeviceQueueCreateInfo<'static> {
         VkDeviceQueueCreateInfo::default().queue_family_index(family_index).queue_priorities(&QUEUE_PRIORITIES)
     }

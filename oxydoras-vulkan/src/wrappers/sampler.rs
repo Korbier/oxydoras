@@ -3,10 +3,10 @@ use crate::binding::vk_vulkan_1_0::vk_constants::VkResult;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::binding::vk_vulkan_1_0::vk_sampler_create_info::VkSamplerCreateInfo;
 use crate::errors::vk_error::VkError;
-use crate::wrappers::device::Device;
+use crate::wrappers::device::RawDevice;
 
 #[derive(Debug, Default)]
-pub struct Sampler {
+pub struct RawSampler {
     pub(crate) vk_handle: VkNonDispatchableHandle,
 }
 
@@ -20,9 +20,9 @@ pub struct Sampler {
 ///
 /// destroy(...)
 ///     Releases the Vulkan resource.
-impl Sampler {
-    pub fn new(vk_vulkan: &VkVulkan, vk_device: &Device) -> Result<Self, VkError> {
-        let mut sampler = Sampler::default();
+impl RawSampler {
+    pub fn new(vk_vulkan: &VkVulkan, vk_device: &RawDevice) -> Result<Self, VkError> {
+        let mut sampler = RawSampler::default();
 
         let create_infos = VkSamplerCreateInfo::default();
         let result = vk_vulkan.v1_0().vk_create_sampler(&vk_device.vk_handle, &create_infos, &mut sampler.vk_handle);
@@ -38,7 +38,7 @@ impl Sampler {
         self.vk_handle
     }
 
-    pub fn destroy(&self, vk_vulkan: &VkVulkan, vk_device: &Device) {
+    pub fn destroy(&self, vk_vulkan: &VkVulkan, vk_device: &RawDevice) {
         vk_vulkan.v1_0().vk_destroy_sampler(&vk_device.vk_handle, self.vk_handle);
     }
 }
