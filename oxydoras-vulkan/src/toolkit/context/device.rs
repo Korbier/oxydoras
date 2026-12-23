@@ -18,6 +18,7 @@ pub struct DeviceDescription<'a> {
     /// Active les options Vulkan dont le bindless a besoin. Le GPU doit les proposer, voir
     /// `RawPhysicalDevice::support_descriptor_indexing_features`.
     pub use_bindless_descriptor: bool,
+    pub use_dynamic_rendering: bool,
 
     pub extensions: &'a [VkName<'a>],
 }
@@ -41,6 +42,7 @@ impl Device {
             enabled_extensions: device_description.extensions,
             enabled_features: &enabled_features,
             descriptor_indexing_features: Device::create_descriptor_indexing_features(device_description.use_bindless_descriptor),
+            dynamic_rendering_features: Device::create_dynamic_rendering_features(device_description.use_dynamic_rendering),
             graphic_queue_indice: device_description.graphic_queue_indice,
             transfer_queue_indice: device_description.transfer_queue_indice,
             compute_queue_indice: device_description.compute_queue_indice,
@@ -87,7 +89,9 @@ impl Device {
 }
 
 impl Device {
+    
     fn create_descriptor_indexing_features(use_bindless_descriptor: bool) -> VkPhysicalDeviceDescriptorIndexingFeatures<'static> {
+        
         let enabled = VkBool32::from_bool(use_bindless_descriptor);
 
         VkPhysicalDeviceDescriptorIndexingFeatures::default()
@@ -97,5 +101,16 @@ impl Device {
             .descriptor_binding_storage_buffer_update_after_bind(enabled)
             .shader_sampled_image_array_non_uniform_indexing(enabled)
             .descriptor_binding_variable_descriptor_count(enabled)
+
     }
+
+    fn create_dynamic_rendering_features(use_dynamic_rendering: bool) -> VkPhysicalDeviceDynamicRenderingFeatures<'static> {
+        
+        let enabled = VkBool32::from_bool(use_dynamic_rendering);
+        
+        VkPhysicalDeviceDynamicRenderingFeatures::default()
+            .dynamic_rendering(enabled)
+            
+    }
+
 }
