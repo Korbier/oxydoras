@@ -1,4 +1,4 @@
-//! Exemple : créer un swapchain avec les wrappers, et le laisser détruire tout ce dont il dépend.
+//! Exemple : créer un swapchain avec les wrappers, le recréer pour changer de taille, et le laisser détruire tout ce dont il dépend.
 //!
 //! `007_swapchain.rs` fait la même chose avec le binding seul, puis présente une image. Comme lui, ce test est ignoré
 //! si le pilote ne propose pas `VK_EXT_headless_surface`.
@@ -16,6 +16,7 @@ use oxydoras_vulkan::binding::constants::layers::LAYER_KHRONOS_VALIDATION_NAME;
 use oxydoras_vulkan::binding::constants::versions::VK_VERSION_1_3;
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_debug_utils_messenger_create_info_ext::VkDebugUtilsMessengerCallbackDataEXT;
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_flags::{VkDebugUtilsMessageSeverityFlagBitsEXT, VkDebugUtilsMessageTypeFlagBitsEXT};
+use oxydoras_vulkan::binding::vk_extension::vk_khr_surface::vk_flags::VkCompositeAlphaFlagsKHR;
 use oxydoras_vulkan::binding::vk_extension::vk_khr_surface::vk_surface_capabilities_khr::VkSurfaceCapabilitiesKHR;
 use oxydoras_vulkan::binding::vk_extension::vk_khr_surface::vk_types::VkPresentModeKHR;
 use oxydoras_vulkan::binding::vk_name::VkName;
@@ -119,18 +120,28 @@ fn le_swapchain_garde_ses_parents_en_vie() -> Result<(), VkError> {
         surface_format: formats[0],
         present_mode: VkPresentModeKHR::VK_PRESENT_MODE_FIFO_KHR, // garanti partout
         image_extent: VkExtent2D::new(64, 64),
-        image_count: capacites.min_image_count,
+        min_image_count: capacites.min_image_count,
+        pre_transform: capacites.current_transform,
+        composite_alpha: VkCompositeAlphaFlagsKHR::VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR,
+        old_swapchain: None,
         queue_present_family: famille,
         queue_graphic_family: famille,
     };
+    assert!(capacites.supported_composite_alpha.contains(description.composite_alpha));
+    let ancien = RawSwapChain::new(device.raw(), &surface, &description)?;
+
+    // La fenêtre change de taille : le nouveau swapchain remplace l'ancien, que l'on détruit quand le GPU a fini.
+    let description = RawSwapChainDescription { image_extent: VkExtent2D::new(128, 128), old_swapchain: Some(&ancien), ..description };
     let swap_chain = RawSwapChain::new(device.raw(), &surface, &description)?;
+    device.raw().wait_idle()?;
+    drop(ancien);
+    assert!(swap_chain.get_image_count() >= capacites.min_image_count);
+    assert!(swap_chain.images().iter().all(|image| !image.is_null()));
 
     // Dans le mauvais ordre exprès : le swapchain garde le device et la surface, qui gardent l'instance.
     drop(instance);
     drop(surface);
-    device.raw().wait_idle()?;
     drop(device);
-    assert!(swap_chain.fetch_images()?.len() >= capacites.min_image_count as usize);
     drop(swap_chain);
 
     // Le dernier à garder l'instance : il reçoit les messages de toutes les autres destructions.
