@@ -15,6 +15,7 @@ use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_debug_utils_messe
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_flags::{VkDebugUtilsMessageSeverityFlagBitsEXT, VkDebugUtilsMessageTypeFlagBitsEXT};
 use oxydoras_vulkan::binding::vk_name::VkName;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkCompareOp, VkFilter, VkSamplerAddressMode, VkCommandBufferLevel, VkDescriptorType, VkFormat, VkImageViewType, VkVertexInputRate};
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_command_buffer_begin_info::VkCommandBufferBeginInfo;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_descriptor_set_layout_binding::VkDescriptorSetLayoutBinding;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkBufferUsageFlags, VkImageAspectFlags, VkImageUsageFlags, VkMemoryPropertyFlags, VkShaderStageFlags};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_image_view_create_info::VkImageSubresourceRange;
@@ -222,9 +223,19 @@ fn cree_les_autres_objets() -> Result<(), VkError> {
     let taille = VkDescriptorPoolSize { descriptor_type: VkDescriptorType::VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, descriptor_count: 1 };
     let descriptor_pool = RawDescriptorPool::new(device, &RawDescriptorPoolDescription { max_sets: 1, pool_sizes: &[taille], update_after_bind: true })?;
 
-    let command_pool = RawCommandPool::new(device, &RawCommandPoolDescription { queue_family_index: moteur.famille })?;
+    let command_pool = Arc::new(RawCommandPool::new(device, &RawCommandPoolDescription { queue_family_index: moteur.famille })?);
     let command_buffers = command_pool.allocate_command_buffers(VkCommandBufferLevel::VK_COMMAND_BUFFER_LEVEL_PRIMARY, 2)?;
     assert_eq!(command_buffers.len(), 2);
+    assert!(command_pool.allocate_command_buffers(VkCommandBufferLevel::VK_COMMAND_BUFFER_LEVEL_PRIMARY, 0)?.is_empty());
+
+    // Chaque command buffer garde son pool en vie : on peut encore l'enregistrer après avoir lâché le pool.
+    drop(command_pool);
+    let commandes = command_buffers[0].handle();
+    // SAFETY: le command buffer est neuf, et valide tant que `command_buffers` existe.
+    unsafe {
+        device.vulkan().v1_0().vk_begin_command_buffer(&commandes, &VkCommandBufferBeginInfo::default()).into_result()?;
+        device.vulkan().v1_0().vk_end_command_buffer(&commandes).into_result()?;
+    }
 
     // Le device n'a créé une queue que pour `famille`.
     RawQueue::new(device, moteur.famille)?.wait_idle()?;
@@ -239,7 +250,7 @@ fn cree_les_autres_objets() -> Result<(), VkError> {
 
     drop(fence);
     drop(semaphore);
-    drop(command_pool);
+    drop(command_buffers); // les derniers à garder le pool
     drop(descriptor_pool);
     drop(pipeline_layout);
     drop(bindless);

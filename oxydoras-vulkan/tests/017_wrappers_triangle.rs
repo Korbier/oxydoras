@@ -141,7 +141,7 @@ fn dessiner(instance: &RawInstance, device: &Device, famille: u32) -> Result<Vec
     let layout = RawPipelineLayout::new(device.raw(), &RawPipelineLayoutDescription { set_layouts: &[], push_constant_ranges: &[] })?;
     let pipeline = creer_pipeline(device, &layout, taille)?;
 
-    let command_pool = RawCommandPool::new(device.raw(), &RawCommandPoolDescription { queue_family_index: famille })?;
+    let command_pool = Arc::new(RawCommandPool::new(device.raw(), &RawCommandPoolDescription { queue_family_index: famille })?);
     let command_buffer = command_pool.allocate_command_buffer(VkCommandBufferLevel::VK_COMMAND_BUFFER_LEVEL_PRIMARY)?;
     let commandes = &command_buffer.handle();
     let vk = device.raw().vulkan().v1_0();
