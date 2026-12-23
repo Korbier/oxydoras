@@ -13,7 +13,7 @@ pub struct ShaderModule {
 
 impl ShaderModule {
     pub fn new(device: &Device, stage: VkShaderStageFlags, source_path: &str) -> Result<Self, VkError> {
-        let source = ShaderModule::read_source(source_path).map_err(|err| VkError::ShaderModuleFileError { cause: err })?;
+        let source = ShaderModule::read_source(source_path).map_err(|cause| VkError::ShaderModuleFileError { path: source_path.to_owned(), cause })?;
         let raw_shader_module = RawShaderModule::new(device.raw(), stage, &source)?;
 
         Ok(Self { raw_shader_module })

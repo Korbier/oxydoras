@@ -29,7 +29,7 @@ pub enum VkError {
 
     CommandPoolNoBufferCreated,
 
-    ShaderModuleFileError { cause: Error },
+    ShaderModuleFileError { path: String, cause: Error },
 
     SwapChainNoSuitableSurfaceFormat,
 }
@@ -53,7 +53,7 @@ impl Display for VkError {
             VkError::BufferWriteOutOfBounds { offset, write_size, buffer_size } => write!(f, "[Buffer] Write out of bounds: offset={offset} + write_size={write_size} > buffer_size={buffer_size}"),
             VkError::ImageAlreadyBound => write!(f, "[Image] Already bound to a memory"),
             VkError::CommandPoolNoBufferCreated => write!(f, "[CommandPool] No buffer created"),
-            VkError::ShaderModuleFileError { cause } => write!(f, "[ShaderModule] Error during shader module loading : {}", cause),
+            VkError::ShaderModuleFileError { path, .. } => write!(f, "[ShaderModule] Error during shader module loading : {path}"),
             VkError::SwapChainNoSuitableSurfaceFormat => write!(f, "[SwapChain] No suitable surface format found"),
         }
     }
@@ -72,9 +72,21 @@ impl From<VkLoadError> for VkError {
 }
 
 impl VkResult {
+    /// Tout sauf `VK_SUCCESS` devient une erreur. Ne convient pas aux fonctions dont un code positif est une réponse
+    /// normale, comme `VK_TIMEOUT` ou `VK_SUBOPTIMAL_KHR` : voir `RawFence::wait_for`.
     pub fn into_result(self) -> Result<(), VkError> {
         if self == Self::VK_SUCCESS { Ok(()) } else { Err(self.into()) }
     }
 }
 
-impl std::error::Error for VkError {}
+impl std::error::Error for VkError {
+    /// L'erreur d'origine, absente du message : fichier introuvable, accès refusé...
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            // Le message est déjà celui de `error` : on passe directement à sa propre cause.
+            VkError::Load(error) => error.source(),
+            VkError::ShaderModuleFileError { cause, .. } => Some(cause),
+            _ => None,
+        }
+    }
+}
