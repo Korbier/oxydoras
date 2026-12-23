@@ -11,7 +11,7 @@
 //!    [`Device`](context::device::Device).
 //! 3. Créer les ressources : [`Buffer`](buffer::Buffer), [`Image`](image::Image), [`ShaderModule`](shader_module::ShaderModule),
 //!    [`DescriptorSetLayout`](descriptor_set_layout::DescriptorSetLayout). Buffers et images se partagent de gros blocs de
-//!    mémoire.
+//!    mémoire, gérés par VMA.
 //! 4. Pour une fenêtre, créer un [`SwapChain`](swap_chain::SwapChain).
 //!
 //! Les tests `014` à `019` montrent chaque étape.
@@ -25,6 +25,5 @@ pub mod buffer;
 pub mod context;
 pub mod descriptor_set_layout;
 pub mod image;
-pub(crate) mod memory;
 pub mod shader_module;
 pub mod swap_chain;

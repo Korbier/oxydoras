@@ -52,8 +52,53 @@ fn le_binding_a_la_meme_disposition_que_vma() {
     rust.ajouter("VmaAllocation", [size_of::<VmaAllocation>(), align_of::<VmaAllocation>()]);
     rust.ajouter("VmaPool", [size_of::<VmaPool>(), align_of::<VmaPool>()]);
     rust.ajouter("VmaMemoryUsage", [size_of::<VmaMemoryUsage>(), align_of::<VmaMemoryUsage>()]);
-    structure!(rust, VmaVulkanFunctions, vk_get_instance_proc_addr, vk_get_device_proc_addr, vk_get_physical_device_properties, vk_get_physical_device_memory_properties, vk_allocate_memory, vk_free_memory, vk_map_memory, vk_unmap_memory, vk_flush_mapped_memory_ranges, vk_invalidate_mapped_memory_ranges, vk_bind_buffer_memory, vk_bind_image_memory, vk_get_buffer_memory_requirements, vk_get_image_memory_requirements, vk_create_buffer, vk_destroy_buffer, vk_create_image, vk_destroy_image, vk_cmd_copy_buffer, vk_get_buffer_memory_requirements_2_khr, vk_get_image_memory_requirements_2_khr, vk_bind_buffer_memory_2_khr, vk_bind_image_memory_2_khr, vk_get_physical_device_memory_properties_2_khr, vk_get_device_buffer_memory_requirements, vk_get_device_image_memory_requirements, vk_get_memory_win32_handle_khr, vk_get_physical_device_properties_2_khr);
-    structure!(rust, VmaAllocatorCreateInfo, flags, physical_device, device, preferred_large_heap_block_size, p_allocation_callbacks, p_device_memory_callbacks, p_heap_size_limit, p_vulkan_functions, instance, vulkan_api_version, p_type_external_memory_handle_types);
+    structure!(
+        rust,
+        VmaVulkanFunctions,
+        vk_get_instance_proc_addr,
+        vk_get_device_proc_addr,
+        vk_get_physical_device_properties,
+        vk_get_physical_device_memory_properties,
+        vk_allocate_memory,
+        vk_free_memory,
+        vk_map_memory,
+        vk_unmap_memory,
+        vk_flush_mapped_memory_ranges,
+        vk_invalidate_mapped_memory_ranges,
+        vk_bind_buffer_memory,
+        vk_bind_image_memory,
+        vk_get_buffer_memory_requirements,
+        vk_get_image_memory_requirements,
+        vk_create_buffer,
+        vk_destroy_buffer,
+        vk_create_image,
+        vk_destroy_image,
+        vk_cmd_copy_buffer,
+        vk_get_buffer_memory_requirements_2_khr,
+        vk_get_image_memory_requirements_2_khr,
+        vk_bind_buffer_memory_2_khr,
+        vk_bind_image_memory_2_khr,
+        vk_get_physical_device_memory_properties_2_khr,
+        vk_get_device_buffer_memory_requirements,
+        vk_get_device_image_memory_requirements,
+        vk_get_memory_win32_handle_khr,
+        vk_get_physical_device_properties_2_khr
+    );
+    structure!(
+        rust,
+        VmaAllocatorCreateInfo,
+        flags,
+        physical_device,
+        device,
+        preferred_large_heap_block_size,
+        p_allocation_callbacks,
+        p_device_memory_callbacks,
+        p_heap_size_limit,
+        p_vulkan_functions,
+        instance,
+        vulkan_api_version,
+        p_type_external_memory_handle_types
+    );
     structure!(rust, VmaAllocationCreateInfo, flags, usage, required_flags, preferred_flags, memory_type_bits, pool, p_user_data, priority, min_alignment);
     structure!(rust, VmaAllocationInfo, memory_type, device_memory, offset, size, p_mapped_data, p_user_data, p_name);
     structure!(rust, VmaStatistics, block_count, allocation_count, block_bytes, allocation_bytes);

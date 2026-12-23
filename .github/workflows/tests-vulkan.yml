@@ -40,10 +40,12 @@ jobs:
           echo "VK_DRIVER_FILES=$pilote" >> "$GITHUB_ENV"
 
       - name: Lancer les tests
-        run: cargo test --locked -p oxydoras-vulkan
+        run: cargo test --locked --workspace
 
       # L'exemple `triangle` ouvre une fenêtre Windows : ici, on vérifie seulement qu'il compile.
+      # VMA est en C++ : il lui faut aussi un compilateur C++ pour Windows.
       - name: Compiler l'exemple pour Windows
         run: |
+          sudo apt-get install --yes --no-install-recommends g++-mingw-w64-x86-64
           rustup target add x86_64-pc-windows-gnu
           cargo check --locked -p oxydoras-vulkan --target x86_64-pc-windows-gnu --example triangle

@@ -1,21 +1,19 @@
 use std::ffi::c_void;
+use std::sync::Arc;
 use std::{ptr, slice};
 use crate::binding::vk_vulkan_1_0::vk_flags::VkMemoryPropertyFlags;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::binding::vk_vulkan_1_0::vk_types::VkDeviceSize;
 use crate::errors::vk_error::VkError;
 use crate::toolkit::context::device::Device;
-use crate::toolkit::memory::{MemoryAllocation, ResourceKind};
+use crate::wrappers::allocation::RawAllocation;
 use crate::wrappers::buffer::{RawBuffer, RawBufferDescription};
-use crate::wrappers::device_memory::RawDeviceMemory;
 
 /// Un buffer et sa mémoire, une portion d'un bloc partagé avec d'autres ressources.
-///
-/// L'ordre des champs compte : Rust détruit `raw_buffer` d'abord, puis `allocation` rend la portion.
 #[derive(Debug)]
 pub struct Buffer {
     raw_buffer: RawBuffer,
-    allocation: MemoryAllocation,
+    raw_allocation: Arc<RawAllocation>,
 
     /// L'adresse donnée par `map`. Valable seulement si `mapped`.
     data: *mut c_void,
@@ -24,11 +22,11 @@ pub struct Buffer {
 
 impl Buffer {
     pub fn new(device: &Device, buffer_description: &RawBufferDescription) -> Result<Self, VkError> {
-        let mut raw_buffer = RawBuffer::new(device.raw(), buffer_description)?;
-        let allocation = device.allocate_memory(raw_buffer.memory_requirements(), buffer_description.memory_properties, ResourceKind::Linear)?;
-        raw_buffer.bind(allocation.raw_device_memory(), allocation.offset())?;
+        let memory_properties = Device::complete_memory_properties(buffer_description.memory_properties);
+        let mut raw_buffer = RawBuffer::new(device.raw(), &RawBufferDescription { memory_properties, ..*buffer_description })?;
+        let raw_allocation = raw_buffer.allocate(device.raw_allocator())?;
 
-        Ok(Self { raw_buffer, allocation, data: ptr::null_mut(), mapped: false })
+        Ok(Self { raw_buffer, raw_allocation, data: ptr::null_mut(), mapped: false })
     }
 
     pub fn handle(&self) -> VkNonDispatchableHandle {
@@ -39,13 +37,9 @@ impl Buffer {
         &self.raw_buffer
     }
 
-    /// Partagée avec d'autres ressources : ce buffer n'en occupe qu'une portion, à partir de `memory_offset`.
-    pub fn raw_device_memory(&self) -> &RawDeviceMemory {
-        self.allocation.raw_device_memory()
-    }
-
-    pub fn memory_offset(&self) -> VkDeviceSize {
-        self.allocation.offset()
+    /// La portion de mémoire que ce buffer occupe.
+    pub fn raw_allocation(&self) -> &RawAllocation {
+        &self.raw_allocation
     }
 
     /// Rend le buffer accessible au CPU, jusqu'à sa destruction. Sa mémoire doit être `HOST_VISIBLE`.
@@ -58,7 +52,7 @@ impl Buffer {
             return Err(VkError::BufferNotHostVisible);
         }
 
-        self.data = self.allocation.map()?;
+        self.data = self.raw_allocation.map()?;
         self.mapped = true;
 
         Ok(())

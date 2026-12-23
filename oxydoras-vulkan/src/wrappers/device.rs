@@ -36,7 +36,8 @@ pub struct RawDevice {
     pub(crate) vk_handle: VkHandle,
     /// Les familles dont le device a créé une queue.
     queue_families: Vec<u32>,
-    _instance: Arc<RawInstance>,
+    physical_device: VkHandle,
+    instance: Arc<RawInstance>,
 }
 
 impl RawDevice {
@@ -66,7 +67,7 @@ impl RawDevice {
             }
         };
 
-        Ok(Self { _instance: Arc::clone(instance), vulkan, vk_handle, queue_families })
+        Ok(Self { instance: Arc::clone(instance), physical_device: physical_device.vk_handle, vulkan, vk_handle, queue_families })
     }
 
     pub fn vulkan(&self) -> &VkVulkan {
@@ -86,6 +87,14 @@ impl Drop for RawDevice {
 }
 
 impl RawDevice {
+    pub(crate) fn instance(&self) -> &Arc<RawInstance> {
+        &self.instance
+    }
+
+    pub(crate) fn physical_device_handle(&self) -> VkHandle {
+        self.physical_device
+    }
+
     pub(crate) fn has_queue_family(&self, queue_family_index: u32) -> bool {
         self.queue_families.contains(&queue_family_index)
     }

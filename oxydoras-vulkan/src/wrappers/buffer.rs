@@ -1,3 +1,4 @@
+use std::fmt::Debug;
 use std::sync::Arc;
 use crate::binding::vk_vulkan_1_0::vk_buffer_create_info::VkBufferCreateInfo;
 use crate::binding::vk_vulkan_1_0::vk_constants::VkResult;
@@ -5,6 +6,8 @@ use crate::binding::vk_vulkan_1_0::vk_flags::{VkBufferUsageFlags, VkMemoryProper
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::binding::vk_vulkan_1_0::vk_types::{VkDeviceSize, VkMemoryRequirements};
 use crate::errors::vk_error::VkError;
+use crate::wrappers::allocation::{AllocationTarget, RawAllocation};
+use crate::wrappers::allocator::RawAllocator;
 use crate::wrappers::device::RawDevice;
 use crate::wrappers::device_memory::RawDeviceMemory;
 
@@ -30,7 +33,8 @@ pub struct RawBuffer {
     pub(crate) size: VkDeviceSize,
     pub(crate) usage: VkBufferUsageFlags,
 
-    memory: Option<Arc<RawDeviceMemory>>,
+    /// Une `RawDeviceMemory` ou une `RawAllocation`, à ne rendre qu'après `vkDestroyBuffer`.
+    memory: Option<Arc<dyn Debug>>,
     pub(crate) memory_requirements: VkMemoryRequirements,
     pub(crate) memory_properties: VkMemoryPropertyFlags,
 }
@@ -86,6 +90,21 @@ impl RawBuffer {
         &self.memory_requirements
     }
 
+    /// Demande à `allocator` une portion de mémoire qui a les propriétés de la description, et l'associe au buffer. Vulkan n'autorise
+    /// qu'un seul appel, à `allocate` ou à `bind`.
+    ///
+    /// Le buffer garde la portion en vie. La valeur renvoyée sert à la lire ou à y écrire.
+    pub fn allocate(&mut self, allocator: &Arc<RawAllocator>) -> Result<Arc<RawAllocation>, VkError> {
+        if self.memory.is_some() {
+            return Err(VkError::BufferAlreadyBound);
+        }
+
+        // SAFETY: le handle est valide, et n'a pas encore de mémoire, vérifié au-dessus. `memory` retient l'allocation jusqu'après la destruction dans `Drop`.
+        let allocation = Arc::new(unsafe { RawAllocation::new(allocator, AllocationTarget::Buffer(self.vk_handle), &self.memory_requirements, self.memory_properties) }?);
+        self.memory = Some(allocation.clone());
+        Ok(allocation)
+    }
+
     /// Associe le buffer à la mémoire, à partir de `offset` (en octets), et la garde en vie autant que le buffer. Vulkan n'autorise
     /// qu'un seul appel.
     ///
@@ -98,7 +117,7 @@ impl RawBuffer {
 
         // SAFETY: le buffer n'a pas encore de mémoire, et `offset` convient, vérifiés au-dessus. Le type de `memory` revient à l'appelant : voir `wrappers`.
         unsafe { self.device.vulkan().v1_0().vk_bind_buffer_memory(&self.device.vk_handle, self.vk_handle, memory.handle(), offset) }.into_result()?;
-        self.memory = Some(Arc::clone(memory));
+        self.memory = Some(memory.clone());
         Ok(())
     }
 }
