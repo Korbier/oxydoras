@@ -97,17 +97,15 @@ impl RawBuffer {
         &self.memory_requirements
     }
 
-    /// Associe le buffer au début de `memory`, qui doit rester en vie autant que lui.
-    pub fn bind(&self, memory: &RawDeviceMemory) -> Result<(), VkError> {
-        
+    /// Associe le buffer au début de `memory`, et la garde en vie autant que le buffer. Vulkan n'autorise qu'un seul appel.
+    pub fn bind(&mut self, memory: &Arc<RawDeviceMemory>) -> Result<(), VkError> {
         if self.memory.is_some() {
-            return Err(VkError::ImageAlreadyBound);
+            return Err(VkError::BufferAlreadyBound);
         }
 
-        self.device.vulkan().v1_0().vk_bind_buffer_memory(&self.device.vk_handle, self.vk_handle, memory.handle(), 0).into_result()
+        self.device.vulkan().v1_0().vk_bind_buffer_memory(&self.device.vk_handle, self.vk_handle, memory.handle(), 0).into_result()?;
         self.memory = Some(Arc::clone(memory));
         Ok(())
-        
     }
 }
 

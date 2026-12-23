@@ -13,13 +13,12 @@ use crate::wrappers::device_memory::{RawDeviceMemory, RawDeviceMemoryDescription
 
 /// Un buffer et sa mémoire.
 ///
-/// `raw_buffer` est déclaré avant `raw_device_memory` : Rust détruit les champs dans cet ordre, donc le buffer
-/// disparaît avant sa mémoire.
+/// `raw_buffer` garde sa mémoire en vie : l'ordre des champs ne compte pas.
 #[derive(Debug)]
 pub struct Buffer {
     raw_device: Arc<RawDevice>,
     raw_buffer: RawBuffer,
-    raw_device_memory: RawDeviceMemory,
+    raw_device_memory: Arc<RawDeviceMemory>,
 
     /// L'adresse donnée par `map`. Valable seulement si `mapped`.
     data: *mut c_void,
@@ -29,8 +28,8 @@ pub struct Buffer {
 impl Buffer {
     pub fn new(device: &Device, buffer_description: &RawBufferDescription) -> Result<Self, VkError> {
         let raw_device = Arc::clone(device.raw());
-        let raw_buffer = RawBuffer::new(&raw_device, buffer_description)?;
-        let raw_device_memory = Buffer::allocate(device, &raw_buffer)?;
+        let mut raw_buffer = RawBuffer::new(&raw_device, buffer_description)?;
+        let raw_device_memory = Buffer::allocate(device, &mut raw_buffer)?;
 
         Ok(Self { raw_device, raw_buffer, raw_device_memory, data: ptr::null_mut(), mapped: false })
     }
@@ -102,7 +101,7 @@ impl Buffer {
 }
 
 impl Buffer {
-    fn allocate(device: &Device, raw_buffer: &RawBuffer) -> Result<RawDeviceMemory, VkError> {
+    fn allocate(device: &Device, raw_buffer: &mut RawBuffer) -> Result<Arc<RawDeviceMemory>, VkError> {
         // Avec `HOST_COHERENT`, le GPU voit les écritures du CPU sans `vkFlushMappedMemoryRanges`. Vulkan garantit
         // qu'un type de mémoire ayant les deux existe.
         let mut memory_properties = raw_buffer.memory_properties;
@@ -112,7 +111,7 @@ impl Buffer {
 
         let requirements = &raw_buffer.memory_requirements;
         let memory_type_index = device.raw_physical_device().find_memory_type(requirements.memory_type_bits, memory_properties)?;
-        let raw_device_memory = RawDeviceMemory::new(device.raw(), &RawDeviceMemoryDescription { size: requirements.size, memory_type_index })?;
+        let raw_device_memory = Arc::new(RawDeviceMemory::new(device.raw(), &RawDeviceMemoryDescription { size: requirements.size, memory_type_index })?);
 
         raw_buffer.bind(&raw_device_memory)?;
 
