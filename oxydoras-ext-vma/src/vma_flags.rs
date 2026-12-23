@@ -37,7 +37,9 @@ bitflags! {
         const VMA_ALLOCATION_CREATE_DONT_BIND_BIT = 0x00000080;
         const VMA_ALLOCATION_CREATE_WITHIN_BUDGET_BIT = 0x00000100;
         const VMA_ALLOCATION_CREATE_CAN_ALIAS_BIT = 0x00000200;
+        /// Le CPU écrit dans l'ordre, et ne lit pas : `memcpy`, par exemple.
         const VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT = 0x00000400;
+        /// Le CPU lit, ou écrit dans le désordre.
         const VMA_ALLOCATION_CREATE_HOST_ACCESS_RANDOM_BIT = 0x00000800;
         const VMA_ALLOCATION_CREATE_HOST_ACCESS_ALLOW_TRANSFER_INSTEAD_BIT = 0x00001000;
         const VMA_ALLOCATION_CREATE_STRATEGY_MIN_MEMORY_BIT = 0x00010000;
@@ -48,9 +50,9 @@ bitflags! {
 
 /// À quoi servira la mémoire.
 ///
-/// Les valeurs `AUTO` ne marchent qu'avec les fonctions qui créent la ressource, comme `vmaCreateBuffer`, absentes de ce
-/// binding : VMA a besoin de connaître son usage. Avec `vmaAllocateMemoryForBuffer`, garder `UNKNOWN` et remplir
-/// `VmaAllocationCreateInfo::required_flags`.
+/// Avec les valeurs `AUTO`, VMA choisit la mémoire selon l'usage de la ressource. Si le CPU doit y accéder, il faut ajouter un
+/// flag `VMA_ALLOCATION_CREATE_HOST_ACCESS_*`. La documentation de VMA les recommande : les autres, sauf `UNKNOWN` et
+/// `GPU_LAZILY_ALLOCATED`, sont d'anciennes valeurs.
 #[repr(transparent)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct VmaMemoryUsage(pub i32);

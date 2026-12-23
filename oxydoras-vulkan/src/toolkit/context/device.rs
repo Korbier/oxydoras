@@ -2,7 +2,6 @@ use std::sync::Arc;
 use crate::binding::constants::extensions::extension::EXT_MEMORY_BUDGET_NAME;
 use crate::binding::vk_name::VkName;
 use crate::binding::vk_vulkan_1_0::vk_physical_device_features::VkPhysicalDeviceFeatures;
-use crate::binding::vk_vulkan_1_0::vk_flags::VkMemoryPropertyFlags;
 use crate::binding::vk_vulkan_1_0::vk_types::VkBool32;
 use crate::binding::vk_vulkan_1_2::vk_physical_device_descriptor_indexing_features::VkPhysicalDeviceDescriptorIndexingFeatures;
 use crate::binding::vk_vulkan_1_3::vk_physical_device_dynamic_rendering_features::VkPhysicalDeviceDynamicRenderingFeatures;
@@ -118,16 +117,6 @@ impl Device {
     /// L'allocateur que se partagent les buffers et les images de toolkit.
     pub fn raw_allocator(&self) -> &Arc<RawAllocator> {
         &self.raw_allocator
-    }
-
-    /// Avec `HOST_COHERENT`, le GPU voit les écritures du CPU sans `vkFlushMappedMemoryRanges`. Vulkan garantit qu'un type
-    /// de mémoire ayant les deux existe.
-    pub(crate) fn complete_memory_properties(properties: VkMemoryPropertyFlags) -> VkMemoryPropertyFlags {
-        if properties.contains(VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT) {
-            properties | VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_COHERENT_BIT
-        } else {
-            properties
-        }
     }
 }
 

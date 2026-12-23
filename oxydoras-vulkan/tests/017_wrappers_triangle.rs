@@ -18,9 +18,7 @@ use oxydoras_vulkan::binding::vk_name::VkName;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_buffer_memory_barrier::VkBufferMemoryBarrier;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_command_buffer_begin_info::VkCommandBufferBeginInfo;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkCommandBufferLevel, VkFormat, VkImageLayout, VkIndexType, VkPipelineBindPoint, VkVertexInputRate};
-use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{
-    VkAccessFlags, VkBufferUsageFlags, VkCommandBufferUsageFlags, VkCullModeFlags, VkDependencyFlags, VkImageAspectFlags, VkImageUsageFlags, VkMemoryPropertyFlags, VkPipelineStageFlags, VkShaderStageFlags,
-};
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkAccessFlags, VkBufferUsageFlags, VkCommandBufferUsageFlags, VkCullModeFlags, VkDependencyFlags, VkImageAspectFlags, VkImageUsageFlags, VkPipelineStageFlags, VkShaderStageFlags};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_image_memory_barrier::VkImageMemoryBarrier;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_pipeline_color_blend_attachment_state::VkPipelineColorBlendAttachmentState;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_pipeline_vertex_input_state_create_info::{VkVertexInputAttributeDescription, VkVertexInputBindingDescription};
@@ -34,6 +32,7 @@ use oxydoras_vulkan::toolkit::context::device::{Device, DeviceDescription};
 use oxydoras_vulkan::toolkit::context::physical_device::PhysicalDevice;
 use oxydoras_vulkan::toolkit::image::Image;
 use oxydoras_vulkan::toolkit::shader_module::ShaderModule;
+use oxydoras_vulkan::wrappers::allocation::MemoryAccess;
 use oxydoras_vulkan::wrappers::buffer::RawBufferDescription;
 use oxydoras_vulkan::wrappers::command_pool::{RawCommandPool, RawCommandPoolDescription};
 use oxydoras_vulkan::wrappers::debugger::{RawDebugger, RawDebuggerDescription};
@@ -132,12 +131,11 @@ fn dessiner(instance: &RawInstance, device: &Device, famille: u32) -> Result<Vec
         format: FORMAT,
         extent: VkExtent3D::from(taille),
         usage: VkImageUsageFlags::VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VkImageUsageFlags::VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
-        memory_properties: VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
         ..Default::default()
     };
     let image = Image::new(device, &description)?;
     let octets = u64::from(COTE) * u64::from(COTE) * 4;
-    let mut lecture = Buffer::new(device, &RawBufferDescription::new(octets, VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_DST_BIT, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT))?;
+    let mut lecture = Buffer::new(device, &RawBufferDescription::new(octets, VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_DST_BIT, MemoryAccess::CpuRead))?;
 
     let layout = RawPipelineLayout::new(device.raw(), &RawPipelineLayoutDescription { set_layouts: &[], push_constant_ranges: &[] })?;
     let pipeline = creer_pipeline(device, &layout, taille)?;
@@ -203,7 +201,7 @@ fn dessiner(instance: &RawInstance, device: &Device, famille: u32) -> Result<Vec
 }
 
 fn creer_buffer<T: Copy>(device: &Device, usage: VkBufferUsageFlags, valeurs: &[T]) -> Result<Buffer, VkError> {
-    let mut buffer = Buffer::new(device, &RawBufferDescription::new(size_of_val(valeurs) as u64, usage, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT))?;
+    let mut buffer = Buffer::new(device, &RawBufferDescription::new(size_of_val(valeurs) as u64, usage, MemoryAccess::CpuWrite))?;
     buffer.map()?;
     buffer.write(valeurs)?;
     Ok(buffer)
