@@ -1,4 +1,4 @@
-//! Exemple : créer un device, ses queues, un buffer, une image et un shader avec toolkit.
+//! Exemple : créer un device, ses queues, un buffer, une image, un shader et un layout de descriptors avec toolkit.
 //!
 //! `013_wrappers.rs` crée le device avec le wrapper `RawDevice`.
 
@@ -14,13 +14,16 @@ use oxydoras_vulkan::binding::constants::versions::VK_VERSION_1_3;
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_debug_utils_messenger_create_info_ext::VkDebugUtilsMessengerCallbackDataEXT;
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_flags::{VkDebugUtilsMessageSeverityFlagBitsEXT, VkDebugUtilsMessageTypeFlagBitsEXT};
 use oxydoras_vulkan::binding::vk_name::VkName;
-use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkFormat, VkImageViewType};
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkDescriptorType, VkFormat, VkImageViewType};
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_descriptor_set_layout_binding::VkDescriptorSetLayoutBinding;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkBufferUsageFlags, VkImageAspectFlags, VkImageUsageFlags, VkMemoryPropertyFlags, VkShaderStageFlags};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_image_view_create_info::VkImageSubresourceRange;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkExtent2D, VkExtent3D};
 use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::toolkit::buffer::Buffer;
 use oxydoras_vulkan::toolkit::context::device::{Device, DeviceDescription};
+use oxydoras_vulkan::toolkit::context::physical_device::PhysicalDevice;
+use oxydoras_vulkan::toolkit::descriptor_set_layout::DescriptorSetLayout;
 use oxydoras_vulkan::toolkit::image::Image;
 use oxydoras_vulkan::toolkit::shader_module::ShaderModule;
 use oxydoras_vulkan::wrappers::buffer::RawBufferDescription;
@@ -28,7 +31,6 @@ use oxydoras_vulkan::wrappers::debugger::{RawDebugger, RawDebuggerDescription};
 use oxydoras_vulkan::wrappers::image::RawImageDescription;
 use oxydoras_vulkan::wrappers::image_view::RawImageViewDescription;
 use oxydoras_vulkan::wrappers::instance::{RawInstance, RawInstanceDescription};
-use oxydoras_vulkan::wrappers::physical_device::RawPhysicalDevice;
 
 const VERTEX_SHADER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/shaders/triangle.vert.spv");
 
@@ -72,13 +74,13 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
         DeviceDescription { use_dynamic_rendering: true, ..Default::default() },
     ];
     for option in options {
-        let physical_device = RawPhysicalDevice::from_handle(vulkan, handle)?;
+        let physical_device = PhysicalDevice::new(vulkan, handle)?;
         if option.use_bindless_descriptor && !physical_device.support_descriptor_indexing_features() {
             continue;
         }
 
         // Une seule famille pour les quatre queues, comme sur un GPU intégré.
-        let famille = physical_device.queue_families().iter().position(|famille| famille.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
+        let famille = physical_device.raw_physical_device().queue_families().iter().position(|famille| famille.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
         let description = DeviceDescription {
             graphic_queue_indice: famille,
             transfer_queue_indice: famille,
@@ -91,7 +93,7 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
 
         for queue in [device.raw_graphic_queue(), device.raw_transfer_queue(), device.raw_present_queue(), device.raw_compute_queue()] {
             assert!(!queue.handle().is_null());
-            device.raw().queue_wait_idle(device.raw().vulkan(), &queue.handle())?;
+            queue.wait_idle()?;
         }
 
         // Chaque objet garde le device en vie : l'ordre dans lequel on les lâche ne compte pas.
@@ -133,10 +135,19 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
         let _ = std::fs::remove_file(&chemin);
         assert!(matches!(resultat, Err(VkError::ShaderModuleFileError { .. })));
 
+        let bindings = [VkDescriptorSetLayoutBinding::default().descriptor_type(VkDescriptorType::VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER).descriptor_count(16).stage_flags(VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT)];
+        let layout = if option.use_bindless_descriptor {
+            DescriptorSetLayout::bindless(&device, &bindings)?
+        } else {
+            DescriptorSetLayout::new(&device, &bindings)?
+        };
+        assert!(!layout.handle().is_null() && layout.bindings().len() == 1);
+
         drop(device);
         drop(image);
         drop(vue);
         drop(shader);
+        drop(layout);
 
         assert!(matches!(buffer.write(&[1.0f32]), Err(VkError::BufferNotMapped)));
         buffer.map()?;

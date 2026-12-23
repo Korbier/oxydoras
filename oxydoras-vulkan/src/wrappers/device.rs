@@ -85,10 +85,6 @@ impl RawDevice {
     pub fn wait_idle(&self, vk_vulkan: &VkVulkan) -> Result<(), VkError> {
         vk_vulkan.v1_0().vk_device_wait_idle(&self.vk_handle).into_result()
     }
-
-    pub fn queue_wait_idle(&self, vk_vulkan: &VkVulkan, queue: &VkHandle) -> Result<(), VkError> {
-        vk_vulkan.v1_0().vk_queue_wait_idle(queue).into_result()
-    }
 }
 
 impl RawDevice {
