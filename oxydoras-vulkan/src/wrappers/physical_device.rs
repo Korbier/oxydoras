@@ -100,8 +100,8 @@ impl RawPhysicalDevice {
         self.dynamic_rendering
     }
 
-    /// Vérifie que le GPU supporte l'ensemble des fonctionnalités "descriptor indexing" que
-    /// `RawDevice::new` active systématiquement à la création du device logique (bindless).
+    /// Vérifie que le GPU supporte toutes les options "descriptor indexing" que `toolkit` active avec
+    /// `use_bindless_descriptor`.
     pub fn support_descriptor_indexing_features(&self) -> bool {
         self.descriptor_indexing
     }
