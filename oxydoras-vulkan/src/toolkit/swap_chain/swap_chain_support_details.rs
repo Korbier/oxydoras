@@ -19,12 +19,15 @@ impl SwapChainSupportDetails {
         let physical_device_handle = physical_device.raw_physical_device().handle();
 
         let mut capabilities = VkSurfaceCapabilitiesKHR::default();
-        khr_surface.vk_get_physical_device_surface_capabilities_khr(&physical_device_handle, surface.handle(), &mut capabilities).into_result()?;
+        // SAFETY: les deux handles sont valides tant que `physical_device` et `surface` existent.
+        unsafe { khr_surface.vk_get_physical_device_surface_capabilities_khr(&physical_device_handle, surface.handle(), &mut capabilities) }.into_result()?;
 
         Ok(Self {
             capabilities,
-            formats: khr_surface.vk_get_physical_device_surface_formats_khr(&physical_device_handle, surface.handle())?,
-            present_modes: khr_surface.vk_get_physical_device_surface_present_modes_khr(&physical_device_handle, surface.handle())?,
+            // SAFETY: les deux handles sont valides tant que `physical_device` et `surface` existent.
+            formats: unsafe { khr_surface.vk_get_physical_device_surface_formats_khr(&physical_device_handle, surface.handle()) }?,
+            // SAFETY: les deux handles sont valides tant que `physical_device` et `surface` existent.
+            present_modes: unsafe { khr_surface.vk_get_physical_device_surface_present_modes_khr(&physical_device_handle, surface.handle()) }?,
         })
     }
 }

@@ -50,7 +50,8 @@ impl RawBuffer {
         let create_infos = VkBufferCreateInfo::default().size(buffer_description.size).usage(buffer_description.usage).sharing_mode(buffer_description.sharing_mode);
 
         let mut vk_handle = VkNonDispatchableHandle::default();
-        let result = device.vulkan().v1_0().vk_create_buffer(&device.vk_handle, &create_infos, &mut vk_handle);
+        // SAFETY: le device est valide, et la description ne contient que des données qui vivent jusqu'à la fin de l'appel.
+        let result = unsafe { device.vulkan().v1_0().vk_create_buffer(&device.vk_handle, &create_infos, &mut vk_handle) };
         if result != VkResult::VK_SUCCESS {
             return Err(result.into());
         }
@@ -76,7 +77,8 @@ impl RawBuffer {
 
 impl Drop for RawBuffer {
     fn drop(&mut self) {
-        self.device.vulkan().v1_0().vk_destroy_buffer(&self.device.vk_handle, self.vk_handle);
+        // SAFETY: le handle vient de `new`, et `Drop` ne passe qu'une fois. Le GPU ne doit plus s'en servir : voir `wrappers`.
+        unsafe { self.device.vulkan().v1_0().vk_destroy_buffer(&self.device.vk_handle, self.vk_handle) };
     }
 }
 
@@ -103,7 +105,8 @@ impl RawBuffer {
             return Err(VkError::BufferAlreadyBound);
         }
 
-        self.device.vulkan().v1_0().vk_bind_buffer_memory(&self.device.vk_handle, self.vk_handle, memory.handle(), 0).into_result()?;
+        // SAFETY: le buffer n'a pas encore de mémoire, vérifié au-dessus. Le type et la taille de `memory` reviennent à l'appelant : voir `wrappers`.
+        unsafe { self.device.vulkan().v1_0().vk_bind_buffer_memory(&self.device.vk_handle, self.vk_handle, memory.handle(), 0) }.into_result()?;
         self.memory = Some(Arc::clone(memory));
         Ok(())
     }
@@ -113,7 +116,8 @@ impl RawBuffer {
 impl RawBuffer {
     fn get_memory_requirements(device: &RawDevice, vk_handle: VkNonDispatchableHandle) -> VkMemoryRequirements {
         let mut memory_requirements = VkMemoryRequirements::default();
-        device.vulkan().v1_0().vk_get_buffer_memory_requirements(&device.vk_handle, vk_handle, &mut memory_requirements);
+        // SAFETY: le handle vient d'être créé, avec ce device.
+        unsafe { device.vulkan().v1_0().vk_get_buffer_memory_requirements(&device.vk_handle, vk_handle, &mut memory_requirements) };
         memory_requirements
     }
 }

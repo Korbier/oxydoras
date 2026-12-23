@@ -23,9 +23,9 @@ use crate::binding::{vk_vulkan_1_0, vk_vulkan_1_1, vk_vulkan_1_2, vk_vulkan_1_3,
 /// # fn exemple(instance: VkHandle, device: VkHandle) -> Result<(), VkLoadError> {
 /// let vulkan = VkVulkan::new(VkLibrary::system()?)?;
 /// // ... vk_create_instance
-/// let vulkan = vulkan.for_instance(&instance)?; // khr_surface(), khr_win32_surface(), ext_debug_utils()
+/// let vulkan = unsafe { vulkan.for_instance(&instance) }?; // khr_surface(), khr_win32_surface(), ext_debug_utils()
 /// // ... vk_create_device
-/// let vulkan = vulkan.for_device(&device)?; // khr_swapchain(), et les fonctions directes du pilote
+/// let vulkan = unsafe { vulkan.for_device(&device) }?; // khr_swapchain(), et les fonctions directes du pilote
 /// # Ok(())
 /// # }
 /// ```
@@ -62,12 +62,16 @@ impl VkVulkan {
     /// Les mêmes fonctions, avec en plus celles des extensions activées sur `instance`.
     ///
     /// À appeler une fois après `vk_create_instance`, et avant `for_device`, qui les conserve.
-    pub fn for_instance(&self, instance: &VkHandle) -> Result<Self, VkLoadError> {
+    ///
+    /// # Safety
+    /// `instance` est valide, et a été créée avec la même bibliothèque.
+    pub unsafe fn for_instance(&self, instance: &VkHandle) -> Result<Self, VkLoadError> {
         // Une extension non activée n'a pas de fonctions : l'erreur devient `None`, et l'accesseur la signale.
+        // SAFETY: l'appelant garantit `instance`.
         let extensions = InstanceExtensions {
-            khr_surface: vk_khr_surface::vk_extension::VkKhrSurface::new(&self.vk_vulkan_1_0, instance).ok(),
-            khr_win32_surface: vk_khr_surface::vk_extension::VkKhrWin32Surface::new(&self.vk_vulkan_1_0, instance).ok(),
-            ext_debug_utils: vk_debug_utils::vk_extension::VkExtDebugUtils::new(&self.vk_vulkan_1_0, instance).ok(),
+            khr_surface: unsafe { vk_khr_surface::vk_extension::VkKhrSurface::new(&self.vk_vulkan_1_0, instance) }.ok(),
+            khr_win32_surface: unsafe { vk_khr_surface::vk_extension::VkKhrWin32Surface::new(&self.vk_vulkan_1_0, instance) }.ok(),
+            ext_debug_utils: unsafe { vk_debug_utils::vk_extension::VkExtDebugUtils::new(&self.vk_vulkan_1_0, instance) }.ok(),
         };
         Self::load(&VkLoader::new(&self.library), &self.library, Arc::new(extensions))
     }
@@ -78,7 +82,10 @@ impl VkVulkan {
     /// À appeler une fois après `vk_create_device`, puis à utiliser partout à la place de `self`, avec ce
     /// device seulement. Le device doit être en version 1.3 au moins, sinon `vkCmdBeginRendering` est
     /// introuvable.
-    pub fn for_device(&self, device: &VkHandle) -> Result<Self, VkLoadError> {
+    ///
+    /// # Safety
+    /// `device` est valide, et vient de l'instance donnée à `for_instance`. Les fonctions renvoyées ne servent qu'avec lui.
+    pub unsafe fn for_device(&self, device: &VkHandle) -> Result<Self, VkLoadError> {
         let loader = VkLoader::for_device(&self.library, device)?;
         let mut vulkan = Self::load(&loader, &self.library, Arc::clone(&self.instance_extensions))?;
         vulkan.khr_swapchain = vk_khr_swapchain::vk_extension::VkKhrSwapchain::new(&loader).ok();

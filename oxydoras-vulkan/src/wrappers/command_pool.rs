@@ -32,7 +32,8 @@ impl RawCommandPool {
         let create_info = VkCommandPoolCreateInfo::default().queue_family_index(description.queue_family_index).flags(VkCommandPoolCreateFlags::VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT);
 
         let mut vk_handle = VkNonDispatchableHandle::default();
-        let result = device.vulkan().v1_0().vk_create_command_pool(&device.vk_handle, &create_info, &mut vk_handle);
+        // SAFETY: le device est valide, et la description ne contient que des données qui vivent jusqu'à la fin de l'appel.
+        let result = unsafe { device.vulkan().v1_0().vk_create_command_pool(&device.vk_handle, &create_info, &mut vk_handle) };
         if result != VkResult::VK_SUCCESS {
             return Err(result.into());
         }
@@ -47,7 +48,8 @@ impl RawCommandPool {
 
 impl Drop for RawCommandPool {
     fn drop(&mut self) {
-        self.device.vulkan().v1_0().vk_destroy_command_pool(&self.device.vk_handle, self.vk_handle);
+        // SAFETY: le handle vient de `new`, et `Drop` ne passe qu'une fois. Le GPU ne doit plus s'en servir : voir `wrappers`.
+        unsafe { self.device.vulkan().v1_0().vk_destroy_command_pool(&self.device.vk_handle, self.vk_handle) };
     }
 }
 
@@ -61,7 +63,8 @@ impl RawCommandPool {
 
         let allocate_info = VkCommandBufferAllocateInfo::default().command_pool(self.vk_handle).level(level).command_buffer_count(command_buffer_count);
 
-        let result = self.device.vulkan().v1_0().vk_allocate_command_buffers(&self.device.vk_handle, &allocate_info, command_buffers);
+        // SAFETY: le device est valide, et la description ne contient que des données qui vivent jusqu'à la fin de l'appel.
+        let result = unsafe { self.device.vulkan().v1_0().vk_allocate_command_buffers(&self.device.vk_handle, &allocate_info, command_buffers) };
         if result != VkResult::VK_SUCCESS {
             return Err(result.into());
         }

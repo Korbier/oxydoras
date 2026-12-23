@@ -61,18 +61,18 @@ impl Contexte {
         let info = VkInstanceCreateInfo::default().application_info(&application).set_enabled_layer_names(&layers).set_enabled_extension_names(&extensions).push_next(&mut controles);
 
         let mut instance = VkHandle::null();
-        let resultat = global.v1_0().vk_create_instance(&info, &mut instance);
+        let resultat = unsafe { global.v1_0().vk_create_instance(&info, &mut instance) };
         assert_ne!(resultat, VkResult::VK_ERROR_LAYER_NOT_PRESENT, "installer les validation layers, voir oxydoras-vulkan/tests/README.md");
         verifier(resultat, "vkCreateInstance");
 
         // `for_instance` ajoute les fonctions des extensions activées sur l'instance.
-        let global = global.for_instance(&instance).expect("fonctions de l'instance");
+        let global = unsafe { global.for_instance(&instance) }.expect("fonctions de l'instance");
         let messages = Messages::ecouter(&global, &instance);
 
         // Premier device de la liste, et sa première famille de queues graphiques.
-        let physical_devices = global.v1_0().vk_enumerate_physical_devices(&instance).expect("vkEnumeratePhysicalDevices");
+        let physical_devices = unsafe { global.v1_0().vk_enumerate_physical_devices(&instance) }.expect("vkEnumeratePhysicalDevices");
         let physical_device = *physical_devices.first().expect("aucun pilote Vulkan trouvé");
-        let familles = global.v1_0().vk_get_physical_device_queue_family_properties(&physical_device);
+        let familles = unsafe { global.v1_0().vk_get_physical_device_queue_family_properties(&physical_device) };
         let famille = familles.iter().position(|famille| famille.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
 
         let priorites = [1.0];
@@ -83,16 +83,16 @@ impl Contexte {
         let info = VkDeviceCreateInfo::default().queue_create_infos(&queues).enabled_extension_names(&extensions).push_next(&mut dynamic_rendering).push_next(&mut synchronization2);
 
         let mut device = VkHandle::null();
-        verifier(global.v1_0().vk_create_device(&physical_device, &info, &mut device), "vkCreateDevice");
+        verifier(unsafe { global.v1_0().vk_create_device(&physical_device, &info, &mut device) }, "vkCreateDevice");
 
         // À partir d'ici, les fonctions mènent directement au pilote de ce device.
-        let vulkan = global.for_device(&device).expect("fonctions du device");
+        let vulkan = unsafe { global.for_device(&device) }.expect("fonctions du device");
         let mut queue = VkHandle::null();
-        vulkan.v1_0().vk_get_device_queue(&device, famille, 0, &mut queue);
+        unsafe { vulkan.v1_0().vk_get_device_queue(&device, famille, 0, &mut queue) };
 
         let info = VkCommandPoolCreateInfo::default().queue_family_index(famille);
         let mut command_pool = VkNonDispatchableHandle::null();
-        verifier(vulkan.v1_0().vk_create_command_pool(&device, &info, &mut command_pool), "vkCreateCommandPool");
+        verifier(unsafe { vulkan.v1_0().vk_create_command_pool(&device, &info, &mut command_pool) }, "vkCreateCommandPool");
 
         Self { vulkan, instance, physical_device, device, queue, famille, command_pool, messages }
     }
@@ -105,20 +105,20 @@ impl Contexte {
 
         // Le command buffer est libéré avec le command pool, à la fin du test.
         let mut command_buffers = [VkHandle::null()];
-        verifier(vk.vk_allocate_command_buffers(&self.device, &info, &mut command_buffers), "vkAllocateCommandBuffers");
+        verifier(unsafe { vk.vk_allocate_command_buffers(&self.device, &info, &mut command_buffers) }, "vkAllocateCommandBuffers");
         let commandes = &command_buffers[0];
 
         let info = VkCommandBufferBeginInfo::new(VkCommandBufferUsageFlags::VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT);
-        verifier(vk.vk_begin_command_buffer(commandes, &info), "vkBeginCommandBuffer");
+        verifier(unsafe { vk.vk_begin_command_buffer(commandes, &info) }, "vkBeginCommandBuffer");
         enregistrer(commandes);
-        verifier(vk.vk_end_command_buffer(commandes), "vkEndCommandBuffer");
+        verifier(unsafe { vk.vk_end_command_buffer(commandes) }, "vkEndCommandBuffer");
 
         let mut fence = VkNonDispatchableHandle::null();
-        verifier(vk.vk_create_fence(&self.device, &VkFenceCreateInfo::default(), &mut fence), "vkCreateFence");
+        verifier(unsafe { vk.vk_create_fence(&self.device, &VkFenceCreateInfo::default(), &mut fence) }, "vkCreateFence");
         let soumission = VkSubmitInfo::default().command_buffers(&command_buffers);
-        verifier(vk.vk_queue_submit(&self.queue, &[soumission], fence), "vkQueueSubmit");
-        verifier(vk.vk_wait_for_fences(&self.device, &[fence], VkBool32::VK_TRUE, u64::MAX), "vkWaitForFences");
-        vk.vk_destroy_fence(&self.device, fence);
+        verifier(unsafe { vk.vk_queue_submit(&self.queue, &[soumission], fence) }, "vkQueueSubmit");
+        verifier(unsafe { vk.vk_wait_for_fences(&self.device, &[fence], VkBool32::VK_TRUE, u64::MAX) }, "vkWaitForFences");
+        unsafe { vk.vk_destroy_fence(&self.device, fence) };
     }
 
     /// Alloue la mémoire que demande une ressource, dans un type qui possède `proprietes`.
@@ -126,14 +126,14 @@ impl Contexte {
         let vk = self.vulkan.v1_0();
 
         let mut memoires = VkPhysicalDeviceMemoryProperties::default();
-        vk.vk_get_physical_device_memory_properties(&self.physical_device, &mut memoires);
+        unsafe { vk.vk_get_physical_device_memory_properties(&self.physical_device, &mut memoires) };
 
         // Le bit i de `memory_type_bits` indique si la ressource accepte le type de mémoire i.
         let memory_type_index = (0..memoires.memory_type_count).find(|&i| besoins.memory_type_bits & (1 << i) != 0 && memoires.memory_types[i as usize].property_flags.contains(proprietes)).expect("aucun type de mémoire ne convient");
 
         let info = VkMemoryAllocateInfo::default().allocation_size(besoins.size).memory_type_index(memory_type_index);
         let mut memoire = VkNonDispatchableHandle::null();
-        verifier(vk.vk_allocate_memory(&self.device, &info, &mut memoire), "vkAllocateMemory");
+        verifier(unsafe { vk.vk_allocate_memory(&self.device, &info, &mut memoire) }, "vkAllocateMemory");
         memoire
     }
 
@@ -150,11 +150,13 @@ impl Drop for Contexte {
         let vk = self.vulkan.v1_0();
 
         // Même en cas d'échec, il faut tout détruire.
-        let _ = vk.vk_device_wait_idle(&self.device);
-        vk.vk_destroy_command_pool(&self.device, self.command_pool);
-        vk.vk_destroy_device(&self.device);
+        let _ = unsafe { vk.vk_device_wait_idle(&self.device) };
+        unsafe {
+            vk.vk_destroy_command_pool(&self.device, self.command_pool);
+            vk.vk_destroy_device(&self.device);
+        }
         self.messages.arreter(&self.vulkan, &self.instance);
-        vk.vk_destroy_instance(&self.instance);
+        unsafe { vk.vk_destroy_instance(&self.instance) };
 
         let messages = self.messages.prendre();
 

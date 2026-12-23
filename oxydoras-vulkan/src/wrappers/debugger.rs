@@ -27,7 +27,8 @@ impl RawDebugger {
         let debug_utils_messenger_create_info = VkDebugUtilsMessengerCreateInfoEXT::default().pfn_user_callback(description.callback);
 
         let mut vk_handle = VkNonDispatchableHandle::default();
-        instance.vulkan().ext_debug_utils()?.vk_create_debug_utils_messenger_ext(&instance.vk_handle, &debug_utils_messenger_create_info, &mut vk_handle).into_result()?;
+        // SAFETY: l'instance est valide. `callback` doit respecter les règles de Vulkan.
+        unsafe { instance.vulkan().ext_debug_utils()?.vk_create_debug_utils_messenger_ext(&instance.vk_handle, &debug_utils_messenger_create_info, &mut vk_handle) }.into_result()?;
 
         Ok(Self { vk_handle, instance: Arc::clone(instance) })
     }
@@ -41,7 +42,8 @@ impl Drop for RawDebugger {
     fn drop(&mut self) {
         // Toujours `Ok` ici : `new` s'en est déjà servi, sur la même instance.
         if let Ok(debug_utils) = self.instance.vulkan().ext_debug_utils() {
-            debug_utils.vk_destroy_debug_utils_messenger_ext(&self.instance.vk_handle, self.vk_handle);
+            // SAFETY: le handle vient de `new`, et `Drop` ne passe qu'une fois.
+            unsafe { debug_utils.vk_destroy_debug_utils_messenger_ext(&self.instance.vk_handle, self.vk_handle) };
         }
     }
 }

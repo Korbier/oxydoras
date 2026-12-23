@@ -23,7 +23,7 @@ pub fn creer_surface_sans_fenetre(vulkan: &VkVulkan, instance: &VkHandle) -> VkN
     }
     type Creer = unsafe extern "system" fn(VkHandle, *const HeadlessSurfaceCreateInfo, *const c_void, *mut VkNonDispatchableHandle) -> VkResult;
 
-    let creer = vulkan.v1_0().vk_get_instance_proc_addr(instance, c"vkCreateHeadlessSurfaceEXT");
+    let creer = unsafe { vulkan.v1_0().vk_get_instance_proc_addr(instance, c"vkCreateHeadlessSurfaceEXT") };
 
     // SAFETY: `Creer` est la signature de la fonction, et l'extension est activée.
     let creer = unsafe { std::mem::transmute::<VkVoidResult, Option<Creer>>(creer) }.expect("surface sans fenêtre");

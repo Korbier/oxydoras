@@ -24,7 +24,9 @@ pub struct VkKhrSurface {
 }
 
 impl VkKhrSurface {
-    pub(crate) fn new(vulkan: &vk_vulkan_1_0::vk_vulkan::VkVulkan10, instance: &VkHandle) -> Result<Self, VkLoadError> {
+    /// # Safety
+    /// `instance` est valide.
+    pub(crate) unsafe fn new(vulkan: &vk_vulkan_1_0::vk_vulkan::VkVulkan10, instance: &VkHandle) -> Result<Self, VkLoadError> {
         // SAFETY: chaque type est la signature de la fonction demandée.
         unsafe {
             Ok(Self {
@@ -50,32 +52,52 @@ type VkGetPhysicalDeviceSurfacePresentModesKHR = unsafe extern "system" fn(physi
 
 // SAFETY (tous les appels de ce bloc) : chaque fonction vient de `new`, avec sa signature, et la bibliothèque reste
 // chargée tant que `VkVulkan` existe. Les pointeurs viennent de références ou de slices valides pendant l'appel. La
-// validité des handles et l'ordre des appels restent à la charge de l'appelant : les validation layers les vérifient.
+// validité des handles et l'ordre des appels sont garantis par l'appelant : voir `# Safety` sur chaque fonction.
 impl VkKhrSurface {
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroySurfaceKHR.html>"]
-    pub fn vk_destroy_surface_khr(&self, instance: &VkHandle, surface: VkNonDispatchableHandle) {
+    /// # Safety
+    /// `surface` vient de `instance`, n'a pas encore été détruite, et ses swapchains le sont déjà.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_destroy_surface_khr(&self, instance: &VkHandle, surface: VkNonDispatchableHandle) {
         unsafe { (self.vk_destroy_surface_khr)(*instance, surface, ptr::null()) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetPhysicalDeviceSurfaceSupportKHR.html>"]
-    pub fn vk_get_physical_device_surface_support_khr(&self, physical_device: &VkHandle, queue_family_index: u32, surface: VkNonDispatchableHandle, supported: &mut VkBool32) -> VkResult {
+    /// # Safety
+    /// `physical_device` et `surface` viennent de la même instance.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_get_physical_device_surface_support_khr(&self, physical_device: &VkHandle, queue_family_index: u32, surface: VkNonDispatchableHandle, supported: &mut VkBool32) -> VkResult {
         unsafe { (self.vk_get_physical_device_surface_support_khr)(*physical_device, queue_family_index, surface, supported) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetPhysicalDeviceSurfaceCapabilitiesKHR.html>"]
-    pub fn vk_get_physical_device_surface_capabilities_khr(&self, physical_device: &VkHandle, surface: VkNonDispatchableHandle, surface_capabilities: &mut VkSurfaceCapabilitiesKHR) -> VkResult {
+    /// # Safety
+    /// `physical_device` et `surface` viennent de la même instance.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_get_physical_device_surface_capabilities_khr(&self, physical_device: &VkHandle, surface: VkNonDispatchableHandle, surface_capabilities: &mut VkSurfaceCapabilitiesKHR) -> VkResult {
         unsafe { (self.vk_get_physical_device_surface_capabilities_khr)(*physical_device, surface, surface_capabilities) }
     }
 
     /// Les formats acceptés par la surface.
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetPhysicalDeviceSurfaceFormatsKHR.html>"]
-    pub fn vk_get_physical_device_surface_formats_khr(&self, physical_device: &VkHandle, surface: VkNonDispatchableHandle) -> Result<Vec<VkSurfaceFormatKHR>, VkResult> {
+    /// # Safety
+    /// `physical_device` et `surface` viennent de la même instance.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_get_physical_device_surface_formats_khr(&self, physical_device: &VkHandle, surface: VkNonDispatchableHandle) -> Result<Vec<VkSurfaceFormatKHR>, VkResult> {
         two_step_call(|count, data| unsafe { (self.vk_get_physical_device_surface_formats_khr)(*physical_device, surface, count, data) })
     }
 
     /// Les modes de présentation acceptés par la surface.
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetPhysicalDeviceSurfacePresentModesKHR.html>"]
-    pub fn vk_get_physical_device_surface_present_modes_khr(&self, physical_device: &VkHandle, surface: VkNonDispatchableHandle) -> Result<Vec<VkPresentModeKHR>, VkResult> {
+    /// # Safety
+    /// `physical_device` et `surface` viennent de la même instance.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_get_physical_device_surface_present_modes_khr(&self, physical_device: &VkHandle, surface: VkNonDispatchableHandle) -> Result<Vec<VkPresentModeKHR>, VkResult> {
         two_step_call(|count, data| unsafe { (self.vk_get_physical_device_surface_present_modes_khr)(*physical_device, surface, count, data) })
     }
 }
@@ -87,7 +109,9 @@ pub struct VkKhrWin32Surface {
 }
 
 impl VkKhrWin32Surface {
-    pub(crate) fn new(vulkan: &vk_vulkan_1_0::vk_vulkan::VkVulkan10, instance: &VkHandle) -> Result<Self, VkLoadError> {
+    /// # Safety
+    /// `instance` est valide.
+    pub(crate) unsafe fn new(vulkan: &vk_vulkan_1_0::vk_vulkan::VkVulkan10, instance: &VkHandle) -> Result<Self, VkLoadError> {
         Ok(Self {
             // SAFETY: le type est la signature de la fonction demandée.
             vk_create_win32_surface_khr: unsafe { vulkan.vk_get_instance_proc(instance, c"vkCreateWin32SurfaceKHR")? },
@@ -99,11 +123,15 @@ type VkCreateWin32SurfaceKHR = unsafe extern "system" fn(instance: VkHandle, p_c
 
 // SAFETY (tous les appels de ce bloc) : chaque fonction vient de `new`, avec sa signature, et la bibliothèque reste
 // chargée tant que `VkVulkan` existe. Les pointeurs viennent de références ou de slices valides pendant l'appel. La
-// validité des handles et l'ordre des appels restent à la charge de l'appelant : les validation layers les vérifient.
+// validité des handles et l'ordre des appels sont garantis par l'appelant : voir `# Safety` sur chaque fonction.
 impl VkKhrWin32Surface {
     /// `hinstance` est celui du programme (`GetModuleHandleW(null)`), `hwnd` la fenêtre.
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateWin32SurfaceKHR.html>"]
-    pub fn vk_create_win32_surface_khr(&self, instance: &VkHandle, hinstance: *mut c_void, hwnd: *mut c_void, surface: &mut VkNonDispatchableHandle) -> VkResult {
+    /// # Safety
+    /// `hinstance` et `hwnd` sont valides, et la fenêtre reste ouverte tant que `surface` existe.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_create_win32_surface_khr(&self, instance: &VkHandle, hinstance: *mut c_void, hwnd: *mut c_void, surface: &mut VkNonDispatchableHandle) -> VkResult {
         let create_info = VkWin32SurfaceCreateInfoKHR::from(hinstance, hwnd);
         unsafe { (self.vk_create_win32_surface_khr)(*instance, &create_info, ptr::null(), surface) }
     }

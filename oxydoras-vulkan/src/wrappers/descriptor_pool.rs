@@ -32,7 +32,8 @@ impl RawDescriptorPool {
             .pool_sizes(pool_sizes);
 
         let mut vk_handle = VkNonDispatchableHandle::default();
-        let result = device.vulkan().v1_0().vk_create_descriptor_pool(&device.vk_handle, &create_info, &mut vk_handle);
+        // SAFETY: le device est valide, et la description ne contient que des données qui vivent jusqu'à la fin de l'appel.
+        let result = unsafe { device.vulkan().v1_0().vk_create_descriptor_pool(&device.vk_handle, &create_info, &mut vk_handle) };
         if result != VkResult::VK_SUCCESS {
             return Err(result.into());
         }
@@ -47,6 +48,7 @@ impl RawDescriptorPool {
 
 impl Drop for RawDescriptorPool {
     fn drop(&mut self) {
-        self.device.vulkan().v1_0().vk_destroy_descriptor_pool(&self.device.vk_handle, self.vk_handle);
+        // SAFETY: le handle vient de `new`, et `Drop` ne passe qu'une fois. Le GPU ne doit plus s'en servir : voir `wrappers`.
+        unsafe { self.device.vulkan().v1_0().vk_destroy_descriptor_pool(&self.device.vk_handle, self.vk_handle) };
     }
 }

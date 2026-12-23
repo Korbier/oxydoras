@@ -30,7 +30,8 @@ impl RawPipelineLayout {
         let create_info = VkPipelineLayoutCreateInfo::default().set_layouts(description.set_layouts).push_constant_ranges(description.push_constant_ranges);
 
         let mut vk_handle = VkNonDispatchableHandle::default();
-        let result = device.vulkan().v1_0().vk_create_pipeline_layout(&device.vk_handle, &create_info, &mut vk_handle);
+        // SAFETY: le device est valide, et la description ne contient que des données qui vivent jusqu'à la fin de l'appel.
+        let result = unsafe { device.vulkan().v1_0().vk_create_pipeline_layout(&device.vk_handle, &create_info, &mut vk_handle) };
         if result != VkResult::VK_SUCCESS {
             return Err(result.into());
         }
@@ -45,6 +46,7 @@ impl RawPipelineLayout {
 
 impl Drop for RawPipelineLayout {
     fn drop(&mut self) {
-        self.device.vulkan().v1_0().vk_destroy_pipeline_layout(&self.device.vk_handle, self.vk_handle);
+        // SAFETY: le handle vient de `new`, et `Drop` ne passe qu'une fois. Le GPU ne doit plus s'en servir : voir `wrappers`.
+        unsafe { self.device.vulkan().v1_0().vk_destroy_pipeline_layout(&self.device.vk_handle, self.vk_handle) };
     }
 }

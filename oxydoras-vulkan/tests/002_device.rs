@@ -23,9 +23,9 @@ fn creer_instance(vulkan: &VkVulkan, api_version: u32) -> (VkHandle, VkHandle) {
     let application = VkApplicationInfo::default().api_version(api_version);
     let info = VkInstanceCreateInfo::default().application_info(&application);
     let mut instance = VkHandle::null();
-    verifier(vulkan.v1_0().vk_create_instance(&info, &mut instance), "vkCreateInstance");
+    verifier(unsafe { vulkan.v1_0().vk_create_instance(&info, &mut instance) }, "vkCreateInstance");
 
-    let physical_devices = vulkan.v1_0().vk_enumerate_physical_devices(&instance).expect("vkEnumeratePhysicalDevices");
+    let physical_devices = unsafe { vulkan.v1_0().vk_enumerate_physical_devices(&instance) }.expect("vkEnumeratePhysicalDevices");
     (instance, *physical_devices.first().expect("aucun pilote Vulkan trouvé"))
 }
 
@@ -35,13 +35,13 @@ fn cree_un_device_avec_dynamic_rendering() {
     let (instance, physical_device) = creer_instance(&vulkan, VK_VERSION_1_3);
 
     // Une famille regroupe des queues identiques. Il en faut une qui accepte les commandes graphiques.
-    let familles = vulkan.v1_0().vk_get_physical_device_queue_family_properties(&physical_device);
+    let familles = unsafe { vulkan.v1_0().vk_get_physical_device_queue_family_properties(&physical_device) };
     let famille = familles.iter().position(|famille| famille.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
 
     // Le GPU remplit la structure chaînée : on lit ensuite ce qu'il sait faire.
     let mut dynamic_rendering = VkPhysicalDeviceDynamicRenderingFeatures::default();
     let mut features = VkPhysicalDeviceFeatures2::default().push_next(&mut dynamic_rendering);
-    vulkan.v1_1().vk_get_physical_device_features_2(&physical_device, &mut features);
+    unsafe { vulkan.v1_1().vk_get_physical_device_features_2(&physical_device, &mut features) };
     assert!(dynamic_rendering.dynamic_rendering.as_bool(), "dynamic rendering n'est pas disponible");
 
     // La même structure, chaînée cette fois à la création, active la fonctionnalité.
@@ -49,17 +49,19 @@ fn cree_un_device_avec_dynamic_rendering() {
     let queues = [VkDeviceQueueCreateInfo::default().queue_family_index(famille).queue_priorities(&priorites)];
     let info = VkDeviceCreateInfo::default().queue_create_infos(&queues).push_next(&mut dynamic_rendering);
     let mut device = VkHandle::null();
-    verifier(vulkan.v1_0().vk_create_device(&physical_device, &info, &mut device), "vkCreateDevice");
+    verifier(unsafe { vulkan.v1_0().vk_create_device(&physical_device, &info, &mut device) }, "vkCreateDevice");
 
     // `for_device` évite le relais du loader à chaque appel. À partir d'ici, on n'utilise plus que lui.
-    let vulkan = vulkan.for_device(&device).expect("fonctions du device");
+    let vulkan = unsafe { vulkan.for_device(&device) }.expect("fonctions du device");
     let mut queue = VkHandle::null();
-    vulkan.v1_0().vk_get_device_queue(&device, famille, 0, &mut queue);
+    unsafe { vulkan.v1_0().vk_get_device_queue(&device, famille, 0, &mut queue) };
     assert!(!queue.is_null());
-    verifier(vulkan.v1_0().vk_queue_wait_idle(&queue), "vkQueueWaitIdle");
+    verifier(unsafe { vulkan.v1_0().vk_queue_wait_idle(&queue) }, "vkQueueWaitIdle");
 
-    vulkan.v1_0().vk_destroy_device(&device);
-    vulkan.v1_0().vk_destroy_instance(&instance);
+    unsafe {
+        vulkan.v1_0().vk_destroy_device(&device);
+        vulkan.v1_0().vk_destroy_instance(&instance);
+    }
 }
 
 #[test]
@@ -73,14 +75,16 @@ fn for_device_refuse_un_device_trop_ancien() {
     let queues = [VkDeviceQueueCreateInfo::default().queue_priorities(&priorites)];
     let info = VkDeviceCreateInfo::default().queue_create_infos(&queues);
     let mut device = VkHandle::null();
-    verifier(vulkan.v1_0().vk_create_device(&physical_device, &info, &mut device), "vkCreateDevice");
+    verifier(unsafe { vulkan.v1_0().vk_create_device(&physical_device, &info, &mut device) }, "vkCreateDevice");
 
-    let erreur = vulkan.for_device(&device).unwrap_err();
+    let erreur = unsafe { vulkan.for_device(&device) }.unwrap_err();
     assert!(matches!(erreur, VkLoadError::Command { name } if name == c"vkCmdBeginRendering"), "{erreur}");
 
     // `for_device` a échoué, mais `vulkan` permet encore de tout détruire.
-    vulkan.v1_0().vk_destroy_device(&device);
-    vulkan.v1_0().vk_destroy_instance(&instance);
+    unsafe {
+        vulkan.v1_0().vk_destroy_device(&device);
+        vulkan.v1_0().vk_destroy_instance(&instance);
+    }
 }
 
 /// `VkPhysicalDeviceDriverProperties`, que le binding ne propose pas : une structure ajoutée depuis l'extérieur.
@@ -114,7 +118,7 @@ fn lit_le_nom_du_pilote() {
         conformance_version: [0; 4],
     };
     let mut proprietes = VkPhysicalDeviceProperties2::default().push_next(&mut pilote);
-    vulkan.v1_1().vk_get_physical_device_properties_2(&physical_device, &mut proprietes);
+    unsafe { vulkan.v1_1().vk_get_physical_device_properties_2(&physical_device, &mut proprietes) };
     assert!(proprietes.properties.api_version >= VK_VERSION_1_1);
 
     // SAFETY: Vulkan garantit un nom terminé par un zéro.
@@ -122,5 +126,5 @@ fn lit_le_nom_du_pilote() {
     println!("pilote : {}", nom.to_string_lossy()); // visible avec --nocapture
     assert!(!nom.is_empty());
 
-    vulkan.v1_0().vk_destroy_instance(&instance);
+    unsafe { vulkan.v1_0().vk_destroy_instance(&instance) };
 }

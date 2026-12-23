@@ -25,7 +25,7 @@ fn remplit_un_descriptor_set() {
 
     // 1. Le layout : deux uniform buffers, et un sampler choisi une fois pour toutes.
     let mut sampler = VkNonDispatchableHandle::null();
-    verifier(vk.vk_create_sampler(device, &VkSamplerCreateInfo::default(), &mut sampler), "vkCreateSampler");
+    verifier(unsafe { vk.vk_create_sampler(device, &VkSamplerCreateInfo::default(), &mut sampler) }, "vkCreateSampler");
     let samplers = [sampler];
     let uniform = VkDescriptorType::VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
     let bindings = [
@@ -33,25 +33,27 @@ fn remplit_un_descriptor_set() {
         VkDescriptorSetLayoutBinding::default().binding(1).descriptor_type(VkDescriptorType::VK_DESCRIPTOR_TYPE_SAMPLER).immutable_samplers(&samplers).stage_flags(VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT),
     ];
     let mut layout = VkNonDispatchableHandle::null();
-    verifier(vk.vk_create_descriptor_set_layout(device, &VkDescriptorSetLayoutCreateInfo::default().bindings(&bindings), &mut layout), "vkCreateDescriptorSetLayout");
+    verifier(unsafe { vk.vk_create_descriptor_set_layout(device, &VkDescriptorSetLayoutCreateInfo::default().bindings(&bindings), &mut layout) }, "vkCreateDescriptorSetLayout");
 
     // 2. Un set de ce layout, pris dans un pool.
     let tailles = [VkDescriptorPoolSize { descriptor_type: uniform, descriptor_count: 2 }, VkDescriptorPoolSize { descriptor_type: VkDescriptorType::VK_DESCRIPTOR_TYPE_SAMPLER, descriptor_count: 1 }];
     let mut pool = VkNonDispatchableHandle::null();
-    verifier(vk.vk_create_descriptor_pool(device, &VkDescriptorPoolCreateInfo::default().max_sets(1).pool_sizes(&tailles), &mut pool), "vkCreateDescriptorPool");
+    verifier(unsafe { vk.vk_create_descriptor_pool(device, &VkDescriptorPoolCreateInfo::default().max_sets(1).pool_sizes(&tailles), &mut pool) }, "vkCreateDescriptorPool");
     let layouts = [layout];
     let mut sets = [VkNonDispatchableHandle::null()];
-    verifier(vk.vk_allocate_descriptor_sets(device, &VkDescriptorSetAllocateInfo::default().descriptor_pool(pool).set_layouts(&layouts), &mut sets), "vkAllocateDescriptorSets");
+    verifier(unsafe { vk.vk_allocate_descriptor_sets(device, &VkDescriptorSetAllocateInfo::default().descriptor_pool(pool).set_layouts(&layouts), &mut sets) }, "vkAllocateDescriptorSets");
 
     // 3. Les deux buffers d'un coup. Le sampler est déjà dans le layout.
     let buffer = Buffer::new(&contexte, 512, VkBufferUsageFlags::VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
     let buffers = [VkDescriptorBufferInfo { buffer: buffer.handle, offset: 0, range: 256 }, VkDescriptorBufferInfo { buffer: buffer.handle, offset: 256, range: 256 }];
-    vk.vk_update_descriptor_sets(device, &[VkWriteDescriptorSet::default().dst_set(sets[0]).dst_binding(0).descriptor_type(uniform).buffer_infos(&buffers)], &[]);
+    unsafe { vk.vk_update_descriptor_sets(device, &[VkWriteDescriptorSet::default().dst_set(sets[0]).dst_binding(0).descriptor_type(uniform).buffer_infos(&buffers)], &[]) };
 
     buffer.detruire(&contexte);
-    vk.vk_destroy_descriptor_pool(device, pool); // libère aussi ses sets
-    vk.vk_destroy_descriptor_set_layout(device, layout);
-    vk.vk_destroy_sampler(device, sampler);
+    unsafe { vk.vk_destroy_descriptor_pool(device, pool) }; // libère aussi ses sets
+    unsafe {
+        vk.vk_destroy_descriptor_set_layout(device, layout);
+        vk.vk_destroy_sampler(device, sampler);
+    }
 }
 
 /// Les pointeurs sont privés : on les lit dans l'affichage `Debug`.

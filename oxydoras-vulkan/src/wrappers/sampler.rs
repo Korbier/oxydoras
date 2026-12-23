@@ -22,7 +22,8 @@ impl RawSampler {
     pub fn new(device: &Arc<RawDevice>) -> Result<Self, VkError> {
         let create_infos = VkSamplerCreateInfo::default();
         let mut vk_handle = VkNonDispatchableHandle::default();
-        let result = device.vulkan().v1_0().vk_create_sampler(&device.vk_handle, &create_infos, &mut vk_handle);
+        // SAFETY: le device est valide, et la description ne contient que des données qui vivent jusqu'à la fin de l'appel.
+        let result = unsafe { device.vulkan().v1_0().vk_create_sampler(&device.vk_handle, &create_infos, &mut vk_handle) };
         if result != VkResult::VK_SUCCESS {
             return Err(result.into());
         }
@@ -37,6 +38,7 @@ impl RawSampler {
 
 impl Drop for RawSampler {
     fn drop(&mut self) {
-        self.device.vulkan().v1_0().vk_destroy_sampler(&self.device.vk_handle, self.vk_handle);
+        // SAFETY: le handle vient de `new`, et `Drop` ne passe qu'une fois. Le GPU ne doit plus s'en servir : voir `wrappers`.
+        unsafe { self.device.vulkan().v1_0().vk_destroy_sampler(&self.device.vk_handle, self.vk_handle) };
     }
 }

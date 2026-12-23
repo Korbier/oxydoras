@@ -36,7 +36,8 @@ impl Drop for RawSurface {
     fn drop(&mut self) {
         // Toujours `Ok` ici : `from_handle` l'a vérifié.
         if let Ok(khr_surface) = self.instance.vulkan().khr_surface() {
-            khr_surface.vk_destroy_surface_khr(&self.instance.vk_handle, self.vk_handle);
+            // SAFETY: la surface nous appartient, voir `from_handle`. Ses swapchains, qui gardent un `Arc` vers elle, sont déjà détruits.
+            unsafe { khr_surface.vk_destroy_surface_khr(&self.instance.vk_handle, self.vk_handle) };
         }
     }
 }

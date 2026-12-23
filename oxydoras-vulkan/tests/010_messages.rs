@@ -92,25 +92,27 @@ fn affiche_une_faute_signalee_par_les_layers() {
         let mut messages = VkDebugUtilsMessengerCreateInfoEXT::default().pfn_user_callback(Some(vk_debug_callback));
         let info = VkInstanceCreateInfo::default().application_info(&application).set_enabled_layer_names(&layers).set_enabled_extension_names(&extensions).push_next(&mut messages);
         let mut instance = VkHandle::null();
-        verifier(vulkan.v1_0().vk_create_instance(&info, &mut instance), "vkCreateInstance");
-        let vulkan = vulkan.for_instance(&instance).expect("fonctions de l'instance");
+        verifier(unsafe { vulkan.v1_0().vk_create_instance(&info, &mut instance) }, "vkCreateInstance");
+        let vulkan = unsafe { vulkan.for_instance(&instance) }.expect("fonctions de l'instance");
         let debug = vulkan.ext_debug_utils().expect("activée plus haut");
 
         // Celui-ci reçoit les messages du reste du programme.
         let info = VkDebugUtilsMessengerCreateInfoEXT::default().pfn_user_callback(Some(vk_debug_callback));
         let mut messager = VkNonDispatchableHandle::null();
-        verifier(debug.vk_create_debug_utils_messenger_ext(&instance, &info, &mut messager), "vkCreateDebugUtilsMessengerEXT");
+        verifier(unsafe { debug.vk_create_debug_utils_messenger_ext(&instance, &info, &mut messager) }, "vkCreateDebugUtilsMessengerEXT");
 
         // Une faute commise exprès : un messager qui n'écoute aucun type de message.
         let info = VkDebugUtilsMessengerCreateInfoEXT::default().message_type(VkDebugUtilsMessageTypeFlagBitsEXT::empty()).pfn_user_callback(Some(vk_debug_callback));
         let mut fautif = VkNonDispatchableHandle::null();
-        let _ = debug.vk_create_debug_utils_messenger_ext(&instance, &info, &mut fautif);
+        let _ = unsafe { debug.vk_create_debug_utils_messenger_ext(&instance, &info, &mut fautif) };
 
         if !fautif.is_null() {
-            debug.vk_destroy_debug_utils_messenger_ext(&instance, fautif);
+            unsafe { debug.vk_destroy_debug_utils_messenger_ext(&instance, fautif) };
         }
-        debug.vk_destroy_debug_utils_messenger_ext(&instance, messager);
-        vulkan.v1_0().vk_destroy_instance(&instance);
+        unsafe {
+            debug.vk_destroy_debug_utils_messenger_ext(&instance, messager);
+            vulkan.v1_0().vk_destroy_instance(&instance);
+        }
     });
 
     assert!(affiche.contains("ERROR") && affiche.contains("VUID-VkDebugUtilsMessengerCreateInfoEXT-messageType"), "{affiche}");

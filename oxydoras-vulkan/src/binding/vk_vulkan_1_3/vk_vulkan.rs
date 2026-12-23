@@ -32,21 +32,33 @@ type VkCmdWriteTimestamp2 = unsafe extern "system" fn(command_buffer: *const u8,
 
 // SAFETY (tous les appels de ce bloc) : chaque fonction vient de `new`, avec sa signature, et la bibliothèque reste
 // chargée tant que `VkVulkan` existe. Les pointeurs viennent de références ou de slices valides pendant l'appel. La
-// validité des handles et l'ordre des appels restent à la charge de l'appelant : les validation layers les vérifient.
+// validité des handles et l'ordre des appels sont garantis par l'appelant : voir `# Safety` sur chaque fonction.
 impl VkVulkan13 {
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdBeginRendering.html>"]
-    pub fn vk_cmd_begin_rendering(&self, command_buffer: &VkHandle, p_rendering_info: &VkRenderingInfo) {
+    /// # Safety
+    /// `command_buffer` est en cours d'enregistrement. Les objets cités existent jusqu'à ce que le GPU ait exécuté la commande.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_cmd_begin_rendering(&self, command_buffer: &VkHandle, p_rendering_info: &VkRenderingInfo) {
         unsafe { (self.vk_cmd_begin_rendering)(command_buffer.raw_ptr(), p_rendering_info) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdEndRendering.html>"]
-    pub fn vk_cmd_end_rendering(&self, command_buffer: &VkHandle) {
+    /// # Safety
+    /// `command_buffer` est en cours d'enregistrement, dans un rendu ouvert par `vk_cmd_begin_rendering`.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_cmd_end_rendering(&self, command_buffer: &VkHandle) {
         unsafe { (self.vk_cmd_end_rendering)(command_buffer.raw_ptr()) }
     }
 
     /// Demande la fonctionnalité `synchronization2`, voir `VkPhysicalDeviceSynchronization2Features`.
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdWriteTimestamp2.html>"]
-    pub fn vk_cmd_write_timestamp_2(&self, command_buffer: &VkHandle, stage: VkPipelineStageFlags2, query_pool: VkNonDispatchableHandle, first_query: u32) {
+    /// # Safety
+    /// `command_buffer` est en cours d'enregistrement. Les objets cités existent jusqu'à ce que le GPU ait exécuté la commande.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_cmd_write_timestamp_2(&self, command_buffer: &VkHandle, stage: VkPipelineStageFlags2, query_pool: VkNonDispatchableHandle, first_query: u32) {
         unsafe { (self.vk_cmd_write_timestamp_2)(command_buffer.raw_ptr(), stage, query_pool, first_query) }
     }
 }

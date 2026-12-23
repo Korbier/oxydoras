@@ -31,7 +31,8 @@ impl RawImageView {
         let create_info = VkImageViewCreateInfo::default().image(image.vk_handle).format(image.format).view_type(description.view_type).subresource_range(description.image_subresource_range);
 
         let mut vk_handle = VkNonDispatchableHandle::default();
-        let result = image.device.vulkan().v1_0().vk_create_image_view(&image.device.vk_handle, &create_info, &mut vk_handle);
+        // SAFETY: le device est valide, et la description ne contient que des données qui vivent jusqu'à la fin de l'appel.
+        let result = unsafe { image.device.vulkan().v1_0().vk_create_image_view(&image.device.vk_handle, &create_info, &mut vk_handle) };
 
         if result != VkResult::VK_SUCCESS {
             return Err(result.into());
@@ -47,6 +48,7 @@ impl RawImageView {
 
 impl Drop for RawImageView {
     fn drop(&mut self) {
-        self.image.device.vulkan().v1_0().vk_destroy_image_view(&self.image.device.vk_handle, self.vk_handle);
+        // SAFETY: le handle vient de `new`, et `Drop` ne passe qu'une fois. Le GPU ne doit plus s'en servir : voir `wrappers`.
+        unsafe { self.image.device.vulkan().v1_0().vk_destroy_image_view(&self.image.device.vk_handle, self.vk_handle) };
     }
 }

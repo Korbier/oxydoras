@@ -13,7 +13,8 @@ pub struct RawQueue {
 impl RawQueue {
     pub fn new(device: &Arc<RawDevice>, indice: u32) -> Result<Self, VkError> {
         let mut vk_handle = VkHandle::default();
-        device.vulkan().v1_0().vk_get_device_queue(&device.vk_handle, indice, 0, &mut vk_handle);
+        // SAFETY: `indice` doit être une famille demandée à la création du device.
+        unsafe { device.vulkan().v1_0().vk_get_device_queue(&device.vk_handle, indice, 0, &mut vk_handle) };
 
         Ok(Self { vk_handle, device: Arc::clone(device) })
     }
@@ -23,6 +24,7 @@ impl RawQueue {
     }
 
     pub fn wait_idle(&self) -> Result<(), VkError> {
-        self.device.vulkan().v1_0().vk_queue_wait_idle(&self.vk_handle).into_result()
+        // SAFETY: la queue appartient au device, encore vivant. `RawQueue` n'est pas `Send` : un seul thread s'en sert.
+        unsafe { self.device.vulkan().v1_0().vk_queue_wait_idle(&self.vk_handle) }.into_result()
     }
 }

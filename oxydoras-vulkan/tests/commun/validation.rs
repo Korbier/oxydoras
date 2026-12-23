@@ -69,7 +69,7 @@ impl Messages {
 
         let mut messager = VkNonDispatchableHandle::null();
         let debug = vulkan.ext_debug_utils().expect("VK_EXT_debug_utils n'est pas activée");
-        super::verifier(debug.vk_create_debug_utils_messenger_ext(instance, &info, &mut messager), "vkCreateDebugUtilsMessengerEXT");
+        super::verifier(unsafe { debug.vk_create_debug_utils_messenger_ext(instance, &info, &mut messager) }, "vkCreateDebugUtilsMessengerEXT");
         Self { recus, messager }
     }
 
@@ -81,7 +81,7 @@ impl Messages {
     /// À appeler après la destruction du device et avant celle de l'instance.
     pub fn arreter(&self, vulkan: &VkVulkan, instance: &VkHandle) {
         let debug = vulkan.ext_debug_utils().expect("VK_EXT_debug_utils n'est pas activée");
-        debug.vk_destroy_debug_utils_messenger_ext(instance, self.messager);
+        unsafe { debug.vk_destroy_debug_utils_messenger_ext(instance, self.messager) };
     }
 }
 

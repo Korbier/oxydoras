@@ -72,7 +72,7 @@ fn cree_et_recree_un_swapchain() -> Result<(), VkError> {
     let physical_device = PhysicalDevice::new(&instance, handle)?;
     let famille = physical_device.raw_physical_device().queue_families().iter().position(|famille| famille.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
     let mut presentable = VkBool32::VK_FALSE;
-    instance.vulkan().khr_surface()?.vk_get_physical_device_surface_support_khr(&handle, famille, surface.handle(), &mut presentable).into_result()?;
+    unsafe { instance.vulkan().khr_surface()?.vk_get_physical_device_surface_support_khr(&handle, famille, surface.handle(), &mut presentable) }.into_result()?;
     assert!(presentable.as_bool());
 
     let extensions = [VkName::new(KHR_SWAPCHAIN_EXTENSION_NAME)];

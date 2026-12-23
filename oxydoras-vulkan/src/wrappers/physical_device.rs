@@ -33,8 +33,10 @@ impl RawPhysicalDevice {
 
         Ok(RawPhysicalDevice {
             vk_handle: physical_device_handle,
-            extension_properties: vk_vulkan.v1_0().vk_enumerate_device_extension_properties(&physical_device_handle)?,
-            queue_families: vk_vulkan.v1_1().vk_get_physical_device_queue_family_properties_2(&physical_device_handle),
+            // SAFETY: `physical_device_handle` vient de cette instance, voir `from_handle`.
+            extension_properties: unsafe { vk_vulkan.v1_0().vk_enumerate_device_extension_properties(&physical_device_handle) }?,
+            // SAFETY: `physical_device_handle` vient de cette instance, voir `from_handle`.
+            queue_families: unsafe { vk_vulkan.v1_1().vk_get_physical_device_queue_family_properties_2(&physical_device_handle) },
             memory_properties: Self::retrieve_memory_properties(vk_vulkan, &physical_device_handle),
             properties: Self::retrieve_properties(vk_vulkan, &physical_device_handle),
             features,
@@ -82,11 +84,13 @@ impl RawPhysicalDevice {
     fn retrieve_features(vk_vulkan: &VkVulkan, physical_device_handle: &VkHandle) -> (VkPhysicalDeviceFeatures, VkPhysicalDeviceDynamicRenderingFeatures<'static>, VkPhysicalDeviceDescriptorIndexingFeatures<'static>) {
         let mut dynamic_rendering_features = VkPhysicalDeviceDynamicRenderingFeatures::default();
         let mut features = VkPhysicalDeviceFeatures2::default().push_next(&mut dynamic_rendering_features);
-        vk_vulkan.v1_1().vk_get_physical_device_features_2(physical_device_handle, &mut features);
+        // SAFETY: `physical_device_handle` vient de cette instance, voir `from_handle`.
+        unsafe { vk_vulkan.v1_1().vk_get_physical_device_features_2(physical_device_handle, &mut features) };
 
         let mut descriptor_indexing_features = VkPhysicalDeviceDescriptorIndexingFeatures::default();
         let mut features = VkPhysicalDeviceFeatures2::default().push_next(&mut descriptor_indexing_features);
-        vk_vulkan.v1_1().vk_get_physical_device_features_2(physical_device_handle, &mut features);
+        // SAFETY: `physical_device_handle` vient de cette instance, voir `from_handle`.
+        unsafe { vk_vulkan.v1_1().vk_get_physical_device_features_2(physical_device_handle, &mut features) };
         let features = features.features;
 
         (features, dynamic_rendering_features, descriptor_indexing_features)
@@ -94,13 +98,15 @@ impl RawPhysicalDevice {
 
     fn retrieve_memory_properties(vk_vulkan: &VkVulkan, physical_device_handle: &VkHandle) -> VkPhysicalDeviceMemoryProperties {
         let mut memory_properties = VkPhysicalDeviceMemoryProperties::default();
-        vk_vulkan.v1_0().vk_get_physical_device_memory_properties(physical_device_handle, &mut memory_properties);
+        // SAFETY: `physical_device_handle` vient de cette instance, voir `from_handle`.
+        unsafe { vk_vulkan.v1_0().vk_get_physical_device_memory_properties(physical_device_handle, &mut memory_properties) };
         memory_properties
     }
 
     fn retrieve_properties(vk_vulkan: &VkVulkan, physical_device_handle: &VkHandle) -> VkPhysicalDeviceProperties {
         let mut properties = VkPhysicalDeviceProperties::default();
-        vk_vulkan.v1_0().vk_get_physical_device_properties(physical_device_handle, &mut properties);
+        // SAFETY: `physical_device_handle` vient de cette instance, voir `from_handle`.
+        unsafe { vk_vulkan.v1_0().vk_get_physical_device_properties(physical_device_handle, &mut properties) };
         properties
     }
 }

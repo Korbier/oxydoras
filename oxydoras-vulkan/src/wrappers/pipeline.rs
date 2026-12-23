@@ -111,7 +111,8 @@ impl RawPipeline {
 
         let mut pipelines = [VkNonDispatchableHandle::default()];
 
-        device.vulkan().v1_0().vk_create_graphics_pipelines(&device.vk_handle, VkNonDispatchableHandle::null(), &[create_info], &mut pipelines).into_result()?;
+        // SAFETY: le device est valide, et la description ne contient que des données qui vivent jusqu'à la fin de l'appel.
+        unsafe { device.vulkan().v1_0().vk_create_graphics_pipelines(&device.vk_handle, VkNonDispatchableHandle::null(), &[create_info], &mut pipelines) }.into_result()?;
 
         Ok(Self { vk_handle: pipelines[0], device: Arc::clone(device) })
     }
@@ -123,7 +124,8 @@ impl RawPipeline {
 
 impl Drop for RawPipeline {
     fn drop(&mut self) {
-        self.device.vulkan().v1_0().vk_destroy_pipeline(&self.device.vk_handle, self.vk_handle);
+        // SAFETY: le handle vient de `new`, et `Drop` ne passe qu'une fois. Le GPU ne doit plus s'en servir : voir `wrappers`.
+        unsafe { self.device.vulkan().v1_0().vk_destroy_pipeline(&self.device.vk_handle, self.vk_handle) };
     }
 }
 
