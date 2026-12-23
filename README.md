@@ -15,7 +15,7 @@ Un moteur de rendu 3D en Rust, sur Vulkan. Le projet est avant tout pédagogique
 
 | Module | Rôle | Exemple |
 | --- | --- | --- |
-| `binding` | Les fonctions, structures et constantes de Vulkan, telles quelles. Les fonctions sont `unsafe` | `VkBuffer` |
+| `binding` | Les fonctions, structures et constantes de Vulkan, telles quelles. Les fonctions sont `unsafe` | `VkBufferCreateInfo` |
 | `wrappers` | Un type par objet Vulkan, qui le détruit tout seul et garde ses parents en vie. Tous les réglages restent à l'appelant | `RawBuffer` |
 | `toolkit` | Des objets prêts à l'emploi, qui font les choix courants : GPU, mémoire, swapchain. À utiliser en priorité | `Buffer` |
 
