@@ -19,7 +19,8 @@ pub struct RawInstanceDescription<'a> {
 
 #[derive(Debug, Default)]
 pub struct RawInstance {
-    pub(crate) vk_handle: VkHandle,
+    vulkan: VkVulkan,
+    vk_handle: VkHandle,
 }
 
 /// Wrapper pattern
@@ -35,8 +36,7 @@ pub struct RawInstance {
 ///
 impl RawInstance {
     pub fn new(vk_vulkan: &VkVulkan, description: &RawInstanceDescription) -> Result<Self, VkError> {
-        let mut vk_instance = RawInstance::default();
-
+        
         let app_info = VkApplicationInfo::default()
             .application_name(description.application_name)
             .application_version(description.application_version)
@@ -44,15 +44,33 @@ impl RawInstance {
             .engine_version(description.engine_version)
             .api_version(description.api_version);
 
-        let create_info = VkInstanceCreateInfo::default().application_info(&app_info).set_enabled_layer_names(&description.enabled_layers).set_enabled_extension_names(&description.enabled_extension);
+        let create_info = VkInstanceCreateInfo::default()
+            .application_info(&app_info)
+            .set_enabled_layer_names(&description.enabled_layers)
+            .set_enabled_extension_names(&description.enabled_extension);
 
-        let result = vk_vulkan.v1_0().vk_create_instance(&create_info, &mut vk_instance.vk_handle);
+        let mut vk_handle = VkHandle::default();
+        let result = vk_vulkan.v1_0().vk_create_instance(&create_info, &mut vk_handle);
 
         if result != VkResult::VK_SUCCESS {
             return Err(result.into());
         }
 
-        Ok(vk_instance)
+        // Ajoute les fonctions des extensions activées sur cette instance.
+        let vulkan = match vk_vulkan.for_instance(&vk_handle) {
+            Ok(vulkan) => vulkan,
+            Err(erreur) => {
+                vk_vulkan.v1_0().vk_destroy_instance(&vk_handle);
+                return Err(erreur.into());
+            }
+        };
+
+        Ok(Self { vulkan, vk_handle })
+
+    }
+
+    pub fn vulkan(&self) -> &VkVulkan {
+        &self.vulkan
     }
 
     pub fn handle(&self) -> VkHandle {
@@ -62,6 +80,12 @@ impl RawInstance {
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroyInstance.html>"]
     pub fn destroy(&self, vk_vulkan: &VkVulkan) {
         vk_vulkan.v1_0().vk_destroy_instance(&self.vk_handle)
+    }
+}
+
+impl Drop for RawInstance {
+    fn drop(&mut self) {
+        self.vulkan.v1_0().vk_destroy_instance(&self.vk_handle)
     }
 }
 

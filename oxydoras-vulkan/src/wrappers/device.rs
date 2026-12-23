@@ -28,7 +28,9 @@ pub struct RawDeviceDescription<'a> {
 
 #[derive(Debug, Default)]
 pub struct RawDevice {
-    pub(crate) vk_handle: VkHandle,
+    vulkan: VkVulkan,
+    vk_handle: VkHandle,
+    _instance: Arc<RawInstance>,
 }
 
 /// Wrapper pattern
@@ -38,30 +40,42 @@ pub struct RawDevice {
 ///
 /// handle()
 ///     Returns the underlying Vulkan handle.
-///
-/// destroy(...)
-///     Releases the Vulkan resource.
 impl RawDevice {
-    pub fn new(vk_vulkan: &VkVulkan, physical_device: &RawPhysicalDevice, mut device_description: RawDeviceDescription) -> Result<Self, VkError> {
+    
+    pub fn new(vk_vulkan: &VkVulkan, instance: &Arc<RawInstance>, physical_device: &RawPhysicalDevice, mut device_description: RawDeviceDescription) -> Result<Self, VkError> {
+       
         let device_queue_create_infos = RawDevice::create_queue_create_infos(&device_description);
         let device_create_info = RawDevice::create_device_create_info(&mut device_description, &device_queue_create_infos);
 
-        let mut vk_device = RawDevice::default();
-
-        let result = vk_vulkan.v1_0().vk_create_device(&physical_device.vk_handle, &device_create_info, &mut vk_device.vk_handle);
+        let mut vk_handle = VkHandle::default();
+        let result = vk_vulkan.v1_0().vk_create_device(&physical_device.vk_handle, &device_create_info, &mut vk_handle);
         if result != VkResult::VK_SUCCESS {
             return Err(result.into());
         }
 
-        Ok(vk_device)
+        // à la fin de `new`, une fois vk_create_device réussi :
+        let vulkan = match instance.vulkan.for_device(&vk_handle) {
+            Ok(vulkan) => vulkan,
+            Err(erreur) => {
+                // `Self` n'existe pas encore, donc `Drop` ne passera pas
+                instance.vulkan.v1_0().vk_destroy_device(&vk_handle);
+                return Err(erreur.into());
+            }
+        };
+        
+        Ok(Self { _instance: Arc::clone(instance), vulkan, vk_handle })
+
     }
 
     pub fn handle(&self) -> VkHandle {
         self.vk_handle
     }
 
-    pub fn destroy(&self, vk_vulkan: &VkVulkan) {
-        vk_vulkan.v1_0().vk_destroy_device(&self.vk_handle);
+}
+
+impl Drop for RawDevice {
+    fn drop(&mut self) {
+        self.vulkan.v1_0().vk_destroy_device(&self.vk_handle)
     }
 }
 
