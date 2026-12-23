@@ -21,6 +21,7 @@ pub enum VkError {
     DeviceNoSuitableMemoryType { type_filter: u32, properties: VkMemoryPropertyFlags },
 
     BufferNotMapped,
+    BufferNotHostVisible,
     BufferWriteOutOfBounds { offset: usize, write_size: usize, buffer_size: usize },
 
     CommandPoolNoBufferCreated,
@@ -43,7 +44,8 @@ impl Display for VkError {
             VkError::DeviceTransferQueueNotSupported => write!(f, "[PhysicalDevice] Transfer queue not supported "),
             VkError::DevicePresentQueueNotSupported => write!(f, "[PhysicalDevice] Present queue not supported"),
             VkError::DeviceNoSuitableMemoryType { type_filter, properties } => write!(f, "[Device] no suitable memory type found for type_filter={type_filter:#010b} properties={properties:?}"),
-            VkError::BufferNotMapped => write!(f, "[Buffer] Not mapped; call allocate() with HOST_VISIBLE memory first"),
+            VkError::BufferNotMapped => write!(f, "[Buffer] Not mapped; call map() first"),
+            VkError::BufferNotHostVisible => write!(f, "[Buffer] Memory is not HOST_VISIBLE, so it cannot be mapped"),
             VkError::BufferWriteOutOfBounds { offset, write_size, buffer_size } => write!(f, "[Buffer] Write out of bounds: offset={offset} + write_size={write_size} > buffer_size={buffer_size}"),
             VkError::CommandPoolNoBufferCreated => write!(f, "[CommandPool] No buffer created"),
             VkError::ShaderModuleFileError { cause } => write!(f, "[ShaderModule] Error during shader module loading : {}", cause),

@@ -88,9 +88,17 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
 
         // Le buffer garde le device en vie : l'ordre dans lequel on les lâche ne compte pas.
         let description = RawBufferDescription::new(16, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT);
-        let buffer = Buffer::new(&device, &description)?;
+        let mut buffer = Buffer::new(&device, &description)?;
         assert!(!buffer.handle().is_null() && !buffer.raw_device_memory().handle().is_null());
         drop(device);
+
+        assert!(matches!(buffer.write(&[1.0f32]), Err(VkError::BufferNotMapped)));
+        buffer.map()?;
+        buffer.write(&[1.0f32, 2.0, 3.0, 4.0])?;
+        buffer.write_at(1, &[5u32])?; // une adresse impaire convient, la copie se fait en octets
+        let taille = buffer.raw_buffer().size();
+        assert!(matches!(buffer.write_at(taille, &[0u8]), Err(VkError::BufferWriteOutOfBounds { .. })));
+        assert!(matches!(buffer.write_at(u64::MAX, &[0u8]), Err(VkError::BufferWriteOutOfBounds { .. })));
         drop(buffer);
     }
 
