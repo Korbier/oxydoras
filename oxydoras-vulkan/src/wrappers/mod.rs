@@ -23,7 +23,8 @@
 //!
 //! - attendre que le GPU ait fini, par exemple avec `RawDevice::wait_idle`, avant de laisser partir un objet qu'il utilise ;
 //! - ne combiner que des objets du même device ;
-//! - donner des descriptions permises par Vulkan et par le GPU : tailles, formats, types de mémoire, extensions activées.
+//! - donner des descriptions permises par Vulkan et par le GPU : tailles, formats, types de mémoire, extensions activées ;
+//! - donner du SPIR-V valide à `RawShaderModule`, qui ne vérifie que son en-tête.
 
 pub mod device;
 pub mod instance;

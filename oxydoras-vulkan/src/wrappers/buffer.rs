@@ -29,7 +29,6 @@ pub struct RawBuffer {
     device: Arc<RawDevice>,
 
     //Other informations
-    pub(crate) requested_size: VkDeviceSize,
     pub(crate) size: VkDeviceSize,
     pub(crate) usage: VkBufferUsageFlags,
 
@@ -54,8 +53,7 @@ impl RawBuffer {
         Ok(Self {
             vk_handle,
             device: Arc::clone(device),
-            requested_size: buffer_description.size,
-            size: memory_requirements.size,
+            size: buffer_description.size,
             usage: buffer_description.usage,
             memory: None,
             memory_requirements,
@@ -76,12 +74,9 @@ impl Drop for RawBuffer {
 }
 
 impl RawBuffer {
+    /// La taille demandée à la création. La mémoire réservée peut être plus grande : voir `memory_requirements`.
     pub fn size(&self) -> VkDeviceSize {
         self.size
-    }
-
-    pub fn requested_size(&self) -> VkDeviceSize {
-        self.requested_size
     }
 
     pub fn usage(&self) -> VkBufferUsageFlags {
