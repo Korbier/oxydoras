@@ -28,10 +28,12 @@ pub struct RawBuffer {
     pub(crate) vk_handle: VkNonDispatchableHandle,
     device: Arc<RawDevice>,
 
+    //Other informations
     pub(crate) requested_size: VkDeviceSize,
     pub(crate) size: VkDeviceSize,
-
     pub(crate) usage: VkBufferUsageFlags,
+
+    memory: Option<Arc<RawDeviceMemory>>,
     pub(crate) memory_requirements: VkMemoryRequirements,
     pub(crate) memory_properties: VkMemoryPropertyFlags,
 }
@@ -61,6 +63,7 @@ impl RawBuffer {
             requested_size: buffer_description.size,
             size: memory_requirements.size,
             usage: buffer_description.usage,
+            memory: None,
             memory_requirements,
             memory_properties: buffer_description.memory_properties,
         })
@@ -94,9 +97,15 @@ impl RawBuffer {
         &self.memory_requirements
     }
 
-    /// Associe le buffer au début de `memory`, qui doit rester en vie autant que lui.
-    pub fn bind(&self, memory: &RawDeviceMemory) -> Result<(), VkError> {
-        self.device.vulkan().v1_0().vk_bind_buffer_memory(&self.device.vk_handle, self.vk_handle, memory.handle(), 0).into_result()
+    /// Associe le buffer au début de `memory`, et la garde en vie autant que le buffer. Vulkan n'autorise qu'un seul appel.
+    pub fn bind(&mut self, memory: &Arc<RawDeviceMemory>) -> Result<(), VkError> {
+        if self.memory.is_some() {
+            return Err(VkError::BufferAlreadyBound);
+        }
+
+        self.device.vulkan().v1_0().vk_bind_buffer_memory(&self.device.vk_handle, self.vk_handle, memory.handle(), 0).into_result()?;
+        self.memory = Some(Arc::clone(memory));
+        Ok(())
     }
 }
 
