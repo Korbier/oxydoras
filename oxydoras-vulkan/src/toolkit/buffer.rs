@@ -67,6 +67,16 @@ impl Buffer {
         Ok(())
     }
 
+    pub fn unmap(&mut self) {
+        if !self.mapped {
+            return;
+        }
+
+        self.raw_device.vulkan().v1_0().vk_unmap_memory(&self.raw_device.vk_handle, self.raw_device_memory.handle());
+        self.data = ptr::null_mut();
+        self.mapped = false;
+    }
+
     pub fn write<T: Copy>(&mut self, slice: &[T]) -> Result<(), VkError> {
         self.write_at(0, slice)
     }
