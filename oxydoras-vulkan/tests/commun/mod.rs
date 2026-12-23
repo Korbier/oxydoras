@@ -14,7 +14,7 @@ mod validation;
 
 pub use buffer::Buffer;
 pub use contexte::Contexte;
-pub use image::Image;
+pub use image::{Image, copier_image_vers_buffer};
 pub use surface::{EXT_HEADLESS_SURFACE_NAME, creer_surface_sans_fenetre};
 pub use triangle::Triangle;
 

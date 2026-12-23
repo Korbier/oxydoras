@@ -56,7 +56,7 @@ impl Buffer {
             return Err(VkError::BufferNotHostVisible);
         }
 
-        // SAFETY: la mémoire appartient à ce buffer, fait au moins cette taille, et n'est pas déjà mappée : `data` serait non nul.
+        // SAFETY: la mémoire appartient à ce buffer, fait au moins cette taille, et n'est pas déjà mappée, vérifié au-dessus.
         let result = unsafe { self.raw_device.vulkan().v1_0().vk_map_memory(&self.raw_device.vk_handle, self.raw_device_memory.handle(), 0, self.raw_buffer.size(), VkMemoryMapFlags::default(), &mut self.data) };
         if result != VkResult::VK_SUCCESS {
             return Err(result.into());

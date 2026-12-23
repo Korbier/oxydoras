@@ -21,6 +21,7 @@ Chaque test est aussi un exemple : il montre comment se servir du binding, puis 
 | `014_toolkit_device.rs` | Créer un device, ses queues, un buffer, une image, un shader et un layout de descriptors avec toolkit, avec une extension, le bindless ou le dynamic rendering |
 | `015_wrappers_swapchain.rs` | Créer un swapchain avec les wrappers, puis le recréer pour changer de taille ; il garde en vie le device, la surface et l'instance |
 | `016_toolkit_swapchain.rs` | Créer et recréer un swapchain avec toolkit, qui choisit le format, le mode de présentation et la taille |
+| `017_wrappers_triangle.rs` | Dessiner le triangle de `006` avec les wrappers et toolkit, puis vérifier ses pixels |
 
 Les numéros vont du plus simple au plus évolué : pour découvrir le binding, lis-les dans l'ordre.
 
