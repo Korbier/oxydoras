@@ -31,11 +31,12 @@ impl RawBufferDescription {
 
 #[derive(Debug, Default)]
 pub struct RawBuffer {
+
+    pub(crate) vk_handle: VkNonDispatchableHandle,
+    device: Arc<RawDevice>,
+
     pub(crate) requested_size: VkDeviceSize,
     pub(crate) size: VkDeviceSize,
-
-    pub(crate) vk_handle: Cell<VkNonDispatchableHandle>,
-    pub(crate) vk_device_memory_handle: Cell<VkNonDispatchableHandle>,
 
     pub(crate) usage: VkBufferUsageFlags,
     pub(crate) memory_requirements: VkMemoryRequirements,
@@ -56,53 +57,62 @@ pub struct RawBuffer {
 /// destroy(...)
 ///     Releases the Vulkan resource.
 impl RawBuffer {
-    pub fn new(vk_vulkan: &VkVulkan, vk_device: &RawDevice, buffer_description: &RawBufferDescription) -> Result<Self, VkError> {
-        let mut buffer = RawBuffer::default();
-
+    pub fn new(vk_device: &Arc<RawInstance>, buffer_description: &RawBufferDescription) -> Result<Self, VkError> {
+       
+       
         let create_infos = VkBufferCreateInfo::default().size(buffer_description.size).usage(buffer_description.usage).sharing_mode(buffer_description.sharing_mode);
 
-        let result = vk_vulkan.v1_0().vk_create_buffer(&vk_device.vk_handle, &create_infos, buffer.vk_handle.get_mut());
+        let mut vk_handle = VkNonDispatchableHandle::default();
+        let result = vk_vulkan.v1_0().vk_create_buffer(&vk_device.vk_handle, &create_infos, vk_handle.get_mut());
 
         if result != VkResult::VK_SUCCESS {
             return Err(result.into());
         }
 
-        buffer.usage = buffer_description.usage;
-        buffer.memory_requirements = RawBuffer::get_memory_requirements(vk_vulkan, vk_device, &buffer);
-        buffer.requested_size = buffer_description.size;
-        buffer.size = buffer.memory_requirements.size;
-        buffer.memory_properties = buffer_description.memory_properties;
+        let buffer = {
+            vk_handle,
+            device: Arc::clone(vk_device),
+            usage: buffer_description.usage,
+            memory_requirements: RawBuffer::get_memory_requirements(vk_vulkan, vk_device, &buffer),
+            requested_size: buffer_description.size,
+            size: buffer.memory_requirements.size,
+            memory_properties: buffer_description.memory_properties,
+        };
 
         Ok(buffer)
+
     }
 
     pub fn handle(&self) -> VkNonDispatchableHandle {
         self.vk_handle.get()
     }
 
-    pub fn is_allocated(&self) -> bool {
-        !self.vk_handle.get().is_null()
-    }
-
     /// Releases the buffer and its memory if they were allocated.
-    pub fn destroy(&self, vk_vulkan: &VkVulkan, vk_device: &RawDevice) {
+    pub fn destroy(&self, vk_device: &RawDevice) {
         if self.vk_handle.get().is_null() {
             return;
         }
 
         if self.mapped {
-            vk_vulkan.v1_0().vk_unmap_memory(&vk_device.vk_handle, self.vk_device_memory_handle.get());
+            self.device.vulkan().v1_0().vk_unmap_memory(&self.device.vk_handle, self.vk_device_memory_handle.get());
         }
 
-        vk_vulkan.v1_0().vk_destroy_buffer(&vk_device.vk_handle, self.vk_handle.get());
+        self.device.vulkan().v1_0().vk_destroy_buffer(&self.device.vk_handle, self.vk_handle.get());
         if !self.vk_device_memory_handle.get().is_null() {
-            vk_vulkan.v1_0().vk_free_memory(&vk_device.vk_handle, self.vk_device_memory_handle.get());
+            self.device.vulkan().v1_0().vk_free_memory(&self.device.vk_handle, self.vk_device_memory_handle.get());
         }
 
         self.vk_handle.set(VkNonDispatchableHandle::null());
         self.vk_device_memory_handle.set(VkNonDispatchableHandle::null());
     }
 }
+
+impl Drop for RawBuffer {
+    fn drop(&mut self) {
+        self.device.vulkan().v1_0().vk_destroy_buffer(&self.device.vk_handle, self.vk_handle);
+    }
+}
+
 
 impl RawBuffer {
     pub fn size(&self) -> VkDeviceSize {
@@ -149,6 +159,19 @@ impl RawBuffer {
     /// Associe le buffer au début de `memory`, qui doit rester en vie autant que lui.
     pub fn bind(&self, device: &RawDevice, memory: &RawDeviceMemory) -> Result<(), VkError> {
         device.vulkan().v1_0().vk_bind_buffer_memory(&device.vk_handle, self.vk_handle.get(), memory.handle(), 0).into_result()
+    }
+
+    pub fn map(&mut self, vk_vulkan: &VkVulkan, vk_device: &RawDevice) -> Result<(), VkError> {
+        if self.mapped {
+            return Ok(());
+        }
+
+        let result = vk_vulkan.v1_0().vk_map_memory(&vk_device.vk_handle, self.vk_device_memory_handle.get(), 0, self.size, VkMemoryMapFlags::default(), &mut self.data);
+        if result != VkResult::VK_SUCCESS {
+            return Err(result.into());
+        }
+        self.mapped = true;
+        Ok(())
     }
 
     pub fn write<T: Copy>(&mut self, slice: &[T]) -> Result<(), VkError> {
