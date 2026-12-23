@@ -1,0 +1,220 @@
+//! Exemple : créer les objets de Vulkan avec les wrappers, de l'instance au pipeline.
+//!
+//! `006_triangle.rs` fait la même chose avec le binding seul.
+
+mod commun;
+
+use std::ffi::CStr;
+use std::sync::Mutex;
+
+use commun::charger_vulkan;
+use oxydoras_vulkan::binding::constants::extensions::extension::EXT_DEBUG_UTILS_NAME;
+use oxydoras_vulkan::binding::constants::layers::LAYER_KHRONOS_VALIDATION_NAME;
+use oxydoras_vulkan::binding::constants::versions::VK_VERSION_1_3;
+use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_debug_utils_messenger_create_info_ext::VkDebugUtilsMessengerCallbackDataEXT;
+use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_flags::{VkDebugUtilsMessageSeverityFlagBitsEXT, VkDebugUtilsMessageTypeFlagBitsEXT};
+use oxydoras_vulkan::binding::vk_name::VkName;
+use oxydoras_vulkan::binding::vk_vulkan::VkVulkan;
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkCommandBufferLevel, VkDescriptorType, VkFormat, VkVertexInputRate};
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_descriptor_set_layout_binding::VkDescriptorSetLayoutBinding;
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkBufferUsageFlags, VkImageUsageFlags, VkMemoryPropertyFlags, VkShaderStageFlags};
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_physical_device_features::VkPhysicalDeviceFeatures;
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_pipeline_color_blend_attachment_state::VkPipelineColorBlendAttachmentState;
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_pipeline_vertex_input_state_create_info::{VkVertexInputAttributeDescription, VkVertexInputBindingDescription};
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkDescriptorPoolSize, VkExtent2D, VkExtent3D};
+use oxydoras_vulkan::errors::vk_error::VkError;
+use oxydoras_vulkan::wrappers::buffer::{Buffer, BufferDescription};
+use oxydoras_vulkan::wrappers::command_pool::{CommandPool, CommandPoolDescription};
+use oxydoras_vulkan::wrappers::debugger::{Debugger, DebuggerDescription};
+use oxydoras_vulkan::wrappers::descriptor_pool::DescriptorPool;
+use oxydoras_vulkan::wrappers::descriptor_set_layout::DescriptorSetLayout;
+use oxydoras_vulkan::wrappers::device::{Device, DeviceDescription};
+use oxydoras_vulkan::wrappers::fence::Fence;
+use oxydoras_vulkan::wrappers::image::{Image, ImageDescription};
+use oxydoras_vulkan::wrappers::image_view::ImageView;
+use oxydoras_vulkan::wrappers::instance::{Instance, InstanceDescription};
+use oxydoras_vulkan::wrappers::physical_device::PhysicalDevice;
+use oxydoras_vulkan::wrappers::pipeline::{Pipeline, PipelineDescription};
+use oxydoras_vulkan::wrappers::pipeline_layout::{PipelineLayout, PipelineLayoutDescription};
+use oxydoras_vulkan::wrappers::sampler::Sampler;
+use oxydoras_vulkan::wrappers::semaphore::Semaphore;
+use oxydoras_vulkan::wrappers::shader_module::{ShaderModuleDescription, VkShaderModule};
+
+const VERTEX_SHADER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/shaders/triangle.vert.spv");
+const FRAGMENT_SHADER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/shaders/triangle.frag.spv");
+
+/// Les fautes signalées par les validation layers. `static` car `DebuggerDescription` ne transmet pas de données au
+/// callback.
+static MESSAGES: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+unsafe extern "system" fn recevoir(severite: VkDebugUtilsMessageSeverityFlagBitsEXT, _: VkDebugUtilsMessageTypeFlagBitsEXT, donnees: *const VkDebugUtilsMessengerCallbackDataEXT, _: *mut std::ffi::c_void) -> VkBool32 {
+    let fautes = VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
+    if fautes.contains(severite) {
+        // SAFETY: Vulkan donne des pointeurs valides pendant l'appel.
+        let message = unsafe { CStr::from_ptr((*donnees).p_message) };
+
+        // Pas de `unwrap` : une panique ne doit pas traverser le code C qui nous appelle.
+        if let Ok(mut messages) = MESSAGES.lock() {
+            messages.push(message.to_string_lossy().into_owned());
+        }
+    }
+    VkBool32::VK_FALSE
+}
+
+struct Moteur {
+    vulkan: VkVulkan,
+    instance: Instance,
+    debugger: Debugger,
+    physical_device: PhysicalDevice,
+    device: Device,
+    famille: u32,
+}
+
+impl Moteur {
+    fn new() -> Result<Self, VkError> {
+        let vulkan = charger_vulkan();
+        let description = InstanceDescription {
+            enabled_extension: vec![VkName::new(EXT_DEBUG_UTILS_NAME)],
+            enabled_layers: vec![VkName::new(LAYER_KHRONOS_VALIDATION_NAME)],
+            application_name: c"tests des wrappers",
+            application_version: 1,
+            engine_name: c"oxydoras",
+            engine_version: 1,
+            api_version: VK_VERSION_1_3,
+        };
+        let instance = Instance::new(&vulkan, &description)?;
+
+        // Après chaque création, `for_instance` puis `for_device` ajoutent les fonctions des extensions.
+        let vulkan = vulkan.for_instance(&instance.handle())?;
+        let debugger = Debugger::new(&vulkan, &instance, DebuggerDescription { callback: Some(recevoir) })?;
+
+        let handle = *instance.enumerate_physical_devices(&vulkan)?.first().expect("aucun pilote Vulkan trouvé");
+        let physical_device = PhysicalDevice::from_handle(&vulkan, handle)?;
+        let famille = physical_device.queue_families().iter().position(|famille| famille.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
+
+        let features = VkPhysicalDeviceFeatures::default();
+        let description = DeviceDescription {
+            enabled_extensions: &[],
+            enabled_features: &features,
+            graphic_queue_indice: famille,
+            transfer_queue_indice: famille,
+            compute_queue_indice: famille,
+            present_queue_indice: famille,
+        };
+        let device = Device::new(&vulkan, &physical_device, &description)?;
+        let vulkan = vulkan.for_device(&device.handle())?;
+
+        Ok(Self { vulkan, instance, debugger, physical_device, device, famille })
+    }
+
+    /// Détruit le device et l'instance, puis échoue si les validation layers ont signalé quelque chose.
+    fn detruire(self) -> Result<(), VkError> {
+        self.device.destroy(&self.vulkan);
+        self.debugger.destroy(&self.vulkan, &self.instance)?;
+        self.instance.destroy(&self.vulkan);
+
+        let messages = MESSAGES.lock().unwrap();
+        assert!(messages.is_empty(), "les validation layers signalent :\n{}", messages.join("\n"));
+        Ok(())
+    }
+}
+
+#[test]
+fn cree_un_pipeline() -> Result<(), VkError> {
+    let moteur = Moteur::new()?;
+    let (vulkan, device) = (&moteur.vulkan, &moteur.device);
+
+    let shaders = [
+        VkShaderModule::new(vulkan, device, ShaderModuleDescription { source_path: VERTEX_SHADER, stage: VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT })?,
+        VkShaderModule::new(vulkan, device, ShaderModuleDescription { source_path: FRAGMENT_SHADER, stage: VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT })?,
+    ];
+    let layout = PipelineLayout::new(vulkan, device, &PipelineLayoutDescription { set_layouts: &[], push_constant_ranges: &[] })?;
+
+    // Un sommet : une position (2 `f32`) puis une couleur (3 `f32`), comme dans `shaders/triangle.vert`.
+    let bindings = [VkVertexInputBindingDescription { binding: 0, stride: 20, input_rate: VkVertexInputRate::VK_VERTEX_INPUT_RATE_VERTEX }];
+    let attributs = [VkVertexInputAttributeDescription::new(0, 0, VkFormat::VK_FORMAT_R32G32_SFLOAT, 0), VkVertexInputAttributeDescription::new(0, 1, VkFormat::VK_FORMAT_R32G32B32_SFLOAT, 8)];
+    let description = PipelineDescription {
+        extent: VkExtent2D::new(64, 64),
+        shader_modules: &shaders,
+        vertex_input_binding_description: &bindings,
+        vertex_input_attribute_description: &attributs,
+        color_blend_attachment_states: &[VkPipelineColorBlendAttachmentState::default()],
+        rendering_color_attachment_formats: &[VkFormat::VK_FORMAT_R8G8B8A8_UNORM],
+        ..Default::default()
+    };
+    let pipeline = Pipeline::new(vulkan, device, &layout, &description)?;
+    assert!(!pipeline.handle().is_null());
+
+    pipeline.destroy(vulkan, device);
+    layout.destroy(vulkan, device);
+    shaders.iter().for_each(|shader| shader.destroy(vulkan, device));
+    moteur.detruire()
+}
+
+#[test]
+fn cree_les_autres_objets() -> Result<(), VkError> {
+    let moteur = Moteur::new()?;
+    let (vulkan, device) = (&moteur.vulkan, &moteur.device);
+
+    let mut buffer = Buffer::new(vulkan, device, &BufferDescription::new(16, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT))?;
+    buffer.allocate(vulkan, &moteur.physical_device, device)?;
+    buffer.write(&[1.0f32, 2.0, 3.0, 4.0])?;
+    let trop_long = vec![0u8; buffer.size() as usize + 1];
+    assert!(matches!(buffer.write(&trop_long), Err(VkError::BufferWriteOutOfBounds { .. })));
+
+    let description = ImageDescription {
+        format: VkFormat::VK_FORMAT_R8G8B8A8_UNORM,
+        extent: VkExtent3D::from(VkExtent2D::new(4, 4)),
+        usage: VkImageUsageFlags::VK_IMAGE_USAGE_SAMPLED_BIT,
+        memory_properties: VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
+        ..Default::default()
+    };
+    let mut image = Image::new(vulkan, device, &description)?;
+    image.allocate(vulkan, &moteur.physical_device, device)?;
+    let view = ImageView::from_image(vulkan, device, &image)?;
+    let sampler = Sampler::new(vulkan, device)?;
+
+    let bindings = [VkDescriptorSetLayoutBinding::default().descriptor_type(VkDescriptorType::VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER).descriptor_count(1).stage_flags(VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT)];
+    let layout = DescriptorSetLayout::new(vulkan, device, &bindings)?;
+    let bindless = DescriptorSetLayout::bindless(vulkan, device, &bindings)?;
+    assert!(layout.get_binding(0).is_some());
+
+    let taille = VkDescriptorPoolSize { descriptor_type: VkDescriptorType::VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, descriptor_count: 1 };
+    let descriptor_pool = DescriptorPool::new(vulkan, device, 1, &[taille], true)?;
+
+    let command_pool = CommandPool::new(vulkan, device, &CommandPoolDescription { queue_family_index: moteur.famille })?;
+    let command_buffers = command_pool.allocate_command_buffers(vulkan, device, VkCommandBufferLevel::VK_COMMAND_BUFFER_LEVEL_PRIMARY, 2)?;
+    assert_eq!(command_buffers.len(), 2);
+
+    let semaphore = Semaphore::new(vulkan, device)?;
+    let fence = Fence::new(vulkan, device, true)?; // déjà signalée : l'attente se termine tout de suite
+    fence.wait_for(vulkan, device, true, 0)?;
+    fence.reset(vulkan, device)?;
+
+    fence.destroy(vulkan, device);
+    semaphore.destroy(vulkan, device);
+    command_pool.destroy(vulkan, device);
+    descriptor_pool.destroy(vulkan, device);
+    bindless.destroy(vulkan, device);
+    layout.destroy(vulkan, device);
+    sampler.destroy(vulkan, device);
+    view.destroy(vulkan, device);
+    image.destroy(vulkan, device);
+    buffer.destroy(vulkan, device);
+    moteur.detruire()
+}
+
+#[test]
+fn refuse_un_shader_mal_forme() -> Result<(), VkError> {
+    let moteur = Moteur::new()?;
+
+    // Du texte, dont la taille n'est pas un multiple de 4 : ce n'est pas du SPIR-V.
+    let chemin = std::env::temp_dir().join(format!("oxydoras-shader-{}.spv", std::process::id()));
+    std::fs::write(&chemin, b"12345").expect("écriture du fichier");
+    let description = ShaderModuleDescription { source_path: chemin.to_str().unwrap(), stage: VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT };
+    let resultat = VkShaderModule::new(&moteur.vulkan, &moteur.device, description);
+    let _ = std::fs::remove_file(&chemin);
+
+    assert!(matches!(resultat, Err(VkError::ShaderModuleFileError { .. })));
+    moteur.detruire()
+}
