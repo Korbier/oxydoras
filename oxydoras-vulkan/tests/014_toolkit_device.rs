@@ -73,14 +73,15 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
         DeviceDescription { extensions: &extensions, ..Default::default() },
         DeviceDescription { use_bindless_descriptor: true, ..Default::default() },
         DeviceDescription { use_dynamic_rendering: true, ..Default::default() },
+        DeviceDescription { use_synchronization2: true, ..Default::default() },
         DeviceDescription { use_sampler_anisotropy: true, ..Default::default() },
     ];
     for option in options {
         let physical_device = PhysicalDevice::enumerate(&instance)?.into_iter().next().expect("aucun pilote Vulkan trouvé");
-        if option.use_bindless_descriptor && !physical_device.support_descriptor_indexing_features() {
+        if option.use_bindless_descriptor && !physical_device.supports_descriptor_indexing() {
             continue;
         }
-        if option.use_sampler_anisotropy && !physical_device.support_sampler_anysotropy() {
+        if option.use_sampler_anisotropy && !physical_device.supports_sampler_anisotropy() {
             continue;
         }
 

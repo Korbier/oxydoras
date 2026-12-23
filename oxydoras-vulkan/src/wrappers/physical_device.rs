@@ -9,6 +9,7 @@ use crate::binding::vk_vulkan_1_1::vk_queue_family_properties_2::VkQueueFamilyPr
 use crate::binding::vk_vulkan_1_0::vk_physical_device_memory_properties::VkPhysicalDeviceMemoryProperties;
 use crate::binding::vk_vulkan_1_2::vk_physical_device_descriptor_indexing_features::VkPhysicalDeviceDescriptorIndexingFeatures;
 use crate::binding::vk_vulkan_1_3::vk_physical_device_dynamic_rendering_features::VkPhysicalDeviceDynamicRenderingFeatures;
+use crate::binding::vk_vulkan_1_3::vk_physical_device_synchronization_2_features::VkPhysicalDeviceSynchronization2Features;
 use crate::errors::vk_error::VkError;
 use crate::wrappers::instance::RawInstance;
 
@@ -25,6 +26,7 @@ pub struct RawPhysicalDevice {
     pub(crate) properties: VkPhysicalDeviceProperties,
     pub(crate) features: VkPhysicalDeviceFeatures,
     pub(crate) dynamic_rendering_features: VkPhysicalDeviceDynamicRenderingFeatures<'static>,
+    pub(crate) synchronization2_features: VkPhysicalDeviceSynchronization2Features<'static>,
     pub(crate) descriptor_indexing_features: VkPhysicalDeviceDescriptorIndexingFeatures<'static>,
 }
 
@@ -50,6 +52,7 @@ impl RawPhysicalDevice {
             properties: Self::retrieve_properties(vk_vulkan, &physical_device_handle),
             features,
             dynamic_rendering_features,
+            synchronization2_features: Self::retrieve_synchronization2_features(vk_vulkan, &physical_device_handle),
             descriptor_indexing_features,
         })
     }
@@ -76,6 +79,10 @@ impl RawPhysicalDevice {
 
     pub fn dynamic_rendering_features(&self) -> &VkPhysicalDeviceDynamicRenderingFeatures<'static> {
         &self.dynamic_rendering_features
+    }
+
+    pub fn synchronization2_features(&self) -> &VkPhysicalDeviceSynchronization2Features<'static> {
+        &self.synchronization2_features
     }
 
     pub fn descriptor_indexing_features(&self) -> &VkPhysicalDeviceDescriptorIndexingFeatures<'static> {
@@ -107,6 +114,15 @@ impl RawPhysicalDevice {
         let features = features.features;
 
         (features, dynamic_rendering_features, descriptor_indexing_features)
+    }
+
+    /// Comme dans `retrieve_features`, la structure est seule dans sa chaîne.
+    fn retrieve_synchronization2_features(vk_vulkan: &VkVulkan, physical_device_handle: &VkHandle) -> VkPhysicalDeviceSynchronization2Features<'static> {
+        let mut synchronization2_features = VkPhysicalDeviceSynchronization2Features::default();
+        let mut features = VkPhysicalDeviceFeatures2::default().push_next(&mut synchronization2_features);
+        // SAFETY: `physical_device_handle` vient de cette instance, voir `from_handle`.
+        unsafe { vk_vulkan.v1_1().vk_get_physical_device_features_2(physical_device_handle, &mut features) };
+        synchronization2_features
     }
 
     fn retrieve_memory_properties(vk_vulkan: &VkVulkan, physical_device_handle: &VkHandle) -> VkPhysicalDeviceMemoryProperties {

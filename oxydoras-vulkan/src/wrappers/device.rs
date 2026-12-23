@@ -9,6 +9,7 @@ use std::sync::Arc;
 use crate::binding::vk_name::VkName;
 use crate::binding::vk_vulkan_1_2::vk_physical_device_descriptor_indexing_features::VkPhysicalDeviceDescriptorIndexingFeatures;
 use crate::binding::vk_vulkan_1_3::vk_physical_device_dynamic_rendering_features::VkPhysicalDeviceDynamicRenderingFeatures;
+use crate::binding::vk_vulkan_1_3::vk_physical_device_synchronization_2_features::VkPhysicalDeviceSynchronization2Features;
 use crate::errors::vk_error::VkError;
 use crate::wrappers::instance::RawInstance;
 use crate::wrappers::physical_device::RawPhysicalDevice;
@@ -22,6 +23,7 @@ pub struct RawDeviceDescription<'a> {
     pub enabled_features: &'a VkPhysicalDeviceFeatures,
     pub descriptor_indexing_features: VkPhysicalDeviceDescriptorIndexingFeatures<'a>,
     pub dynamic_rendering_features: VkPhysicalDeviceDynamicRenderingFeatures<'a>,
+    pub synchronization2_features: VkPhysicalDeviceSynchronization2Features<'a>,
     pub graphic_queue_family: u32,
     pub transfer_queue_family: u32,
     pub compute_queue_family: u32,
@@ -118,5 +120,6 @@ impl RawDevice {
             .enabled_features(device_description.enabled_features)
             .push_next(&mut device_description.descriptor_indexing_features)
             .push_next(&mut device_description.dynamic_rendering_features)
+            .push_next(&mut device_description.synchronization2_features)
     }
 }

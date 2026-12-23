@@ -23,7 +23,7 @@ use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::VkFormat;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkExtent2D};
 use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::toolkit::context::device::{Device, DeviceDescription};
-use oxydoras_vulkan::toolkit::context::physical_device::PhysicalDevice;
+use oxydoras_vulkan::toolkit::context::device_selector::DeviceSelector;
 use oxydoras_vulkan::toolkit::swap_chain::swap_chain_selector::SwapChainSelector;
 use oxydoras_vulkan::toolkit::swap_chain::swap_chain_support_details::SwapChainSupportDetails;
 use oxydoras_vulkan::toolkit::swap_chain::{SwapChain, SwapChainDescription};
@@ -69,22 +69,8 @@ fn cree_et_recree_un_swapchain() -> Result<(), VkError> {
     // SAFETY: la surface vient d'être créée avec cette instance, et rien d'autre ne la détruit.
     let surface = Arc::new(unsafe { RawSurface::from_handle(&instance, creer_surface_sans_fenetre(instance.vulkan(), &instance.handle())) }?);
 
-    let physical_device = PhysicalDevice::enumerate(&instance)?.into_iter().next().expect("aucun pilote Vulkan trouvé");
-    let handle = physical_device.raw_physical_device().handle();
-    let famille = physical_device.raw_physical_device().queue_families().iter().position(|famille| famille.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
-    let mut presentable = VkBool32::VK_FALSE;
-    unsafe { instance.vulkan().khr_surface()?.vk_get_physical_device_surface_support_khr(&handle, famille, surface.handle(), &mut presentable) }.into_result()?;
-    assert!(presentable.as_bool());
-
     let extensions = [VkName::new(KHR_SWAPCHAIN_EXTENSION_NAME)];
-    let description = DeviceDescription {
-        graphic_queue_family: famille,
-        transfer_queue_family: famille,
-        compute_queue_family: famille,
-        present_queue_family: famille,
-        extensions: &extensions,
-        ..Default::default()
-    };
+    let (physical_device, description) = DeviceSelector::select(&instance, Some(&surface), &DeviceDescription { extensions: &extensions, ..Default::default() })?;
     let device = Device::new(physical_device, &description)?;
 
     let description = SwapChainDescription {
@@ -92,8 +78,8 @@ fn cree_et_recree_un_swapchain() -> Result<(), VkError> {
         height: 64,
         vsync: true,
         frame_count: 2,
-        present_queue_family: famille,
-        graphic_queue_family: famille,
+        present_queue_family: description.present_queue_family,
+        graphic_queue_family: description.graphic_queue_family,
         old_swap_chain: None,
     };
     let ancien = SwapChain::new(&device, &surface, &description)?;

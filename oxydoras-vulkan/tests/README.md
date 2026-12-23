@@ -23,6 +23,7 @@ Chaque test est aussi un exemple : il montre comment se servir du binding, puis 
 | `016_toolkit_swapchain.rs` | Créer et recréer un swapchain avec toolkit, qui choisit le format, le mode de présentation et la taille |
 | `017_wrappers_triangle.rs` | Dessiner le triangle de `006` avec les wrappers et toolkit, puis vérifier ses pixels |
 | `018_memoire.rs` | Partager la mémoire du GPU entre plusieurs buffers et images de toolkit |
+| `019_choix_du_gpu.rs` | Choisir le GPU et ses queues avec toolkit, comprendre un refus, et mesurer le temps du GPU avec `synchronization2` |
 
 Les numéros vont du plus simple au plus évolué : pour découvrir le binding, lis-les dans l'ordre.
 

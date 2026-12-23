@@ -5,6 +5,7 @@ use crate::binding::vk_vulkan_1_0::vk_flags::VkMemoryPropertyFlags;
 use crate::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkMemoryRequirements};
 use crate::binding::vk_vulkan_1_2::vk_physical_device_descriptor_indexing_features::VkPhysicalDeviceDescriptorIndexingFeatures;
 use crate::binding::vk_vulkan_1_3::vk_physical_device_dynamic_rendering_features::VkPhysicalDeviceDynamicRenderingFeatures;
+use crate::binding::vk_vulkan_1_3::vk_physical_device_synchronization_2_features::VkPhysicalDeviceSynchronization2Features;
 use crate::errors::vk_error::VkError;
 use crate::toolkit::context::physical_device::PhysicalDevice;
 use crate::toolkit::memory::{MemoryAllocation, MemoryAllocator, ResourceKind};
@@ -19,15 +20,19 @@ pub struct DeviceDescription<'a> {
     pub present_queue_family: u32,
 
     /// Active les options Vulkan dont le bindless a besoin. Le GPU doit les proposer, voir
-    /// `PhysicalDevice::support_descriptor_indexing_features`.
+    /// `PhysicalDevice::supports_descriptor_indexing`.
     pub use_bindless_descriptor: bool,
 
     /// Active le dynamic rendering, dont `RawPipeline` a besoin. Le GPU doit le proposer, voir
-    /// `PhysicalDevice::support_dynamic_rendering_features`.
+    /// `PhysicalDevice::supports_dynamic_rendering`.
     pub use_dynamic_rendering: bool,
 
+    /// Active la synchronisation de Vulkan 1.3, dont `vk_cmd_write_timestamp_2` a besoin. Le GPU doit la proposer, voir
+    /// `PhysicalDevice::supports_synchronization2`.
+    pub use_synchronization2: bool,
+
     /// Active l'anisotropie, dont `RawSamplerDescription::max_anisotropy` a besoin. Le GPU doit la proposer, voir
-    /// `PhysicalDevice::support_sampler_anysotropy`.
+    /// `PhysicalDevice::supports_sampler_anisotropy`.
     pub use_sampler_anisotropy: bool,
 
     pub extensions: &'a [VkName<'a>],
@@ -46,7 +51,11 @@ pub struct Device {
 }
 
 impl Device {
+    /// `DeviceSelector::select` donne un GPU et une description qui vont ensemble.
     pub fn new(physical_device: PhysicalDevice, device_description: &DeviceDescription) -> Result<Self, VkError> {
+        // Vulkan refuserait aussi, mais sans dire ce qui manque.
+        physical_device.check_support(device_description)?;
+
         let enabled_features = VkPhysicalDeviceFeatures { sampler_anisotropy: VkBool32::from_bool(device_description.use_sampler_anisotropy), ..Default::default() };
 
         let raw_device_description = RawDeviceDescription {
@@ -54,6 +63,7 @@ impl Device {
             enabled_features: &enabled_features,
             descriptor_indexing_features: Device::create_descriptor_indexing_features(device_description.use_bindless_descriptor),
             dynamic_rendering_features: Device::create_dynamic_rendering_features(device_description.use_dynamic_rendering),
+            synchronization2_features: VkPhysicalDeviceSynchronization2Features::default().synchronization2(VkBool32::from_bool(device_description.use_synchronization2)),
             graphic_queue_family: device_description.graphic_queue_family,
             transfer_queue_family: device_description.transfer_queue_family,
             compute_queue_family: device_description.compute_queue_family,

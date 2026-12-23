@@ -1,9 +1,13 @@
 use std::ffi::CStr;
 use std::sync::Arc;
+use crate::binding::constants::versions::VK_VERSION_1_3;
 use crate::binding::vk_vulkan_1_0::vk_flags::VkMemoryPropertyFlags;
+use crate::binding::vk_vulkan_1_0::vk_types::VkBool32;
 use crate::errors::vk_error::VkError;
+use crate::toolkit::context::device::DeviceDescription;
 use crate::wrappers::instance::RawInstance;
 use crate::wrappers::physical_device::RawPhysicalDevice;
+use crate::wrappers::surface::RawSurface;
 
 #[derive(Debug)]
 pub struct PhysicalDevice {
@@ -36,17 +40,31 @@ impl PhysicalDevice {
         self.raw_physical_device.extension_properties().iter().any(|properties| properties.name() == extension_name)
     }
 
-    pub fn support_sampler_anysotropy(&self) -> bool {
+    /// Une image dessinée par cette famille de queues peut-elle s'afficher sur `surface` ? `surface` vient de la même instance.
+    pub fn supports_present(&self, surface: &RawSurface, queue_family_index: u32) -> Result<bool, VkError> {
+        assert!((queue_family_index as usize) < self.raw_physical_device.queue_families().len(), "famille de queues inconnue : {queue_family_index}");
+
+        let mut supported = VkBool32::VK_FALSE;
+        // SAFETY: les deux handles sont valides tant que `self` et `surface` existent, et la famille existe, vérifié au-dessus.
+        unsafe { surface.instance().vulkan().khr_surface()?.vk_get_physical_device_surface_support_khr(&self.raw_physical_device.handle(), queue_family_index, surface.handle(), &mut supported) }.into_result()?;
+        Ok(supported.as_bool())
+    }
+
+    pub fn supports_sampler_anisotropy(&self) -> bool {
         self.raw_physical_device.features().sampler_anisotropy.as_bool()
     }
 
-    pub fn support_dynamic_rendering_features(&self) -> bool {
+    pub fn supports_dynamic_rendering(&self) -> bool {
         self.raw_physical_device.dynamic_rendering_features().dynamic_rendering.as_bool()
+    }
+
+    pub fn supports_synchronization2(&self) -> bool {
+        self.raw_physical_device.synchronization2_features().synchronization2.as_bool()
     }
 
     /// Vérifie que le GPU supporte toutes les options "descriptor indexing" que `Device` active avec
     /// `use_bindless_descriptor`.
-    pub fn support_descriptor_indexing_features(&self) -> bool {
+    pub fn supports_descriptor_indexing(&self) -> bool {
         let features = self.raw_physical_device.descriptor_indexing_features();
 
         features.runtime_descriptor_array.as_bool()
@@ -54,5 +72,32 @@ impl PhysicalDevice {
             && features.descriptor_binding_sampled_image_update_after_bind.as_bool()
             && features.descriptor_binding_storage_buffer_update_after_bind.as_bool()
             && features.shader_sampled_image_array_non_uniform_indexing.as_bool()
+    }
+
+    /// Renvoie une erreur qui dit ce qui manque au GPU : version de Vulkan, extension ou option. Les familles de queues ne
+    /// sont pas vérifiées.
+    pub fn check_support(&self, description: &DeviceDescription) -> Result<(), VkError> {
+        // Le moteur se sert des fonctions de Vulkan 1.3.
+        let version = self.raw_physical_device.properties().api_version;
+        if version < VK_VERSION_1_3 {
+            return Err(VkError::PhysicalDeviceVersionTooOld { version });
+        }
+
+        for extension in description.extensions {
+            if !self.supports_extension(extension.as_c_str()) {
+                return Err(VkError::PhysicalDeviceExtensionNotSupported { extension: extension.as_c_str().to_string_lossy().into_owned() });
+            }
+        }
+
+        let features = [
+            ("bindless descriptor", description.use_bindless_descriptor, self.supports_descriptor_indexing()),
+            ("dynamic rendering", description.use_dynamic_rendering, self.supports_dynamic_rendering()),
+            ("synchronization2", description.use_synchronization2, self.supports_synchronization2()),
+            ("sampler anisotropy", description.use_sampler_anisotropy, self.supports_sampler_anisotropy()),
+        ];
+        match features.into_iter().find(|(_, wanted, supported)| *wanted && !*supported) {
+            Some((feature, ..)) => Err(VkError::PhysicalDeviceFeatureNotSupported { feature }),
+            None => Ok(()),
+        }
     }
 }

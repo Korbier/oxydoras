@@ -10,14 +10,12 @@ pub enum VkError {
     Vulkan(VkResult),
     Load(VkLoadError),
 
-    SurfaceCreationError,
-
-    PhysicalDeviceFeatureNotSupported { feature: String },
+    PhysicalDeviceVersionTooOld { version: u32 },
+    PhysicalDeviceExtensionNotSupported { extension: String },
+    PhysicalDeviceFeatureNotSupported { feature: &'static str },
 
     DeviceNotFound,
     DeviceGraphicQueueNotSupported,
-    DeviceComputeQueueNotSupported,
-    DeviceTransferQueueNotSupported,
     DevicePresentQueueNotSupported,
     DeviceQueueFamilyNotRequested { family: u32 },
     DeviceNoSuitableMemoryType { type_filter: u32, properties: VkMemoryPropertyFlags },
@@ -48,12 +46,11 @@ impl Display for VkError {
         match self {
             VkError::Vulkan(result) => write!(f, "VkResult = {:?}", result),
             VkError::Load(error) => write!(f, "{error}"),
-            VkError::SurfaceCreationError => write!(f, "[Surface] Surface creation error"),
+            VkError::PhysicalDeviceVersionTooOld { version } => write!(f, "[PhysicalDevice] The GPU only supports Vulkan {}.{}, the engine needs 1.3", (version >> 22) & 0x7f, (version >> 12) & 0x3ff),
+            VkError::PhysicalDeviceExtensionNotSupported { extension } => write!(f, "[PhysicalDevice] Extension not supported : {extension}"),
             VkError::PhysicalDeviceFeatureNotSupported { feature } => write!(f, "[PhysicalDevice] Feature not supported : {}", feature),
             VkError::DeviceNotFound => write!(f, "[PhysicalDevice] Device not found"),
             VkError::DeviceGraphicQueueNotSupported => write!(f, "[PhysicalDevice] Graphic queue not supported"),
-            VkError::DeviceComputeQueueNotSupported => write!(f, "[PhysicalDevice] Compute queue not supported"),
-            VkError::DeviceTransferQueueNotSupported => write!(f, "[PhysicalDevice] Transfer queue not supported "),
             VkError::DevicePresentQueueNotSupported => write!(f, "[PhysicalDevice] Present queue not supported"),
             VkError::DeviceQueueFamilyNotRequested { family } => write!(f, "[Device] Queue family {family} was not requested when the device was created"),
             VkError::DeviceNoSuitableMemoryType { type_filter, properties } => write!(f, "[Device] no suitable memory type found for type_filter={type_filter:#010b} properties={properties:?}"),

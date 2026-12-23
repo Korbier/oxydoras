@@ -25,6 +25,7 @@ use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_pipeline_vertex_input_state_crea
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkDescriptorPoolSize, VkExtent2D, VkExtent3D};
 use oxydoras_vulkan::binding::vk_vulkan_1_2::vk_physical_device_descriptor_indexing_features::VkPhysicalDeviceDescriptorIndexingFeatures;
 use oxydoras_vulkan::binding::vk_vulkan_1_3::vk_physical_device_dynamic_rendering_features::VkPhysicalDeviceDynamicRenderingFeatures;
+use oxydoras_vulkan::binding::vk_vulkan_1_3::vk_physical_device_synchronization_2_features::VkPhysicalDeviceSynchronization2Features;
 use oxydoras_vulkan::binding::vk_vulkan_1_2::vk_flags::VkDescriptorBindingFlags;
 use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::toolkit::context::physical_device::PhysicalDevice;
@@ -115,6 +116,7 @@ impl Moteur {
             enabled_features: &features,
             descriptor_indexing_features: bindless,
             dynamic_rendering_features: VkPhysicalDeviceDynamicRenderingFeatures::enabled(),
+            synchronization2_features: VkPhysicalDeviceSynchronization2Features::default(),
             graphic_queue_family: famille,
             transfer_queue_family: famille,
             compute_queue_family: famille,
