@@ -41,10 +41,15 @@ use oxydoras_vulkan::wrappers::pipeline::{RawPipeline, RawPipelineDescription};
 use oxydoras_vulkan::wrappers::pipeline_layout::{RawPipelineLayout, RawPipelineLayoutDescription};
 use oxydoras_vulkan::wrappers::sampler::RawSampler;
 use oxydoras_vulkan::wrappers::semaphore::RawSemaphore;
-use oxydoras_vulkan::wrappers::shader_module::{RawShaderModuleDescription, RawShaderModule};
+use oxydoras_vulkan::wrappers::shader_module::RawShaderModule;
 
-const VERTEX_SHADER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/shaders/triangle.vert.spv");
-const FRAGMENT_SHADER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/shaders/triangle.frag.spv");
+const VERTEX_SHADER: &[u8] = include_bytes!("shaders/triangle.vert.spv");
+const FRAGMENT_SHADER: &[u8] = include_bytes!("shaders/triangle.frag.spv");
+
+/// Le SPIR-V en mots de 32 bits, comme Vulkan l'attend. `ShaderModule` de toolkit le fait à partir d'un fichier.
+fn mots(spirv: &[u8]) -> Vec<u32> {
+    spirv.as_chunks::<4>().0.iter().map(|mot| u32::from_ne_bytes(*mot)).collect()
+}
 
 /// Les fautes signalées par les validation layers. `static` car `RawDebuggerDescription` ne transmet pas de données au
 /// callback.
@@ -136,10 +141,7 @@ fn cree_un_pipeline() -> Result<(), VkError> {
     let moteur = Moteur::new()?;
     let (vulkan, device) = (moteur.device.vulkan(), &moteur.device);
 
-    let shaders = [
-        RawShaderModule::new(vulkan, device, RawShaderModuleDescription { source_path: VERTEX_SHADER, stage: VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT })?,
-        RawShaderModule::new(vulkan, device, RawShaderModuleDescription { source_path: FRAGMENT_SHADER, stage: VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT })?,
-    ];
+    let shaders = [RawShaderModule::new(device, VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT, &mots(VERTEX_SHADER))?, RawShaderModule::new(device, VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT, &mots(FRAGMENT_SHADER))?];
     let layout = RawPipelineLayout::new(vulkan, device, &RawPipelineLayoutDescription { set_layouts: &[], push_constant_ranges: &[] })?;
 
     // Un sommet : une position (2 `f32`) puis une couleur (3 `f32`), comme dans `shaders/triangle.vert`.
@@ -147,7 +149,7 @@ fn cree_un_pipeline() -> Result<(), VkError> {
     let attributs = [VkVertexInputAttributeDescription::new(0, 0, VkFormat::VK_FORMAT_R32G32_SFLOAT, 0), VkVertexInputAttributeDescription::new(0, 1, VkFormat::VK_FORMAT_R32G32B32_SFLOAT, 8)];
     let description = RawPipelineDescription {
         extent: VkExtent2D::new(64, 64),
-        shader_modules: &shaders,
+        shader_modules: &[&shaders[0], &shaders[1]],
         vertex_input_binding_description: &bindings,
         vertex_input_attribute_description: &attributs,
         color_blend_attachment_states: &[VkPipelineColorBlendAttachmentState::default()],
@@ -159,7 +161,7 @@ fn cree_un_pipeline() -> Result<(), VkError> {
 
     pipeline.destroy(vulkan, device);
     layout.destroy(vulkan, device);
-    shaders.iter().for_each(|shader| shader.destroy(vulkan, device));
+    drop(shaders);
     moteur.detruire()
 }
 
@@ -229,20 +231,5 @@ fn cree_les_autres_objets() -> Result<(), VkError> {
     drop(view); // la dernière à garder l'image et sa mémoire
     drop(memoire);
     drop(buffer); // le dernier à garder sa mémoire
-    moteur.detruire()
-}
-
-#[test]
-fn refuse_un_shader_mal_forme() -> Result<(), VkError> {
-    let moteur = Moteur::new()?;
-
-    // Du texte, dont la taille n'est pas un multiple de 4 : ce n'est pas du SPIR-V.
-    let chemin = std::env::temp_dir().join(format!("oxydoras-shader-{}.spv", std::process::id()));
-    std::fs::write(&chemin, b"12345").expect("écriture du fichier");
-    let description = RawShaderModuleDescription { source_path: chemin.to_str().unwrap(), stage: VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT };
-    let resultat = RawShaderModule::new(moteur.device.vulkan(), &moteur.device, description);
-    let _ = std::fs::remove_file(&chemin);
-
-    assert!(matches!(resultat, Err(VkError::ShaderModuleFileError { .. })));
     moteur.detruire()
 }

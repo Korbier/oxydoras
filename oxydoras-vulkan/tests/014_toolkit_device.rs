@@ -1,4 +1,4 @@
-//! Exemple : créer un device, ses queues, un buffer et une image avec toolkit.
+//! Exemple : créer un device, ses queues, un buffer, une image et un shader avec toolkit.
 //!
 //! `013_wrappers.rs` crée le device avec le wrapper `RawDevice`.
 
@@ -15,19 +15,22 @@ use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_debug_utils_messe
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_flags::{VkDebugUtilsMessageSeverityFlagBitsEXT, VkDebugUtilsMessageTypeFlagBitsEXT};
 use oxydoras_vulkan::binding::vk_name::VkName;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkFormat, VkImageViewType};
-use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkBufferUsageFlags, VkImageAspectFlags, VkImageUsageFlags, VkMemoryPropertyFlags};
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkBufferUsageFlags, VkImageAspectFlags, VkImageUsageFlags, VkMemoryPropertyFlags, VkShaderStageFlags};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_image_view_create_info::VkImageSubresourceRange;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkExtent2D, VkExtent3D};
 use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::toolkit::buffer::Buffer;
 use oxydoras_vulkan::toolkit::context::device::{Device, DeviceDescription};
 use oxydoras_vulkan::toolkit::image::Image;
+use oxydoras_vulkan::toolkit::shader_module::ShaderModule;
 use oxydoras_vulkan::wrappers::buffer::RawBufferDescription;
 use oxydoras_vulkan::wrappers::debugger::{RawDebugger, RawDebuggerDescription};
 use oxydoras_vulkan::wrappers::image::RawImageDescription;
 use oxydoras_vulkan::wrappers::image_view::RawImageViewDescription;
 use oxydoras_vulkan::wrappers::instance::{RawInstance, RawInstanceDescription};
 use oxydoras_vulkan::wrappers::physical_device::RawPhysicalDevice;
+
+const VERTEX_SHADER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/shaders/triangle.vert.spv");
 
 /// Les fautes signalées par les validation layers.
 static MESSAGES: Mutex<Vec<String>> = Mutex::new(Vec::new());
@@ -91,7 +94,7 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
             device.raw().queue_wait_idle(device.raw().vulkan(), &queue.handle())?;
         }
 
-        // Le buffer et l'image gardent le device en vie : l'ordre dans lequel on les lâche ne compte pas.
+        // Chaque objet garde le device en vie : l'ordre dans lequel on les lâche ne compte pas.
         let description = RawBufferDescription::new(16, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT);
         let mut buffer = Buffer::new(&device, &description)?;
         assert!(!buffer.handle().is_null() && !buffer.raw_device_memory().handle().is_null());
@@ -119,9 +122,21 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
             },
         };
         let vue = image.create_view(&description)?;
+
+        let shader = ShaderModule::new(&device, VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT, VERTEX_SHADER)?;
+        assert!(!shader.handle().is_null());
+
+        // Du texte, dont la taille n'est pas un multiple de 4 : ce n'est pas du SPIR-V.
+        let chemin = std::env::temp_dir().join(format!("oxydoras-shader-{}.spv", std::process::id()));
+        std::fs::write(&chemin, b"12345").expect("écriture du fichier");
+        let resultat = ShaderModule::new(&device, VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT, chemin.to_str().unwrap());
+        let _ = std::fs::remove_file(&chemin);
+        assert!(matches!(resultat, Err(VkError::ShaderModuleFileError { .. })));
+
         drop(device);
         drop(image);
         drop(vue);
+        drop(shader);
 
         assert!(matches!(buffer.write(&[1.0f32]), Err(VkError::BufferNotMapped)));
         buffer.map()?;

@@ -24,7 +24,7 @@ use crate::wrappers::shader_module::RawShaderModule;
 pub struct RawPipelineDescription<'a> {
     pub extent: VkExtent2D,
 
-    pub shader_modules: &'a [RawShaderModule],
+    pub shader_modules: &'a [&'a RawShaderModule],
 
     pub vertex_input_binding_description: &'a [VkVertexInputBindingDescription],
     pub vertex_input_attribute_description: &'a [VkVertexInputAttributeDescription],
