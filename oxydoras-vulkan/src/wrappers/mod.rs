@@ -1,5 +1,7 @@
 //! Safe Rust wrappers over core Vulkan objects: Device, Instance, Physical Device,
 //! Surface, Swapchain, and more.
+//!
+//! Le préfixe `Raw` les distingue du binding (`VkBuffer`) et de toolkit, qui porte les noms simples (`Buffer`).
 
 pub mod device;
 pub mod instance;

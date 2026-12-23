@@ -5,10 +5,10 @@ use crate::binding::vk_vulkan_1_0::vk_flags::VkDescriptorPoolCreateFlags;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::binding::vk_vulkan_1_0::vk_types::{VkDescriptorPoolSize};
 use crate::errors::vk_error::VkError;
-use crate::wrappers::device::Device;
+use crate::wrappers::device::RawDevice;
 
 #[derive(Debug, Default, Copy, Clone)]
-pub struct DescriptorPool {
+pub struct RawDescriptorPool {
     pub(crate) vk_handle: VkNonDispatchableHandle,
 }
 
@@ -22,9 +22,9 @@ pub struct DescriptorPool {
 ///
 /// destroy(...)
 ///     Releases the Vulkan resource.
-impl DescriptorPool {
-    pub fn new(vk_vulkan: &VkVulkan, vk_device: &Device, max_sets: u32, pool_sizes: &[VkDescriptorPoolSize], enable_update_after_bind: bool) -> Result<Self, VkError> {
-        let mut descriptor_pool = DescriptorPool { vk_handle: VkNonDispatchableHandle::default() };
+impl RawDescriptorPool {
+    pub fn new(vk_vulkan: &VkVulkan, vk_device: &RawDevice, max_sets: u32, pool_sizes: &[VkDescriptorPoolSize], enable_update_after_bind: bool) -> Result<Self, VkError> {
+        let mut descriptor_pool = RawDescriptorPool { vk_handle: VkNonDispatchableHandle::default() };
 
         let create_info = VkDescriptorPoolCreateInfo::default()
             .flags(if enable_update_after_bind {
@@ -48,7 +48,7 @@ impl DescriptorPool {
         self.vk_handle
     }
 
-    pub fn destroy(&self, vk_vulkan: &VkVulkan, vk_device: &Device) {
+    pub fn destroy(&self, vk_vulkan: &VkVulkan, vk_device: &RawDevice) {
         vk_vulkan.v1_0().vk_destroy_descriptor_pool(&vk_device.vk_handle, self.vk_handle);
     }
 }

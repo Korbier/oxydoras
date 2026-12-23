@@ -7,11 +7,11 @@ use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchable
 use crate::binding::vk_vulkan_1_2::vk_descriptor_set_layout_binding_flags_create_info::VkDescriptorSetLayoutBindingFlagsCreateInfo;
 use crate::binding::vk_vulkan_1_2::vk_flags::VkDescriptorBindingFlags;
 use crate::errors::vk_error::VkError;
-use crate::wrappers::device::Device;
+use crate::wrappers::device::RawDevice;
 use std::cell::Cell;
 
 #[derive(Debug, Default, Clone)]
-pub struct DescriptorSetLayout {
+pub struct RawDescriptorSetLayout {
     pub(crate) vk_handle: Cell<VkNonDispatchableHandle>,
     pub(crate) bindings: Vec<VkDescriptorSetLayoutBinding<'static>>,
 }
@@ -26,9 +26,9 @@ pub struct DescriptorSetLayout {
 ///
 /// destroy(...)
 ///     Releases the Vulkan resource.
-impl DescriptorSetLayout {
-    pub fn new(vk_vulkan: &VkVulkan, vk_device: &Device, bindings: &[VkDescriptorSetLayoutBinding<'static>]) -> Result<Self, VkError> {
-        let mut descriptor_set_layout = DescriptorSetLayout { bindings: bindings.to_vec(), ..Default::default() };
+impl RawDescriptorSetLayout {
+    pub fn new(vk_vulkan: &VkVulkan, vk_device: &RawDevice, bindings: &[VkDescriptorSetLayoutBinding<'static>]) -> Result<Self, VkError> {
+        let mut descriptor_set_layout = RawDescriptorSetLayout { bindings: bindings.to_vec(), ..Default::default() };
 
         let create_info = VkDescriptorSetLayoutCreateInfo::default().bindings(bindings);
 
@@ -41,8 +41,8 @@ impl DescriptorSetLayout {
         Ok(descriptor_set_layout)
     }
 
-    pub fn bindless(vk_vulkan: &VkVulkan, vk_device: &Device, bindings: &[VkDescriptorSetLayoutBinding<'static>]) -> Result<Self, VkError> {
-        let mut descriptor_set_layout = DescriptorSetLayout { bindings: bindings.to_vec(), ..Default::default() };
+    pub fn bindless(vk_vulkan: &VkVulkan, vk_device: &RawDevice, bindings: &[VkDescriptorSetLayoutBinding<'static>]) -> Result<Self, VkError> {
+        let mut descriptor_set_layout = RawDescriptorSetLayout { bindings: bindings.to_vec(), ..Default::default() };
 
         let binding_flags = vec![VkDescriptorBindingFlags::VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT | VkDescriptorBindingFlags::VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT; bindings.len()];
 
@@ -65,16 +65,16 @@ impl DescriptorSetLayout {
 
     /// Idempotent : un appel sur un layout deja detruit est un no-op, ce qui evite un
     /// double-free / use-after-free si `destroy` est appele plusieurs fois.
-    pub fn destroy(&self, vk_vulkan: &VkVulkan, vk_device: &Device) {
+    pub fn destroy(&self, vk_vulkan: &VkVulkan, vk_device: &RawDevice) {
         if self.vk_handle.get().is_null() {
-            panic!("DescriptorSetLayout already destroyed or not initialized");
+            panic!("RawDescriptorSetLayout already destroyed or not initialized");
         }
         vk_vulkan.v1_0().vk_destroy_descriptor_set_layout(&vk_device.vk_handle, self.vk_handle.get());
         self.vk_handle.set(VkNonDispatchableHandle::null());
     }
 }
 
-impl DescriptorSetLayout {
+impl RawDescriptorSetLayout {
     pub fn bindings(&self) -> &[VkDescriptorSetLayoutBinding<'static>] {
         &self.bindings
     }

@@ -10,12 +10,12 @@ use crate::binding::vk_vulkan_1_0::vk_flags::VkImageUsageFlags;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkExtent2D};
 use crate::errors::vk_error::VkError;
-use crate::wrappers::device::Device;
-use crate::wrappers::surface::Surface;
+use crate::wrappers::device::RawDevice;
+use crate::wrappers::surface::RawSurface;
 use std::cell::Cell;
 
 #[derive(Debug, Clone, Copy)]
-pub struct SwapChainDescription {
+pub struct RawSwapChainDescription {
     pub surface_format: VkSurfaceFormatKHR,
     pub present_mode: VkPresentModeKHR,
     pub image_extent: VkExtent2D,
@@ -26,7 +26,7 @@ pub struct SwapChainDescription {
 }
 
 #[derive(Debug, Default)]
-pub struct SwapChain {
+pub struct RawSwapChain {
     pub(crate) vk_handle: Cell<VkNonDispatchableHandle>,
 
     pub surface_format: VkSurfaceFormatKHR,
@@ -45,9 +45,9 @@ pub struct SwapChain {
 ///
 /// destroy(...)
 ///     Releases the Vulkan resource.
-impl SwapChain {
-    pub fn new(vk_vulkan: &VkVulkan, vk_device: &Device, vk_surface: &Surface, description: &SwapChainDescription) -> Result<Self, VkError> {
-        let mut swap_chain = SwapChain::default();
+impl RawSwapChain {
+    pub fn new(vk_vulkan: &VkVulkan, vk_device: &RawDevice, vk_surface: &RawSurface, description: &RawSwapChainDescription) -> Result<Self, VkError> {
+        let mut swap_chain = RawSwapChain::default();
 
         let queue_family_indices = [description.queue_graphic_family, description.queue_present_family];
 
@@ -86,9 +86,9 @@ impl SwapChain {
 
     /// Idempotent : un appel sur un swapchain deja detruit est un no-op, ce qui evite
     /// un double-free / use-after-free si `destroy` est appele plusieurs fois.
-    pub fn destroy(&self, vk_vulkan: &VkVulkan, vk_device: &Device) -> Result<(), VkError> {
+    pub fn destroy(&self, vk_vulkan: &VkVulkan, vk_device: &RawDevice) -> Result<(), VkError> {
         if self.vk_handle.get().is_null() {
-            panic!("SwapChain already destroyed or not initialized");
+            panic!("RawSwapChain already destroyed or not initialized");
         }
         vk_vulkan.khr_swapchain()?.vk_destroy_swapchain_khr(&vk_device.vk_handle, self.vk_handle.get());
         self.vk_handle.set(VkNonDispatchableHandle::null());
@@ -97,7 +97,7 @@ impl SwapChain {
 }
 
 //Public
-impl SwapChain {
+impl RawSwapChain {
     pub fn get_surface_format(&self) -> VkSurfaceFormatKHR {
         self.surface_format
     }
@@ -114,7 +114,7 @@ impl SwapChain {
         self.image_count
     }
 
-    pub fn fetch_images(&self, vk_vulkan: &VkVulkan, vk_device: &Device) -> Result<Vec<VkNonDispatchableHandle>, VkError> {
+    pub fn fetch_images(&self, vk_vulkan: &VkVulkan, vk_device: &RawDevice) -> Result<Vec<VkNonDispatchableHandle>, VkError> {
         Ok(vk_vulkan.khr_swapchain()?.vk_get_swapchain_images_khr(&vk_device.vk_handle, self.handle())?)
     }
 }

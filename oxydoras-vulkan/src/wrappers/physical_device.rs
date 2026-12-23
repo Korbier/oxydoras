@@ -14,7 +14,7 @@ use crate::binding::vk_vulkan_1_3::vk_physical_device_dynamic_rendering_features
 use crate::errors::vk_error::VkError;
 
 #[derive(Debug, Default)]
-pub struct PhysicalDevice {
+pub struct RawPhysicalDevice {
     pub(crate) vk_handle: VkHandle,
 
     pub(crate) extension_properties: Vec<VkExtensionProperties>,
@@ -27,7 +27,7 @@ pub struct PhysicalDevice {
     pub(crate) descriptor_indexing: bool,
 }
 
-impl PhysicalDevice {
+impl RawPhysicalDevice {
     pub fn from_handle(vk_vulkan: &VkVulkan, physical_device_handle: VkHandle) -> Result<Self, VkError> {
         let mut properties = VkPhysicalDeviceProperties2::default();
         vk_vulkan.v1_1().vk_get_physical_device_properties_2(&physical_device_handle, &mut properties);
@@ -43,7 +43,7 @@ impl PhysicalDevice {
         let mut memory_properties = VkPhysicalDeviceMemoryProperties::default();
         vk_vulkan.v1_0().vk_get_physical_device_memory_properties(&physical_device_handle, &mut memory_properties);
 
-        Ok(PhysicalDevice {
+        Ok(RawPhysicalDevice {
             vk_handle: physical_device_handle,
             extension_properties: vk_vulkan.v1_0().vk_enumerate_device_extension_properties(&physical_device_handle)?,
             queue_families: vk_vulkan.v1_1().vk_get_physical_device_queue_family_properties_2(&physical_device_handle),
@@ -87,7 +87,7 @@ impl PhysicalDevice {
 }
 
 //Support methods
-impl PhysicalDevice {
+impl RawPhysicalDevice {
     pub fn supports_extension(&self, extension_name: &CStr) -> bool {
         self.extension_properties.iter().any(|properties| properties.name() == extension_name)
     }
@@ -101,7 +101,7 @@ impl PhysicalDevice {
     }
 
     /// Vérifie que le GPU supporte l'ensemble des fonctionnalités "descriptor indexing" que
-    /// `Device::new` active systématiquement à la création du device logique (bindless).
+    /// `RawDevice::new` active systématiquement à la création du device logique (bindless).
     pub fn support_descriptor_indexing_features(&self) -> bool {
         self.descriptor_indexing
     }

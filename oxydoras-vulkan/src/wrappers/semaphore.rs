@@ -3,10 +3,10 @@ use crate::binding::vk_vulkan_1_0::vk_constants::VkResult;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::binding::vk_vulkan_1_0::vk_semaphore_create_info::VkSemaphoreCreateInfo;
 use crate::errors::vk_error::VkError;
-use crate::wrappers::device::Device;
+use crate::wrappers::device::RawDevice;
 
 #[derive(Debug, Default)]
-pub struct Semaphore {
+pub struct RawSemaphore {
     pub(crate) vk_handle: VkNonDispatchableHandle,
 }
 
@@ -20,9 +20,9 @@ pub struct Semaphore {
 ///
 /// destroy(...)
 ///     Releases the Vulkan resource.
-impl Semaphore {
-    pub fn new(vk_vulkan: &VkVulkan, vk_device: &Device) -> Result<Self, VkError> {
-        let mut semaphore = Semaphore::default();
+impl RawSemaphore {
+    pub fn new(vk_vulkan: &VkVulkan, vk_device: &RawDevice) -> Result<Self, VkError> {
+        let mut semaphore = RawSemaphore::default();
         let create_info = VkSemaphoreCreateInfo::default();
 
         let result = vk_vulkan.v1_0().vk_create_semaphore(&vk_device.vk_handle, &create_info, &mut semaphore.vk_handle);
@@ -38,7 +38,7 @@ impl Semaphore {
         self.vk_handle
     }
 
-    pub fn destroy(&self, vk_vulkan: &VkVulkan, vk_device: &Device) {
+    pub fn destroy(&self, vk_vulkan: &VkVulkan, vk_device: &RawDevice) {
         vk_vulkan.v1_0().vk_destroy_semaphore(&vk_device.vk_handle, self.vk_handle);
     }
 }

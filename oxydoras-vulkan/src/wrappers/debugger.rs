@@ -2,15 +2,15 @@ use crate::binding::vk_extension::vk_debug_utils::vk_debug_utils_messenger_creat
 use crate::binding::vk_vulkan::VkVulkan;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::errors::vk_error::VkError;
-use crate::wrappers::instance::Instance;
+use crate::wrappers::instance::RawInstance;
 
 #[derive(Debug, Clone, Copy)]
-pub struct DebuggerDescription {
+pub struct RawDebuggerDescription {
     pub callback: VkDebugUtilsMessengerCallbackEXT,
 }
 
 #[derive(Debug, Default)]
-pub struct Debugger {
+pub struct RawDebugger {
     pub(crate) vk_handle: VkNonDispatchableHandle,
 }
 
@@ -24,9 +24,9 @@ pub struct Debugger {
 ///
 /// destroy(...)
 ///     Releases the Vulkan resource.
-impl Debugger {
-    pub fn new(vk_vulkan: &VkVulkan, instance: &Instance, description: DebuggerDescription) -> Result<Self, VkError> {
-        let mut debugger = Debugger::default();
+impl RawDebugger {
+    pub fn new(vk_vulkan: &VkVulkan, instance: &RawInstance, description: RawDebuggerDescription) -> Result<Self, VkError> {
+        let mut debugger = RawDebugger::default();
 
         let debug_utils_messenger_create_info = VkDebugUtilsMessengerCreateInfoEXT::default().pfn_user_callback(description.callback);
 
@@ -39,7 +39,7 @@ impl Debugger {
         self.vk_handle
     }
 
-    pub fn destroy(&self, vk_vulkan: &VkVulkan, instance: &Instance) -> Result<(), VkError> {
+    pub fn destroy(&self, vk_vulkan: &VkVulkan, instance: &RawInstance) -> Result<(), VkError> {
         vk_vulkan.ext_debug_utils()?.vk_destroy_debug_utils_messenger_ext(&instance.vk_handle, self.vk_handle);
         Ok(())
     }

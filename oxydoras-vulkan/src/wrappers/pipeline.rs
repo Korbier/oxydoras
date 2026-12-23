@@ -16,15 +16,15 @@ use crate::binding::vk_vulkan_1_0::vk_pipeline_viewport_state_create_info::VkPip
 use crate::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkExtent2D, VkRect2D, VkViewport};
 use crate::binding::vk_vulkan_1_3::vk_pipeline_rendering_create_info::VkPipelineRenderingCreateInfo;
 use crate::errors::vk_error::VkError;
-use crate::wrappers::device::Device;
-use crate::wrappers::pipeline_layout::PipelineLayout;
-use crate::wrappers::shader_module::VkShaderModule;
+use crate::wrappers::device::RawDevice;
+use crate::wrappers::pipeline_layout::RawPipelineLayout;
+use crate::wrappers::shader_module::RawShaderModule;
 
 #[derive(Debug)]
-pub struct PipelineDescription<'a> {
+pub struct RawPipelineDescription<'a> {
     pub extent: VkExtent2D,
 
-    pub shader_modules: &'a [VkShaderModule],
+    pub shader_modules: &'a [RawShaderModule],
 
     pub vertex_input_binding_description: &'a [VkVertexInputBindingDescription],
     pub vertex_input_attribute_description: &'a [VkVertexInputAttributeDescription],
@@ -43,11 +43,11 @@ pub struct PipelineDescription<'a> {
     pub rasterization_culling: VkCullModeFlags,
 }
 
-impl Default for PipelineDescription<'_> {
+impl Default for RawPipelineDescription<'_> {
     fn default() -> Self {
         let default_depth_info = VkPipelineDepthStencilStateCreateInfo::default();
 
-        PipelineDescription {
+        RawPipelineDescription {
             extent: VkExtent2D::default(),
             shader_modules: &[],
             vertex_input_binding_description: &[],
@@ -66,7 +66,7 @@ impl Default for PipelineDescription<'_> {
 }
 
 #[derive(Debug, Default)]
-pub struct Pipeline {
+pub struct RawPipeline {
     pub(crate) vk_handle: VkNonDispatchableHandle,
 }
 
@@ -80,25 +80,25 @@ pub struct Pipeline {
 ///
 /// destroy(...)
 ///     Releases the Vulkan resource.
-impl Pipeline {
-    pub fn new(vk_vulkan: &VkVulkan, vk_device: &Device, pipeline_layout: &PipelineLayout, description: &PipelineDescription) -> Result<Self, VkError> {
-        let mut pipeline = Pipeline::default();
+impl RawPipeline {
+    pub fn new(vk_vulkan: &VkVulkan, vk_device: &RawDevice, pipeline_layout: &RawPipelineLayout, description: &RawPipelineDescription) -> Result<Self, VkError> {
+        let mut pipeline = RawPipeline::default();
 
         // Une variable par structure : `create_info` ne garde que leur adresse, elles doivent donc vivre jusqu'à la création.
-        let shader_stages = Pipeline::create_shader_stages_create_info(description);
-        let vertex_input_state = Pipeline::create_pipeline_vertex_input_state_create_info(description);
+        let shader_stages = RawPipeline::create_shader_stages_create_info(description);
+        let vertex_input_state = RawPipeline::create_pipeline_vertex_input_state_create_info(description);
         let input_assembly_state = VkPipelineInputAssemblyStateCreateInfo::default();
         let viewport = VkViewport::from(&description.extent);
         let scissor = VkRect2D::new(&description.extent);
         let viewport_state = VkPipelineViewportStateCreateInfo::new(&viewport, &scissor);
-        let rasterization_state = Pipeline::create_pipeline_rasterization_state_create_info(description);
+        let rasterization_state = RawPipeline::create_pipeline_rasterization_state_create_info(description);
         let multisample_state = VkPipelineMultisampleStateCreateInfo::default();
-        let depth_stencil_state = Pipeline::create_pipeline_depth_stencil_state_create_info(description);
-        let color_blend_state = Pipeline::create_pipeline_color_blend_state_create_info(description);
-        let dynamic_state = Pipeline::create_pipeline_dynamic_state_create_info(description);
+        let depth_stencil_state = RawPipeline::create_pipeline_depth_stencil_state_create_info(description);
+        let color_blend_state = RawPipeline::create_pipeline_color_blend_state_create_info(description);
+        let dynamic_state = RawPipeline::create_pipeline_dynamic_state_create_info(description);
 
         // Dynamic rendering : cette structure remplace le render pass, qui reste nul.
-        let mut rendering = Pipeline::create_pipeline_rendering_create_info(description);
+        let mut rendering = RawPipeline::create_pipeline_rendering_create_info(description);
 
         let create_info = VkGraphicsPipelineCreateInfo::default()
             .layout(pipeline_layout.handle())
@@ -126,40 +126,40 @@ impl Pipeline {
         self.vk_handle
     }
 
-    pub fn destroy(&self, vk_vulkan: &VkVulkan, device: &Device) {
+    pub fn destroy(&self, vk_vulkan: &VkVulkan, device: &RawDevice) {
         vk_vulkan.v1_0().vk_destroy_pipeline(&device.vk_handle, self.vk_handle);
     }
 }
 
-impl Pipeline {
-    fn create_shader_stages_create_info(description: &PipelineDescription) -> Vec<VkPipelineShaderStageCreateInfo<'static>> {
+impl RawPipeline {
+    fn create_shader_stages_create_info(description: &RawPipelineDescription) -> Vec<VkPipelineShaderStageCreateInfo<'static>> {
         description.shader_modules.iter().map(|shader_module| VkPipelineShaderStageCreateInfo::default().stage(shader_module.stage).module(shader_module.handle()).name(c"main")).collect()
     }
 
-    fn create_pipeline_vertex_input_state_create_info<'a>(description: &PipelineDescription<'a>) -> VkPipelineVertexInputStateCreateInfo<'a> {
+    fn create_pipeline_vertex_input_state_create_info<'a>(description: &RawPipelineDescription<'a>) -> VkPipelineVertexInputStateCreateInfo<'a> {
         VkPipelineVertexInputStateCreateInfo::default().vertex_binding_descriptions(description.vertex_input_binding_description).vertex_attribute_descriptions(description.vertex_input_attribute_description)
     }
 
-    fn create_pipeline_rasterization_state_create_info(description: &PipelineDescription) -> VkPipelineRasterizationStateCreateInfo {
+    fn create_pipeline_rasterization_state_create_info(description: &RawPipelineDescription) -> VkPipelineRasterizationStateCreateInfo {
         VkPipelineRasterizationStateCreateInfo::default().cull_mode(description.rasterization_culling)
     }
 
-    fn create_pipeline_depth_stencil_state_create_info(description: &PipelineDescription) -> VkPipelineDepthStencilStateCreateInfo {
+    fn create_pipeline_depth_stencil_state_create_info(description: &RawPipelineDescription) -> VkPipelineDepthStencilStateCreateInfo {
         VkPipelineDepthStencilStateCreateInfo::default()
             .depth_test_enable(VkBool32::from_bool(description.depth_test_enable))
             .depth_write_enable(VkBool32::from_bool(description.depth_write_enable))
             .depth_compare_op(description.depth_compare_op)
     }
 
-    fn create_pipeline_color_blend_state_create_info<'a>(description: &PipelineDescription<'a>) -> VkPipelineColorBlendStateCreateInfo<'a> {
+    fn create_pipeline_color_blend_state_create_info<'a>(description: &RawPipelineDescription<'a>) -> VkPipelineColorBlendStateCreateInfo<'a> {
         VkPipelineColorBlendStateCreateInfo::default().attachments(description.color_blend_attachment_states)
     }
 
-    fn create_pipeline_dynamic_state_create_info<'a>(description: &PipelineDescription<'a>) -> VkPipelineDynamicStateCreateInfo<'a> {
+    fn create_pipeline_dynamic_state_create_info<'a>(description: &RawPipelineDescription<'a>) -> VkPipelineDynamicStateCreateInfo<'a> {
         VkPipelineDynamicStateCreateInfo::default().dynamic_states(description.dynamic_states)
     }
 
-    fn create_pipeline_rendering_create_info<'a>(description: &PipelineDescription<'a>) -> VkPipelineRenderingCreateInfo<'a> {
+    fn create_pipeline_rendering_create_info<'a>(description: &RawPipelineDescription<'a>) -> VkPipelineRenderingCreateInfo<'a> {
         VkPipelineRenderingCreateInfo::default()
             .color_attachment_formats(description.rendering_color_attachment_formats)
             .depth_attachment_format(description.rendering_depth_attachment_format)

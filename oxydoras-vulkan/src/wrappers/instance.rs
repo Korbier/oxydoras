@@ -7,7 +7,7 @@ use crate::binding::vk_vulkan_1_0::vk_handle::VkHandle;
 use crate::binding::vk_vulkan_1_0::vk_instance_create_info::VkInstanceCreateInfo;
 use crate::errors::vk_error::VkError;
 
-pub struct InstanceDescription<'a> {
+pub struct RawInstanceDescription<'a> {
     pub enabled_extension: Vec<VkName<'a>>,
     pub enabled_layers: Vec<VkName<'a>>,
     pub application_name: &'a CStr,
@@ -18,7 +18,7 @@ pub struct InstanceDescription<'a> {
 }
 
 #[derive(Debug, Default)]
-pub struct Instance {
+pub struct RawInstance {
     pub(crate) vk_handle: VkHandle,
 }
 
@@ -33,9 +33,9 @@ pub struct Instance {
 /// destroy(...)
 ///     Releases the Vulkan resource.
 ///
-impl Instance {
-    pub fn new(vk_vulkan: &VkVulkan, description: &InstanceDescription) -> Result<Self, VkError> {
-        let mut vk_instance = Instance::default();
+impl RawInstance {
+    pub fn new(vk_vulkan: &VkVulkan, description: &RawInstanceDescription) -> Result<Self, VkError> {
+        let mut vk_instance = RawInstance::default();
 
         let app_info = VkApplicationInfo::default()
             .application_name(description.application_name)
@@ -66,7 +66,7 @@ impl Instance {
 }
 
 //Public
-impl Instance {
+impl RawInstance {
     pub fn enumerate_physical_devices(&self, vk_vulkan: &VkVulkan) -> Result<Vec<VkHandle>, VkError> {
         Ok(vk_vulkan.v1_0().vk_enumerate_physical_devices(&self.vk_handle)?)
     }

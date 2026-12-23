@@ -1,20 +1,20 @@
 use crate::binding::vk_vulkan::VkVulkan;
 use crate::binding::vk_vulkan_1_0::vk_image_view_create_info::{VkImageSubresourceRange, VkImageViewCreateInfo};
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
-use crate::wrappers::device::Device;
-use crate::wrappers::image::Image;
+use crate::wrappers::device::RawDevice;
+use crate::wrappers::image::RawImage;
 use crate::binding::vk_vulkan_1_0::vk_constants::{VkImageViewType, VkResult};
 use crate::binding::vk_vulkan_1_0::vk_flags::{VkImageAspectFlags, VkImageUsageFlags};
 use crate::errors::vk_error::VkError;
 
 #[derive(Debug, Clone, Copy)]
-pub struct ImageViewDescription {
+pub struct RawImageViewDescription {
     pub view_type: VkImageViewType,
     pub image_subresource_range: VkImageSubresourceRange,
 }
 
 #[derive(Debug, Default)]
-pub struct ImageView {
+pub struct RawImageView {
     pub(crate) vk_handle: VkNonDispatchableHandle,
 }
 
@@ -28,9 +28,9 @@ pub struct ImageView {
 ///
 /// destroy(...)
 ///     Releases the Vulkan resource.
-impl ImageView {
-    pub fn from_image(vk_vulkan: &VkVulkan, vk_device: &Device, vk_image: &Image) -> Result<Self, VkError> {
-        let description = ImageViewDescription {
+impl RawImageView {
+    pub fn from_image(vk_vulkan: &VkVulkan, vk_device: &RawDevice, vk_image: &RawImage) -> Result<Self, VkError> {
+        let description = RawImageViewDescription {
             view_type: if vk_image.layers > 1 {
                 VkImageViewType::VK_IMAGE_VIEW_TYPE_2D_ARRAY
             } else {
@@ -50,8 +50,8 @@ impl ImageView {
         Self::new(vk_vulkan, vk_device, vk_image, &description)
     }
 
-    pub fn new(vk_vulkan: &VkVulkan, vk_device: &Device, vk_image: &Image, description: &ImageViewDescription) -> Result<Self, VkError> {
-        let mut image_view = ImageView::default();
+    pub fn new(vk_vulkan: &VkVulkan, vk_device: &RawDevice, vk_image: &RawImage, description: &RawImageViewDescription) -> Result<Self, VkError> {
+        let mut image_view = RawImageView::default();
 
         let create_info = VkImageViewCreateInfo::default().image(vk_image.vk_handle.get()).format(vk_image.format).view_type(description.view_type).subresource_range(description.image_subresource_range);
 
@@ -68,7 +68,7 @@ impl ImageView {
         self.vk_handle
     }
 
-    pub fn destroy(&self, vk_vulkan: &VkVulkan, vk_device: &Device) {
+    pub fn destroy(&self, vk_vulkan: &VkVulkan, vk_device: &RawDevice) {
         vk_vulkan.v1_0().vk_destroy_image_view(&vk_device.vk_handle, self.vk_handle);
     }
 }
