@@ -1,9 +1,10 @@
+use std::fmt::Debug;
 use std::sync::Arc;
 use crate::binding::vk_vulkan_1_0::vk_constants::{VkFormat, VkImageTiling, VkImageType, VkResult};
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::binding::vk_vulkan_1_0::vk_flags::{VkImageCreateFlags, VkImageUsageFlags, VkMemoryPropertyFlags};
 use crate::binding::vk_vulkan_1_0::vk_image_create_info::VkImageCreateInfo;
-use crate::binding::vk_vulkan_1_0::vk_types::{VkExtent3D, VkMemoryRequirements};
+use crate::binding::vk_vulkan_1_0::vk_types::{VkDeviceSize, VkExtent3D, VkMemoryRequirements};
 use crate::errors::vk_error::VkError;
 use crate::wrappers::device::RawDevice;
 use crate::wrappers::device_memory::RawDeviceMemory;
@@ -49,6 +50,9 @@ pub struct RawImage {
 
     //Memory
     memory: Option<Arc<RawDeviceMemory>>,
+    /// La portion de mémoire prêtée par toolkit. Une vue peut garder l'image en vie : la portion doit attendre avec elle, et
+    /// n'être rendue qu'après `vkDestroyImage`.
+    pub(crate) memory_owner: Option<Arc<dyn Debug>>,
     pub(crate) memory_requirements: VkMemoryRequirements,
     pub(crate) memory_properties: VkMemoryPropertyFlags,
 }
@@ -84,6 +88,7 @@ impl RawImage {
             layers: image_description.layers,
             mip_levels: image_description.mip_levels,
             memory: None,
+            memory_owner: None,
             memory_requirements,
             memory_properties: image_description.memory_properties,
         })
@@ -123,14 +128,18 @@ impl RawImage {
         &self.memory_requirements
     }
 
-    /// Associe l'image au début de `memory`, et la garde en vie autant que l'image. Vulkan n'autorise qu'un seul appel.
-    pub fn bind(&mut self, memory: &Arc<RawDeviceMemory>) -> Result<(), VkError> {
+    /// Associe l'image à la mémoire, à partir de `offset` (en octets), et la garde en vie autant que l'image. Vulkan n'autorise
+    /// qu'un seul appel.
+    ///
+    /// Plusieurs ressources peuvent partager une mémoire : à l'appelant de vérifier qu'elles ne se chevauchent pas.
+    pub fn bind(&mut self, memory: &Arc<RawDeviceMemory>, offset: VkDeviceSize) -> Result<(), VkError> {
         if self.memory.is_some() {
             return Err(VkError::ImageAlreadyBound);
         }
+        memory.check_offset(offset, &self.memory_requirements)?;
 
-        // SAFETY: l'image n'a pas encore de mémoire, vérifié au-dessus. Le type et la taille de `memory` reviennent à l'appelant : voir `wrappers`.
-        unsafe { self.device.vulkan().v1_0().vk_bind_image_memory(&self.device.vk_handle, self.vk_handle, memory.handle(), 0) }.into_result()?;
+        // SAFETY: l'image n'a pas encore de mémoire, et `offset` convient, vérifiés au-dessus. Le type de `memory` revient à l'appelant : voir `wrappers`.
+        unsafe { self.device.vulkan().v1_0().vk_bind_image_memory(&self.device.vk_handle, self.vk_handle, memory.handle(), offset) }.into_result()?;
         self.memory = Some(Arc::clone(memory));
         Ok(())
     }

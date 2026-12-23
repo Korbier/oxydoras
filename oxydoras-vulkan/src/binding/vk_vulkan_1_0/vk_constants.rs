@@ -188,7 +188,7 @@ impl VkImageType {
 }
 
 #[repr(transparent)]
-#[derive(Copy, Clone, Debug, Default)]
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
 pub struct VkImageTiling(u32);
 impl VkImageTiling {
     pub const VK_IMAGE_TILING_OPTIMAL: VkImageTiling = VkImageTiling(0);

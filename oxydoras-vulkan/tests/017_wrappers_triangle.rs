@@ -19,7 +19,7 @@ use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_buffer_memory_barrier::VkBufferM
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_command_buffer_begin_info::VkCommandBufferBeginInfo;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkCommandBufferLevel, VkFormat, VkImageLayout, VkIndexType, VkPipelineBindPoint, VkVertexInputRate};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{
-    VkAccessFlags, VkBufferUsageFlags, VkCommandBufferUsageFlags, VkCullModeFlags, VkDependencyFlags, VkImageAspectFlags, VkImageUsageFlags, VkMemoryMapFlags, VkMemoryPropertyFlags, VkPipelineStageFlags, VkShaderStageFlags,
+    VkAccessFlags, VkBufferUsageFlags, VkCommandBufferUsageFlags, VkCullModeFlags, VkDependencyFlags, VkImageAspectFlags, VkImageUsageFlags, VkMemoryPropertyFlags, VkPipelineStageFlags, VkShaderStageFlags,
 };
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_image_memory_barrier::VkImageMemoryBarrier;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_pipeline_color_blend_attachment_state::VkPipelineColorBlendAttachmentState;
@@ -136,7 +136,7 @@ fn dessiner(instance: &RawInstance, device: &Device, famille: u32) -> Result<Vec
     };
     let image = Image::new(device, &description)?;
     let octets = u64::from(COTE) * u64::from(COTE) * 4;
-    let lecture = Buffer::new(device, &RawBufferDescription::new(octets, VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_DST_BIT, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT))?;
+    let mut lecture = Buffer::new(device, &RawBufferDescription::new(octets, VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_DST_BIT, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT))?;
 
     let layout = RawPipelineLayout::new(device.raw(), &RawPipelineLayoutDescription { set_layouts: &[], push_constant_ranges: &[] })?;
     let pipeline = creer_pipeline(device, &layout, taille)?;
@@ -197,7 +197,8 @@ fn dessiner(instance: &RawInstance, device: &Device, famille: u32) -> Result<Vec
     unsafe { vk.vk_queue_submit(&device.raw_graphic_queue().handle(), &[VkSubmitInfo::default().command_buffers(&command_buffers)], terminee.handle()) }.into_result()?;
     assert!(terminee.wait_for(u64::MAX)?);
 
-    lire(device, &lecture, octets as usize)
+    lecture.map()?;
+    Ok(lecture.read()?.as_chunks::<4>().0.to_vec())
 }
 
 fn creer_buffer<T: Copy>(device: &Device, usage: VkBufferUsageFlags, valeurs: &[T]) -> Result<Buffer, VkError> {
@@ -230,20 +231,4 @@ fn creer_pipeline(device: &Device, layout: &RawPipelineLayout, taille: VkExtent2
         ..Default::default()
     };
     RawPipeline::new(device.raw(), layout, &description)
-}
-
-/// `Buffer` de toolkit ne sait qu'écrire : la lecture passe par le binding. Le GPU doit avoir fini.
-fn lire(device: &Device, buffer: &Buffer, octets: usize) -> Result<Vec<[u8; 4]>, VkError> {
-    let vk = device.raw().vulkan().v1_0();
-    let (device, memoire) = (device.raw().handle(), buffer.raw_device_memory().handle());
-    let mut donnees = std::ptr::null_mut();
-
-    // SAFETY: la mémoire est `HOST_VISIBLE`, contient au moins `octets`, et ce buffer n'est pas encore mappé. Les pixels
-    // sont copiés avant `vk_unmap_memory`.
-    unsafe {
-        vk.vk_map_memory(&device, memoire, 0, octets as u64, VkMemoryMapFlags::empty(), &mut donnees).into_result()?;
-        let pixels = std::slice::from_raw_parts(donnees.cast::<u8>(), octets).as_chunks::<4>().0.to_vec();
-        vk.vk_unmap_memory(&device, memoire);
-        Ok(pixels)
-    }
 }

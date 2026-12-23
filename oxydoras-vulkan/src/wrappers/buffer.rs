@@ -86,14 +86,18 @@ impl RawBuffer {
         &self.memory_requirements
     }
 
-    /// Associe le buffer au début de `memory`, et la garde en vie autant que le buffer. Vulkan n'autorise qu'un seul appel.
-    pub fn bind(&mut self, memory: &Arc<RawDeviceMemory>) -> Result<(), VkError> {
+    /// Associe le buffer à la mémoire, à partir de `offset` (en octets), et la garde en vie autant que le buffer. Vulkan n'autorise
+    /// qu'un seul appel.
+    ///
+    /// Plusieurs ressources peuvent partager une mémoire : à l'appelant de vérifier qu'elles ne se chevauchent pas.
+    pub fn bind(&mut self, memory: &Arc<RawDeviceMemory>, offset: VkDeviceSize) -> Result<(), VkError> {
         if self.memory.is_some() {
             return Err(VkError::BufferAlreadyBound);
         }
+        memory.check_offset(offset, &self.memory_requirements)?;
 
-        // SAFETY: le buffer n'a pas encore de mémoire, vérifié au-dessus. Le type et la taille de `memory` reviennent à l'appelant : voir `wrappers`.
-        unsafe { self.device.vulkan().v1_0().vk_bind_buffer_memory(&self.device.vk_handle, self.vk_handle, memory.handle(), 0) }.into_result()?;
+        // SAFETY: le buffer n'a pas encore de mémoire, et `offset` convient, vérifiés au-dessus. Le type de `memory` revient à l'appelant : voir `wrappers`.
+        unsafe { self.device.vulkan().v1_0().vk_bind_buffer_memory(&self.device.vk_handle, self.vk_handle, memory.handle(), offset) }.into_result()?;
         self.memory = Some(Arc::clone(memory));
         Ok(())
     }

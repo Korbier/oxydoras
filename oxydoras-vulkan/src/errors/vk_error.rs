@@ -3,6 +3,7 @@ use std::io::Error;
 use crate::binding::vk_load_error::VkLoadError;
 use crate::binding::vk_vulkan_1_0::vk_constants::VkResult;
 use crate::binding::vk_vulkan_1_0::vk_flags::VkMemoryPropertyFlags;
+use crate::binding::vk_vulkan_1_0::vk_types::VkDeviceSize;
 
 #[derive(Debug)]
 pub enum VkError {
@@ -20,6 +21,8 @@ pub enum VkError {
     DevicePresentQueueNotSupported,
     DeviceQueueFamilyNotRequested { family: u32 },
     DeviceNoSuitableMemoryType { type_filter: u32, properties: VkMemoryPropertyFlags },
+
+    MemoryInvalidOffset { offset: VkDeviceSize, size: VkDeviceSize, alignment: VkDeviceSize, memory_size: VkDeviceSize },
 
     BufferAlreadyBound,
     BufferNotMapped,
@@ -54,6 +57,7 @@ impl Display for VkError {
             VkError::DevicePresentQueueNotSupported => write!(f, "[PhysicalDevice] Present queue not supported"),
             VkError::DeviceQueueFamilyNotRequested { family } => write!(f, "[Device] Queue family {family} was not requested when the device was created"),
             VkError::DeviceNoSuitableMemoryType { type_filter, properties } => write!(f, "[Device] no suitable memory type found for type_filter={type_filter:#010b} properties={properties:?}"),
+            VkError::MemoryInvalidOffset { offset, size, alignment, memory_size } => write!(f, "[Memory] offset={offset} is not a multiple of {alignment}, or offset + {size} > memory_size={memory_size}"),
             VkError::BufferAlreadyBound => write!(f, "[Buffer] Already bound to a memory"),
             VkError::BufferNotMapped => write!(f, "[Buffer] Not mapped; call map() first"),
             VkError::BufferNotHostVisible => write!(f, "[Buffer] Memory is not HOST_VISIBLE, so it cannot be mapped"),
