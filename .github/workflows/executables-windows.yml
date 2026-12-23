@@ -1,0 +1,70 @@
+name: Exécutables Windows
+
+# Construit le programme pour Windows, en debug et en release, à partir de main. Se lance seulement à la main :
+# onglet Actions, « Exécutables Windows », bouton « Run workflow ». Les fichiers se téléchargent en bas de la page
+# de l'exécution, section « Artifacts ». Une machine Windows consomme plus de quota GitHub qu'une machine Linux.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Debug et release
+    runs-on: windows-2025
+    timeout-minutes: 20
+    env:
+      # Le programme à construire. Pour passer à alpha : PROGRAMME: alpha, SELECTION: -p alpha, DOSSIER: "."
+      PROGRAMME: triangle
+      SELECTION: -p oxydoras-vulkan --example triangle
+      DOSSIER: examples
+      CIBLE: x86_64-pc-windows-msvc
+      # Intègre la bibliothèque C de Microsoft : l'exécutable marche sans installer « Visual C++ Redistributable ».
+      RUSTFLAGS: -C target-feature=+crt-static
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Récupérer main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main # même si une autre branche est choisie au lancement
+          persist-credentials: false
+
+      # Le chargement de la bibliothèque a un code propre à Windows, que les tests de la CI, sous Linux, ne couvrent pas.
+      - name: Charger le Vulkan de System32
+        run: |
+          ls -l /c/Windows/System32/vulkan-1.dll
+          cargo test --locked --target "$CIBLE" -p oxydoras-vulkan --test 000_instance charge_le_vulkan_du_systeme -- --nocapture
+
+      - name: Construire la version debug
+        run: cargo build --locked --target "$CIBLE" $SELECTION
+
+      - name: Construire la version release
+        run: cargo build --locked --release --target "$CIBLE" $SELECTION
+
+      # Le .pdb contient les symboles : il permet au débogueur de retrouver les lignes du code source.
+      - name: Rassembler les fichiers
+        run: |
+          mkdir -p sortie/debug sortie/release
+          cp "target/$CIBLE/debug/$DOSSIER/$PROGRAMME".{exe,pdb} sortie/debug/
+          cp "target/$CIBLE/release/$DOSSIER/$PROGRAMME.exe" sortie/release/
+          ls -l sortie/*
+
+      - name: Publier la version debug
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ${{ env.PROGRAMME }}-windows-debug
+          path: sortie/debug
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publier la version release
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ${{ env.PROGRAMME }}-windows-release
+          path: sortie/release
+          if-no-files-found: error
+          retention-days: 14
