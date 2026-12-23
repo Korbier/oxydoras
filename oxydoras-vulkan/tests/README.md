@@ -24,6 +24,8 @@ Chaque test est aussi un exemple : il montre comment se servir du binding, puis 
 
 Les numéros vont du plus simple au plus évolué : pour découvrir le binding, lis-les dans l'ordre.
 
+Les fonctions du binding sont `unsafe` : Vulkan ne vérifie pas ce qu'on lui donne. Écrire `unsafe { ... }` autour d'un appel, c'est garantir que ses handles sont valides et que l'ordre des appels est bon. Le contrat complet est en tête de `src/binding/mod.rs`. Dans les tests, les validation layers le contrôlent. Les wrappers s'en chargent à ta place.
+
 ## Lancer les tests
 
 Sous Ubuntu ou Debian :

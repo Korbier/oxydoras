@@ -416,22 +416,27 @@ type VkCmdResetQueryPool = unsafe extern "system" fn(command_buffer: *const u8, 
 
 // SAFETY (tous les appels de ce bloc) : chaque fonction vient de `new`, avec sa signature, et la bibliothèque reste
 // chargée tant que `VkVulkan` existe. Les pointeurs viennent de références ou de slices valides pendant l'appel. La
-// validité des handles et l'ordre des appels restent à la charge de l'appelant : les validation layers les vérifient.
+// validité des handles et l'ordre des appels sont garantis par l'appelant : voir `# Safety` sur chaque fonction.
 impl VkVulkan10 {
     /// Charge une fonction absente de la bibliothèque, comme celles des extensions.
     ///
     /// # Safety
-    /// `T` doit être la signature exacte de `name`.
+    /// `instance` est nulle ou valide, et `T` est la signature exacte de `name`.
     pub(crate) unsafe fn vk_get_instance_proc<T: Copy>(&self, instance: &VkHandle, name: &'static CStr) -> Result<T, VkLoadError> {
         const { assert!(size_of::<T>() == size_of::<unsafe extern "system" fn()>(), "T doit être un pointeur de fonction") };
 
-        let function = self.vk_get_instance_proc_addr(instance, name).ok_or(VkLoadError::Command { name })?;
+        // SAFETY: l'appelant garantit `instance`.
+        let function = unsafe { self.vk_get_instance_proc_addr(instance, name) }.ok_or(VkLoadError::Command { name })?;
 
         // SAFETY: les tailles sont égales, et l'appelant garantit la signature.
         Ok(unsafe { std::mem::transmute_copy(&function) })
     }
 
-    pub fn vk_get_instance_proc_addr(&self, instance: &VkHandle, name: &CStr) -> VkVoidResult {
+    /// # Safety
+    /// `instance` est nulle ou valide. La fonction renvoyée doit être convertie vers sa vraie signature avant d'être appelée.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_get_instance_proc_addr(&self, instance: &VkHandle, name: &CStr) -> VkVoidResult {
         unsafe { (self.vk_get_instance_proc_addr)(instance.raw_ptr(), name.as_ptr()) }
     }
 
@@ -444,102 +449,182 @@ impl VkVulkan10 {
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateInstance.html>"]
-    pub fn vk_create_instance(&self, p_create_info: &VkInstanceCreateInfo, p_instance: &mut VkHandle) -> VkResult {
+    /// # Safety
+    /// Les pointeurs que contient `p_create_info` sont valides pendant l'appel. Une fonction de rappel chaînée respecte la signature et les règles de Vulkan.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_create_instance(&self, p_create_info: &VkInstanceCreateInfo, p_instance: &mut VkHandle) -> VkResult {
         unsafe { (self.vk_create_instance)(p_create_info, ptr::null(), p_instance) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroyInstance.html>"]
-    pub fn vk_destroy_instance(&self, instance: &VkHandle) {
+    /// # Safety
+    /// `instance` n'a pas encore été détruite, et tout ce qui a été créé avec elle l'est déjà.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_destroy_instance(&self, instance: &VkHandle) {
         unsafe { (self.vk_destroy_instance)(instance.raw_ptr(), ptr::null()) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkEnumeratePhysicalDevices.html>"]
-    pub fn vk_enumerate_physical_devices(&self, instance: &VkHandle) -> Result<Vec<VkHandle>, VkResult> {
+    /// # Safety
+    /// `instance` est valide.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_enumerate_physical_devices(&self, instance: &VkHandle) -> Result<Vec<VkHandle>, VkResult> {
         two_step_call(|count, data| unsafe { (self.vk_enumerate_physical_devices)(instance.raw_ptr(), count, data) })
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetPhysicalDeviceProperties.html>"]
-    pub fn vk_get_physical_device_properties(&self, physical_device: &VkHandle, physical_device_properties: &mut VkPhysicalDeviceProperties) {
+    /// # Safety
+    /// `physical_device` vient d'une instance encore valide.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_get_physical_device_properties(&self, physical_device: &VkHandle, physical_device_properties: &mut VkPhysicalDeviceProperties) {
         unsafe { (self.vk_get_physical_device_properties)(physical_device.raw_ptr(), physical_device_properties) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetPhysicalDeviceFeatures.html>"]
-    pub fn vk_get_physical_device_features(&self, physical_device: &VkHandle, physical_device_features: &mut VkPhysicalDeviceFeatures) {
+    /// # Safety
+    /// `physical_device` vient d'une instance encore valide.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_get_physical_device_features(&self, physical_device: &VkHandle, physical_device_features: &mut VkPhysicalDeviceFeatures) {
         unsafe { (self.vk_get_physical_device_features)(physical_device.raw_ptr(), physical_device_features) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetPhysicalDeviceQueueFamilyProperties.html>"]
-    pub fn vk_get_physical_device_queue_family_properties(&self, physical_device: &VkHandle) -> Vec<VkQueueFamilyProperties> {
+    /// # Safety
+    /// `physical_device` vient d'une instance encore valide.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_get_physical_device_queue_family_properties(&self, physical_device: &VkHandle) -> Vec<VkQueueFamilyProperties> {
         two_step_call_void(|count, data| unsafe { (self.vk_get_physical_device_queue_family_properties)(physical_device.raw_ptr(), count, data) })
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateDevice.html>"]
-    pub fn vk_create_device(&self, physical_device: &VkHandle, p_create_info: &VkDeviceCreateInfo, p_device: &mut VkHandle) -> VkResult {
+    /// # Safety
+    /// Les queues, les extensions et les fonctionnalités de `p_create_info` sont proposées par `physical_device`.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_create_device(&self, physical_device: &VkHandle, p_create_info: &VkDeviceCreateInfo, p_device: &mut VkHandle) -> VkResult {
         unsafe { (self.vk_create_device)(physical_device.raw_ptr(), p_create_info, ptr::null(), p_device) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroyDevice.html>"]
-    pub fn vk_destroy_device(&self, device: &VkHandle) {
+    /// # Safety
+    /// `device` n'a pas encore été détruit, tout ce qui a été créé avec lui l'est déjà, et le GPU a fini son travail.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_destroy_device(&self, device: &VkHandle) {
         unsafe { (self.vk_destroy_device)(device.raw_ptr(), ptr::null()) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetDeviceQueue.html>"]
-    pub fn vk_get_device_queue(&self, device: &VkHandle, queue_family_index: u32, queue_index: u32, p_queue: &mut VkHandle) {
+    /// # Safety
+    /// `queue_family_index` et `queue_index` désignent une queue demandée à la création de `device`.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_get_device_queue(&self, device: &VkHandle, queue_family_index: u32, queue_index: u32, p_queue: &mut VkHandle) {
         unsafe { (self.vk_get_device_queue)(device.raw_ptr(), queue_family_index, queue_index, p_queue) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkEnumerateDeviceExtensionProperties.html>"]
-    pub fn vk_enumerate_device_extension_properties(&self, physical_device: &VkHandle) -> Result<Vec<VkExtensionProperties>, VkResult> {
+    /// # Safety
+    /// `physical_device` vient d'une instance encore valide.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_enumerate_device_extension_properties(&self, physical_device: &VkHandle) -> Result<Vec<VkExtensionProperties>, VkResult> {
         two_step_call(|count, data| unsafe { (self.vk_enumerate_device_extension_properties)(physical_device.raw_ptr(), ptr::null(), count, data) })
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateImage.html>"]
-    pub fn vk_create_image(&self, device: &VkHandle, p_create_info: &VkImageCreateInfo, p_image: &mut VkNonDispatchableHandle) -> VkResult {
+    /// # Safety
+    /// `device` est valide, comme les handles et les adresses que contient `p_create_info`.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_create_image(&self, device: &VkHandle, p_create_info: &VkImageCreateInfo, p_image: &mut VkNonDispatchableHandle) -> VkResult {
         unsafe { (self.vk_create_image)(device.raw_ptr(), p_create_info, ptr::null(), p_image) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroyImage.html>"]
-    pub fn vk_destroy_image(&self, device: &VkHandle, image: VkNonDispatchableHandle) {
+    /// # Safety
+    /// `image` vient de `device` et n'a pas encore été détruit. Plus rien ne s'en sert, GPU compris.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_destroy_image(&self, device: &VkHandle, image: VkNonDispatchableHandle) {
         unsafe { (self.vk_destroy_image)(device.raw_ptr(), image, ptr::null()) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateImageView.html>"]
-    pub fn vk_create_image_view(&self, device: &VkHandle, p_create_info: &VkImageViewCreateInfo, p_image_view: &mut VkNonDispatchableHandle) -> VkResult {
+    /// # Safety
+    /// `device` est valide, comme les handles et les adresses que contient `p_create_info`.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_create_image_view(&self, device: &VkHandle, p_create_info: &VkImageViewCreateInfo, p_image_view: &mut VkNonDispatchableHandle) -> VkResult {
         unsafe { (self.vk_create_image_view)(device.raw_ptr(), p_create_info, ptr::null(), p_image_view) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroyImageView.html>"]
-    pub fn vk_destroy_image_view(&self, device: &VkHandle, image_view: VkNonDispatchableHandle) {
+    /// # Safety
+    /// `image_view` vient de `device` et n'a pas encore été détruit. Plus rien ne s'en sert, GPU compris.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_destroy_image_view(&self, device: &VkHandle, image_view: VkNonDispatchableHandle) {
         unsafe { (self.vk_destroy_image_view)(device.raw_ptr(), image_view, ptr::null()) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateShaderModule.html>"]
-    pub fn vk_create_shader_module(&self, device: &VkHandle, p_create_info: &VkShaderModuleCreateInfo, p_shader_module: &mut VkNonDispatchableHandle) -> VkResult {
+    /// # Safety
+    /// `device` est valide, comme les handles et les adresses que contient `p_create_info`.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_create_shader_module(&self, device: &VkHandle, p_create_info: &VkShaderModuleCreateInfo, p_shader_module: &mut VkNonDispatchableHandle) -> VkResult {
         unsafe { (self.vk_create_shader_module)(device.raw_ptr(), p_create_info, ptr::null(), p_shader_module) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroyShaderModule.html>"]
-    pub fn vk_destroy_shader_module(&self, device: &VkHandle, shader_module: VkNonDispatchableHandle) {
+    /// # Safety
+    /// `shader_module` vient de `device` et n'a pas encore été détruit. Plus rien ne s'en sert, GPU compris.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_destroy_shader_module(&self, device: &VkHandle, shader_module: VkNonDispatchableHandle) {
         unsafe { (self.vk_destroy_shader_module)(device.raw_ptr(), shader_module, ptr::null()) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreatePipelineLayout.html>"]
-    pub fn vk_create_pipeline_layout(&self, device: &VkHandle, p_create_info: &VkPipelineLayoutCreateInfo, p_pipeline_layout: &mut VkNonDispatchableHandle) -> VkResult {
+    /// # Safety
+    /// `device` est valide, comme les handles et les adresses que contient `p_create_info`.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_create_pipeline_layout(&self, device: &VkHandle, p_create_info: &VkPipelineLayoutCreateInfo, p_pipeline_layout: &mut VkNonDispatchableHandle) -> VkResult {
         unsafe { (self.vk_create_pipeline_layout)(device.raw_ptr(), p_create_info, ptr::null(), p_pipeline_layout) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroyPipelineLayout.html>"]
-    pub fn vk_destroy_pipeline_layout(&self, device: &VkHandle, pipeline_layout: VkNonDispatchableHandle) {
+    /// # Safety
+    /// `pipeline_layout` vient de `device` et n'a pas encore été détruit. Plus rien ne s'en sert, GPU compris.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_destroy_pipeline_layout(&self, device: &VkHandle, pipeline_layout: VkNonDispatchableHandle) {
         unsafe { (self.vk_destroy_pipeline_layout)(device.raw_ptr(), pipeline_layout, ptr::null()) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateRenderPass.html>"]
-    pub fn vk_create_render_pass(&self, device: &VkHandle, p_create_info: &VkRenderPassCreateInfo, p_render_pass: &mut VkNonDispatchableHandle) -> VkResult {
+    /// # Safety
+    /// `device` est valide, comme les handles et les adresses que contient `p_create_info`.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_create_render_pass(&self, device: &VkHandle, p_create_info: &VkRenderPassCreateInfo, p_render_pass: &mut VkNonDispatchableHandle) -> VkResult {
         unsafe { (self.vk_create_render_pass)(device.raw_ptr(), p_create_info, ptr::null(), p_render_pass) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroyRenderPass.html>"]
-    pub fn vk_destroy_render_pass(&self, device: &VkHandle, render_pass: VkNonDispatchableHandle) {
+    /// # Safety
+    /// `render_pass` vient de `device` et n'a pas encore été détruit. Plus rien ne s'en sert, GPU compris.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_destroy_render_pass(&self, device: &VkHandle, render_pass: VkNonDispatchableHandle) {
         unsafe { (self.vk_destroy_render_pass)(device.raw_ptr(), render_pass, ptr::null()) }
     }
 
@@ -551,33 +636,58 @@ impl VkVulkan10 {
     ///
     /// # Panics
     /// Si `p_pipelines` n'a pas une place par pipeline demandé : Vulkan écrirait au-delà de la slice.
-    pub fn vk_create_graphics_pipelines(&self, device: &VkHandle, pipeline_cache: VkNonDispatchableHandle, p_create_infos: &[VkGraphicsPipelineCreateInfo], p_pipelines: &mut [VkNonDispatchableHandle]) -> VkResult {
+    ///
+    /// # Safety
+    /// `pipeline_cache` est nul ou vient de `device`. Le layout, les shaders et les adresses que contient chaque `VkGraphicsPipelineCreateInfo` sont valides pendant l'appel.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_create_graphics_pipelines(&self, device: &VkHandle, pipeline_cache: VkNonDispatchableHandle, p_create_infos: &[VkGraphicsPipelineCreateInfo], p_pipelines: &mut [VkNonDispatchableHandle]) -> VkResult {
         assert_eq!(p_pipelines.len(), p_create_infos.len(), "il faut une place par pipeline");
         unsafe { (self.vk_create_graphics_pipelines)(device.raw_ptr(), pipeline_cache, p_create_infos.len() as _, p_create_infos.as_ptr(), ptr::null(), p_pipelines.as_mut_ptr()) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroyPipeline.html>"]
-    pub fn vk_destroy_pipeline(&self, device: &VkHandle, pipeline: VkNonDispatchableHandle) {
+    /// # Safety
+    /// `pipeline` vient de `device` et n'a pas encore été détruit. Plus rien ne s'en sert, GPU compris.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_destroy_pipeline(&self, device: &VkHandle, pipeline: VkNonDispatchableHandle) {
         unsafe { (self.vk_destroy_pipeline)(device.raw_ptr(), pipeline, ptr::null()) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateFramebuffer.html>"]
-    pub fn vk_create_framebuffer(&self, device: &VkHandle, p_create_infos: &VkFramebufferCreateInfo, p_framebuffer: &mut VkNonDispatchableHandle) -> VkResult {
+    /// # Safety
+    /// `device` est valide, comme les handles et les adresses que contient `p_create_infos`.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_create_framebuffer(&self, device: &VkHandle, p_create_infos: &VkFramebufferCreateInfo, p_framebuffer: &mut VkNonDispatchableHandle) -> VkResult {
         unsafe { (self.vk_create_framebuffer)(device.raw_ptr(), p_create_infos, ptr::null(), p_framebuffer) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroyFramebuffer.html>"]
-    pub fn vk_destroy_framebuffer(&self, device: &VkHandle, framebuffer: VkNonDispatchableHandle) {
+    /// # Safety
+    /// `framebuffer` vient de `device` et n'a pas encore été détruit. Plus rien ne s'en sert, GPU compris.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_destroy_framebuffer(&self, device: &VkHandle, framebuffer: VkNonDispatchableHandle) {
         unsafe { (self.vk_destroy_framebuffer)(device.raw_ptr(), framebuffer, ptr::null()) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateCommandPool.html>"]
-    pub fn vk_create_command_pool(&self, device: &VkHandle, p_create_infos: &VkCommandPoolCreateInfo, p_command_pool: &mut VkNonDispatchableHandle) -> VkResult {
+    /// # Safety
+    /// `device` est valide, comme les handles et les adresses que contient `p_create_infos`.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_create_command_pool(&self, device: &VkHandle, p_create_infos: &VkCommandPoolCreateInfo, p_command_pool: &mut VkNonDispatchableHandle) -> VkResult {
         unsafe { (self.vk_create_command_pool)(device.raw_ptr(), p_create_infos, ptr::null(), p_command_pool) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroyCommandPool.html>"]
-    pub fn vk_destroy_command_pool(&self, device: &VkHandle, command_pool: VkNonDispatchableHandle) {
+    /// # Safety
+    /// `command_pool` vient de `device` et n'a pas encore été détruit. Ses command buffers sont libérés avec lui : le GPU n'en exécute plus aucun.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_destroy_command_pool(&self, device: &VkHandle, command_pool: VkNonDispatchableHandle) {
         unsafe { (self.vk_destroy_command_pool)(device.raw_ptr(), command_pool, ptr::null()) }
     }
 
@@ -585,150 +695,267 @@ impl VkVulkan10 {
     ///
     /// # Panics
     /// Si `p_command_buffers` n'a pas `command_buffer_count` places : Vulkan écrirait au-delà de la slice.
-    pub fn vk_allocate_command_buffers(&self, device: &VkHandle, p_allocate_infos: &VkCommandBufferAllocateInfo, p_command_buffers: &mut [VkHandle]) -> VkResult {
+    ///
+    /// # Safety
+    /// Le command pool de `p_allocate_infos` vient de `device`.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_allocate_command_buffers(&self, device: &VkHandle, p_allocate_infos: &VkCommandBufferAllocateInfo, p_command_buffers: &mut [VkHandle]) -> VkResult {
         assert_eq!(p_command_buffers.len(), p_allocate_infos.command_buffer_count as usize, "il faut une place par command buffer");
         unsafe { (self.vk_allocate_command_buffers)(device.raw_ptr(), p_allocate_infos, p_command_buffers.as_mut_ptr()) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkBeginCommandBuffer.html>"]
-    pub fn vk_begin_command_buffer(&self, command_buffer: &VkHandle, p_begin_info: &VkCommandBufferBeginInfo) -> VkResult {
+    /// # Safety
+    /// `command_buffer` n'est ni en cours d'enregistrement, ni utilisé par le GPU. S'il a déjà servi, son pool doit permettre de le réinitialiser.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_begin_command_buffer(&self, command_buffer: &VkHandle, p_begin_info: &VkCommandBufferBeginInfo) -> VkResult {
         unsafe { (self.vk_begin_command_buffer)(command_buffer.raw_ptr(), p_begin_info) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdBeginRenderPass.html>"]
-    pub fn vk_cmd_begin_render_pass(&self, command_buffer: &VkHandle, p_begin_info: &VkRenderPassBeginInfo, contents: VkSubpassContents) {
+    /// # Safety
+    /// `command_buffer` est en cours d'enregistrement. Les objets cités existent jusqu'à ce que le GPU ait exécuté la commande.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_cmd_begin_render_pass(&self, command_buffer: &VkHandle, p_begin_info: &VkRenderPassBeginInfo, contents: VkSubpassContents) {
         unsafe { (self.vk_cmd_begin_render_pass)(command_buffer.raw_ptr(), p_begin_info, contents) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdBindPipeline.html>"]
-    pub fn vk_cmd_bind_pipeline(&self, command_buffer: &VkHandle, pipeline_bind_point: VkPipelineBindPoint, pipeline: VkNonDispatchableHandle) {
+    /// # Safety
+    /// `command_buffer` est en cours d'enregistrement. Les objets cités existent jusqu'à ce que le GPU ait exécuté la commande.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_cmd_bind_pipeline(&self, command_buffer: &VkHandle, pipeline_bind_point: VkPipelineBindPoint, pipeline: VkNonDispatchableHandle) {
         unsafe { (self.vk_cmd_bind_pipeline)(command_buffer.raw_ptr(), pipeline_bind_point, pipeline) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdSetViewport.html>"]
-    pub fn vk_cmd_set_viewport(&self, command_buffer: &VkHandle, first_viewport: u32, p_viewports: &[VkViewport]) {
+    /// # Safety
+    /// `command_buffer` est en cours d'enregistrement. Les objets cités existent jusqu'à ce que le GPU ait exécuté la commande.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_cmd_set_viewport(&self, command_buffer: &VkHandle, first_viewport: u32, p_viewports: &[VkViewport]) {
         unsafe { (self.vk_cmd_set_viewport)(command_buffer.raw_ptr(), first_viewport, p_viewports.len() as _, p_viewports.as_ptr()) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdSetScissor.html>"]
-    pub fn vk_cmd_set_scissor(&self, command_buffer: &VkHandle, first_scissor: u32, p_scissors: &[VkRect2D]) {
+    /// # Safety
+    /// `command_buffer` est en cours d'enregistrement. Les objets cités existent jusqu'à ce que le GPU ait exécuté la commande.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_cmd_set_scissor(&self, command_buffer: &VkHandle, first_scissor: u32, p_scissors: &[VkRect2D]) {
         unsafe { (self.vk_cmd_set_scissor)(command_buffer.raw_ptr(), first_scissor, p_scissors.len() as _, p_scissors.as_ptr()) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdDraw.html>"]
-    pub fn vk_cmd_draw(&self, command_buffer: &VkHandle, vertex_count: u32, instance_count: u32, first_vertex: u32, first_instance: u32) {
+    /// # Safety
+    /// `command_buffer` est en cours d'enregistrement, dans un rendu, avec un pipeline et tout ce qu'il lit : buffers, descriptor sets, états dynamiques. Les indices et les sommets lus sont dans leurs buffers.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_cmd_draw(&self, command_buffer: &VkHandle, vertex_count: u32, instance_count: u32, first_vertex: u32, first_instance: u32) {
         unsafe { (self.vk_cmd_draw)(command_buffer.raw_ptr(), vertex_count, instance_count, first_vertex, first_instance) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdEndRenderPass.html>"]
-    pub fn vk_cmd_end_render_pass(&self, command_buffer: &VkHandle) {
+    /// # Safety
+    /// `command_buffer` est en cours d'enregistrement, dans un render pass.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_cmd_end_render_pass(&self, command_buffer: &VkHandle) {
         unsafe { (self.vk_cmd_end_render_pass)(command_buffer.raw_ptr()) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkEndCommandBuffer.html>"]
-    pub fn vk_end_command_buffer(&self, command_buffer: &VkHandle) -> VkResult {
+    /// # Safety
+    /// `command_buffer` est en cours d'enregistrement, hors de tout rendu.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_end_command_buffer(&self, command_buffer: &VkHandle) -> VkResult {
         unsafe { (self.vk_end_command_buffer)(command_buffer.raw_ptr()) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateSemaphore.html>"]
-    pub fn vk_create_semaphore(&self, device: &VkHandle, p_create_infos: &VkSemaphoreCreateInfo, p_semaphore: &mut VkNonDispatchableHandle) -> VkResult {
+    /// # Safety
+    /// `device` est valide, comme les handles et les adresses que contient `p_create_infos`.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_create_semaphore(&self, device: &VkHandle, p_create_infos: &VkSemaphoreCreateInfo, p_semaphore: &mut VkNonDispatchableHandle) -> VkResult {
         unsafe { (self.vk_create_semaphore)(device.raw_ptr(), p_create_infos, ptr::null(), p_semaphore) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroySemaphore.html>"]
-    pub fn vk_destroy_semaphore(&self, device: &VkHandle, semaphore: VkNonDispatchableHandle) {
+    /// # Safety
+    /// `semaphore` vient de `device` et n'a pas encore été détruit. Plus rien ne s'en sert, GPU compris.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_destroy_semaphore(&self, device: &VkHandle, semaphore: VkNonDispatchableHandle) {
         unsafe { (self.vk_destroy_semaphore)(device.raw_ptr(), semaphore, ptr::null()) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkQueueSubmit.html>"]
-    pub fn vk_queue_submit(&self, queue: &VkHandle, p_submit_infos: &[VkSubmitInfo], fence: VkNonDispatchableHandle) -> VkResult {
+    /// # Safety
+    /// Les command buffers sont enregistrés. Avec les objets qu'ils utilisent, les sémaphores et `fence`, ils existent jusqu'à ce que le GPU ait fini. `fence` est nulle, ou non signalée et inutilisée.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_queue_submit(&self, queue: &VkHandle, p_submit_infos: &[VkSubmitInfo], fence: VkNonDispatchableHandle) -> VkResult {
         unsafe { (self.vk_queue_submit)(queue.raw_ptr(), p_submit_infos.len() as _, p_submit_infos.as_ptr(), fence) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDeviceWaitIdle.html>"]
-    pub fn vk_device_wait_idle(&self, device: &VkHandle) -> VkResult {
+    /// # Safety
+    /// Aucun autre thread ne se sert des queues de `device` pendant l'appel.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_device_wait_idle(&self, device: &VkHandle) -> VkResult {
         unsafe { (self.vk_device_wait_idle)(device.raw_ptr()) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkQueueWaitIdle.html>"]
-    pub fn vk_queue_wait_idle(&self, queue: &VkHandle) -> VkResult {
+    /// # Safety
+    /// Aucun autre thread ne se sert de `queue` pendant l'appel.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_queue_wait_idle(&self, queue: &VkHandle) -> VkResult {
         unsafe { (self.vk_queue_wait_idle)(queue.raw_ptr()) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkResetCommandBuffer.html>"]
-    pub fn vk_reset_command_buffer(&self, command_buffer: &VkHandle, flags: VkCommandBufferResetFlags) -> VkResult {
+    /// # Safety
+    /// Le GPU n'exécute plus `command_buffer`, et son pool permet de le réinitialiser.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_reset_command_buffer(&self, command_buffer: &VkHandle, flags: VkCommandBufferResetFlags) -> VkResult {
         unsafe { (self.vk_reset_command_buffer)(command_buffer.raw_ptr(), flags) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateFence.html>"]
-    pub fn vk_create_fence(&self, device: &VkHandle, p_create_infos: &VkFenceCreateInfo, p_fence: &mut VkNonDispatchableHandle) -> VkResult {
+    /// # Safety
+    /// `device` est valide, comme les handles et les adresses que contient `p_create_infos`.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_create_fence(&self, device: &VkHandle, p_create_infos: &VkFenceCreateInfo, p_fence: &mut VkNonDispatchableHandle) -> VkResult {
         unsafe { (self.vk_create_fence)(device.raw_ptr(), p_create_infos, ptr::null(), p_fence) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroyFence.html>"]
-    pub fn vk_destroy_fence(&self, device: &VkHandle, fence: VkNonDispatchableHandle) {
+    /// # Safety
+    /// `fence` vient de `device` et n'a pas encore été détruit. Plus rien ne s'en sert, GPU compris.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_destroy_fence(&self, device: &VkHandle, fence: VkNonDispatchableHandle) {
         unsafe { (self.vk_destroy_fence)(device.raw_ptr(), fence, ptr::null()) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkWaitForFences.html>"]
-    pub fn vk_wait_for_fences(&self, device: &VkHandle, fences: &[VkNonDispatchableHandle], wait_all: VkBool32, timeout: u64) -> VkResult {
+    /// # Safety
+    /// Les fences viennent de `device`.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_wait_for_fences(&self, device: &VkHandle, fences: &[VkNonDispatchableHandle], wait_all: VkBool32, timeout: u64) -> VkResult {
         unsafe { (self.vk_wait_for_fences)(device.raw_ptr(), fences.len() as _, fences.as_ptr(), wait_all, timeout) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkResetFences.html>"]
-    pub fn vk_reset_fences(&self, device: &VkHandle, fences: &[VkNonDispatchableHandle]) -> VkResult {
+    /// # Safety
+    /// Les fences viennent de `device`, et aucune n'est attendue par un travail encore soumis au GPU.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_reset_fences(&self, device: &VkHandle, fences: &[VkNonDispatchableHandle]) -> VkResult {
         unsafe { (self.vk_reset_fences)(device.raw_ptr(), fences.len() as _, fences.as_ptr()) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateBuffer.html>"]
-    pub fn vk_create_buffer(&self, device: &VkHandle, p_create_infos: &VkBufferCreateInfo, p_buffer: &mut VkNonDispatchableHandle) -> VkResult {
+    /// # Safety
+    /// `device` est valide, comme les handles et les adresses que contient `p_create_infos`.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_create_buffer(&self, device: &VkHandle, p_create_infos: &VkBufferCreateInfo, p_buffer: &mut VkNonDispatchableHandle) -> VkResult {
         unsafe { (self.vk_create_buffer)(device.raw_ptr(), p_create_infos, ptr::null(), p_buffer) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroyBuffer.html>"]
-    pub fn vk_destroy_buffer(&self, device: &VkHandle, buffer: VkNonDispatchableHandle) {
+    /// # Safety
+    /// `buffer` vient de `device` et n'a pas encore été détruit. Plus rien ne s'en sert, GPU compris.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_destroy_buffer(&self, device: &VkHandle, buffer: VkNonDispatchableHandle) {
         unsafe { (self.vk_destroy_buffer)(device.raw_ptr(), buffer, ptr::null()) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetBufferMemoryRequirements.html>"]
-    pub fn vk_get_buffer_memory_requirements(&self, device: &VkHandle, buffer: VkNonDispatchableHandle, p_memory_requirements: &mut VkMemoryRequirements) {
+    /// # Safety
+    /// `buffer` vient de `device`.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_get_buffer_memory_requirements(&self, device: &VkHandle, buffer: VkNonDispatchableHandle, p_memory_requirements: &mut VkMemoryRequirements) {
         unsafe {
             (self.vk_get_buffer_memory_requirements)(device.raw_ptr(), buffer, p_memory_requirements);
         }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetPhysicalDeviceMemoryProperties.html>"]
-    pub fn vk_get_physical_device_memory_properties(&self, physical_device: &VkHandle, p_memory_properties: &mut VkPhysicalDeviceMemoryProperties) {
+    /// # Safety
+    /// `physical_device` vient d'une instance encore valide.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_get_physical_device_memory_properties(&self, physical_device: &VkHandle, p_memory_properties: &mut VkPhysicalDeviceMemoryProperties) {
         unsafe { (self.vk_get_physical_device_memory_properties)(physical_device.raw_ptr(), p_memory_properties) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkAllocateMemory.html>"]
-    pub fn vk_allocate_memory(&self, device: &VkHandle, p_allocate_infos: &VkMemoryAllocateInfo, p_device_memory: &mut VkNonDispatchableHandle) -> VkResult {
+    /// # Safety
+    /// `memory_type_index` est un des types de mémoire du GPU.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_allocate_memory(&self, device: &VkHandle, p_allocate_infos: &VkMemoryAllocateInfo, p_device_memory: &mut VkNonDispatchableHandle) -> VkResult {
         unsafe { (self.vk_allocate_memory)(device.raw_ptr(), p_allocate_infos, ptr::null(), p_device_memory) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkFreeMemory.html>"]
-    pub fn vk_free_memory(&self, device: &VkHandle, memory: VkNonDispatchableHandle) {
+    /// # Safety
+    /// `memory` vient de `device` et n'a pas encore été libérée. Le GPU ne lit ni n'écrit plus les ressources associées, et l'adresse donnée par `vk_map_memory` ne sert plus.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_free_memory(&self, device: &VkHandle, memory: VkNonDispatchableHandle) {
         unsafe { (self.vk_free_memory)(device.raw_ptr(), memory, ptr::null()) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkBindBufferMemory.html>"]
-    pub fn vk_bind_buffer_memory(&self, device: &VkHandle, buffer: VkNonDispatchableHandle, memory: VkNonDispatchableHandle, offset: VkDeviceSize) -> VkResult {
+    /// # Safety
+    /// `buffer` n'a pas encore de mémoire. `memory` a un type accepté par `buffer`, et assez de place à partir de `offset`, qui respecte l'alignement demandé.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_bind_buffer_memory(&self, device: &VkHandle, buffer: VkNonDispatchableHandle, memory: VkNonDispatchableHandle, offset: VkDeviceSize) -> VkResult {
         unsafe { (self.vk_bind_buffer_memory)(device.raw_ptr(), buffer, memory, offset) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkBindImageMemory.html>"]
-    pub fn vk_bind_image_memory(&self, device: &VkHandle, image: VkNonDispatchableHandle, memory: VkNonDispatchableHandle, offset: VkDeviceSize) -> VkResult {
+    /// # Safety
+    /// `image` n'a pas encore de mémoire. `memory` a un type accepté par `image`, et assez de place à partir de `offset`, qui respecte l'alignement demandé.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_bind_image_memory(&self, device: &VkHandle, image: VkNonDispatchableHandle, memory: VkNonDispatchableHandle, offset: VkDeviceSize) -> VkResult {
         unsafe { (self.vk_bind_image_memory)(device.raw_ptr(), image, memory, offset) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkMapMemory.html>"]
-    pub fn vk_map_memory(&self, device: &VkHandle, memory: VkNonDispatchableHandle, offset: VkDeviceSize, size: VkDeviceSize, flags: VkMemoryMapFlags, pp_data: &mut *mut c_void) -> VkResult {
+    /// # Safety
+    /// `memory` est `HOST_VISIBLE`, pas encore mappée, et contient `size` octets à partir de `offset`. L'adresse reçue ne sert que dans cet intervalle, et jusqu'à `vk_unmap_memory`.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_map_memory(&self, device: &VkHandle, memory: VkNonDispatchableHandle, offset: VkDeviceSize, size: VkDeviceSize, flags: VkMemoryMapFlags, pp_data: &mut *mut c_void) -> VkResult {
         unsafe { (self.vk_map_memory)(device.raw_ptr(), memory, offset, size, flags, pp_data) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkUnmapMemory.html>"]
-    pub fn vk_unmap_memory(&self, device: &VkHandle, memory: VkNonDispatchableHandle) {
+    /// # Safety
+    /// `memory` est mappée. L'adresse donnée par `vk_map_memory` ne sert plus ensuite.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_unmap_memory(&self, device: &VkHandle, memory: VkNonDispatchableHandle) {
         unsafe {
             (self.vk_unmap_memory)(device.raw_ptr(), memory);
         }
@@ -738,7 +965,12 @@ impl VkVulkan10 {
     ///
     /// # Panics
     /// Si les deux slices n'ont pas la même longueur : Vulkan lirait au-delà de la plus courte.
-    pub fn vk_cmd_bind_vertex_buffers(&self, command_buffer: &VkHandle, first_binding: u32, p_buffers: &[VkNonDispatchableHandle], p_offsets: &[VkDeviceSize]) {
+    ///
+    /// # Safety
+    /// `command_buffer` est en cours d'enregistrement. Les objets cités existent jusqu'à ce que le GPU ait exécuté la commande.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_cmd_bind_vertex_buffers(&self, command_buffer: &VkHandle, first_binding: u32, p_buffers: &[VkNonDispatchableHandle], p_offsets: &[VkDeviceSize]) {
         assert_eq!(p_buffers.len(), p_offsets.len(), "il faut un offset par vertex buffer");
         unsafe {
             (self.vk_cmd_bind_vertex_buffers)(command_buffer.raw_ptr(), first_binding, p_buffers.len() as _, p_buffers.as_ptr(), p_offsets.as_ptr());
@@ -746,62 +978,102 @@ impl VkVulkan10 {
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdCopyBuffer.html>"]
-    pub fn vk_cmd_copy_buffer(&self, command_buffer: &VkHandle, src_buffer: VkNonDispatchableHandle, dst_buffer: VkNonDispatchableHandle, p_regions: &[VkBufferCopy]) {
+    /// # Safety
+    /// `command_buffer` est en cours d'enregistrement. Les objets cités existent jusqu'à ce que le GPU ait exécuté la commande.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_cmd_copy_buffer(&self, command_buffer: &VkHandle, src_buffer: VkNonDispatchableHandle, dst_buffer: VkNonDispatchableHandle, p_regions: &[VkBufferCopy]) {
         unsafe {
             (self.vk_cmd_copy_buffer)(command_buffer.raw_ptr(), src_buffer, dst_buffer, p_regions.len() as _, p_regions.as_ptr());
         }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdCopyBufferToImage.html>"]
-    pub fn vk_cmd_copy_buffer_to_image(&self, command_buffer: &VkHandle, src_buffer: VkNonDispatchableHandle, dst_image: VkNonDispatchableHandle, dst_image_layout: VkImageLayout, p_regions: &[VkBufferImageCopy]) {
+    /// # Safety
+    /// `command_buffer` est en cours d'enregistrement. Les objets cités existent jusqu'à ce que le GPU ait exécuté la commande.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_cmd_copy_buffer_to_image(&self, command_buffer: &VkHandle, src_buffer: VkNonDispatchableHandle, dst_image: VkNonDispatchableHandle, dst_image_layout: VkImageLayout, p_regions: &[VkBufferImageCopy]) {
         unsafe {
             (self.vk_cmd_copy_buffer_to_image)(command_buffer.raw_ptr(), src_buffer, dst_image, dst_image_layout, p_regions.len() as _, p_regions.as_ptr());
         }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdBindIndexBuffer.html>"]
-    pub fn vk_cmd_bind_index_buffer(&self, command_buffer: &VkHandle, buffer: VkNonDispatchableHandle, offset: VkDeviceSize, index_type: VkIndexType) {
+    /// # Safety
+    /// `command_buffer` est en cours d'enregistrement. Les objets cités existent jusqu'à ce que le GPU ait exécuté la commande.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_cmd_bind_index_buffer(&self, command_buffer: &VkHandle, buffer: VkNonDispatchableHandle, offset: VkDeviceSize, index_type: VkIndexType) {
         unsafe {
             (self.vk_cmd_bind_index_buffer)(command_buffer.raw_ptr(), buffer, offset, index_type);
         }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdDrawIndexed.html>"]
-    pub fn vk_cmd_draw_indexed(&self, command_buffer: &VkHandle, index_count: u32, instance_count: u32, first_index: u32, vertex_offset: i32, first_instance: u32) {
+    /// # Safety
+    /// `command_buffer` est en cours d'enregistrement, dans un rendu, avec un pipeline et tout ce qu'il lit : buffers, descriptor sets, états dynamiques. Les indices et les sommets lus sont dans leurs buffers.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_cmd_draw_indexed(&self, command_buffer: &VkHandle, index_count: u32, instance_count: u32, first_index: u32, vertex_offset: i32, first_instance: u32) {
         unsafe {
             (self.vk_cmd_draw_indexed)(command_buffer.raw_ptr(), index_count, instance_count, first_index, vertex_offset, first_instance);
         }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdDrawIndexedIndirect.html>"]
-    pub fn vk_cmd_draw_indexed_indirect(&self, command_buffer: &VkHandle, buffer: VkNonDispatchableHandle, offset: VkDeviceSize, draw_count: u32, stride: u32) {
+    /// # Safety
+    /// `command_buffer` est en cours d'enregistrement, dans un rendu, avec un pipeline et tout ce qu'il lit : buffers, descriptor sets, états dynamiques. Les indices et les sommets lus sont dans leurs buffers.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_cmd_draw_indexed_indirect(&self, command_buffer: &VkHandle, buffer: VkNonDispatchableHandle, offset: VkDeviceSize, draw_count: u32, stride: u32) {
         unsafe {
             (self.vk_cmd_draw_indexed_indirect)(command_buffer.raw_ptr(), buffer, offset, draw_count, stride);
         }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateDescriptorSetLayout.html>"]
-    pub fn vk_create_descriptor_set_layout(&self, device: &VkHandle, p_create_info: &VkDescriptorSetLayoutCreateInfo, p_set_layout: &mut VkNonDispatchableHandle) -> VkResult {
+    /// # Safety
+    /// `device` est valide, comme les handles et les adresses que contient `p_create_info`.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_create_descriptor_set_layout(&self, device: &VkHandle, p_create_info: &VkDescriptorSetLayoutCreateInfo, p_set_layout: &mut VkNonDispatchableHandle) -> VkResult {
         unsafe { (self.vk_create_descriptor_set_layout)(device.raw_ptr(), p_create_info, ptr::null(), p_set_layout) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroyDescriptorSetLayout.html>"]
-    pub fn vk_destroy_descriptor_set_layout(&self, device: &VkHandle, descriptor_set_layout: VkNonDispatchableHandle) {
+    /// # Safety
+    /// `descriptor_set_layout` vient de `device` et n'a pas encore été détruit. Plus rien ne s'en sert, GPU compris.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_destroy_descriptor_set_layout(&self, device: &VkHandle, descriptor_set_layout: VkNonDispatchableHandle) {
         unsafe { (self.vk_destroy_descriptor_set_layout)(device.raw_ptr(), descriptor_set_layout, ptr::null()) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateDescriptorPool.html>"]
-    pub fn vk_create_descriptor_pool(&self, device: &VkHandle, p_create_info: &VkDescriptorPoolCreateInfo, p_descriptor_pool: &mut VkNonDispatchableHandle) -> VkResult {
+    /// # Safety
+    /// `device` est valide, comme les handles et les adresses que contient `p_create_info`.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_create_descriptor_pool(&self, device: &VkHandle, p_create_info: &VkDescriptorPoolCreateInfo, p_descriptor_pool: &mut VkNonDispatchableHandle) -> VkResult {
         unsafe { (self.vk_create_descriptor_pool)(device.raw_ptr(), p_create_info, ptr::null(), p_descriptor_pool) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkResetDescriptorPool.html>"]
-    pub fn vk_reset_descriptor_pool(&self, device: &VkHandle, descriptor_pool: VkNonDispatchableHandle) -> VkResult {
+    /// # Safety
+    /// `descriptor_pool` vient de `device`. Tous ses descriptor sets sont libérés : le GPU n'en lit plus aucun.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_reset_descriptor_pool(&self, device: &VkHandle, descriptor_pool: VkNonDispatchableHandle) -> VkResult {
         unsafe { (self.vk_reset_descriptor_pool)(device.raw_ptr(), descriptor_pool, VkDescriptorPoolResetFlags::empty()) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroyDescriptorPool.html>"]
-    pub fn vk_destroy_descriptor_pool(&self, device: &VkHandle, descriptor_pool: VkNonDispatchableHandle) {
+    /// # Safety
+    /// `descriptor_pool` vient de `device` et n'a pas encore été détruit. Ses descriptor sets sont libérés avec lui : le GPU n'en lit plus aucun.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_destroy_descriptor_pool(&self, device: &VkHandle, descriptor_pool: VkNonDispatchableHandle) {
         unsafe { (self.vk_destroy_descriptor_pool)(device.raw_ptr(), descriptor_pool, ptr::null()) }
     }
 
@@ -809,40 +1081,73 @@ impl VkVulkan10 {
     ///
     /// # Panics
     /// Si `p_descriptor_sets` n'a pas une place par layout demandé : Vulkan écrirait au-delà de la slice.
-    pub fn vk_allocate_descriptor_sets(&self, device: &VkHandle, p_allocate_infos: &VkDescriptorSetAllocateInfo, p_descriptor_sets: &mut [VkNonDispatchableHandle]) -> VkResult {
+    ///
+    /// # Safety
+    /// Le descriptor pool et les layouts de `p_allocate_infos` viennent de `device`.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_allocate_descriptor_sets(&self, device: &VkHandle, p_allocate_infos: &VkDescriptorSetAllocateInfo, p_descriptor_sets: &mut [VkNonDispatchableHandle]) -> VkResult {
         assert_eq!(p_descriptor_sets.len(), p_allocate_infos.descriptor_set_count() as usize, "il faut une place par descriptor set");
         unsafe { (self.vk_allocate_descriptor_sets)(device.raw_ptr(), p_allocate_infos, p_descriptor_sets.as_mut_ptr()) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkFreeDescriptorSets.html>"]
-    pub fn vk_free_descriptor_sets(&self, device: &VkHandle, descriptor_pool: VkNonDispatchableHandle, p_descriptor_sets: &[VkNonDispatchableHandle]) -> VkResult {
+    /// # Safety
+    /// Les descriptor sets viennent de `descriptor_pool`, créé avec le flag `FREE_DESCRIPTOR_SET`. Le GPU n'en lit plus aucun.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_free_descriptor_sets(&self, device: &VkHandle, descriptor_pool: VkNonDispatchableHandle, p_descriptor_sets: &[VkNonDispatchableHandle]) -> VkResult {
         unsafe { (self.vk_free_descriptor_sets)(device.raw_ptr(), descriptor_pool, p_descriptor_sets.len() as _, p_descriptor_sets.as_ptr()) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkUpdateDescriptorSets.html>"]
-    pub fn vk_update_descriptor_sets(&self, device: &VkHandle, p_descriptor_writes: &[VkWriteDescriptorSet], p_descriptor_copies: &[VkCopyDescriptorSet]) {
+    /// # Safety
+    /// Les descriptor sets, les buffers et les images cités existent. Le GPU ne lit pas les descripteurs modifiés, sauf avec `UPDATE_AFTER_BIND`.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_update_descriptor_sets(&self, device: &VkHandle, p_descriptor_writes: &[VkWriteDescriptorSet], p_descriptor_copies: &[VkCopyDescriptorSet]) {
         unsafe {
             (self.vk_update_descriptor_sets)(device.raw_ptr(), p_descriptor_writes.len() as _, p_descriptor_writes.as_ptr(), p_descriptor_copies.len() as _, p_descriptor_copies.as_ptr());
         }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdBindDescriptorSets.html>"]
-    pub fn vk_cmd_bind_descriptor_sets(&self, command_buffer: &VkHandle, pipeline_bind_point: VkPipelineBindPoint, layout: VkNonDispatchableHandle, first_set: u32, p_descriptor_sets: &[VkNonDispatchableHandle], p_dynamic_offsets: &[u32]) {
+    /// # Safety
+    /// `command_buffer` est en cours d'enregistrement. Les objets cités existent jusqu'à ce que le GPU ait exécuté la commande.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_cmd_bind_descriptor_sets(
+        &self,
+        command_buffer: &VkHandle,
+        pipeline_bind_point: VkPipelineBindPoint,
+        layout: VkNonDispatchableHandle,
+        first_set: u32,
+        p_descriptor_sets: &[VkNonDispatchableHandle],
+        p_dynamic_offsets: &[u32],
+    ) {
         unsafe {
             (self.vk_cmd_bind_descriptor_sets)(command_buffer.raw_ptr(), pipeline_bind_point, layout, first_set, p_descriptor_sets.len() as _, p_descriptor_sets.as_ptr(), p_dynamic_offsets.len() as _, p_dynamic_offsets.as_ptr());
         }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetImageMemoryRequirements.html>"]
-    pub fn vk_get_image_memory_requirements(&self, device: &VkHandle, image: VkNonDispatchableHandle, p_memory_requirements: &mut VkMemoryRequirements) {
+    /// # Safety
+    /// `image` vient de `device`.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_get_image_memory_requirements(&self, device: &VkHandle, image: VkNonDispatchableHandle, p_memory_requirements: &mut VkMemoryRequirements) {
         unsafe {
             (self.vk_get_image_memory_requirements)(device.raw_ptr(), image, p_memory_requirements);
         }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdPipelineBarrier.html>"]
+    /// # Safety
+    /// `command_buffer` est en cours d'enregistrement. Les objets cités existent jusqu'à ce que le GPU ait exécuté la commande.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
     #[allow(clippy::too_many_arguments)] // ceux de Vulkan
-    pub fn vk_cmd_pipeline_barrier(
+    pub unsafe fn vk_cmd_pipeline_barrier(
         &self,
         command_buffer: &VkHandle,
         src_stage_mask: VkPipelineStageFlags,
@@ -869,18 +1174,29 @@ impl VkVulkan10 {
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateSampler.html>"]
-    pub fn vk_create_sampler(&self, device: &VkHandle, p_create_infos: &VkSamplerCreateInfo, p_sampler: &mut VkNonDispatchableHandle) -> VkResult {
+    /// # Safety
+    /// `device` est valide, comme les handles et les adresses que contient `p_create_infos`.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_create_sampler(&self, device: &VkHandle, p_create_infos: &VkSamplerCreateInfo, p_sampler: &mut VkNonDispatchableHandle) -> VkResult {
         unsafe { (self.vk_create_sampler)(device.raw_ptr(), p_create_infos, ptr::null(), p_sampler) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroySampler.html>"]
-    pub fn vk_destroy_sampler(&self, device: &VkHandle, sampler: VkNonDispatchableHandle) {
+    /// # Safety
+    /// `sampler` vient de `device` et n'a pas encore été détruit. Plus rien ne s'en sert, GPU compris.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_destroy_sampler(&self, device: &VkHandle, sampler: VkNonDispatchableHandle) {
         unsafe { (self.vk_destroy_sampler)(device.raw_ptr(), sampler, ptr::null()) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdPushConstants.html>"]
     /// # Safety
     /// `p_values` doit viser au moins `size` octets lisibles pendant l'appel.
+    /// `command_buffer` est en cours d'enregistrement. Les objets cités existent jusqu'à ce que le GPU ait exécuté la commande.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
     pub unsafe fn vk_cmd_push_constants(&self, command_buffer: &VkHandle, layout: VkNonDispatchableHandle, stage_flags: VkShaderStageFlags, offset: u32, size: u32, p_values: *const c_void) {
         unsafe {
             (self.vk_cmd_push_constants)(command_buffer.raw_ptr(), layout, stage_flags, offset, size, p_values);
@@ -888,18 +1204,29 @@ impl VkVulkan10 {
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateQueryPool.html>"]
-    pub fn vk_create_query_pool(&self, device: &VkHandle, p_create_info: &VkQueryPoolCreateInfo, p_query_pool: &mut VkNonDispatchableHandle) -> VkResult {
+    /// # Safety
+    /// `device` est valide, comme les handles et les adresses que contient `p_create_info`.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_create_query_pool(&self, device: &VkHandle, p_create_info: &VkQueryPoolCreateInfo, p_query_pool: &mut VkNonDispatchableHandle) -> VkResult {
         unsafe { (self.vk_create_query_pool)(device.raw_ptr(), p_create_info, ptr::null(), p_query_pool) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroyQueryPool.html>"]
-    pub fn vk_destroy_query_pool(&self, device: &VkHandle, query_pool: VkNonDispatchableHandle) {
+    /// # Safety
+    /// `query_pool` vient de `device` et n'a pas encore été détruit. Plus rien ne s'en sert, GPU compris.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_destroy_query_pool(&self, device: &VkHandle, query_pool: VkNonDispatchableHandle) {
         unsafe { (self.vk_destroy_query_pool)(device.raw_ptr(), query_pool, ptr::null()) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkGetQueryPoolResults.html>"]
     /// # Safety
     /// `p_data` doit viser au moins `data_size` octets, accessibles en écriture pendant l'appel.
+    /// `query_pool` vient de `device`, et contient les requêtes demandées.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
     #[allow(clippy::too_many_arguments)] // ceux de Vulkan
     pub unsafe fn vk_get_query_pool_results(
         &self,
@@ -916,7 +1243,11 @@ impl VkVulkan10 {
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdResetQueryPool.html>"]
-    pub fn vk_cmd_reset_query_pool(&self, command_buffer: &VkHandle, query_pool: VkNonDispatchableHandle, first_query: u32, query_count: u32) {
+    /// # Safety
+    /// `command_buffer` est en cours d'enregistrement. Les objets cités existent jusqu'à ce que le GPU ait exécuté la commande.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_cmd_reset_query_pool(&self, command_buffer: &VkHandle, query_pool: VkNonDispatchableHandle, first_query: u32, query_count: u32) {
         unsafe {
             (self.vk_cmd_reset_query_pool)(command_buffer.raw_ptr(), query_pool, first_query, query_count);
         }

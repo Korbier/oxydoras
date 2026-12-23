@@ -76,30 +76,30 @@ fn presente_une_image_et_recree_le_swapchain() {
     let info = VkInstanceCreateInfo::default().application_info(&application).set_enabled_layer_names(&layers).set_enabled_extension_names(&extensions).push_next(&mut messages);
 
     let mut instance = VkHandle::null();
-    verifier(vulkan.v1_0().vk_create_instance(&info, &mut instance), "vkCreateInstance");
+    verifier(unsafe { vulkan.v1_0().vk_create_instance(&info, &mut instance) }, "vkCreateInstance");
 
     // 2. `for_instance` ajoute les extensions de l'instance.
-    let vulkan = vulkan.for_instance(&instance).expect("fonctions de l'instance");
+    let vulkan = unsafe { vulkan.for_instance(&instance) }.expect("fonctions de l'instance");
     let debug = vulkan.ext_debug_utils().expect("activée plus haut");
     let mut messager = VkNonDispatchableHandle::null();
-    verifier(debug.vk_create_debug_utils_messenger_ext(&instance, &ecoute(&recus), &mut messager), "vkCreateDebugUtilsMessengerEXT");
+    verifier(unsafe { debug.vk_create_debug_utils_messenger_ext(&instance, &ecoute(&recus), &mut messager) }, "vkCreateDebugUtilsMessengerEXT");
     let surface = creer_surface_sans_fenetre(&vulkan, &instance);
 
     // 3. Ce que la surface accepte, avec ce GPU.
-    let physical_devices = vulkan.v1_0().vk_enumerate_physical_devices(&instance).expect("liste des GPU");
+    let physical_devices = unsafe { vulkan.v1_0().vk_enumerate_physical_devices(&instance) }.expect("liste des GPU");
     let physical_device = physical_devices[0];
-    let familles = vulkan.v1_0().vk_get_physical_device_queue_family_properties(&physical_device);
+    let familles = unsafe { vulkan.v1_0().vk_get_physical_device_queue_family_properties(&physical_device) };
     let famille = familles.iter().position(|famille| famille.queue_flags.is_graphics()).expect("queue graphique") as u32;
 
     let khr_surface = vulkan.khr_surface().expect("activée plus haut");
     let mut presentable = VkBool32::VK_FALSE;
-    verifier(khr_surface.vk_get_physical_device_surface_support_khr(&physical_device, famille, surface, &mut presentable), "vkGetPhysicalDeviceSurfaceSupportKHR");
+    verifier(unsafe { khr_surface.vk_get_physical_device_surface_support_khr(&physical_device, famille, surface, &mut presentable) }, "vkGetPhysicalDeviceSurfaceSupportKHR");
     assert!(presentable.as_bool());
     let mut capacites = VkSurfaceCapabilitiesKHR::default();
-    verifier(khr_surface.vk_get_physical_device_surface_capabilities_khr(&physical_device, surface, &mut capacites), "vkGetPhysicalDeviceSurfaceCapabilitiesKHR");
-    let formats = khr_surface.vk_get_physical_device_surface_formats_khr(&physical_device, surface).expect("vkGetPhysicalDeviceSurfaceFormatsKHR");
+    verifier(unsafe { khr_surface.vk_get_physical_device_surface_capabilities_khr(&physical_device, surface, &mut capacites) }, "vkGetPhysicalDeviceSurfaceCapabilitiesKHR");
+    let formats = unsafe { khr_surface.vk_get_physical_device_surface_formats_khr(&physical_device, surface) }.expect("vkGetPhysicalDeviceSurfaceFormatsKHR");
     let format = formats[0];
-    let modes = khr_surface.vk_get_physical_device_surface_present_modes_khr(&physical_device, surface).expect("vkGetPhysicalDeviceSurfacePresentModesKHR");
+    let modes = unsafe { khr_surface.vk_get_physical_device_surface_present_modes_khr(&physical_device, surface) }.expect("vkGetPhysicalDeviceSurfacePresentModesKHR");
     assert!(modes.contains(&VkPresentModeKHR::VK_PRESENT_MODE_FIFO_KHR), "FIFO est garanti partout");
 
     // 4. Le device, puis `for_device`, qui ajoute le swapchain et garde les extensions de l'instance.
@@ -108,12 +108,12 @@ fn presente_une_image_et_recree_le_swapchain() {
     let extensions = [VkName::new(KHR_SWAPCHAIN_EXTENSION_NAME)];
     let info = VkDeviceCreateInfo::default().queue_create_infos(&queues).enabled_extension_names(&extensions);
     let mut device = VkHandle::null();
-    verifier(vulkan.v1_0().vk_create_device(&physical_device, &info, &mut device), "vkCreateDevice");
-    let vulkan = vulkan.for_device(&device).expect("fonctions du device");
+    verifier(unsafe { vulkan.v1_0().vk_create_device(&physical_device, &info, &mut device) }, "vkCreateDevice");
+    let vulkan = unsafe { vulkan.for_device(&device) }.expect("fonctions du device");
     let vk = vulkan.v1_0();
     let khr_swapchain = vulkan.khr_swapchain().expect("activée plus haut");
     let mut queue = VkHandle::null();
-    vk.vk_get_device_queue(&device, famille, 0, &mut queue);
+    unsafe { vk.vk_get_device_queue(&device, famille, 0, &mut queue) };
 
     // 5. Le swapchain. Ces réglages dépendent de la fenêtre et du GPU, les autres gardent leur valeur par défaut.
     let demande = |cote| {
@@ -126,7 +126,7 @@ fn presente_une_image_et_recree_le_swapchain() {
             .image_usage(VkImageUsageFlags::VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT)
     };
     let mut ancien = VkNonDispatchableHandle::null();
-    verifier(khr_swapchain.vk_create_swapchain_khr(&device, &demande(64), &mut ancien), "vkCreateSwapchainKHR");
+    verifier(unsafe { khr_swapchain.vk_create_swapchain_khr(&device, &demande(64), &mut ancien) }, "vkCreateSwapchainKHR");
 
     // Puis recréé, comme après un changement de taille de la fenêtre, en choisissant aussi les autres réglages.
     let info = demande(128)
@@ -136,51 +136,55 @@ fn presente_une_image_et_recree_le_swapchain() {
         .clipped(VkBool32::VK_TRUE)
         .old_swapchain(ancien);
     let mut swapchain = VkNonDispatchableHandle::null();
-    verifier(khr_swapchain.vk_create_swapchain_khr(&device, &info, &mut swapchain), "vkCreateSwapchainKHR");
-    khr_swapchain.vk_destroy_swapchain_khr(&device, ancien);
+    verifier(unsafe { khr_swapchain.vk_create_swapchain_khr(&device, &info, &mut swapchain) }, "vkCreateSwapchainKHR");
+    unsafe { khr_swapchain.vk_destroy_swapchain_khr(&device, ancien) };
 
-    let images = khr_swapchain.vk_get_swapchain_images_khr(&device, swapchain).expect("vkGetSwapchainImagesKHR");
+    let images = unsafe { khr_swapchain.vk_get_swapchain_images_khr(&device, swapchain) }.expect("vkGetSwapchainImagesKHR");
     assert!(images.len() >= capacites.min_image_count as usize);
 
     // 6. Une image : l'acquérir, la préparer sur le GPU, la présenter. Les sémaphores ordonnent les trois.
     let mut acquise = VkNonDispatchableHandle::null();
     let mut prete = VkNonDispatchableHandle::null();
-    verifier(vk.vk_create_semaphore(&device, &VkSemaphoreCreateInfo::default(), &mut acquise), "vkCreateSemaphore");
-    verifier(vk.vk_create_semaphore(&device, &VkSemaphoreCreateInfo::default(), &mut prete), "vkCreateSemaphore");
+    verifier(unsafe { vk.vk_create_semaphore(&device, &VkSemaphoreCreateInfo::default(), &mut acquise) }, "vkCreateSemaphore");
+    verifier(unsafe { vk.vk_create_semaphore(&device, &VkSemaphoreCreateInfo::default(), &mut prete) }, "vkCreateSemaphore");
     let mut index = 0;
-    verifier(khr_swapchain.vk_acquire_next_image_khr(&device, swapchain, u64::MAX, acquise, VkNonDispatchableHandle::null(), &mut index), "vkAcquireNextImageKHR");
+    verifier(unsafe { khr_swapchain.vk_acquire_next_image_khr(&device, swapchain, u64::MAX, acquise, VkNonDispatchableHandle::null(), &mut index) }, "vkAcquireNextImageKHR");
 
     let info = VkCommandPoolCreateInfo::default().queue_family_index(famille);
     let mut command_pool = VkNonDispatchableHandle::null();
-    verifier(vk.vk_create_command_pool(&device, &info, &mut command_pool), "vkCreateCommandPool");
+    verifier(unsafe { vk.vk_create_command_pool(&device, &info, &mut command_pool) }, "vkCreateCommandPool");
     let info = VkCommandBufferAllocateInfo::default().command_pool(command_pool).command_buffer_count(1);
     let mut commandes = [VkHandle::null()];
-    verifier(vk.vk_allocate_command_buffers(&device, &info, &mut commandes), "vkAllocateCommandBuffers");
-    verifier(vk.vk_begin_command_buffer(&commandes[0], &VkCommandBufferBeginInfo::default()), "vkBeginCommandBuffer");
+    verifier(unsafe { vk.vk_allocate_command_buffers(&device, &info, &mut commandes) }, "vkAllocateCommandBuffers");
+    verifier(unsafe { vk.vk_begin_command_buffer(&commandes[0], &VkCommandBufferBeginInfo::default()) }, "vkBeginCommandBuffer");
     let vers_presentation = VkImageMemoryBarrier::transition_layout(images[index as usize], format.format, 1, 1, VkImageLayout::VK_IMAGE_LAYOUT_UNDEFINED, VkImageLayout::VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
-    vk.vk_cmd_pipeline_barrier(&commandes[0], VkPipelineStageFlags::VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VkPipelineStageFlags::VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, VkDependencyFlags::empty(), &[], &[], &[vers_presentation]);
-    verifier(vk.vk_end_command_buffer(&commandes[0]), "vkEndCommandBuffer");
+    unsafe {
+        vk.vk_cmd_pipeline_barrier(&commandes[0], VkPipelineStageFlags::VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VkPipelineStageFlags::VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, VkDependencyFlags::empty(), &[], &[], &[vers_presentation])
+    };
+    verifier(unsafe { vk.vk_end_command_buffer(&commandes[0]) }, "vkEndCommandBuffer");
 
     let (attendus, signales) = ([acquise], [prete]);
     let etapes = [VkPipelineStageFlags::VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT];
     let soumission = VkSubmitInfo::default().wait_semaphores(&attendus, &etapes).command_buffers(&commandes).signal_semaphores(&signales);
 
-    verifier(vk.vk_queue_submit(&queue, &[soumission], VkNonDispatchableHandle::null()), "vkQueueSubmit");
+    verifier(unsafe { vk.vk_queue_submit(&queue, &[soumission], VkNonDispatchableHandle::null()) }, "vkQueueSubmit");
 
     let (swapchains, index) = ([swapchain], [index]);
     let info = VkPresentInfoKHR::default().wait_semaphores(&signales).swapchains(&swapchains, &index);
-    verifier(khr_swapchain.vk_queue_present_khr(&queue, &info), "vkQueuePresentKHR");
+    verifier(unsafe { khr_swapchain.vk_queue_present_khr(&queue, &info) }, "vkQueuePresentKHR");
 
     // 7. Tout détruire, dans l'ordre inverse.
-    verifier(vk.vk_device_wait_idle(&device), "vkDeviceWaitIdle");
-    vk.vk_destroy_command_pool(&device, command_pool);
-    vk.vk_destroy_semaphore(&device, prete);
-    vk.vk_destroy_semaphore(&device, acquise);
-    khr_swapchain.vk_destroy_swapchain_khr(&device, swapchain);
-    vk.vk_destroy_device(&device);
-    vulkan.khr_surface().expect("gardée par for_device").vk_destroy_surface_khr(&instance, surface);
-    vulkan.ext_debug_utils().expect("gardée par for_device").vk_destroy_debug_utils_messenger_ext(&instance, messager);
-    vk.vk_destroy_instance(&instance);
+    verifier(unsafe { vk.vk_device_wait_idle(&device) }, "vkDeviceWaitIdle");
+    unsafe {
+        vk.vk_destroy_command_pool(&device, command_pool);
+        vk.vk_destroy_semaphore(&device, prete);
+        vk.vk_destroy_semaphore(&device, acquise);
+        khr_swapchain.vk_destroy_swapchain_khr(&device, swapchain);
+        vk.vk_destroy_device(&device);
+        vulkan.khr_surface().expect("gardée par for_device").vk_destroy_surface_khr(&instance, surface);
+        vulkan.ext_debug_utils().expect("gardée par for_device").vk_destroy_debug_utils_messenger_ext(&instance, messager);
+        vk.vk_destroy_instance(&instance);
+    }
 
     let recus = recus.into_inner().unwrap();
     assert!(recus.is_empty(), "les validation layers signalent :\n{}", recus.join("\n"));
@@ -192,8 +196,8 @@ fn signale_une_extension_non_activee() {
     let application = VkApplicationInfo::default().api_version(VK_VERSION_1_3);
     let info = VkInstanceCreateInfo::default().application_info(&application);
     let mut instance = VkHandle::null();
-    verifier(vulkan.v1_0().vk_create_instance(&info, &mut instance), "vkCreateInstance");
-    let vulkan = vulkan.for_instance(&instance).expect("fonctions de l'instance");
+    verifier(unsafe { vulkan.v1_0().vk_create_instance(&info, &mut instance) }, "vkCreateInstance");
+    let vulkan = unsafe { vulkan.for_instance(&instance) }.expect("fonctions de l'instance");
 
     // Aucune extension demandée : une erreur qui donne le nom, pas un arrêt.
     let erreur = vulkan.ext_debug_utils().unwrap_err();
@@ -201,15 +205,17 @@ fn signale_une_extension_non_activee() {
     assert!(vulkan.khr_surface().is_err());
     assert!(vulkan.khr_win32_surface().is_err());
 
-    let physical_devices = vulkan.v1_0().vk_enumerate_physical_devices(&instance).expect("liste des GPU");
+    let physical_devices = unsafe { vulkan.v1_0().vk_enumerate_physical_devices(&instance) }.expect("liste des GPU");
     let priorites = [1.0];
     let queues = [VkDeviceQueueCreateInfo::default().queue_priorities(&priorites)];
     let info = VkDeviceCreateInfo::default().queue_create_infos(&queues);
     let mut device = VkHandle::null();
-    verifier(vulkan.v1_0().vk_create_device(&physical_devices[0], &info, &mut device), "vkCreateDevice");
-    let vulkan = vulkan.for_device(&device).expect("fonctions du device");
+    verifier(unsafe { vulkan.v1_0().vk_create_device(&physical_devices[0], &info, &mut device) }, "vkCreateDevice");
+    let vulkan = unsafe { vulkan.for_device(&device) }.expect("fonctions du device");
     assert!(matches!(vulkan.khr_swapchain().unwrap_err(), VkLoadError::Extension { name } if name == KHR_SWAPCHAIN_EXTENSION_NAME));
 
-    vulkan.v1_0().vk_destroy_device(&device);
-    vulkan.v1_0().vk_destroy_instance(&instance);
+    unsafe {
+        vulkan.v1_0().vk_destroy_device(&device);
+        vulkan.v1_0().vk_destroy_instance(&instance);
+    }
 }

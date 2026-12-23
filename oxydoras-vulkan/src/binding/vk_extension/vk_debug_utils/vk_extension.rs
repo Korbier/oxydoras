@@ -19,7 +19,9 @@ pub struct VkExtDebugUtils {
 }
 
 impl VkExtDebugUtils {
-    pub(crate) fn new(vulkan: &vk_vulkan_1_0::vk_vulkan::VkVulkan10, instance: &VkHandle) -> Result<Self, VkLoadError> {
+    /// # Safety
+    /// `instance` est valide.
+    pub(crate) unsafe fn new(vulkan: &vk_vulkan_1_0::vk_vulkan::VkVulkan10, instance: &VkHandle) -> Result<Self, VkLoadError> {
         // SAFETY: chaque type est la signature de la fonction demandée.
         unsafe {
             Ok(Self {
@@ -36,16 +38,24 @@ type VkDestroyDebugUtilsMessengerEXT = unsafe extern "system" fn(instance: VkHan
 
 // SAFETY (tous les appels de ce bloc) : chaque fonction vient de `new`, avec sa signature, et la bibliothèque reste
 // chargée tant que `VkVulkan` existe. Les pointeurs viennent de références ou de slices valides pendant l'appel. La
-// validité des handles et l'ordre des appels restent à la charge de l'appelant : les validation layers les vérifient.
+// validité des handles et l'ordre des appels sont garantis par l'appelant : voir `# Safety` sur chaque fonction.
 impl VkExtDebugUtils {
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkCreateDebugUtilsMessengerEXT.html>"]
-    pub fn vk_create_debug_utils_messenger_ext(&self, instance: &VkHandle, create_info: &VkDebugUtilsMessengerCreateInfoEXT, messenger: &mut VkNonDispatchableHandle) -> VkResult {
+    /// # Safety
+    /// La fonction de rappel de `create_info` ne doit pas paniquer, et `p_user_data` reste valide tant que `messenger` existe.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_create_debug_utils_messenger_ext(&self, instance: &VkHandle, create_info: &VkDebugUtilsMessengerCreateInfoEXT, messenger: &mut VkNonDispatchableHandle) -> VkResult {
         unsafe { (self.vk_create_debug_utils_messenger_ext)(*instance, create_info, ptr::null(), messenger) }
     }
 
     /// À appeler avant la destruction de l'instance.
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroyDebugUtilsMessengerEXT.html>"]
-    pub fn vk_destroy_debug_utils_messenger_ext(&self, instance: &VkHandle, messenger: VkNonDispatchableHandle) {
+    /// # Safety
+    /// `messenger` vient de `instance` et n'a pas encore été détruit. Plus rien ne s'en sert, GPU compris.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_destroy_debug_utils_messenger_ext(&self, instance: &VkHandle, messenger: VkNonDispatchableHandle) {
         unsafe { (self.vk_destroy_debug_utils_messenger_ext)(*instance, messenger, ptr::null()) }
     }
 }

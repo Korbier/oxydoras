@@ -22,7 +22,7 @@ fn dessine_un_triangle() {
         // Une image neuve n'a pas de disposition : la barrière la prépare pour le rendu.
         let mut vers_rendu = VkImageMemoryBarrier::transition_layout(image.handle, Image::FORMAT, 1, 1, VkImageLayout::VK_IMAGE_LAYOUT_UNDEFINED, VkImageLayout::VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
         vers_rendu.dst_access_mask = VkAccessFlags::VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-        vk.vk_cmd_pipeline_barrier(commandes, VkPipelineStageFlags::VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VkPipelineStageFlags::VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VkDependencyFlags::empty(), &[], &[], &[vers_rendu]);
+        unsafe { vk.vk_cmd_pipeline_barrier(commandes, VkPipelineStageFlags::VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VkPipelineStageFlags::VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VkDependencyFlags::empty(), &[], &[], &[vers_rendu]) };
 
         triangle.dessiner(&contexte, commandes, image.view, image.taille);
 
@@ -30,7 +30,7 @@ fn dessine_un_triangle() {
         let mut vers_copie = VkImageMemoryBarrier::transition_layout(image.handle, Image::FORMAT, 1, 1, VkImageLayout::VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VkImageLayout::VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
         vers_copie.src_access_mask = VkAccessFlags::VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
         vers_copie.dst_access_mask = VkAccessFlags::VK_ACCESS_TRANSFER_READ_BIT;
-        vk.vk_cmd_pipeline_barrier(commandes, VkPipelineStageFlags::VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VkPipelineStageFlags::VK_PIPELINE_STAGE_TRANSFER_BIT, VkDependencyFlags::empty(), &[], &[], &[vers_copie]);
+        unsafe { vk.vk_cmd_pipeline_barrier(commandes, VkPipelineStageFlags::VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VkPipelineStageFlags::VK_PIPELINE_STAGE_TRANSFER_BIT, VkDependencyFlags::empty(), &[], &[], &[vers_copie]) };
     });
 
     let pixels = image.lire_pixels(&contexte);

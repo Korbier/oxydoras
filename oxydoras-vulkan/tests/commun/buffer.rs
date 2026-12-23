@@ -23,16 +23,16 @@ impl Buffer {
         // Vulkan sépare la ressource de sa mémoire : créer, demander les besoins, allouer, associer.
         let info = VkBufferCreateInfo::default().size(taille).usage(usage);
         let mut handle = VkNonDispatchableHandle::null();
-        verifier(vk.vk_create_buffer(device, &info, &mut handle), "vkCreateBuffer");
+        verifier(unsafe { vk.vk_create_buffer(device, &info, &mut handle) }, "vkCreateBuffer");
         let mut besoins = VkMemoryRequirements::default();
-        vk.vk_get_buffer_memory_requirements(device, handle, &mut besoins);
+        unsafe { vk.vk_get_buffer_memory_requirements(device, handle, &mut besoins) };
 
         // HOST_VISIBLE : accessible au CPU. HOST_COHERENT : sans vider les caches à la main.
         let memoire = contexte.allouer(&besoins, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-        verifier(vk.vk_bind_buffer_memory(device, handle, memoire, 0), "vkBindBufferMemory");
+        verifier(unsafe { vk.vk_bind_buffer_memory(device, handle, memoire, 0) }, "vkBindBufferMemory");
 
         let mut donnees = std::ptr::null_mut();
-        verifier(vk.vk_map_memory(device, memoire, 0, taille, VkMemoryMapFlags::empty(), &mut donnees), "vkMapMemory");
+        verifier(unsafe { vk.vk_map_memory(device, memoire, 0, taille, VkMemoryMapFlags::empty(), &mut donnees) }, "vkMapMemory");
         Self { handle, taille, memoire, donnees }
     }
 
@@ -52,7 +52,7 @@ impl Buffer {
 
     pub fn detruire(self, contexte: &Contexte) {
         let vk = contexte.vulkan.v1_0();
-        vk.vk_destroy_buffer(&contexte.device, self.handle);
-        vk.vk_free_memory(&contexte.device, self.memoire); // libérer la mémoire met aussi fin au mapping
+        unsafe { vk.vk_destroy_buffer(&contexte.device, self.handle) };
+        unsafe { vk.vk_free_memory(&contexte.device, self.memoire) }; // libérer la mémoire met aussi fin au mapping
     }
 }

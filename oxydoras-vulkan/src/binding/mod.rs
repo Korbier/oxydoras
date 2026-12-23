@@ -1,3 +1,20 @@
+//! Les fonctions de Vulkan, telles quelles : les wrappers en font une interface sûre.
+//!
+//! # Contrat commun
+//!
+//! Vulkan ne vérifie presque rien : un handle détruit ou d'un autre device mène à un comportement indéfini. Toute
+//! fonction qui reçoit un handle ou une description est donc `unsafe`. Écrire `unsafe { ... }`, c'est garantir que :
+//!
+//! 1. Chaque handle est valide : créé, pas encore détruit, et nul seulement là où Vulkan l'accepte.
+//! 2. Les handles d'un même appel viennent du même device, ou de la même instance, que la table de fonctions.
+//! 3. Les adresses écrites à la main dans une structure visent des données valides pendant l'appel. Celles données par
+//!    une référence le sont déjà : le compilateur s'en charge.
+//! 4. Aucun autre thread n'utilise en même temps un objet que Vulkan demande de protéger (« externally synchronized »).
+//! 5. Les autres règles de la page Vulkan de la fonction (« Valid Usage ») sont respectées. Les validation layers en
+//!    vérifient la plupart pendant l'exécution.
+//!
+//! La section `# Safety` de chaque fonction ajoute ce qui lui est propre.
+
 use std::ptr;
 use crate::binding::vk_vulkan_1_0::vk_constants::VkResult;
 

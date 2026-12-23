@@ -82,25 +82,27 @@ fn libere_un_descriptor_set() {
 
     let mut layout = VkNonDispatchableHandle::null();
     let info = VkDescriptorSetLayoutCreateInfo::default();
-    verifier(vk.vk_create_descriptor_set_layout(device, &info, &mut layout), "vkCreateDescriptorSetLayout");
+    verifier(unsafe { vk.vk_create_descriptor_set_layout(device, &info, &mut layout) }, "vkCreateDescriptorSetLayout");
 
     // Sans ce flag, les sets ne se libèrent qu'avec leur pool.
     let info = VkDescriptorPoolCreateInfo::default().flags(VkDescriptorPoolCreateFlags::VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT).max_sets(1);
 
     let mut pool = VkNonDispatchableHandle::null();
-    verifier(vk.vk_create_descriptor_pool(device, &info, &mut pool), "vkCreateDescriptorPool");
+    verifier(unsafe { vk.vk_create_descriptor_pool(device, &info, &mut pool) }, "vkCreateDescriptorPool");
 
     // Le pool n'a qu'une place : le second tour ne passe que si le premier l'a rendue.
     let layouts = [layout];
     let info = VkDescriptorSetAllocateInfo::default().descriptor_pool(pool).set_layouts(&layouts);
     for _ in 0..2 {
         let mut sets = [VkNonDispatchableHandle::null()];
-        verifier(vk.vk_allocate_descriptor_sets(device, &info, &mut sets), "vkAllocateDescriptorSets");
-        verifier(vk.vk_free_descriptor_sets(device, pool, &sets), "vkFreeDescriptorSets");
+        verifier(unsafe { vk.vk_allocate_descriptor_sets(device, &info, &mut sets) }, "vkAllocateDescriptorSets");
+        verifier(unsafe { vk.vk_free_descriptor_sets(device, pool, &sets) }, "vkFreeDescriptorSets");
     }
 
-    vk.vk_destroy_descriptor_pool(device, pool);
-    vk.vk_destroy_descriptor_set_layout(device, layout);
+    unsafe {
+        vk.vk_destroy_descriptor_pool(device, pool);
+        vk.vk_destroy_descriptor_set_layout(device, layout);
+    }
 }
 
 #[test]

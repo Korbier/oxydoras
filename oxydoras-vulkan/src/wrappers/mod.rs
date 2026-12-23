@@ -2,6 +2,22 @@
 //! Surface, Swapchain, and more.
 //!
 //! Le préfixe `Raw` les distingue du binding (`VkBuffer`) et de toolkit, qui porte les noms simples (`Buffer`).
+//!
+//! # Ce que les wrappers garantissent
+//!
+//! C'est ici que se trouvent les blocs `unsafe` qui appellent le binding. Un wrapper garantit que :
+//!
+//! - son handle est valide tant qu'il existe, et n'est détruit qu'une fois, dans `Drop` ;
+//! - ses parents vivent plus longtemps que lui, grâce à un `Arc` ;
+//! - un seul thread s'en sert, car les handles ne sont ni `Send` ni `Sync`.
+//!
+//! # Ce qui reste à l'appelant
+//!
+//! Le compilateur ne peut pas vérifier ces points. Les validation layers les signalent pendant l'exécution :
+//!
+//! - attendre que le GPU ait fini, par exemple avec `RawDevice::wait_idle`, avant de laisser partir un objet qu'il utilise ;
+//! - ne combiner que des objets du même device ;
+//! - donner des descriptions permises par Vulkan et par le GPU : tailles, formats, types de mémoire, extensions activées.
 
 pub mod device;
 pub mod instance;

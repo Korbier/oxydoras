@@ -56,7 +56,8 @@ impl Buffer {
             return Err(VkError::BufferNotHostVisible);
         }
 
-        let result = self.raw_device.vulkan().v1_0().vk_map_memory(&self.raw_device.vk_handle, self.raw_device_memory.handle(), 0, self.raw_buffer.size(), VkMemoryMapFlags::default(), &mut self.data);
+        // SAFETY: la mémoire appartient à ce buffer, fait au moins cette taille, et n'est pas déjà mappée : `data` serait non nul.
+        let result = unsafe { self.raw_device.vulkan().v1_0().vk_map_memory(&self.raw_device.vk_handle, self.raw_device_memory.handle(), 0, self.raw_buffer.size(), VkMemoryMapFlags::default(), &mut self.data) };
         if result != VkResult::VK_SUCCESS {
             return Err(result.into());
         }
@@ -71,7 +72,8 @@ impl Buffer {
             return;
         }
 
-        self.raw_device.vulkan().v1_0().vk_unmap_memory(&self.raw_device.vk_handle, self.raw_device_memory.handle());
+        // SAFETY: la mémoire est mappée, et `data` n'est plus lu ensuite.
+        unsafe { self.raw_device.vulkan().v1_0().vk_unmap_memory(&self.raw_device.vk_handle, self.raw_device_memory.handle()) };
         self.data = ptr::null_mut();
         self.mapped = false;
     }
@@ -122,7 +124,8 @@ impl Buffer {
 impl Drop for Buffer {
     fn drop(&mut self) {
         if self.mapped {
-            self.raw_device.vulkan().v1_0().vk_unmap_memory(&self.raw_device.vk_handle, self.raw_device_memory.handle());
+            // SAFETY: la mémoire est mappée, et `data` n'est plus lu ensuite.
+            unsafe { self.raw_device.vulkan().v1_0().vk_unmap_memory(&self.raw_device.vk_handle, self.raw_device_memory.handle()) };
         }
     }
 }

@@ -26,15 +26,15 @@ fn cree_une_instance_et_liste_les_gpu() {
     let info = VkInstanceCreateInfo::default().application_info(&application);
 
     let mut instance = VkHandle::null();
-    verifier(vulkan.v1_0().vk_create_instance(&info, &mut instance), "vkCreateInstance");
+    verifier(unsafe { vulkan.v1_0().vk_create_instance(&info, &mut instance) }, "vkCreateInstance");
     assert!(!instance.is_null());
 
-    let physical_devices = vulkan.v1_0().vk_enumerate_physical_devices(&instance).expect("vkEnumeratePhysicalDevices");
+    let physical_devices = unsafe { vulkan.v1_0().vk_enumerate_physical_devices(&instance) }.expect("vkEnumeratePhysicalDevices");
     assert!(!physical_devices.is_empty(), "aucun pilote Vulkan trouvé");
 
     for physical_device in &physical_devices {
         let mut proprietes = VkPhysicalDeviceProperties::default();
-        vulkan.v1_0().vk_get_physical_device_properties(physical_device, &mut proprietes);
+        unsafe { vulkan.v1_0().vk_get_physical_device_properties(physical_device, &mut proprietes) };
 
         let nom = proprietes.name();
         println!("{} ({})", nom.to_string_lossy(), proprietes.device_type); // visible avec --nocapture
@@ -43,7 +43,7 @@ fn cree_une_instance_et_liste_les_gpu() {
         assert!(proprietes.api_version >= VK_VERSION_1_0);
     }
 
-    vulkan.v1_0().vk_destroy_instance(&instance);
+    unsafe { vulkan.v1_0().vk_destroy_instance(&instance) };
 }
 
 #[test]
@@ -54,7 +54,7 @@ fn refuse_une_layer_inconnue() {
     let info = VkInstanceCreateInfo::default().set_enabled_layer_names(&layers);
     let mut instance = VkHandle::null();
 
-    let resultat = vulkan.v1_0().vk_create_instance(&info, &mut instance);
+    let resultat = unsafe { vulkan.v1_0().vk_create_instance(&info, &mut instance) };
     assert_eq!(resultat, VkResult::VK_ERROR_LAYER_NOT_PRESENT);
 }
 

@@ -70,11 +70,11 @@ fn le_swapchain_garde_ses_parents_en_vie() -> Result<(), VkError> {
     let famille = physical_device.raw_physical_device().queue_families().iter().position(|famille| famille.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
     let khr_surface = instance.vulkan().khr_surface()?;
     let mut presentable = VkBool32::VK_FALSE;
-    khr_surface.vk_get_physical_device_surface_support_khr(&handle, famille, surface.handle(), &mut presentable).into_result()?;
+    unsafe { khr_surface.vk_get_physical_device_surface_support_khr(&handle, famille, surface.handle(), &mut presentable) }.into_result()?;
     assert!(presentable.as_bool());
     let mut capacites = VkSurfaceCapabilitiesKHR::default();
-    khr_surface.vk_get_physical_device_surface_capabilities_khr(&handle, surface.handle(), &mut capacites).into_result()?;
-    let formats = khr_surface.vk_get_physical_device_surface_formats_khr(&handle, surface.handle())?;
+    unsafe { khr_surface.vk_get_physical_device_surface_capabilities_khr(&handle, surface.handle(), &mut capacites) }.into_result()?;
+    let formats = unsafe { khr_surface.vk_get_physical_device_surface_formats_khr(&handle, surface.handle()) }?;
 
     let extensions = [VkName::new(KHR_SWAPCHAIN_EXTENSION_NAME)];
     let description = DeviceDescription {

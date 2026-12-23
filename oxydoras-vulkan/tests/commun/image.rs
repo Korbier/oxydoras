@@ -28,17 +28,17 @@ impl Image {
 
         let info = VkImageCreateInfo::default().format(Self::FORMAT).extent(VkExtent3D::from(taille)).usage(VkImageUsageFlags::VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VkImageUsageFlags::VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
         let mut handle = VkNonDispatchableHandle::null();
-        verifier(vk.vk_create_image(device, &info, &mut handle), "vkCreateImage");
+        verifier(unsafe { vk.vk_create_image(device, &info, &mut handle) }, "vkCreateImage");
 
         // DEVICE_LOCAL : la mémoire la plus rapide pour le GPU. Le CPU n'y a pas forcément accès.
         let mut besoins = VkMemoryRequirements::default();
-        vk.vk_get_image_memory_requirements(device, handle, &mut besoins);
+        unsafe { vk.vk_get_image_memory_requirements(device, handle, &mut besoins) };
         let memoire = contexte.allouer(&besoins, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
-        verifier(vk.vk_bind_image_memory(device, handle, memoire, 0), "vkBindImageMemory");
+        verifier(unsafe { vk.vk_bind_image_memory(device, handle, memoire, 0) }, "vkBindImageMemory");
 
         let info = VkImageViewCreateInfo::default().image(handle).format(Self::FORMAT).subresource_range(VkImageSubresourceRange { aspect_mask: VkImageAspectFlags::VK_IMAGE_ASPECT_COLOR_BIT, ..Default::default() });
         let mut view = VkNonDispatchableHandle::null();
-        verifier(vk.vk_create_image_view(device, &info, &mut view), "vkCreateImageView");
+        verifier(unsafe { vk.vk_create_image_view(device, &info, &mut view) }, "vkCreateImageView");
 
         Self { handle, view, taille, memoire }
     }
@@ -58,7 +58,7 @@ impl Image {
         contexte.executer(|commandes| {
             copier_image_vers_buffer(contexte, commandes, self.handle, buffer.handle, &region);
             let barriere = VkBufferMemoryBarrier::default().src_access_mask(VkAccessFlags::VK_ACCESS_TRANSFER_WRITE_BIT).dst_access_mask(VkAccessFlags::VK_ACCESS_HOST_READ_BIT).buffer(buffer.handle).size(buffer.taille);
-            contexte.vulkan.v1_0().vk_cmd_pipeline_barrier(commandes, VkPipelineStageFlags::VK_PIPELINE_STAGE_TRANSFER_BIT, VkPipelineStageFlags::VK_PIPELINE_STAGE_HOST_BIT, VkDependencyFlags::empty(), &[], &[barriere], &[]);
+            unsafe { contexte.vulkan.v1_0().vk_cmd_pipeline_barrier(commandes, VkPipelineStageFlags::VK_PIPELINE_STAGE_TRANSFER_BIT, VkPipelineStageFlags::VK_PIPELINE_STAGE_HOST_BIT, VkDependencyFlags::empty(), &[], &[barriere], &[]) };
         });
 
         let pixels = buffer.lire().as_chunks::<4>().0.to_vec();
@@ -68,9 +68,11 @@ impl Image {
 
     pub fn detruire(self, contexte: &Contexte) {
         let vk = contexte.vulkan.v1_0();
-        vk.vk_destroy_image_view(&contexte.device, self.view);
-        vk.vk_destroy_image(&contexte.device, self.handle);
-        vk.vk_free_memory(&contexte.device, self.memoire);
+        unsafe {
+            vk.vk_destroy_image_view(&contexte.device, self.view);
+            vk.vk_destroy_image(&contexte.device, self.handle);
+            vk.vk_free_memory(&contexte.device, self.memoire);
+        }
     }
 }
 
@@ -78,7 +80,7 @@ type CmdCopyImageToBuffer = unsafe extern "system" fn(VkHandle, VkNonDispatchabl
 
 /// `vkCmdCopyImageToBuffer`, que le binding ne propose pas encore : elle est chargée à la main.
 fn copier_image_vers_buffer(contexte: &Contexte, commandes: &VkHandle, image: VkNonDispatchableHandle, buffer: VkNonDispatchableHandle, region: &VkBufferImageCopy) {
-    let fonction = contexte.vulkan.v1_0().vk_get_instance_proc_addr(&contexte.instance, c"vkCmdCopyImageToBuffer");
+    let fonction = unsafe { contexte.vulkan.v1_0().vk_get_instance_proc_addr(&contexte.instance, c"vkCmdCopyImageToBuffer") };
 
     // SAFETY: le type est la signature de la commande, et `region` vit pendant l'appel.
     unsafe {

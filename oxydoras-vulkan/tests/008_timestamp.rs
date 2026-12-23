@@ -16,7 +16,7 @@ fn mesure_une_copie() {
     let (vk, device) = (contexte.vulkan.v1_0(), &contexte.device);
 
     // Une queue peut ne pas savoir mesurer le temps : elle annonce alors 0 bit.
-    let familles = vk.vk_get_physical_device_queue_family_properties(&contexte.physical_device);
+    let familles = unsafe { vk.vk_get_physical_device_queue_family_properties(&contexte.physical_device) };
     if familles[contexte.famille as usize].timestamp_valid_bits == 0 {
         eprintln!("test ignoré : cette queue ne gère pas les timestamps");
         return;
@@ -30,16 +30,18 @@ fn mesure_une_copie() {
     // Le GPU écrit ses mesures dans un query pool.
     let info = VkQueryPoolCreateInfo::default().query_count(2); // des timestamps par défaut
     let mut mesures = VkNonDispatchableHandle::null();
-    verifier(vk.vk_create_query_pool(device, &info, &mut mesures), "vkCreateQueryPool");
+    verifier(unsafe { vk.vk_create_query_pool(device, &info, &mut mesures) }, "vkCreateQueryPool");
 
     contexte.executer(|commandes| {
         let v1_3 = contexte.vulkan.v1_3();
-        vk.vk_cmd_reset_query_pool(commandes, mesures, 0, 2);
-        v1_3.vk_cmd_write_timestamp_2(commandes, VkPipelineStageFlags2::VK_PIPELINE_STAGE_2_NONE, mesures, 0);
-        vk.vk_cmd_copy_buffer(commandes, source.handle, destination.handle, &[VkBufferCopy::full(taille)]);
+        unsafe {
+            vk.vk_cmd_reset_query_pool(commandes, mesures, 0, 2);
+            v1_3.vk_cmd_write_timestamp_2(commandes, VkPipelineStageFlags2::VK_PIPELINE_STAGE_2_NONE, mesures, 0);
+            vk.vk_cmd_copy_buffer(commandes, source.handle, destination.handle, &[VkBufferCopy::full(taille)]);
+        }
 
         // `COPY` attend la fin de la copie. Cette étape ne tient que sur 64 bits, d'où la version 2.
-        v1_3.vk_cmd_write_timestamp_2(commandes, VkPipelineStageFlags2::VK_PIPELINE_STAGE_2_COPY_BIT, mesures, 1);
+        unsafe { v1_3.vk_cmd_write_timestamp_2(commandes, VkPipelineStageFlags2::VK_PIPELINE_STAGE_2_COPY_BIT, mesures, 1) };
     });
 
     let mut temps = [0u64; 2];
@@ -52,11 +54,11 @@ fn mesure_une_copie() {
 
     // Un timestamp compte des unités propres au GPU, de `timestamp_period` nanosecondes.
     let mut proprietes = VkPhysicalDeviceProperties::default();
-    vk.vk_get_physical_device_properties(&contexte.physical_device, &mut proprietes);
+    unsafe { vk.vk_get_physical_device_properties(&contexte.physical_device, &mut proprietes) };
     let duree = (temps[1] - temps[0]) as f64 * proprietes.limits.timestamp_period as f64;
     println!("copie de 16 Mio : {:.2} ms", duree / 1e6); // visible avec --nocapture
 
-    vk.vk_destroy_query_pool(device, mesures);
+    unsafe { vk.vk_destroy_query_pool(device, mesures) };
     source.detruire(&contexte);
     destination.detruire(&contexte);
 }

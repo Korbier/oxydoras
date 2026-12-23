@@ -115,14 +115,14 @@ impl Rendu {
         let hinstance = win32.hinstance.expect("hinstance").get() as *mut c_void;
         let hwnd = win32.hwnd.get() as *mut c_void;
         let mut surface = VkNonDispatchableHandle::null();
-        verifier(contexte.vulkan.khr_win32_surface().expect("activée plus haut").vk_create_win32_surface_khr(&contexte.instance, hinstance, hwnd, &mut surface), "vkCreateWin32SurfaceKHR");
+        verifier(unsafe { contexte.vulkan.khr_win32_surface().expect("activée plus haut").vk_create_win32_surface_khr(&contexte.instance, hinstance, hwnd, &mut surface) }, "vkCreateWin32SurfaceKHR");
 
         // 2. La queue doit savoir présenter, et le format convenir à l'écran.
         let khr_surface = contexte.vulkan.khr_surface().expect("activée plus haut");
         let mut presentable = VkBool32::VK_FALSE;
-        verifier(khr_surface.vk_get_physical_device_surface_support_khr(&contexte.physical_device, contexte.famille, surface, &mut presentable), "vkGetPhysicalDeviceSurfaceSupportKHR");
+        verifier(unsafe { khr_surface.vk_get_physical_device_surface_support_khr(&contexte.physical_device, contexte.famille, surface, &mut presentable) }, "vkGetPhysicalDeviceSurfaceSupportKHR");
         assert!(presentable.as_bool(), "cette queue ne sait pas présenter dans la fenêtre");
-        let formats = khr_surface.vk_get_physical_device_surface_formats_khr(&contexte.physical_device, surface).expect("vkGetPhysicalDeviceSurfaceFormatsKHR");
+        let formats = unsafe { khr_surface.vk_get_physical_device_surface_formats_khr(&contexte.physical_device, surface) }.expect("vkGetPhysicalDeviceSurfaceFormatsKHR");
 
         // UNORM affiche les mêmes couleurs que le test. À défaut, le premier format proposé.
         let format = *formats.iter().find(|format| [VkFormat::VK_FORMAT_B8G8R8A8_UNORM, VkFormat::VK_FORMAT_R8G8B8A8_UNORM].contains(&format.format)).unwrap_or(&formats[0]);
@@ -130,13 +130,13 @@ impl Rendu {
         // 3. De quoi enregistrer une image à la fois, en réutilisant le même command buffer.
         let info = VkCommandPoolCreateInfo::default().flags(VkCommandPoolCreateFlags::VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT).queue_family_index(contexte.famille);
         let mut command_pool = VkNonDispatchableHandle::null();
-        verifier(vk.vk_create_command_pool(device, &info, &mut command_pool), "vkCreateCommandPool");
+        verifier(unsafe { vk.vk_create_command_pool(device, &info, &mut command_pool) }, "vkCreateCommandPool");
         let info = VkCommandBufferAllocateInfo::default().command_pool(command_pool).command_buffer_count(1);
         let mut commandes = [VkHandle::null()];
-        verifier(vk.vk_allocate_command_buffers(device, &info, &mut commandes), "vkAllocateCommandBuffers");
+        verifier(unsafe { vk.vk_allocate_command_buffers(device, &info, &mut commandes) }, "vkAllocateCommandBuffers");
         let acquise = creer_semaphore(&contexte);
         let mut terminee = VkNonDispatchableHandle::null();
-        verifier(vk.vk_create_fence(device, &VkFenceCreateInfo::default(), &mut terminee), "vkCreateFence");
+        verifier(unsafe { vk.vk_create_fence(device, &VkFenceCreateInfo::default(), &mut terminee) }, "vkCreateFence");
 
         let triangle = Triangle::new(&contexte, format.format);
         let mut rendu = Self {
@@ -161,14 +161,19 @@ impl Rendu {
         let vk = self.contexte.vulkan.v1_0();
         let device = &self.contexte.device;
         let khr_swapchain = self.contexte.vulkan.khr_swapchain().expect("activée à la création");
-        verifier(vk.vk_device_wait_idle(device), "vkDeviceWaitIdle");
+        verifier(unsafe { vk.vk_device_wait_idle(device) }, "vkDeviceWaitIdle");
         for image in self.images.drain(..) {
-            vk.vk_destroy_image_view(device, image.view);
-            vk.vk_destroy_semaphore(device, image.dessinee);
+            unsafe {
+                vk.vk_destroy_image_view(device, image.view);
+                vk.vk_destroy_semaphore(device, image.dessinee);
+            }
         }
 
         let mut capacites = VkSurfaceCapabilitiesKHR::default();
-        verifier(self.contexte.vulkan.khr_surface().expect("activée à la création").vk_get_physical_device_surface_capabilities_khr(&self.contexte.physical_device, self.surface, &mut capacites), "vkGetPhysicalDeviceSurfaceCapabilitiesKHR");
+        verifier(
+            unsafe { self.contexte.vulkan.khr_surface().expect("activée à la création").vk_get_physical_device_surface_capabilities_khr(&self.contexte.physical_device, self.surface, &mut capacites) },
+            "vkGetPhysicalDeviceSurfaceCapabilitiesKHR",
+        );
         self.taille = capacites.current_extent;
         let ancien = std::mem::take(&mut self.swapchain);
 
@@ -194,18 +199,18 @@ impl Rendu {
                 .clipped(VkBool32::VK_TRUE)
                 .old_swapchain(ancien);
 
-            verifier(khr_swapchain.vk_create_swapchain_khr(device, &info, &mut self.swapchain), "vkCreateSwapchainKHR");
+            verifier(unsafe { khr_swapchain.vk_create_swapchain_khr(device, &info, &mut self.swapchain) }, "vkCreateSwapchainKHR");
 
-            let handles = khr_swapchain.vk_get_swapchain_images_khr(device, self.swapchain).expect("vkGetSwapchainImagesKHR");
+            let handles = unsafe { khr_swapchain.vk_get_swapchain_images_khr(device, self.swapchain) }.expect("vkGetSwapchainImagesKHR");
             for handle in handles {
                 let info = VkImageViewCreateInfo::default().image(handle).format(self.format.format).subresource_range(VkImageSubresourceRange { aspect_mask: VkImageAspectFlags::VK_IMAGE_ASPECT_COLOR_BIT, ..Default::default() });
                 let mut view = VkNonDispatchableHandle::null();
-                verifier(vk.vk_create_image_view(device, &info, &mut view), "vkCreateImageView");
+                verifier(unsafe { vk.vk_create_image_view(device, &info, &mut view) }, "vkCreateImageView");
                 self.images.push(ImageEcran { handle, view, dessinee: creer_semaphore(&self.contexte) });
             }
         }
         if !ancien.is_null() {
-            khr_swapchain.vk_destroy_swapchain_khr(device, ancien);
+            unsafe { khr_swapchain.vk_destroy_swapchain_khr(device, ancien) };
         }
     }
 
@@ -220,7 +225,7 @@ impl Rendu {
 
         // 1. Acquérir une image. Le GPU attendra le sémaphore `acquise` avant d'y écrire.
         let mut index = 0;
-        let resultat = khr_swapchain.vk_acquire_next_image_khr(device, self.swapchain, u64::MAX, self.acquise, VkNonDispatchableHandle::null(), &mut index);
+        let resultat = unsafe { khr_swapchain.vk_acquire_next_image_khr(device, self.swapchain, u64::MAX, self.acquise, VkNonDispatchableHandle::null(), &mut index) };
         match resultat {
             // SUBOPTIMAL : l'image reste utilisable, et la présentation redonnera ce résultat.
             VkResult::VK_SUCCESS | VkResult::VK_SUBOPTIMAL_KHR => {}
@@ -239,17 +244,17 @@ impl Rendu {
         let etapes = [VkPipelineStageFlags::VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT];
         let soumission = VkSubmitInfo::default().wait_semaphores(&attendus, &etapes).command_buffers(&self.commandes).signal_semaphores(&signales);
 
-        verifier(vk.vk_queue_submit(&self.contexte.queue, &[soumission], self.terminee), "vkQueueSubmit");
+        verifier(unsafe { vk.vk_queue_submit(&self.contexte.queue, &[soumission], self.terminee) }, "vkQueueSubmit");
 
         // 3. Présenter, une fois le dessin fini.
         let (swapchains, index) = ([self.swapchain], [index]);
         let info = VkPresentInfoKHR::default().wait_semaphores(&signales).swapchains(&swapchains, &index);
-        let resultat = khr_swapchain.vk_queue_present_khr(&self.contexte.queue, &info);
+        let resultat = unsafe { khr_swapchain.vk_queue_present_khr(&self.contexte.queue, &info) };
 
         // 4. Attendre le GPU pour réutiliser le command buffer et `acquise`. Un moteur prépare plutôt l'image
         //    suivante pendant ce temps, avec un jeu de ces objets par image en cours.
-        verifier(vk.vk_wait_for_fences(device, &[self.terminee], VkBool32::VK_TRUE, u64::MAX), "vkWaitForFences");
-        verifier(vk.vk_reset_fences(device, &[self.terminee]), "vkResetFences");
+        verifier(unsafe { vk.vk_wait_for_fences(device, &[self.terminee], VkBool32::VK_TRUE, u64::MAX) }, "vkWaitForFences");
+        verifier(unsafe { vk.vk_reset_fences(device, &[self.terminee]) }, "vkResetFences");
 
         match resultat {
             VkResult::VK_SUCCESS => {}
@@ -266,12 +271,12 @@ impl Rendu {
             let mut barriere = VkImageMemoryBarrier::transition_layout(image.handle, self.format.format, 1, 1, avant, apres);
             barriere.src_access_mask = src_access_mask;
             barriere.dst_access_mask = dst_access_mask;
-            vk.vk_cmd_pipeline_barrier(commandes, src_stage, dst_stage, VkDependencyFlags::empty(), &[], &[], &[barriere]);
+            unsafe { vk.vk_cmd_pipeline_barrier(commandes, src_stage, dst_stage, VkDependencyFlags::empty(), &[], &[], &[barriere]) };
         };
 
         // `vkBeginCommandBuffer` remet aussi le command buffer à zéro.
         let info = VkCommandBufferBeginInfo::new(VkCommandBufferUsageFlags::VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT);
-        verifier(vk.vk_begin_command_buffer(commandes, &info), "vkBeginCommandBuffer");
+        verifier(unsafe { vk.vk_begin_command_buffer(commandes, &info) }, "vkBeginCommandBuffer");
 
         // Même étape de départ que l'attente de `acquise` : la transition se fait donc après elle.
         barriere(
@@ -291,7 +296,7 @@ impl Rendu {
             VkAccessFlags::VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
             VkAccessFlags::empty(),
         );
-        verifier(vk.vk_end_command_buffer(commandes), "vkEndCommandBuffer");
+        verifier(unsafe { vk.vk_end_command_buffer(commandes) }, "vkEndCommandBuffer");
     }
 
     /// Détruit tout, dans l'ordre inverse de la création. `Contexte` détruit ensuite le device et l'instance,
@@ -299,24 +304,28 @@ impl Rendu {
     fn detruire(self) {
         let vk = self.contexte.vulkan.v1_0();
         let device = &self.contexte.device;
-        verifier(vk.vk_device_wait_idle(device), "vkDeviceWaitIdle");
+        verifier(unsafe { vk.vk_device_wait_idle(device) }, "vkDeviceWaitIdle");
         for image in &self.images {
-            vk.vk_destroy_image_view(device, image.view);
-            vk.vk_destroy_semaphore(device, image.dessinee);
+            unsafe {
+                vk.vk_destroy_image_view(device, image.view);
+                vk.vk_destroy_semaphore(device, image.dessinee);
+            }
         }
         if !self.swapchain.is_null() {
-            self.contexte.vulkan.khr_swapchain().expect("activée à la création").vk_destroy_swapchain_khr(device, self.swapchain);
+            unsafe { self.contexte.vulkan.khr_swapchain().expect("activée à la création").vk_destroy_swapchain_khr(device, self.swapchain) };
         }
         self.triangle.detruire(&self.contexte);
-        vk.vk_destroy_fence(device, self.terminee);
-        vk.vk_destroy_semaphore(device, self.acquise);
-        vk.vk_destroy_command_pool(device, self.command_pool);
-        self.contexte.vulkan.khr_surface().expect("activée à la création").vk_destroy_surface_khr(&self.contexte.instance, self.surface);
+        unsafe {
+            vk.vk_destroy_fence(device, self.terminee);
+            vk.vk_destroy_semaphore(device, self.acquise);
+            vk.vk_destroy_command_pool(device, self.command_pool);
+            self.contexte.vulkan.khr_surface().expect("activée à la création").vk_destroy_surface_khr(&self.contexte.instance, self.surface);
+        }
     }
 }
 
 fn creer_semaphore(contexte: &Contexte) -> VkNonDispatchableHandle {
     let mut semaphore = VkNonDispatchableHandle::null();
-    verifier(contexte.vulkan.v1_0().vk_create_semaphore(&contexte.device, &VkSemaphoreCreateInfo::default(), &mut semaphore), "vkCreateSemaphore");
+    verifier(unsafe { contexte.vulkan.v1_0().vk_create_semaphore(&contexte.device, &VkSemaphoreCreateInfo::default(), &mut semaphore) }, "vkCreateSemaphore");
     semaphore
 }

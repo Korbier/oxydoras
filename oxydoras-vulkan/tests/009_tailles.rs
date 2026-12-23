@@ -21,20 +21,20 @@ fn alloue_deux_descriptor_sets() {
     let (vk, device) = (contexte.vulkan.v1_0(), &contexte.device);
 
     let mut layout = NUL;
-    verifier(vk.vk_create_descriptor_set_layout(device, &VkDescriptorSetLayoutCreateInfo::default(), &mut layout), "vkCreateDescriptorSetLayout");
+    verifier(unsafe { vk.vk_create_descriptor_set_layout(device, &VkDescriptorSetLayoutCreateInfo::default(), &mut layout) }, "vkCreateDescriptorSetLayout");
     let mut pool = NUL;
-    verifier(vk.vk_create_descriptor_pool(device, &VkDescriptorPoolCreateInfo::default().max_sets(2), &mut pool), "vkCreateDescriptorPool");
+    verifier(unsafe { vk.vk_create_descriptor_pool(device, &VkDescriptorPoolCreateInfo::default().max_sets(2), &mut pool) }, "vkCreateDescriptorPool");
 
     // Un layout par set demandé, même si c'est deux fois le même, et une place par set.
     let layouts = [layout, layout];
     let info = VkDescriptorSetAllocateInfo::default().descriptor_pool(pool).set_layouts(&layouts);
     let mut sets = [NUL; 2];
-    verifier(vk.vk_allocate_descriptor_sets(device, &info, &mut sets), "vkAllocateDescriptorSets");
+    verifier(unsafe { vk.vk_allocate_descriptor_sets(device, &info, &mut sets) }, "vkAllocateDescriptorSets");
     assert!(!sets[0].is_null() && !sets[1].is_null());
     assert_ne!(sets[0], sets[1]);
 
-    vk.vk_destroy_descriptor_pool(device, pool); // libère aussi ses sets
-    vk.vk_destroy_descriptor_set_layout(device, layout);
+    unsafe { vk.vk_destroy_descriptor_pool(device, pool) }; // libère aussi ses sets
+    unsafe { vk.vk_destroy_descriptor_set_layout(device, layout) };
 }
 
 #[test]
@@ -43,7 +43,7 @@ fn refuse_une_slice_de_descriptor_sets_trop_courte() {
     let contexte = Contexte::new();
     let layouts = [NUL; 2];
     let info = VkDescriptorSetAllocateInfo::default().set_layouts(&layouts);
-    let _ = contexte.vulkan.v1_0().vk_allocate_descriptor_sets(&contexte.device, &info, &mut [NUL]);
+    let _ = unsafe { contexte.vulkan.v1_0().vk_allocate_descriptor_sets(&contexte.device, &info, &mut [NUL]) };
 }
 
 #[test]
@@ -51,19 +51,19 @@ fn refuse_une_slice_de_descriptor_sets_trop_courte() {
 fn refuse_une_slice_de_command_buffers_trop_courte() {
     let contexte = Contexte::new();
     let info = VkCommandBufferAllocateInfo::default().command_buffer_count(2);
-    let _ = contexte.vulkan.v1_0().vk_allocate_command_buffers(&contexte.device, &info, &mut [VkHandle::null()]);
+    let _ = unsafe { contexte.vulkan.v1_0().vk_allocate_command_buffers(&contexte.device, &info, &mut [VkHandle::null()]) };
 }
 
 #[test]
 #[should_panic(expected = "une place par pipeline")]
 fn refuse_une_slice_de_pipelines_de_la_mauvaise_taille() {
     let contexte = Contexte::new();
-    let _ = contexte.vulkan.v1_0().vk_create_graphics_pipelines(&contexte.device, NUL, &[], &mut [NUL]);
+    let _ = unsafe { contexte.vulkan.v1_0().vk_create_graphics_pipelines(&contexte.device, NUL, &[], &mut [NUL]) };
 }
 
 #[test]
 #[should_panic(expected = "un offset par vertex buffer")]
 fn refuse_un_vertex_buffer_sans_offset() {
     let contexte = Contexte::new();
-    contexte.executer(|commandes| contexte.vulkan.v1_0().vk_cmd_bind_vertex_buffers(commandes, 0, &[NUL], &[]));
+    contexte.executer(|commandes| unsafe { contexte.vulkan.v1_0().vk_cmd_bind_vertex_buffers(commandes, 0, &[NUL], &[]) });
 }

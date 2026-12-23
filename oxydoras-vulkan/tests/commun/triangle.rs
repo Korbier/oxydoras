@@ -57,7 +57,7 @@ impl Triangle {
         indices.ecrire(&INDICES);
 
         let mut layout = VkNonDispatchableHandle::null();
-        verifier(contexte.vulkan.v1_0().vk_create_pipeline_layout(&contexte.device, &VkPipelineLayoutCreateInfo::default(), &mut layout), "vkCreatePipelineLayout");
+        verifier(unsafe { contexte.vulkan.v1_0().vk_create_pipeline_layout(&contexte.device, &VkPipelineLayoutCreateInfo::default(), &mut layout) }, "vkCreatePipelineLayout");
         let pipeline = creer_pipeline(contexte, layout, format);
         Self { sommets, indices, layout, pipeline }
     }
@@ -70,21 +70,25 @@ impl Triangle {
         let couleurs = [VkRenderingAttachmentInfo::color(view, BLEU)];
         let rendu = VkRenderingInfo::default().render_area(VkRect2D::new(&taille)).layer_count(1).color_attachments(&couleurs);
 
-        contexte.vulkan.v1_3().vk_cmd_begin_rendering(commandes, &rendu);
-        vk.vk_cmd_bind_pipeline(commandes, VkPipelineBindPoint::VK_PIPELINE_BIND_POINT_GRAPHICS, self.pipeline);
-        vk.vk_cmd_set_viewport(commandes, 0, &[VkViewport::from(&taille)]);
-        vk.vk_cmd_set_scissor(commandes, 0, &[VkRect2D::new(&taille)]);
-        vk.vk_cmd_bind_vertex_buffers(commandes, 0, &[self.sommets.handle], &[0]);
-        vk.vk_cmd_bind_index_buffer(commandes, self.indices.handle, 0, VkIndexType::VK_INDEX_TYPE_UINT16);
-        vk.vk_cmd_draw_indexed(commandes, INDICES.len() as u32, 1, 0, 0, 0);
-        contexte.vulkan.v1_3().vk_cmd_end_rendering(commandes);
+        unsafe {
+            contexte.vulkan.v1_3().vk_cmd_begin_rendering(commandes, &rendu);
+            vk.vk_cmd_bind_pipeline(commandes, VkPipelineBindPoint::VK_PIPELINE_BIND_POINT_GRAPHICS, self.pipeline);
+            vk.vk_cmd_set_viewport(commandes, 0, &[VkViewport::from(&taille)]);
+            vk.vk_cmd_set_scissor(commandes, 0, &[VkRect2D::new(&taille)]);
+            vk.vk_cmd_bind_vertex_buffers(commandes, 0, &[self.sommets.handle], &[0]);
+            vk.vk_cmd_bind_index_buffer(commandes, self.indices.handle, 0, VkIndexType::VK_INDEX_TYPE_UINT16);
+            vk.vk_cmd_draw_indexed(commandes, INDICES.len() as u32, 1, 0, 0, 0);
+            contexte.vulkan.v1_3().vk_cmd_end_rendering(commandes);
+        }
     }
 
     /// Le GPU ne doit plus utiliser le triangle.
     pub fn detruire(self, contexte: &Contexte) {
         let vk = contexte.vulkan.v1_0();
-        vk.vk_destroy_pipeline(&contexte.device, self.pipeline);
-        vk.vk_destroy_pipeline_layout(&contexte.device, self.layout);
+        unsafe {
+            vk.vk_destroy_pipeline(&contexte.device, self.pipeline);
+            vk.vk_destroy_pipeline_layout(&contexte.device, self.layout);
+        }
         self.indices.detruire(contexte);
         self.sommets.detruire(contexte);
     }
@@ -148,11 +152,13 @@ fn creer_pipeline(contexte: &Contexte, layout: VkNonDispatchableHandle, format: 
         .push_next(&mut rendering);
 
     let mut pipelines = [VkNonDispatchableHandle::null()];
-    verifier(vk.vk_create_graphics_pipelines(device, VkNonDispatchableHandle::null(), &[info], &mut pipelines), "vkCreateGraphicsPipelines");
+    verifier(unsafe { vk.vk_create_graphics_pipelines(device, VkNonDispatchableHandle::null(), &[info], &mut pipelines) }, "vkCreateGraphicsPipelines");
 
     // Le pipeline garde sa propre copie du code : les modules ne servent plus.
-    vk.vk_destroy_shader_module(device, vertex_shader);
-    vk.vk_destroy_shader_module(device, fragment_shader);
+    unsafe {
+        vk.vk_destroy_shader_module(device, vertex_shader);
+        vk.vk_destroy_shader_module(device, fragment_shader);
+    }
     pipelines[0]
 }
 
@@ -161,6 +167,6 @@ fn creer_shader(contexte: &Contexte, spirv: &[u8]) -> VkNonDispatchableHandle {
     let mots: Vec<u32> = spirv.as_chunks::<4>().0.iter().map(|mot| u32::from_le_bytes(*mot)).collect();
     let info = VkShaderModuleCreateInfo::default().code(&mots);
     let mut shader = VkNonDispatchableHandle::null();
-    verifier(contexte.vulkan.v1_0().vk_create_shader_module(&contexte.device, &info, &mut shader), "vkCreateShaderModule");
+    verifier(unsafe { contexte.vulkan.v1_0().vk_create_shader_module(&contexte.device, &info, &mut shader) }, "vkCreateShaderModule");
     shader
 }

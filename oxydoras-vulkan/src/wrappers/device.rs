@@ -48,17 +48,20 @@ impl RawDevice {
         let device_create_info = RawDevice::create_device_create_info(&mut device_description, &device_queue_create_infos);
 
         let mut vk_handle = VkHandle::default();
-        let result = instance.vulkan().v1_0().vk_create_device(&physical_device.vk_handle, &device_create_info, &mut vk_handle);
+        // SAFETY: `physical_device` est valide, et la description ne contient que des données qui vivent jusqu'à la fin de l'appel.
+        let result = unsafe { instance.vulkan().v1_0().vk_create_device(&physical_device.vk_handle, &device_create_info, &mut vk_handle) };
         if result != VkResult::VK_SUCCESS {
             return Err(result.into());
         }
 
         // Les fonctions de ce device, et celles de ses extensions.
-        let vulkan = match instance.vulkan().for_device(&vk_handle) {
+        // SAFETY: le device vient d'être créé, avec cette instance.
+        let vulkan = match unsafe { instance.vulkan().for_device(&vk_handle) } {
             Ok(vulkan) => vulkan,
             Err(erreur) => {
                 // `Self` n'existe pas encore, donc `Drop` ne passera pas
-                instance.vulkan().v1_0().vk_destroy_device(&vk_handle);
+                // SAFETY: le device vient d'être créé, et rien ne s'en sert encore.
+                unsafe { instance.vulkan().v1_0().vk_destroy_device(&vk_handle) };
                 return Err(erreur.into());
             }
         };
@@ -77,13 +80,15 @@ impl RawDevice {
 
 impl Drop for RawDevice {
     fn drop(&mut self) {
-        self.vulkan.v1_0().vk_destroy_device(&self.vk_handle)
+        // SAFETY: chaque objet créé avec le device garde un `Arc` vers lui : ils sont déjà tous détruits. Le GPU doit avoir fini : voir `wrappers`.
+        unsafe { self.vulkan.v1_0().vk_destroy_device(&self.vk_handle) }
     }
 }
 
 impl RawDevice {
     pub fn wait_idle(&self) -> Result<(), VkError> {
-        self.vulkan.v1_0().vk_device_wait_idle(&self.vk_handle).into_result()
+        // SAFETY: le device est valide tant que `self` existe. Il n'est pas `Send` : un seul thread se sert de ses queues.
+        unsafe { self.vulkan.v1_0().vk_device_wait_idle(&self.vk_handle) }.into_result()
     }
 }
 

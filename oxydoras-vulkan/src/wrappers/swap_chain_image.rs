@@ -41,7 +41,8 @@ impl RawSwapChainImage {
         let create_info = VkImageViewCreateInfo::default().image(vk_handle).format(swap_chain.surface_format.format).view_type(VkImageViewType::VK_IMAGE_VIEW_TYPE_2D).subresource_range(range);
 
         let mut vk_image_view = VkNonDispatchableHandle::default();
-        let result = device.vulkan().v1_0().vk_create_image_view(&device.vk_handle, &create_info, &mut vk_image_view);
+        // SAFETY: le device est valide, et la description ne contient que des données qui vivent jusqu'à la fin de l'appel.
+        let result = unsafe { device.vulkan().v1_0().vk_create_image_view(&device.vk_handle, &create_info, &mut vk_image_view) };
         if result != VkResult::VK_SUCCESS {
             return Err(result.into());
         }
@@ -61,6 +62,7 @@ impl RawSwapChainImage {
 impl Drop for RawSwapChainImage {
     fn drop(&mut self) {
         let device = self.swap_chain.device();
-        device.vulkan().v1_0().vk_destroy_image_view(&device.vk_handle, self.vk_image_view);
+        // SAFETY: le handle vient de `new`, et `Drop` ne passe qu'une fois. Le GPU ne doit plus s'en servir : voir `wrappers`.
+        unsafe { device.vulkan().v1_0().vk_destroy_image_view(&device.vk_handle, self.vk_image_view) };
     }
 }

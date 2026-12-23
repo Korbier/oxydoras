@@ -42,17 +42,20 @@ impl RawInstance {
         let create_info = VkInstanceCreateInfo::default().application_info(&app_info).set_enabled_layer_names(&description.enabled_layers).set_enabled_extension_names(&description.enabled_extension);
 
         let mut vk_handle = VkHandle::default();
-        let result = vk_vulkan.v1_0().vk_create_instance(&create_info, &mut vk_handle);
+        // SAFETY: la description ne contient que des données qui vivent jusqu'à la fin de l'appel.
+        let result = unsafe { vk_vulkan.v1_0().vk_create_instance(&create_info, &mut vk_handle) };
 
         if result != VkResult::VK_SUCCESS {
             return Err(result.into());
         }
 
         // Ajoute les fonctions des extensions activées sur cette instance.
-        let vulkan = match vk_vulkan.for_instance(&vk_handle) {
+        // SAFETY: l'instance vient d'être créée, avec la même bibliothèque.
+        let vulkan = match unsafe { vk_vulkan.for_instance(&vk_handle) } {
             Ok(vulkan) => vulkan,
             Err(erreur) => {
-                vk_vulkan.v1_0().vk_destroy_instance(&vk_handle);
+                // SAFETY: l'instance vient d'être créée, et rien ne s'en sert encore.
+                unsafe { vk_vulkan.v1_0().vk_destroy_instance(&vk_handle) };
                 return Err(erreur.into());
             }
         };
@@ -72,13 +75,15 @@ impl RawInstance {
 impl Drop for RawInstance {
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkDestroyInstance.html>"]
     fn drop(&mut self) {
-        self.vulkan.v1_0().vk_destroy_instance(&self.vk_handle)
+        // SAFETY: chaque objet créé avec l'instance garde un `Arc` vers elle : ils sont déjà tous détruits.
+        unsafe { self.vulkan.v1_0().vk_destroy_instance(&self.vk_handle) }
     }
 }
 
 //Public
 impl RawInstance {
     pub fn enumerate_physical_devices(&self) -> Result<Vec<VkHandle>, VkError> {
-        Ok(self.vulkan.v1_0().vk_enumerate_physical_devices(&self.vk_handle)?)
+        // SAFETY: l'instance est valide tant que `self` existe.
+        Ok(unsafe { self.vulkan.v1_0().vk_enumerate_physical_devices(&self.vk_handle) }?)
     }
 }

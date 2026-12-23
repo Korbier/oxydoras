@@ -81,7 +81,8 @@ impl RawSwapChain {
 
         let khr_swapchain = device.vulkan().khr_swapchain()?;
         let mut vk_handle = VkNonDispatchableHandle::default();
-        let result = khr_swapchain.vk_create_swapchain_khr(&device.vk_handle, &swap_chain_create_info, &mut vk_handle);
+        // SAFETY: le device est valide, et la description ne contient que des données qui vivent jusqu'à la fin de l'appel.
+        let result = unsafe { khr_swapchain.vk_create_swapchain_khr(&device.vk_handle, &swap_chain_create_info, &mut vk_handle) };
         if result != VkResult::VK_SUCCESS {
             return Err(result.into());
         }
@@ -96,7 +97,8 @@ impl RawSwapChain {
             image_extent: description.image_extent,
             images: Vec::new(),
         };
-        swap_chain.images = khr_swapchain.vk_get_swapchain_images_khr(&device.vk_handle, vk_handle)?;
+        // SAFETY: le swapchain vient d'être créé, avec ce device.
+        swap_chain.images = unsafe { khr_swapchain.vk_get_swapchain_images_khr(&device.vk_handle, vk_handle) }?;
 
         Ok(swap_chain)
     }
@@ -110,7 +112,8 @@ impl Drop for RawSwapChain {
     fn drop(&mut self) {
         // Toujours `Ok` ici : `new` s'en est déjà servi, sur le même device.
         if let Ok(khr_swapchain) = self.device.vulkan().khr_swapchain() {
-            khr_swapchain.vk_destroy_swapchain_khr(&self.device.vk_handle, self.vk_handle);
+            // SAFETY: le handle vient de `new`, et `Drop` ne passe qu'une fois. Le GPU ne doit plus s'en servir : voir `wrappers`.
+            unsafe { khr_swapchain.vk_destroy_swapchain_khr(&self.device.vk_handle, self.vk_handle) };
         }
     }
 }
