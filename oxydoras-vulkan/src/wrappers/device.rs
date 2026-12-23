@@ -28,10 +28,6 @@ pub struct RawDeviceDescription<'a> {
 #[derive(Debug, Default)]
 pub struct RawDevice {
     pub(crate) vk_handle: VkHandle,
-    pub(crate) vk_graphic_queue: VkHandle,
-    pub(crate) vk_transfer_queue: VkHandle,
-    pub(crate) vk_present_queue: VkHandle,
-    pub(crate) vk_compute_queue: VkHandle,
 }
 
 /// Wrapper pattern
@@ -46,6 +42,7 @@ pub struct RawDevice {
 ///     Releases the Vulkan resource.
 impl RawDevice {
     pub fn new(vk_vulkan: &VkVulkan, physical_device: &RawPhysicalDevice, device_description: &RawDeviceDescription) -> Result<Self, VkError> {
+        
         let mut device_indices: HashSet<u32> = HashSet::new();
         device_indices.insert(device_description.graphic_queue_indice);
         device_indices.insert(device_description.transfer_queue_indice);
@@ -80,11 +77,6 @@ impl RawDevice {
         if result != VkResult::VK_SUCCESS {
             return Err(result.into());
         }
-
-        vk_vulkan.v1_0().vk_get_device_queue(&vk_device.vk_handle, device_description.graphic_queue_indice, 0, &mut vk_device.vk_graphic_queue);
-        vk_vulkan.v1_0().vk_get_device_queue(&vk_device.vk_handle, device_description.transfer_queue_indice, 0, &mut vk_device.vk_transfer_queue);
-        vk_vulkan.v1_0().vk_get_device_queue(&vk_device.vk_handle, device_description.present_queue_indice, 0, &mut vk_device.vk_present_queue);
-        vk_vulkan.v1_0().vk_get_device_queue(&vk_device.vk_handle, device_description.compute_queue_indice, 0, &mut vk_device.vk_compute_queue);
 
         Ok(vk_device)
     }

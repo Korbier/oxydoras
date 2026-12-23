@@ -24,3 +24,4 @@ pub mod swap_chain;
 pub mod debugger;
 pub mod macro_display;
 pub mod pipeline;
+pub mod queue;
