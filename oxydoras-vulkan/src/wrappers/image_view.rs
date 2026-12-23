@@ -1,10 +1,8 @@
-use crate::binding::vk_vulkan::VkVulkan;
+use std::sync::Arc;
 use crate::binding::vk_vulkan_1_0::vk_image_view_create_info::{VkImageSubresourceRange, VkImageViewCreateInfo};
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
-use crate::wrappers::device::RawDevice;
 use crate::wrappers::image::RawImage;
 use crate::binding::vk_vulkan_1_0::vk_constants::{VkImageViewType, VkResult};
-use crate::binding::vk_vulkan_1_0::vk_flags::{VkImageAspectFlags, VkImageUsageFlags};
 use crate::errors::vk_error::VkError;
 
 #[derive(Debug, Clone, Copy)]
@@ -13,9 +11,12 @@ pub struct RawImageViewDescription {
     pub image_subresource_range: VkImageSubresourceRange,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct RawImageView {
     pub(crate) vk_handle: VkNonDispatchableHandle,
+
+    /// Garde en vie l'image, et avec elle sa mémoire et le device.
+    image: Arc<RawImage>,
 }
 
 /// Wrapper pattern
@@ -25,50 +26,27 @@ pub struct RawImageView {
 ///
 /// handle()
 ///     Returns the underlying Vulkan handle.
-///
-/// destroy(...)
-///     Releases the Vulkan resource.
 impl RawImageView {
-    pub fn from_image(vk_vulkan: &VkVulkan, vk_device: &RawDevice, vk_image: &RawImage) -> Result<Self, VkError> {
-        let description = RawImageViewDescription {
-            view_type: if vk_image.layers > 1 {
-                VkImageViewType::VK_IMAGE_VIEW_TYPE_2D_ARRAY
-            } else {
-                VkImageViewType::VK_IMAGE_VIEW_TYPE_2D
-            },
-            image_subresource_range: VkImageSubresourceRange {
-                aspect_mask: if vk_image.usage.contains(VkImageUsageFlags::VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT) {
-                    VkImageAspectFlags::VK_IMAGE_ASPECT_DEPTH_BIT
-                } else {
-                    VkImageAspectFlags::VK_IMAGE_ASPECT_COLOR_BIT
-                },
-                layer_count: vk_image.layers,
-                level_count: vk_image.mip_levels,
-                ..Default::default()
-            },
-        };
-        Self::new(vk_vulkan, vk_device, vk_image, &description)
-    }
+    pub fn new(image: &Arc<RawImage>, description: &RawImageViewDescription) -> Result<Self, VkError> {
+        let create_info = VkImageViewCreateInfo::default().image(image.vk_handle).format(image.format).view_type(description.view_type).subresource_range(description.image_subresource_range);
 
-    pub fn new(vk_vulkan: &VkVulkan, vk_device: &RawDevice, vk_image: &RawImage, description: &RawImageViewDescription) -> Result<Self, VkError> {
-        let mut image_view = RawImageView::default();
-
-        let create_info = VkImageViewCreateInfo::default().image(vk_image.vk_handle).format(vk_image.format).view_type(description.view_type).subresource_range(description.image_subresource_range);
-
-        let result = vk_vulkan.v1_0().vk_create_image_view(&vk_device.vk_handle, &create_info, &mut image_view.vk_handle);
+        let mut vk_handle = VkNonDispatchableHandle::default();
+        let result = image.device.vulkan().v1_0().vk_create_image_view(&image.device.vk_handle, &create_info, &mut vk_handle);
 
         if result != VkResult::VK_SUCCESS {
             return Err(result.into());
         }
 
-        Ok(image_view)
+        Ok(Self { vk_handle, image: Arc::clone(image) })
     }
 
     pub fn handle(&self) -> VkNonDispatchableHandle {
         self.vk_handle
     }
+}
 
-    pub fn destroy(&self, vk_vulkan: &VkVulkan, vk_device: &RawDevice) {
-        vk_vulkan.v1_0().vk_destroy_image_view(&vk_device.vk_handle, self.vk_handle);
+impl Drop for RawImageView {
+    fn drop(&mut self) {
+        self.image.device.vulkan().v1_0().vk_destroy_image_view(&self.image.device.vk_handle, self.vk_handle);
     }
 }

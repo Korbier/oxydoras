@@ -14,8 +14,9 @@ use oxydoras_vulkan::binding::constants::versions::VK_VERSION_1_3;
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_debug_utils_messenger_create_info_ext::VkDebugUtilsMessengerCallbackDataEXT;
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_flags::{VkDebugUtilsMessageSeverityFlagBitsEXT, VkDebugUtilsMessageTypeFlagBitsEXT};
 use oxydoras_vulkan::binding::vk_name::VkName;
-use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::VkFormat;
-use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkBufferUsageFlags, VkImageUsageFlags, VkMemoryPropertyFlags};
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkFormat, VkImageViewType};
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkBufferUsageFlags, VkImageAspectFlags, VkImageUsageFlags, VkMemoryPropertyFlags};
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_image_view_create_info::VkImageSubresourceRange;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkExtent2D, VkExtent3D};
 use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::toolkit::buffer::Buffer;
@@ -24,6 +25,7 @@ use oxydoras_vulkan::toolkit::image::Image;
 use oxydoras_vulkan::wrappers::buffer::RawBufferDescription;
 use oxydoras_vulkan::wrappers::debugger::{RawDebugger, RawDebuggerDescription};
 use oxydoras_vulkan::wrappers::image::RawImageDescription;
+use oxydoras_vulkan::wrappers::image_view::RawImageViewDescription;
 use oxydoras_vulkan::wrappers::instance::{RawInstance, RawInstanceDescription};
 use oxydoras_vulkan::wrappers::physical_device::RawPhysicalDevice;
 
@@ -98,12 +100,28 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
             extent: VkExtent3D::from(VkExtent2D::new(4, 4)),
             usage: VkImageUsageFlags::VK_IMAGE_USAGE_SAMPLED_BIT,
             memory_properties: VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
+            layers: 2,
             ..Default::default()
         };
         let image = Image::new(&device, &description)?;
         assert!(!image.handle().is_null() && !image.raw_device_memory().handle().is_null());
+        assert!(!image.raw_image_view().handle().is_null());
+
+        // Une vue sur la deuxième couche seulement, qui survit à l'image.
+        let description = RawImageViewDescription {
+            view_type: VkImageViewType::VK_IMAGE_VIEW_TYPE_2D,
+            image_subresource_range: VkImageSubresourceRange {
+                aspect_mask: VkImageAspectFlags::VK_IMAGE_ASPECT_COLOR_BIT,
+                base_array_layer: 1,
+                layer_count: 1,
+                level_count: 1,
+                ..Default::default()
+            },
+        };
+        let vue = image.create_view(&description)?;
         drop(device);
         drop(image);
+        drop(vue);
 
         assert!(matches!(buffer.write(&[1.0f32]), Err(VkError::BufferNotMapped)));
         buffer.map()?;

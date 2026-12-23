@@ -38,7 +38,7 @@ impl Default for RawImageDescription {
 #[derive(Debug)]
 pub struct RawImage {
     pub(crate) vk_handle: VkNonDispatchableHandle,
-    device: Arc<RawDevice>,
+    pub(crate) device: Arc<RawDevice>,
 
     //Creation informations
     pub(crate) usage: VkImageUsageFlags,
@@ -51,6 +51,7 @@ pub struct RawImage {
     pub size: VkDeviceSize,
 
     //Memory
+    memory: Option<Arc<RawDeviceMemory>>,
     pub(crate) memory_requirements: VkMemoryRequirements,
     pub(crate) memory_properties: VkMemoryPropertyFlags,
 }
@@ -92,6 +93,7 @@ impl RawImage {
             layers: image_description.layers,
             mip_levels: image_description.mip_levels,
             size: memory_requirements.size,
+            memory: None,
             memory_requirements,
             memory_properties: image_description.memory_properties,
         })
@@ -126,9 +128,15 @@ impl RawImage {
         &self.memory_requirements
     }
 
-    /// Associe l'image au début de `memory`, qui doit rester en vie autant que lui.
-    pub fn bind(&self, memory: &RawDeviceMemory) -> Result<(), VkError> {
-        self.device.vulkan().v1_0().vk_bind_image_memory(&self.device.vk_handle, self.vk_handle, memory.handle(), 0).into_result()
+    /// Associe l'image au début de `memory`, et la garde en vie autant que l'image. Vulkan n'autorise qu'un seul appel.
+    pub fn bind(&mut self, memory: &Arc<RawDeviceMemory>) -> Result<(), VkError> {
+        if self.memory.is_some() {
+            return Err(VkError::ImageAlreadyBound);
+        }
+
+        self.device.vulkan().v1_0().vk_bind_image_memory(&self.device.vk_handle, self.vk_handle, memory.handle(), 0).into_result()?;
+        self.memory = Some(Arc::clone(memory));
+        Ok(())
     }
 }
 
