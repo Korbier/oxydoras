@@ -28,7 +28,8 @@ pub struct SwapChainDescription<'a> {
     pub graphic_queue_family: u32,
 
     /// Le swapchain à remplacer, par exemple après un changement de taille de la fenêtre. Il ne peut servir qu'une
-    /// fois. Le garder tant que le GPU utilise ses images.
+    /// fois, même si la création du nouveau échoue : ensuite, `new` renvoie `VkError::SwapChainAlreadyReplaced`. Après un
+    /// échec, réessayer avec `None`. `SwapChainZeroExtent` fait exception : l'ancien peut encore servir. Le garder tant que le GPU utilise ses images.
     pub old_swap_chain: Option<&'a SwapChain>,
 }
 

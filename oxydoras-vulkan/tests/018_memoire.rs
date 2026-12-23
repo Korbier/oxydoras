@@ -56,10 +56,11 @@ fn partage_la_memoire() -> Result<(), VkError> {
         engine_name: c"oxydoras",
         engine_version: 1,
         api_version: VK_VERSION_1_3,
+        debugger: None,
     };
     let instance = Arc::new(RawInstance::new(&vulkan, &description)?);
     // SAFETY: `recevoir` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
-    let debugger = unsafe { RawDebugger::new(&instance, &RawDebuggerDescription { callback: Some(recevoir) }) }?;
+    let debugger = RawDebugger::new(&instance, &unsafe { RawDebuggerDescription::new(recevoir) })?;
 
     let physical_device = PhysicalDevice::enumerate(&instance)?.into_iter().next().expect("aucun pilote Vulkan trouvé");
     let famille = physical_device.raw_physical_device().queue_families().iter().position(|famille| famille.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;

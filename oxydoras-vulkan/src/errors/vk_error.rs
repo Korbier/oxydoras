@@ -39,6 +39,7 @@ pub enum VkError {
 
     SwapChainNoSuitableSurfaceFormat,
     SwapChainZeroExtent,
+    SwapChainAlreadyReplaced,
 }
 
 impl Display for VkError {
@@ -67,6 +68,7 @@ impl Display for VkError {
             VkError::ShaderModuleInvalidSpirv => write!(f, "[ShaderModule] The source is not SPIR-V : compile the shader first, for example with glslangValidator"),
             VkError::SwapChainNoSuitableSurfaceFormat => write!(f, "[SwapChain] No suitable surface format found"),
             VkError::SwapChainZeroExtent => write!(f, "[SwapChain] The surface has no area, the window is probably minimized"),
+            VkError::SwapChainAlreadyReplaced => write!(f, "[SwapChain] The old swapchain has already been replaced"),
         }
     }
 }

@@ -56,10 +56,11 @@ fn choisit_un_gpu() -> Result<(), VkError> {
         engine_name: c"oxydoras",
         engine_version: 1,
         api_version: VK_VERSION_1_3,
+        debugger: None,
     };
     let instance = Arc::new(RawInstance::new(&vulkan, &description)?);
     // SAFETY: `recevoir` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
-    let debugger = unsafe { RawDebugger::new(&instance, &RawDebuggerDescription { callback: Some(recevoir) }) }?;
+    let debugger = RawDebugger::new(&instance, &unsafe { RawDebuggerDescription::new(recevoir) })?;
 
     // Un refus dit ce qui manque, que l'on passe par le choix automatique ou non.
     let extensions = [VkName::new(c"VK_EXT_qui_n_existe_pas")];

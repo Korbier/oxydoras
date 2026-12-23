@@ -11,6 +11,7 @@ use crate::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkExtent2D};
 use crate::errors::vk_error::VkError;
 use crate::wrappers::device::RawDevice;
 use crate::wrappers::surface::RawSurface;
+use std::cell::Cell;
 use std::sync::Arc;
 
 #[derive(Debug, Clone, Copy)]
@@ -29,7 +30,8 @@ pub struct RawSwapChainDescription<'a> {
     pub composite_alpha: VkCompositeAlphaFlagsKHR,
 
     /// Le swapchain à remplacer, par exemple après un changement de taille de la fenêtre. Il ne peut servir qu'une
-    /// fois, et ne donne plus de nouvelle image ensuite. Le garder tant que le GPU utilise ses images.
+    /// fois, même si la création du nouveau échoue : ensuite, `new` renvoie `VkError::SwapChainAlreadyReplaced`, et il ne
+    /// donne plus de nouvelle image. Après un échec, réessayer avec `None`. Le garder tant que le GPU utilise ses images.
     pub old_swapchain: Option<&'a RawSwapChain>,
 
     pub present_queue_family: u32,
@@ -49,6 +51,9 @@ pub struct RawSwapChain {
 
     /// Elles appartiennent au swapchain, qui les détruit avec lui.
     images: Vec<VkNonDispatchableHandle>,
+
+    /// Vrai dès qu'il a servi d'`old_swapchain`.
+    replaced: Cell<bool>,
 }
 
 impl RawSwapChain {
@@ -73,6 +78,12 @@ impl RawSwapChain {
         }
 
         let khr_swapchain = device.vulkan().khr_swapchain()?;
+
+        // Vulkan retire l'ancien swapchain dès l'appel, même si la création échoue.
+        if description.old_swapchain.is_some_and(|old_swapchain| old_swapchain.replaced.replace(true)) {
+            return Err(VkError::SwapChainAlreadyReplaced);
+        }
+
         let mut vk_handle = VkNonDispatchableHandle::default();
         // SAFETY: le device est valide, et la description ne contient que des données qui vivent jusqu'à la fin de l'appel.
         let result = unsafe { khr_swapchain.vk_create_swapchain_khr(&device.vk_handle, &swap_chain_create_info, &mut vk_handle) };
@@ -89,6 +100,7 @@ impl RawSwapChain {
             present_mode: description.present_mode,
             image_extent: description.image_extent,
             images: Vec::new(),
+            replaced: Cell::new(false),
         };
         // SAFETY: le swapchain vient d'être créé, avec ce device.
         swap_chain.images = unsafe { khr_swapchain.vk_get_swapchain_images_khr(&device.vk_handle, vk_handle) }?;
