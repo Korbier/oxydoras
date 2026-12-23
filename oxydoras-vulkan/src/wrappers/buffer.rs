@@ -1,12 +1,15 @@
 use std::fmt::Debug;
+use std::ptr;
 use std::sync::Arc;
+use oxydoras_ext_vma::vma_functions::vmaCreateBuffer;
+use oxydoras_ext_vma::vma_types::{VmaAllocation, VmaAllocationInfo};
 use crate::binding::vk_vulkan_1_0::vk_buffer_create_info::VkBufferCreateInfo;
 use crate::binding::vk_vulkan_1_0::vk_constants::VkResult;
-use crate::binding::vk_vulkan_1_0::vk_flags::{VkBufferUsageFlags, VkMemoryPropertyFlags};
+use crate::binding::vk_vulkan_1_0::vk_flags::VkBufferUsageFlags;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::binding::vk_vulkan_1_0::vk_types::{VkDeviceSize, VkMemoryRequirements};
 use crate::errors::vk_error::VkError;
-use crate::wrappers::allocation::{AllocationTarget, RawAllocation};
+use crate::wrappers::allocation::{MemoryAccess, RawAllocation};
 use crate::wrappers::allocator::RawAllocator;
 use crate::wrappers::device::RawDevice;
 use crate::wrappers::device_memory::RawDeviceMemory;
@@ -15,12 +18,13 @@ use crate::wrappers::device_memory::RawDeviceMemory;
 pub struct RawBufferDescription {
     pub size: u64,
     pub usage: VkBufferUsageFlags,
-    pub memory_properties: VkMemoryPropertyFlags,
+    /// Ne sert qu'à `with_allocator`. Avec `bind`, l'appelant choisit la mémoire.
+    pub memory_access: MemoryAccess,
 }
 
 impl RawBufferDescription {
-    pub fn new(size: u64, usage: VkBufferUsageFlags, memory_properties: VkMemoryPropertyFlags) -> Self {
-        Self { size, usage, memory_properties }
+    pub fn new(size: u64, usage: VkBufferUsageFlags, memory_access: MemoryAccess) -> Self {
+        Self { size, usage, memory_access }
     }
 }
 
@@ -36,13 +40,11 @@ pub struct RawBuffer {
     /// Une `RawDeviceMemory` ou une `RawAllocation`, à ne rendre qu'après `vkDestroyBuffer`.
     memory: Option<Arc<dyn Debug>>,
     pub(crate) memory_requirements: VkMemoryRequirements,
-    pub(crate) memory_properties: VkMemoryPropertyFlags,
 }
 
 impl RawBuffer {
     pub fn new(device: &Arc<RawDevice>, buffer_description: &RawBufferDescription) -> Result<Self, VkError> {
-        // `EXCLUSIVE` par défaut : une seule famille de queues se sert du buffer.
-        let create_infos = VkBufferCreateInfo::default().size(buffer_description.size).usage(buffer_description.usage);
+        let create_infos = RawBuffer::create_infos(buffer_description);
 
         let mut vk_handle = VkNonDispatchableHandle::default();
         // SAFETY: le device est valide, et la description ne contient que des données qui vivent jusqu'à la fin de l'appel.
@@ -51,17 +53,40 @@ impl RawBuffer {
             return Err(result.into());
         }
 
+        // SAFETY: le handle vient d'être créé, avec ce device.
+        Ok(unsafe { RawBuffer::from_handle(device, vk_handle, buffer_description) })
+    }
+
+    /// Crée un buffer et sa mémoire. VMA la choisit selon l'usage et `memory_access`.
+    ///
+    /// Le buffer garde sa mémoire en vie. L'allocation renvoyée sert à la lire ou à y écrire.
+    pub fn with_allocator(allocator: &Arc<RawAllocator>, buffer_description: &RawBufferDescription) -> Result<(Self, Arc<RawAllocation>), VkError> {
+        let create_infos = RawBuffer::create_infos(buffer_description);
+        let allocation_create_info = RawAllocation::create_info(buffer_description.memory_access);
+
+        let (mut vk_handle, mut vma_handle, mut info) = (0, VmaAllocation::null(), VmaAllocationInfo::default());
+        // SAFETY: l'allocateur est valide, et les descriptions ne contiennent que des données qui vivent jusqu'à la fin de l'appel.
+        VkResult::from(unsafe { vmaCreateBuffer(allocator.handle(), ptr::from_ref(&create_infos).cast(), &allocation_create_info, &mut vk_handle, &mut vma_handle, &mut info) }).into_result()?;
+
+        // SAFETY: les deux handles viennent d'être créés, avec cet allocateur et son device. `memory` retient l'allocation jusqu'après la destruction dans `Drop`.
+        let (mut raw_buffer, allocation) = unsafe { (RawBuffer::from_handle(allocator.device(), vk_handle.into(), buffer_description), Arc::new(RawAllocation::from_vma(allocator, vma_handle, &info, buffer_description.memory_access))) };
+        raw_buffer.memory = Some(allocation.clone());
+        Ok((raw_buffer, allocation))
+    }
+
+    /// # Safety
+    /// `vk_handle` vient d'être créé avec `device` et cette description, et n'appartient à personne d'autre.
+    unsafe fn from_handle(device: &Arc<RawDevice>, vk_handle: VkNonDispatchableHandle, buffer_description: &RawBufferDescription) -> Self {
         let memory_requirements = RawBuffer::get_memory_requirements(device, vk_handle);
 
-        Ok(Self {
+        Self {
             vk_handle,
             device: Arc::clone(device),
             size: buffer_description.size,
             usage: buffer_description.usage,
             memory: None,
             memory_requirements,
-            memory_properties: buffer_description.memory_properties,
-        })
+        }
     }
 
     pub fn handle(&self) -> VkNonDispatchableHandle {
@@ -71,7 +96,7 @@ impl RawBuffer {
 
 impl Drop for RawBuffer {
     fn drop(&mut self) {
-        // SAFETY: le handle vient de `new`, et `Drop` ne passe qu'une fois. Le GPU ne doit plus s'en servir : voir `wrappers`.
+        // SAFETY: le handle vient de `new` ou de `with_allocator`, et `Drop` ne passe qu'une fois. Le GPU ne doit plus s'en servir : voir `wrappers`.
         unsafe { self.device.vulkan().v1_0().vk_destroy_buffer(&self.device.vk_handle, self.vk_handle) };
     }
 }
@@ -88,21 +113,6 @@ impl RawBuffer {
 
     pub fn memory_requirements(&self) -> &VkMemoryRequirements {
         &self.memory_requirements
-    }
-
-    /// Demande à `allocator` une portion de mémoire qui a les propriétés de la description, et l'associe au buffer. Vulkan n'autorise
-    /// qu'un seul appel, à `allocate` ou à `bind`.
-    ///
-    /// Le buffer garde la portion en vie. La valeur renvoyée sert à la lire ou à y écrire.
-    pub fn allocate(&mut self, allocator: &Arc<RawAllocator>) -> Result<Arc<RawAllocation>, VkError> {
-        if self.memory.is_some() {
-            return Err(VkError::BufferAlreadyBound);
-        }
-
-        // SAFETY: le handle est valide, et n'a pas encore de mémoire, vérifié au-dessus. `memory` retient l'allocation jusqu'après la destruction dans `Drop`.
-        let allocation = Arc::new(unsafe { RawAllocation::new(allocator, AllocationTarget::Buffer(self.vk_handle), &self.memory_requirements, self.memory_properties) }?);
-        self.memory = Some(allocation.clone());
-        Ok(allocation)
     }
 
     /// Associe le buffer à la mémoire, à partir de `offset` (en octets), et la garde en vie autant que le buffer. Vulkan n'autorise
@@ -124,6 +134,11 @@ impl RawBuffer {
 
 //Private
 impl RawBuffer {
+    fn create_infos(description: &RawBufferDescription) -> VkBufferCreateInfo<'static> {
+        // `EXCLUSIVE` par défaut : une seule famille de queues se sert du buffer.
+        VkBufferCreateInfo::default().size(description.size).usage(description.usage)
+    }
+
     fn get_memory_requirements(device: &RawDevice, vk_handle: VkNonDispatchableHandle) -> VkMemoryRequirements {
         let mut memory_requirements = VkMemoryRequirements::default();
         // SAFETY: le handle vient d'être créé, avec ce device.

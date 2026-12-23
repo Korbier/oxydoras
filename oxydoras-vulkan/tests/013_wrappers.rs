@@ -29,6 +29,7 @@ use oxydoras_vulkan::binding::vk_vulkan_1_3::vk_physical_device_synchronization_
 use oxydoras_vulkan::binding::vk_vulkan_1_2::vk_flags::VkDescriptorBindingFlags;
 use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::toolkit::context::physical_device::PhysicalDevice;
+use oxydoras_vulkan::wrappers::allocation::MemoryAccess;
 use oxydoras_vulkan::wrappers::buffer::{RawBuffer, RawBufferDescription};
 use oxydoras_vulkan::wrappers::command_pool::{RawCommandPool, RawCommandPoolDescription};
 use oxydoras_vulkan::wrappers::debugger::{RawDebugger, RawDebuggerDescription};
@@ -178,7 +179,7 @@ fn cree_les_autres_objets() -> Result<(), VkError> {
     let moteur = Moteur::new()?;
     let device = &moteur.device;
 
-    let mut buffer = RawBuffer::new(device, &RawBufferDescription::new(16, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT))?;
+    let mut buffer = RawBuffer::new(device, &RawBufferDescription::new(16, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, MemoryAccess::CpuWrite))?;
     let besoins = buffer.memory_requirements();
     let memory_type_index = moteur.physical_device.find_memory_type(besoins.memory_type_bits, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT)?;
     let memoire = Arc::new(RawDeviceMemory::new(device, &RawDeviceMemoryDescription { size: besoins.size, memory_type_index })?);
@@ -191,7 +192,6 @@ fn cree_les_autres_objets() -> Result<(), VkError> {
         format: VkFormat::VK_FORMAT_R8G8B8A8_UNORM,
         extent: VkExtent3D::from(VkExtent2D::new(4, 4)),
         usage: VkImageUsageFlags::VK_IMAGE_USAGE_SAMPLED_BIT,
-        memory_properties: VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
         ..Default::default()
     };
     let mut image = RawImage::new(device, &description)?;

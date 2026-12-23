@@ -16,7 +16,7 @@ use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_debug_utils_messe
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_flags::{VkDebugUtilsMessageSeverityFlagBitsEXT, VkDebugUtilsMessageTypeFlagBitsEXT};
 use oxydoras_vulkan::binding::vk_name::VkName;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkFormat, VkImageViewType};
-use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkBufferUsageFlags, VkImageAspectFlags, VkImageUsageFlags, VkMemoryPropertyFlags};
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkBufferUsageFlags, VkImageAspectFlags, VkImageUsageFlags};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_image_view_create_info::VkImageSubresourceRange;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkExtent2D, VkExtent3D};
 use oxydoras_vulkan::errors::vk_error::VkError;
@@ -24,6 +24,7 @@ use oxydoras_vulkan::toolkit::buffer::Buffer;
 use oxydoras_vulkan::toolkit::context::device::{Device, DeviceDescription};
 use oxydoras_vulkan::toolkit::context::physical_device::PhysicalDevice;
 use oxydoras_vulkan::toolkit::image::Image;
+use oxydoras_vulkan::wrappers::allocation::MemoryAccess;
 use oxydoras_vulkan::wrappers::buffer::RawBufferDescription;
 use oxydoras_vulkan::wrappers::debugger::{RawDebugger, RawDebuggerDescription};
 use oxydoras_vulkan::wrappers::image::RawImageDescription;
@@ -162,7 +163,7 @@ fn nombre_allocations(device: &Device) -> u32 {
 }
 
 fn creer_buffer(device: &Device, taille: u64) -> Result<Buffer, VkError> {
-    Buffer::new(device, &RawBufferDescription::new(taille, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT))
+    Buffer::new(device, &RawBufferDescription::new(taille, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, MemoryAccess::CpuWrite))
 }
 
 fn creer_image(device: &Device) -> Result<Image, VkError> {
@@ -170,7 +171,6 @@ fn creer_image(device: &Device) -> Result<Image, VkError> {
         format: VkFormat::VK_FORMAT_R8G8B8A8_UNORM,
         extent: VkExtent3D::from(VkExtent2D::new(64, 64)),
         usage: VkImageUsageFlags::VK_IMAGE_USAGE_SAMPLED_BIT,
-        memory_properties: VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
         ..Default::default()
     };
     Image::new(device, &description)

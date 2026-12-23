@@ -21,12 +21,12 @@ pub enum VkError {
     DeviceQueueFamilyNotRequested { family: u32 },
     DeviceNoSuitableMemoryType { type_filter: u32, properties: VkMemoryPropertyFlags },
 
-    MemoryNotHostVisible,
     MemoryInvalidOffset { offset: VkDeviceSize, size: VkDeviceSize, alignment: VkDeviceSize, memory_size: VkDeviceSize },
+
+    AllocationReservedToGpu,
 
     BufferAlreadyBound,
     BufferNotMapped,
-    BufferNotHostVisible,
     BufferWriteOutOfBounds { offset: usize, write_size: usize, buffer_size: usize },
 
     ImageAlreadyBound,
@@ -57,11 +57,10 @@ impl Display for VkError {
             VkError::DevicePresentQueueNotSupported => write!(f, "[PhysicalDevice] ce GPU ne sait pas présenter sur cette surface"),
             VkError::DeviceQueueFamilyNotRequested { family } => write!(f, "[Device] la famille de queues {family} n'a pas été demandée à la création du device"),
             VkError::DeviceNoSuitableMemoryType { type_filter, properties } => write!(f, "[Device] aucun type de mémoire ne convient : type_filter={type_filter:#010b} properties={properties:?}"),
-            VkError::MemoryNotHostVisible => write!(f, "[Allocation] sa mémoire n'est pas HOST_VISIBLE : le CPU ne peut pas y accéder"),
+            VkError::AllocationReservedToGpu => write!(f, "[Allocation] mémoire réservée au GPU : demander MemoryAccess::CpuWrite ou CpuRead pour que le CPU y accède"),
             VkError::MemoryInvalidOffset { offset, size, alignment, memory_size } => write!(f, "[DeviceMemory] offset={offset} n'est pas un multiple de {alignment}, ou {size} octets n'y tiennent pas (memory_size={memory_size})"),
             VkError::BufferAlreadyBound => write!(f, "[Buffer] déjà associé à une mémoire"),
             VkError::BufferNotMapped => write!(f, "[Buffer] pas mappé : appeler map() d'abord"),
-            VkError::BufferNotHostVisible => write!(f, "[Buffer] sa mémoire n'est pas HOST_VISIBLE : le CPU ne peut pas y accéder"),
             VkError::BufferWriteOutOfBounds { offset, write_size, buffer_size } => write!(f, "[Buffer] écriture hors du buffer : offset={offset} + write_size={write_size} > buffer_size={buffer_size}"),
             VkError::ImageAlreadyBound => write!(f, "[Image] déjà associée à une mémoire"),
             VkError::ImageNoDefaultView => write!(f, "[Image] pas de vue par défaut : cette image ne sert qu'à des copies"),

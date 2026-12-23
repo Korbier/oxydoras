@@ -19,9 +19,11 @@ use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkExtent2D, Vk
 use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::toolkit::context::device::{Device, DeviceDescription};
 use oxydoras_vulkan::toolkit::context::physical_device::PhysicalDevice;
+use oxydoras_vulkan::wrappers::allocation::MemoryAccess;
 use oxydoras_vulkan::wrappers::allocator::{RawAllocator, RawAllocatorDescription};
 use oxydoras_vulkan::wrappers::buffer::{RawBuffer, RawBufferDescription};
 use oxydoras_vulkan::wrappers::debugger::{RawDebugger, RawDebuggerDescription};
+use oxydoras_vulkan::wrappers::device_memory::{RawDeviceMemory, RawDeviceMemoryDescription};
 use oxydoras_vulkan::wrappers::image::{RawImage, RawImageDescription};
 use oxydoras_vulkan::wrappers::instance::{RawInstance, RawInstanceDescription};
 
@@ -99,47 +101,46 @@ fn confie_la_memoire_a_vma() -> Result<(), VkError> {
 
 fn allouer(device: &Device, allocator: &Arc<RawAllocator>) -> Result<(), VkError> {
     let visible = VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
-    let usage = VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT;
 
-    // `allocate` choisit le type de mémoire, réserve la place et l'associe au buffer.
-    let mut buffer = RawBuffer::new(device.raw(), &RawBufferDescription::new(100, usage, visible))?;
-    let allocation = buffer.allocate(allocator)?;
-    assert!(allocation.memory_properties().contains(visible));
-    assert!(allocation.size() >= 100);
-    assert!(matches!(buffer.allocate(allocator), Err(VkError::BufferAlreadyBound)));
+    // On dit à quoi sert le buffer et qui y accède : VMA choisit la mémoire. Le résultat dépend du GPU.
+    let (sommets, copie) = (VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_SRC_BIT);
+    for (usage, acces) in [(sommets, MemoryAccess::Gpu), (sommets, MemoryAccess::CpuWrite), (copie, MemoryAccess::CpuWrite), (copie, MemoryAccess::CpuRead)] {
+        let (_buffer, allocation) = RawBuffer::with_allocator(allocator, &RawBufferDescription::new(100, usage, acces))?;
+        println!("{usage:?}, {acces:?} : {:?}", allocation.memory_properties());
+        assert_eq!(allocation.memory_access(), acces);
+        assert!(allocation.size() >= 100);
 
-    // Un deuxième `map` renvoie la même adresse.
-    let adresse = allocation.map()?;
-    assert_eq!(allocation.map()?, adresse);
-    // SAFETY: `map` rend accessibles les 100 octets du buffer, dont personne d'autre ne se sert.
-    unsafe { adresse.cast::<u8>().write_bytes(7, 100) };
-    assert_eq!(unsafe { *adresse.cast::<u8>().add(99) }, 7);
+        if acces == MemoryAccess::Gpu {
+            // Même si cette mémoire est aussi visible par le CPU, comme souvent sur un GPU intégré.
+            assert!(matches!(allocation.map(), Err(VkError::AllocationReservedToGpu)));
+            continue;
+        }
+        assert!(allocation.memory_properties().contains(visible));
 
+        // Un deuxième `map` renvoie la même adresse.
+        let adresse = allocation.map()?;
+        assert_eq!(allocation.map()?, adresse);
+        // SAFETY: `map` rend accessibles les 100 octets du buffer, dont personne d'autre ne se sert.
+        unsafe { adresse.cast::<u8>().write_bytes(7, 100) };
+        assert_eq!(unsafe { *adresse.cast::<u8>().add(99) }, 7);
+    }
+
+    // Les images aussi. Sans `memory_access`, seul le GPU y accède.
     let description = RawImageDescription {
         format: VkFormat::VK_FORMAT_R8G8B8A8_UNORM,
         extent: VkExtent3D::from(VkExtent2D::new(64, 64)),
         usage: VkImageUsageFlags::VK_IMAGE_USAGE_SAMPLED_BIT,
-        memory_properties: VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
         ..Default::default()
     };
-    let mut image = RawImage::new(device.raw(), &description)?;
-    let allocation_image = image.allocate(allocator)?;
-    assert!(allocation_image.memory_properties().contains(description.memory_properties));
-    assert!(matches!(image.allocate(allocator), Err(VkError::ImageAlreadyBound)));
-    assert_eq!(allocator.heap_budgets().iter().map(|memoire| memoire.statistics.allocation_count).sum::<u32>(), 2);
+    let (mut image, allocation) = RawImage::with_allocator(allocator, &description)?;
+    assert!(matches!(allocation.map(), Err(VkError::AllocationReservedToGpu)));
+    assert_eq!(allocator.heap_budgets().iter().map(|memoire| memoire.statistics.allocation_count).sum::<u32>(), 1);
 
-    // Le CPU ne voit que la mémoire `HOST_VISIBLE`. Sur un GPU intégré, elle l'est souvent toute.
-    if !allocation_image.memory_properties().contains(VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT) {
-        assert!(matches!(allocation_image.map(), Err(VkError::MemoryNotHostVisible)));
-    }
+    // L'image a déjà sa mémoire : Vulkan interdit de lui en donner une autre.
+    let memoire = Arc::new(RawDeviceMemory::new(device.raw(), &RawDeviceMemoryDescription { size: image.memory_requirements().size, memory_type_index: 0 })?);
+    assert!(matches!(image.bind(&memoire, 0), Err(VkError::ImageAlreadyBound)));
 
-    // Aucune mémoire n'a toutes ces propriétés : `LAZILY_ALLOCATED` et `HOST_VISIBLE` s'excluent.
-    let impossible = visible | VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_LAZILY_ALLOCATED_BIT;
-    let mut buffer = RawBuffer::new(device.raw(), &RawBufferDescription::new(100, usage, impossible))?;
-    assert!(matches!(buffer.allocate(allocator), Err(VkError::DeviceNoSuitableMemoryType { .. })));
-
-    // L'ordre dans lequel on lâche la ressource et l'allocation ne compte pas : le buffer et l'image gardent la leur.
+    // L'ordre dans lequel on lâche la ressource et l'allocation ne compte pas : l'image garde la sienne.
     drop(allocation);
-    drop(allocation_image);
     Ok(())
 }

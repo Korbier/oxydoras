@@ -19,7 +19,8 @@ pub struct RawAllocatorDescription {
 /// L'allocateur de VMA (Vulkan Memory Allocator). Un seul suffit par device.
 ///
 /// Vulkan limite le nombre d'allocations (4096 garanties), et chacune est coûteuse. VMA réserve donc de gros blocs, que les
-/// ressources se partagent. Pour en prendre une portion : `RawBuffer::allocate` et `RawImage::allocate`.
+/// ressources se partagent. Pour en prendre une portion : `RawBuffer::with_allocator` et
+/// `RawImage::with_allocator`.
 #[derive(Debug)]
 pub struct RawAllocator {
     vma_handle: VmaAllocator,

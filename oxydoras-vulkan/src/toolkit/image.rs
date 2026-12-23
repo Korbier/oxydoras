@@ -21,9 +21,7 @@ pub struct Image {
 
 impl Image {
     pub fn new(device: &Device, image_description: &RawImageDescription) -> Result<Self, VkError> {
-        let memory_properties = Device::complete_memory_properties(image_description.memory_properties);
-        let mut raw_image = RawImage::new(device.raw(), &RawImageDescription { memory_properties, ..*image_description })?;
-        let raw_allocation = raw_image.allocate(device.raw_allocator())?;
+        let (raw_image, raw_allocation) = RawImage::with_allocator(device.raw_allocator(), image_description)?;
 
         let raw_image = Arc::new(raw_image);
         let raw_image_view = if Image::can_have_view(raw_image.usage) { Some(Image::new_image_view(&raw_image)?) } else { None };

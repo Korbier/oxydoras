@@ -1,7 +1,6 @@
 use std::ffi::c_void;
 use std::sync::Arc;
 use std::{ptr, slice};
-use crate::binding::vk_vulkan_1_0::vk_flags::VkMemoryPropertyFlags;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::binding::vk_vulkan_1_0::vk_types::VkDeviceSize;
 use crate::errors::vk_error::VkError;
@@ -22,10 +21,7 @@ pub struct Buffer {
 
 impl Buffer {
     pub fn new(device: &Device, buffer_description: &RawBufferDescription) -> Result<Self, VkError> {
-        let memory_properties = Device::complete_memory_properties(buffer_description.memory_properties);
-        let mut raw_buffer = RawBuffer::new(device.raw(), &RawBufferDescription { memory_properties, ..*buffer_description })?;
-        let raw_allocation = raw_buffer.allocate(device.raw_allocator())?;
-
+        let (raw_buffer, raw_allocation) = RawBuffer::with_allocator(device.raw_allocator(), buffer_description)?;
         Ok(Self { raw_buffer, raw_allocation, data: ptr::null_mut(), mapped: false })
     }
 
@@ -42,14 +38,10 @@ impl Buffer {
         &self.raw_allocation
     }
 
-    /// Rend le buffer accessible au CPU, jusqu'à sa destruction. Sa mémoire doit être `HOST_VISIBLE`.
+    /// Rend le buffer accessible au CPU, jusqu'à sa destruction. Il faut l'accès `CpuWrite` ou `CpuRead`.
     pub fn map(&mut self) -> Result<(), VkError> {
         if self.mapped {
             return Ok(());
-        }
-
-        if !self.raw_buffer.memory_properties.contains(VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT) {
-            return Err(VkError::BufferNotHostVisible);
         }
 
         self.data = self.raw_allocation.map()?;
@@ -89,6 +81,8 @@ impl Buffer {
     }
 
     /// Copie le contenu du buffer. Si le GPU y écrit, il doit avoir fini.
+    ///
+    /// Avec l'accès `CpuWrite`, la lecture peut être très lente : préférer `CpuRead`.
     pub fn read(&self) -> Result<Vec<u8>, VkError> {
         if !self.mapped {
             return Err(VkError::BufferNotMapped);

@@ -25,21 +25,32 @@ unsafe extern "C" {
     /// Écrit un `VmaBudget` par mémoire du GPU (`VkPhysicalDeviceMemoryProperties::memoryHeapCount`), 16 au plus.
     pub fn vmaGetHeapBudgets(allocator: VmaAllocator, p_budgets: *mut VmaBudget);
 
-    /// Réserve la mémoire dont `buffer` (`VkBuffer`) a besoin, sans la lui associer. `p_allocation_info` peut être nul.
-    pub fn vmaAllocateMemoryForBuffer(allocator: VmaAllocator, buffer: u64, p_create_info: *const VmaAllocationCreateInfo, p_allocation: *mut VmaAllocation, p_allocation_info: *mut VmaAllocationInfo) -> i32;
+    /// Crée un buffer, réserve sa mémoire et la lui associe. `p_buffer_create_info` est un `VkBufferCreateInfo`, et `p_buffer`
+    /// reçoit un `VkBuffer`. `p_allocation_info` peut être nul.
+    pub fn vmaCreateBuffer(
+        allocator: VmaAllocator,
+        p_buffer_create_info: *const c_void,
+        p_allocation_create_info: *const VmaAllocationCreateInfo,
+        p_buffer: *mut u64,
+        p_allocation: *mut VmaAllocation,
+        p_allocation_info: *mut VmaAllocationInfo,
+    ) -> i32;
 
-    /// Réserve la mémoire dont `image` (`VkImage`) a besoin, sans la lui associer. `p_allocation_info` peut être nul.
-    pub fn vmaAllocateMemoryForImage(allocator: VmaAllocator, image: u64, p_create_info: *const VmaAllocationCreateInfo, p_allocation: *mut VmaAllocation, p_allocation_info: *mut VmaAllocationInfo) -> i32;
+    /// Crée une image, réserve sa mémoire et la lui associe. `p_image_create_info` est un `VkImageCreateInfo`, et `p_image`
+    /// reçoit un `VkImage`. `p_allocation_info` peut être nul.
+    pub fn vmaCreateImage(
+        allocator: VmaAllocator,
+        p_image_create_info: *const c_void,
+        p_allocation_create_info: *const VmaAllocationCreateInfo,
+        p_image: *mut u64,
+        p_allocation: *mut VmaAllocation,
+        p_allocation_info: *mut VmaAllocationInfo,
+    ) -> i32;
 
+    /// Rend la mémoire, sans détruire la ressource : appeler `vkDestroyBuffer` ou `vkDestroyImage` avant.
     pub fn vmaFreeMemory(allocator: VmaAllocator, allocation: VmaAllocation);
 
-    /// Associe la mémoire à `buffer` (`VkBuffer`).
-    pub fn vmaBindBufferMemory(allocator: VmaAllocator, allocation: VmaAllocation, buffer: u64) -> i32;
-
-    /// Associe la mémoire à `image` (`VkImage`).
-    pub fn vmaBindImageMemory(allocator: VmaAllocator, allocation: VmaAllocation, image: u64) -> i32;
-
-    /// Donne l'adresse de l'allocation pour le CPU. Sa mémoire doit être `HOST_VISIBLE`.
+    /// Donne l'adresse de l'allocation pour le CPU. Elle a été créée avec un flag `HOST_ACCESS`.
     pub fn vmaMapMemory(allocator: VmaAllocator, allocation: VmaAllocation, pp_data: *mut *mut c_void) -> i32;
 
     /// L'adresse donnée par `vmaMapMemory` ne doit plus servir.

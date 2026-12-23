@@ -17,7 +17,7 @@ use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_flags::{VkDebugUt
 use oxydoras_vulkan::binding::vk_name::VkName;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkDescriptorType, VkFormat, VkImageViewType};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_descriptor_set_layout_binding::VkDescriptorSetLayoutBinding;
-use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkBufferUsageFlags, VkImageAspectFlags, VkImageUsageFlags, VkMemoryPropertyFlags, VkShaderStageFlags};
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkBufferUsageFlags, VkImageAspectFlags, VkImageUsageFlags, VkShaderStageFlags};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_image_view_create_info::VkImageSubresourceRange;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkExtent2D, VkExtent3D};
 use oxydoras_vulkan::errors::vk_error::VkError;
@@ -27,6 +27,7 @@ use oxydoras_vulkan::toolkit::context::physical_device::PhysicalDevice;
 use oxydoras_vulkan::toolkit::descriptor_set_layout::DescriptorSetLayout;
 use oxydoras_vulkan::toolkit::image::Image;
 use oxydoras_vulkan::toolkit::shader_module::ShaderModule;
+use oxydoras_vulkan::wrappers::allocation::MemoryAccess;
 use oxydoras_vulkan::wrappers::buffer::RawBufferDescription;
 use oxydoras_vulkan::wrappers::debugger::{RawDebugger, RawDebuggerDescription};
 use oxydoras_vulkan::wrappers::image::RawImageDescription;
@@ -104,14 +105,13 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
         }
 
         // Chaque objet garde le device en vie : l'ordre dans lequel on les lâche ne compte pas.
-        let description = RawBufferDescription::new(16, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT);
+        let description = RawBufferDescription::new(16, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, MemoryAccess::CpuWrite);
         let mut buffer = Buffer::new(&device, &description)?;
         assert!(!buffer.handle().is_null() && !buffer.raw_allocation().device_memory().is_null());
         let description = RawImageDescription {
             format: VkFormat::VK_FORMAT_R8G8B8A8_UNORM,
             extent: VkExtent3D::from(VkExtent2D::new(4, 4)),
             usage: VkImageUsageFlags::VK_IMAGE_USAGE_SAMPLED_BIT,
-            memory_properties: VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
             layers: 2,
             ..Default::default()
         };
