@@ -1,11 +1,11 @@
-//! Exemple : créer un device et ses queues avec toolkit.
+//! Exemple : créer un device, ses queues et un buffer avec toolkit.
 //!
 //! `013_wrappers.rs` crée le device avec le wrapper `RawDevice`.
 
 mod commun;
 
 use std::ffi::CStr;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use commun::charger_vulkan;
 use oxydoras_vulkan::binding::constants::extensions::extension::{EXT_DEBUG_UTILS_NAME, KHR_SURFACE_NAME, KHR_SWAPCHAIN_EXTENSION_NAME};
@@ -14,9 +14,12 @@ use oxydoras_vulkan::binding::constants::versions::VK_VERSION_1_3;
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_debug_utils_messenger_create_info_ext::VkDebugUtilsMessengerCallbackDataEXT;
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_flags::{VkDebugUtilsMessageSeverityFlagBitsEXT, VkDebugUtilsMessageTypeFlagBitsEXT};
 use oxydoras_vulkan::binding::vk_name::VkName;
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkBufferUsageFlags, VkMemoryPropertyFlags};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::VkBool32;
 use oxydoras_vulkan::errors::vk_error::VkError;
+use oxydoras_vulkan::toolkit::buffer::Buffer;
 use oxydoras_vulkan::toolkit::context::device::{Device, DeviceDescription};
+use oxydoras_vulkan::wrappers::buffer::RawBufferDescription;
 use oxydoras_vulkan::wrappers::debugger::{RawDebugger, RawDebuggerDescription};
 use oxydoras_vulkan::wrappers::instance::{RawInstance, RawInstanceDescription};
 use oxydoras_vulkan::wrappers::physical_device::RawPhysicalDevice;
@@ -48,10 +51,10 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
         api_version: VK_VERSION_1_3,
     };
     let vulkan = charger_vulkan();
-    let instance = RawInstance::new(&vulkan, &description)?;
-    let vulkan = vulkan.for_instance(&instance.handle())?;
-    let debugger = RawDebugger::new(&vulkan, &instance, RawDebuggerDescription { callback: Some(recevoir) })?;
-    let handle = *instance.enumerate_physical_devices(&vulkan)?.first().expect("aucun pilote Vulkan trouvé");
+    let instance = Arc::new(RawInstance::new(&vulkan, &description)?);
+    let vulkan = instance.vulkan();
+    let debugger = RawDebugger::new(vulkan, &instance, RawDebuggerDescription { callback: Some(recevoir) })?;
+    let handle = *instance.enumerate_physical_devices(vulkan)?.first().expect("aucun pilote Vulkan trouvé");
 
     let extensions = [VkName::new(KHR_SWAPCHAIN_EXTENSION_NAME)];
     let options = [
@@ -61,7 +64,7 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
         DeviceDescription { use_dynamic_rendering: true, ..Default::default() },
     ];
     for option in options {
-        let physical_device = RawPhysicalDevice::from_handle(&vulkan, handle)?;
+        let physical_device = RawPhysicalDevice::from_handle(vulkan, handle)?;
         if option.use_bindless_descriptor && !physical_device.support_descriptor_indexing_features() {
             continue;
         }
@@ -76,18 +79,23 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
             ..option
         };
 
-        let device = Device::new(&vulkan, physical_device, &description)?;
-        let vulkan = vulkan.for_device(&device.raw().handle())?;
+        let device = Device::new(&instance, physical_device, &description)?;
 
         for queue in [device.raw_graphic_queue(), device.raw_transfer_queue(), device.raw_present_queue(), device.raw_compute_queue()] {
             assert!(!queue.handle().is_null());
-            device.raw().queue_wait_idle(&vulkan, &queue.handle())?;
+            device.raw().queue_wait_idle(device.raw().vulkan(), &queue.handle())?;
         }
-        device.raw().destroy(&vulkan);
+
+        // Le buffer garde le device en vie : l'ordre dans lequel on les lâche ne compte pas.
+        let description = RawBufferDescription::new(16, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT);
+        let buffer = Buffer::new(&device, &description)?;
+        assert!(!buffer.handle().is_null() && !buffer.raw_device_memory().handle().is_null());
+        drop(device);
+        drop(buffer);
     }
 
-    debugger.destroy(&vulkan, &instance)?;
-    instance.destroy(&vulkan);
+    debugger.destroy(vulkan, &instance)?;
+    drop(instance);
 
     let messages = MESSAGES.lock().unwrap();
     assert!(messages.is_empty(), "les validation layers signalent :\n{}", messages.join("\n"));

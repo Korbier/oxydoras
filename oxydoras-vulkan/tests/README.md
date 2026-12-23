@@ -18,7 +18,7 @@ Chaque test est aussi un exemple : il montre comment se servir du binding, puis 
 | `011_descripteurs.rs` | Décrire les ressources d'un shader et remplir un descriptor set |
 | `012_formats.rs` | Changer la disposition d'une image selon son format (sans pilote) |
 | `013_wrappers.rs` | Créer les objets avec les wrappers, de l'instance au pipeline |
-| `014_toolkit_device.rs` | Créer un device et ses queues avec toolkit, avec une extension, le bindless ou le dynamic rendering |
+| `014_toolkit_device.rs` | Créer un device, ses queues et un buffer avec toolkit, avec une extension, le bindless ou le dynamic rendering |
 
 Les numéros vont du plus simple au plus évolué : pour découvrir le binding, lis-les dans l'ordre.
 

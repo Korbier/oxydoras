@@ -5,10 +5,12 @@ use crate::binding::vk_vulkan_1_0::vk_device_queue_create_info::VkDeviceQueueCre
 use crate::binding::vk_vulkan_1_0::vk_handle::VkHandle;
 use crate::binding::vk_vulkan_1_0::vk_physical_device_features::VkPhysicalDeviceFeatures;
 use std::collections::HashSet;
+use std::sync::Arc;
 use crate::binding::vk_name::VkName;
 use crate::binding::vk_vulkan_1_2::vk_physical_device_descriptor_indexing_features::VkPhysicalDeviceDescriptorIndexingFeatures;
 use crate::binding::vk_vulkan_1_3::vk_physical_device_dynamic_rendering_features::VkPhysicalDeviceDynamicRenderingFeatures;
 use crate::errors::vk_error::VkError;
+use crate::wrappers::instance::RawInstance;
 use crate::wrappers::physical_device::RawPhysicalDevice;
 
 /// Priorités des queues : `static` pour que le pointeur reste valide jusqu'à `vkCreateDevice`.
@@ -26,10 +28,10 @@ pub struct RawDeviceDescription<'a> {
     pub present_queue_indice: u32,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct RawDevice {
     vulkan: VkVulkan,
-    vk_handle: VkHandle,
+    pub(crate) vk_handle: VkHandle,
     _instance: Arc<RawInstance>,
 }
 
@@ -41,36 +43,36 @@ pub struct RawDevice {
 /// handle()
 ///     Returns the underlying Vulkan handle.
 impl RawDevice {
-    
-    pub fn new(vk_vulkan: &VkVulkan, instance: &Arc<RawInstance>, physical_device: &RawPhysicalDevice, mut device_description: RawDeviceDescription) -> Result<Self, VkError> {
-       
+    pub fn new(instance: &Arc<RawInstance>, physical_device: &RawPhysicalDevice, mut device_description: RawDeviceDescription) -> Result<Self, VkError> {
         let device_queue_create_infos = RawDevice::create_queue_create_infos(&device_description);
         let device_create_info = RawDevice::create_device_create_info(&mut device_description, &device_queue_create_infos);
 
         let mut vk_handle = VkHandle::default();
-        let result = vk_vulkan.v1_0().vk_create_device(&physical_device.vk_handle, &device_create_info, &mut vk_handle);
+        let result = instance.vulkan().v1_0().vk_create_device(&physical_device.vk_handle, &device_create_info, &mut vk_handle);
         if result != VkResult::VK_SUCCESS {
             return Err(result.into());
         }
 
-        // à la fin de `new`, une fois vk_create_device réussi :
-        let vulkan = match instance.vulkan.for_device(&vk_handle) {
+        // Les fonctions de ce device, et celles de ses extensions.
+        let vulkan = match instance.vulkan().for_device(&vk_handle) {
             Ok(vulkan) => vulkan,
             Err(erreur) => {
                 // `Self` n'existe pas encore, donc `Drop` ne passera pas
-                instance.vulkan.v1_0().vk_destroy_device(&vk_handle);
+                instance.vulkan().v1_0().vk_destroy_device(&vk_handle);
                 return Err(erreur.into());
             }
         };
-        
-        Ok(Self { _instance: Arc::clone(instance), vulkan, vk_handle })
 
+        Ok(Self { _instance: Arc::clone(instance), vulkan, vk_handle })
+    }
+
+    pub fn vulkan(&self) -> &VkVulkan {
+        &self.vulkan
     }
 
     pub fn handle(&self) -> VkHandle {
         self.vk_handle
     }
-
 }
 
 impl Drop for RawDevice {
