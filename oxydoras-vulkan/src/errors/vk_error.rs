@@ -31,6 +31,7 @@ pub enum VkError {
     CommandPoolNoBufferCreated,
 
     ShaderModuleFileError { path: String, cause: Error },
+    ShaderModuleInvalidSpirv,
 
     SwapChainNoSuitableSurfaceFormat,
     SwapChainZeroExtent,
@@ -57,6 +58,7 @@ impl Display for VkError {
             VkError::ImageAlreadyBound => write!(f, "[Image] Already bound to a memory"),
             VkError::CommandPoolNoBufferCreated => write!(f, "[CommandPool] No buffer created"),
             VkError::ShaderModuleFileError { path, .. } => write!(f, "[ShaderModule] Error during shader module loading : {path}"),
+            VkError::ShaderModuleInvalidSpirv => write!(f, "[ShaderModule] The source is not SPIR-V : compile the shader first, for example with glslangValidator"),
             VkError::SwapChainNoSuitableSurfaceFormat => write!(f, "[SwapChain] No suitable surface format found"),
             VkError::SwapChainZeroExtent => write!(f, "[SwapChain] The surface has no area, the window is probably minimized"),
         }

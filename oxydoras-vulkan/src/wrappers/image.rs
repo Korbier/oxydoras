@@ -3,7 +3,7 @@ use crate::binding::vk_vulkan_1_0::vk_constants::{VkFormat, VkImageTiling, VkIma
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::binding::vk_vulkan_1_0::vk_flags::{VkImageCreateFlags, VkImageUsageFlags, VkMemoryPropertyFlags};
 use crate::binding::vk_vulkan_1_0::vk_image_create_info::VkImageCreateInfo;
-use crate::binding::vk_vulkan_1_0::vk_types::{VkDeviceSize, VkExtent3D, VkMemoryRequirements};
+use crate::binding::vk_vulkan_1_0::vk_types::{VkExtent3D, VkMemoryRequirements};
 use crate::errors::vk_error::VkError;
 use crate::wrappers::device::RawDevice;
 use crate::wrappers::device_memory::RawDeviceMemory;
@@ -47,9 +47,6 @@ pub struct RawImage {
     pub(crate) layers: u32,
     pub(crate) mip_levels: u32,
 
-    //Other informations
-    pub(crate) size: VkDeviceSize,
-
     //Memory
     memory: Option<Arc<RawDeviceMemory>>,
     pub(crate) memory_requirements: VkMemoryRequirements,
@@ -86,7 +83,6 @@ impl RawImage {
             extent: image_description.extent,
             layers: image_description.layers,
             mip_levels: image_description.mip_levels,
-            size: memory_requirements.size,
             memory: None,
             memory_requirements,
             memory_properties: image_description.memory_properties,
@@ -107,10 +103,6 @@ impl Drop for RawImage {
 
 //Public
 impl RawImage {
-    pub fn size(&self) -> VkDeviceSize {
-        self.size
-    }
-
     pub fn format(&self) -> VkFormat {
         self.format
     }

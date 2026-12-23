@@ -6,6 +6,10 @@ use crate::wrappers::device::RawDevice;
 use crate::binding::vk_vulkan_1_0::vk_constants::VkResult;
 use crate::errors::vk_error::VkError;
 
+/// Le premier mot de tout fichier SPIR-V, dans un en-tête de cinq mots.
+const SPIRV_MAGIC: u32 = 0x0723_0203;
+const SPIRV_HEADER_WORDS: usize = 5;
+
 #[derive(Debug, Default, Clone, Copy)]
 pub struct RawShaderModuleDescription<'a> {
     pub stage: VkShaderStageFlags,
@@ -23,7 +27,13 @@ pub struct RawShaderModule {
 }
 
 impl RawShaderModule {
+    /// Renvoie `VkError::ShaderModuleInvalidSpirv` si `source` n'a pas l'en-tête du SPIR-V. Le reste n'est pas vérifié.
     pub fn new(device: &Arc<RawDevice>, description: &RawShaderModuleDescription) -> Result<Self, VkError> {
+        // Vulkan ne vérifie rien : un autre contenu ferait planter le pilote, souvent plus tard, à la création du pipeline.
+        if description.source.len() < SPIRV_HEADER_WORDS || description.source[0] != SPIRV_MAGIC {
+            return Err(VkError::ShaderModuleInvalidSpirv);
+        }
+
         let shader_module_create_info = VkShaderModuleCreateInfo::default().code(description.source);
 
         let mut vk_handle = VkNonDispatchableHandle::default();

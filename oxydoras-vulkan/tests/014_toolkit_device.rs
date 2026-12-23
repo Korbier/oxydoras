@@ -143,6 +143,12 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
         let _ = std::fs::remove_file(&chemin);
         assert!(matches!(resultat, Err(VkError::ShaderModuleFileError { .. })));
 
+        // Le code source au lieu du SPIR-V, avec une taille multiple de 4 : refusé ici, au lieu d'un crash à la création du pipeline.
+        std::fs::write(&chemin, b"void main() { gl_Position = 0; }").expect("écriture du fichier");
+        let resultat = ShaderModule::new(&device, VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT, chemin.to_str().unwrap());
+        let _ = std::fs::remove_file(&chemin);
+        assert!(matches!(resultat, Err(VkError::ShaderModuleInvalidSpirv)));
+
         // Le message donne le chemin, et `source()` la cause.
         let erreur = ShaderModule::new(&device, VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT, "absent.spv").unwrap_err();
         assert!(erreur.to_string().contains("absent.spv"));
@@ -174,6 +180,7 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
         buffer.write(&[1.0f32, 2.0, 3.0, 4.0])?;
         buffer.write_at(1, &[5u32])?; // une adresse impaire convient, la copie se fait en octets
         let taille = buffer.raw_buffer().size();
+        assert_eq!(taille, 16); // celle demandée, même si la mémoire réservée est plus grande
         assert!(matches!(buffer.write_at(taille, &[0u8]), Err(VkError::BufferWriteOutOfBounds { .. })));
         assert!(matches!(buffer.write_at(u64::MAX, &[0u8]), Err(VkError::BufferWriteOutOfBounds { .. })));
         drop(buffer);
