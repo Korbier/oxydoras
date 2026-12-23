@@ -22,6 +22,8 @@ use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_physical_device_features::VkPhys
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_pipeline_color_blend_attachment_state::VkPipelineColorBlendAttachmentState;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_pipeline_vertex_input_state_create_info::{VkVertexInputAttributeDescription, VkVertexInputBindingDescription};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkDescriptorPoolSize, VkExtent2D, VkExtent3D};
+use oxydoras_vulkan::binding::vk_vulkan_1_2::vk_physical_device_descriptor_indexing_features::VkPhysicalDeviceDescriptorIndexingFeatures;
+use oxydoras_vulkan::binding::vk_vulkan_1_3::vk_physical_device_dynamic_rendering_features::VkPhysicalDeviceDynamicRenderingFeatures;
 use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::wrappers::buffer::{RawBuffer, RawBufferDescription};
 use oxydoras_vulkan::wrappers::command_pool::{RawCommandPool, RawCommandPoolDescription};
@@ -93,15 +95,26 @@ impl Moteur {
         let famille = physical_device.queue_families().iter().position(|famille| famille.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
 
         let features = VkPhysicalDeviceFeatures::default();
+
+        // `RawDescriptorSetLayout::bindless` a besoin de ces options.
+        let bindless = VkPhysicalDeviceDescriptorIndexingFeatures::default()
+            .runtime_descriptor_array(VkBool32::VK_TRUE)
+            .descriptor_binding_partially_bound(VkBool32::VK_TRUE)
+            .descriptor_binding_sampled_image_update_after_bind(VkBool32::VK_TRUE)
+            .descriptor_binding_storage_buffer_update_after_bind(VkBool32::VK_TRUE)
+            .shader_sampled_image_array_non_uniform_indexing(VkBool32::VK_TRUE)
+            .descriptor_binding_variable_descriptor_count(VkBool32::VK_TRUE);
         let description = RawDeviceDescription {
             enabled_extensions: &[],
             enabled_features: &features,
+            descriptor_indexing_features: bindless,
+            dynamic_rendering_features: VkPhysicalDeviceDynamicRenderingFeatures::enabled(),
             graphic_queue_indice: famille,
             transfer_queue_indice: famille,
             compute_queue_indice: famille,
             present_queue_indice: famille,
         };
-        let device = RawDevice::new(&vulkan, &physical_device, &description)?;
+        let device = RawDevice::new(&vulkan, &physical_device, description)?;
         let vulkan = vulkan.for_device(&device.handle())?;
 
         Ok(Self { vulkan, instance, debugger, physical_device, device, famille })
