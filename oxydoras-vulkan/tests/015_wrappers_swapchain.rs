@@ -59,14 +59,15 @@ fn le_swapchain_garde_ses_parents_en_vie() -> Result<(), VkError> {
         api_version: VK_VERSION_1_3,
     };
     let instance = Arc::new(RawInstance::new(&vulkan, &description)?);
-    let debugger = RawDebugger::new(&instance, RawDebuggerDescription { callback: Some(recevoir) })?;
+    // SAFETY: `recevoir` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
+    let debugger = unsafe { RawDebugger::new(&instance, RawDebuggerDescription { callback: Some(recevoir) }) }?;
 
     // SAFETY: la surface vient d'être créée avec cette instance, et rien d'autre ne la détruit.
     let surface = Arc::new(unsafe { RawSurface::from_handle(&instance, creer_surface_sans_fenetre(instance.vulkan(), &instance.handle())) }?);
 
     // Ce que la surface accepte, avec ce GPU.
-    let handle = *instance.enumerate_physical_devices()?.first().expect("aucun pilote Vulkan trouvé");
-    let physical_device = PhysicalDevice::new(&instance, handle)?;
+    let physical_device = PhysicalDevice::enumerate(&instance)?.into_iter().next().expect("aucun pilote Vulkan trouvé");
+    let handle = physical_device.raw_physical_device().handle();
     let famille = physical_device.raw_physical_device().queue_families().iter().position(|famille| famille.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
     let khr_surface = instance.vulkan().khr_surface()?;
     let mut presentable = VkBool32::VK_FALSE;
@@ -85,7 +86,7 @@ fn le_swapchain_garde_ses_parents_en_vie() -> Result<(), VkError> {
         extensions: &extensions,
         ..Default::default()
     };
-    let device = Device::new(&instance, physical_device, &description)?;
+    let device = Device::new(physical_device, &description)?;
 
     let description = RawSwapChainDescription {
         surface_format: formats[0],

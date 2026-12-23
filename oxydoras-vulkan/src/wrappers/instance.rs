@@ -80,9 +80,9 @@ impl Drop for RawInstance {
     }
 }
 
-//Public
 impl RawInstance {
-    pub fn enumerate_physical_devices(&self) -> Result<Vec<VkHandle>, VkError> {
+    /// Utilisé par `RawPhysicalDevice::enumerate`, qui garde l'instance en vie avec chaque handle.
+    pub(crate) fn enumerate_physical_devices(&self) -> Result<Vec<VkHandle>, VkError> {
         // SAFETY: l'instance est valide tant que `self` existe.
         Ok(unsafe { self.vulkan.v1_0().vk_enumerate_physical_devices(&self.vk_handle) }?)
     }

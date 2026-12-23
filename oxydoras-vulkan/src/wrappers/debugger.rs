@@ -23,11 +23,14 @@ pub struct RawDebugger {
 /// handle()
 ///     Returns the underlying Vulkan handle.
 impl RawDebugger {
-    pub fn new(instance: &Arc<RawInstance>, description: RawDebuggerDescription) -> Result<Self, VkError> {
+    /// # Safety
+    /// Vulkan appelle `callback` lui-même : elle doit lire ses paramètres comme la spécification le décrit, ne pas appeler
+    /// Vulkan et ne pas laisser sortir de panique. `vk_debug_callback`, du binding, respecte ces règles.
+    pub unsafe fn new(instance: &Arc<RawInstance>, description: RawDebuggerDescription) -> Result<Self, VkError> {
         let debug_utils_messenger_create_info = VkDebugUtilsMessengerCreateInfoEXT::default().pfn_user_callback(description.callback);
 
         let mut vk_handle = VkNonDispatchableHandle::default();
-        // SAFETY: l'instance est valide. `callback` doit respecter les règles de Vulkan.
+        // SAFETY: l'instance est valide, et l'appelant garantit `callback`.
         unsafe { instance.vulkan().ext_debug_utils()?.vk_create_debug_utils_messenger_ext(&instance.vk_handle, &debug_utils_messenger_create_info, &mut vk_handle) }.into_result()?;
 
         Ok(Self { vk_handle, instance: Arc::clone(instance) })

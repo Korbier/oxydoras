@@ -63,8 +63,8 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
     };
     let vulkan = charger_vulkan();
     let instance = Arc::new(RawInstance::new(&vulkan, &description)?);
-    let debugger = RawDebugger::new(&instance, RawDebuggerDescription { callback: Some(recevoir) })?;
-    let handle = *instance.enumerate_physical_devices()?.first().expect("aucun pilote Vulkan trouvé");
+    // SAFETY: `recevoir` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
+    let debugger = unsafe { RawDebugger::new(&instance, RawDebuggerDescription { callback: Some(recevoir) }) }?;
 
     let extensions = [VkName::new(KHR_SWAPCHAIN_EXTENSION_NAME)];
     let options = [
@@ -74,7 +74,7 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
         DeviceDescription { use_dynamic_rendering: true, ..Default::default() },
     ];
     for option in options {
-        let physical_device = PhysicalDevice::new(&instance, handle)?;
+        let physical_device = PhysicalDevice::enumerate(&instance)?.into_iter().next().expect("aucun pilote Vulkan trouvé");
         if option.use_bindless_descriptor && !physical_device.support_descriptor_indexing_features() {
             continue;
         }
@@ -89,7 +89,7 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
             ..option
         };
 
-        let device = Device::new(&instance, physical_device, &description)?;
+        let device = Device::new(physical_device, &description)?;
 
         for queue in [device.raw_graphic_queue(), device.raw_transfer_queue(), device.raw_present_queue(), device.raw_compute_queue()] {
             assert!(!queue.handle().is_null());

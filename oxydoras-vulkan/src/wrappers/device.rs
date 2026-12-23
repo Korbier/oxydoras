@@ -32,6 +32,8 @@ pub struct RawDeviceDescription<'a> {
 pub struct RawDevice {
     vulkan: VkVulkan,
     pub(crate) vk_handle: VkHandle,
+    /// Les familles dont le device a créé une queue.
+    queue_families: Vec<u32>,
     _instance: Arc<RawInstance>,
 }
 
@@ -43,8 +45,10 @@ pub struct RawDevice {
 /// handle()
 ///     Returns the underlying Vulkan handle.
 impl RawDevice {
-    pub fn new(instance: &Arc<RawInstance>, physical_device: &RawPhysicalDevice, mut device_description: RawDeviceDescription) -> Result<Self, VkError> {
-        let device_queue_create_infos = RawDevice::create_queue_create_infos(&device_description);
+    pub fn new(physical_device: &RawPhysicalDevice, mut device_description: RawDeviceDescription) -> Result<Self, VkError> {
+        let instance = physical_device.instance();
+        let queue_families = RawDevice::list_queue_families(&device_description);
+        let device_queue_create_infos = RawDevice::create_queue_create_infos(&queue_families);
         let device_create_info = RawDevice::create_device_create_info(&mut device_description, &device_queue_create_infos);
 
         let mut vk_handle = VkHandle::default();
@@ -66,7 +70,7 @@ impl RawDevice {
             }
         };
 
-        Ok(Self { _instance: Arc::clone(instance), vulkan, vk_handle })
+        Ok(Self { _instance: Arc::clone(instance), vulkan, vk_handle, queue_families })
     }
 
     pub fn vulkan(&self) -> &VkVulkan {
@@ -86,6 +90,10 @@ impl Drop for RawDevice {
 }
 
 impl RawDevice {
+    pub(crate) fn has_queue_family(&self, queue_family_index: u32) -> bool {
+        self.queue_families.contains(&queue_family_index)
+    }
+
     pub fn wait_idle(&self) -> Result<(), VkError> {
         // SAFETY: le device est valide tant que `self` existe. Il n'est pas `Send` : un seul thread se sert de ses queues.
         unsafe { self.vulkan.v1_0().vk_device_wait_idle(&self.vk_handle) }.into_result()
@@ -94,14 +102,18 @@ impl RawDevice {
 
 impl RawDevice {
     /// Une seule entrée par famille : Vulkan refuse les doublons.
-    fn create_queue_create_infos(device_description: &RawDeviceDescription) -> Vec<VkDeviceQueueCreateInfo<'static>> {
+    fn list_queue_families(device_description: &RawDeviceDescription) -> Vec<u32> {
         let mut device_indices: HashSet<u32> = HashSet::new();
         device_indices.insert(device_description.graphic_queue_indice);
         device_indices.insert(device_description.transfer_queue_indice);
         device_indices.insert(device_description.present_queue_indice);
         device_indices.insert(device_description.compute_queue_indice);
 
-        device_indices.into_iter().map(|index| VkDeviceQueueCreateInfo::default().queue_family_index(index).queue_priorities(&QUEUE_PRIORITIES)).collect()
+        device_indices.into_iter().collect()
+    }
+
+    fn create_queue_create_infos(queue_families: &[u32]) -> Vec<VkDeviceQueueCreateInfo<'static>> {
+        queue_families.iter().map(|index| VkDeviceQueueCreateInfo::default().queue_family_index(*index).queue_priorities(&QUEUE_PRIORITIES)).collect()
     }
 
     /// `&mut` car `push_next` écrit dans les options pour les chaîner entre elles.
