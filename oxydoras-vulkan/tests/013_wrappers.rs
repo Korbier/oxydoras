@@ -170,11 +170,12 @@ fn cree_les_autres_objets() -> Result<(), VkError> {
     let moteur = Moteur::new()?;
     let (vulkan, device) = (moteur.device.vulkan(), &moteur.device);
 
-    let buffer = RawBuffer::new(device, &RawBufferDescription::new(16, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT))?;
+    let mut buffer = RawBuffer::new(device, &RawBufferDescription::new(16, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT))?;
     let besoins = buffer.memory_requirements();
     let memory_type_index = moteur.physical_device.find_memory_type(besoins.memory_type_bits, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT)?;
-    let memoire = RawDeviceMemory::new(device, &RawDeviceMemoryDescription { size: besoins.size, memory_type_index })?;
+    let memoire = Arc::new(RawDeviceMemory::new(device, &RawDeviceMemoryDescription { size: besoins.size, memory_type_index })?);
     buffer.bind(&memoire)?;
+    assert!(matches!(buffer.bind(&memoire), Err(VkError::BufferAlreadyBound)));
 
     let description = RawImageDescription {
         format: VkFormat::VK_FORMAT_R8G8B8A8_UNORM,
@@ -228,7 +229,7 @@ fn cree_les_autres_objets() -> Result<(), VkError> {
     sampler.destroy(vulkan, device);
     drop(memoire_image);
     drop(view); // la dernière à garder l'image et sa mémoire
-    drop(buffer); // avant sa mémoire
     drop(memoire);
+    drop(buffer); // le dernier à garder sa mémoire
     moteur.detruire()
 }

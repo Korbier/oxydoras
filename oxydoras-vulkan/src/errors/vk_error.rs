@@ -20,6 +20,7 @@ pub enum VkError {
     DevicePresentQueueNotSupported,
     DeviceNoSuitableMemoryType { type_filter: u32, properties: VkMemoryPropertyFlags },
 
+    BufferAlreadyBound,
     BufferNotMapped,
     BufferNotHostVisible,
     BufferWriteOutOfBounds { offset: usize, write_size: usize, buffer_size: usize },
@@ -46,6 +47,7 @@ impl Display for VkError {
             VkError::DeviceTransferQueueNotSupported => write!(f, "[PhysicalDevice] Transfer queue not supported "),
             VkError::DevicePresentQueueNotSupported => write!(f, "[PhysicalDevice] Present queue not supported"),
             VkError::DeviceNoSuitableMemoryType { type_filter, properties } => write!(f, "[Device] no suitable memory type found for type_filter={type_filter:#010b} properties={properties:?}"),
+            VkError::BufferAlreadyBound => write!(f, "[Buffer] Already bound to a memory"),
             VkError::BufferNotMapped => write!(f, "[Buffer] Not mapped; call map() first"),
             VkError::BufferNotHostVisible => write!(f, "[Buffer] Memory is not HOST_VISIBLE, so it cannot be mapped"),
             VkError::BufferWriteOutOfBounds { offset, write_size, buffer_size } => write!(f, "[Buffer] Write out of bounds: offset={offset} + write_size={write_size} > buffer_size={buffer_size}"),
