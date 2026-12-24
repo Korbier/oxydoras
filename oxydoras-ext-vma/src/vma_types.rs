@@ -1,5 +1,5 @@
 //! Les handles et les structures de VMA. Leur disposition en mémoire est comparée à celle du C++ par
-//! `tests/000_disposition.rs`.
+//! `tests/000_layout.rs`.
 
 use std::ffi::{c_char, c_void};
 use std::ptr;

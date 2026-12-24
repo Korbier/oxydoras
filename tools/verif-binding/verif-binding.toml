@@ -8,7 +8,7 @@ VkHandle = "@dispatchable"                    # VkInstance, VkDevice, VkQueue...
 VkNonDispatchableHandle = "@non-dispatchable" # VkImage, VkBuffer, VkFence...
 
 # Constantes dont le nom Rust n'est pas celui de Vulkan.
-[constantes]
+[constants]
 VK_VERSION_1_0 = "VK_API_VERSION_1_0"
 VK_VERSION_1_1 = "VK_API_VERSION_1_1"
 VK_VERSION_1_2 = "VK_API_VERSION_1_2"
@@ -18,8 +18,8 @@ VK_VERSION_1_4 = "VK_API_VERSION_1_4"
 # Éléments à ne pas vérifier, avec la raison (obligatoire).
 [[exception]]
 element = "VkName"
-raison = "remplace `const char*` dans les listes de noms, avec sa durée de vie"
+reason = "remplace `const char*` dans les listes de noms, avec sa durée de vie"
 
 [[exception]]
 element = "VkResult::ERR_EXTENT_IS_ZERO"
-raison = "code d'erreur propre au moteur, absent de Vulkan"
+reason = "code d'erreur propre au moteur, absent de Vulkan"

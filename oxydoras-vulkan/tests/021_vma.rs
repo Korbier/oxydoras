@@ -1,12 +1,12 @@
 //! Exemple : confier la mémoire à VMA (Vulkan Memory Allocator) avec les wrappers, sans passer par `Buffer` et `Image` de
 //! toolkit. Puis lui demander combien de mémoire il reste.
 
-mod commun;
+mod common;
 
 use std::ffi::CStr;
 use std::sync::{Arc, Mutex};
 
-use commun::charger_vulkan;
+use common::load_vulkan;
 use oxydoras_vulkan::binding::constants::extensions::extension::{EXT_DEBUG_UTILS_NAME, EXT_MEMORY_BUDGET_NAME};
 use oxydoras_vulkan::binding::constants::layers::LAYER_KHRONOS_VALIDATION_NAME;
 use oxydoras_vulkan::binding::constants::versions::VK_VERSION_1_3;
@@ -26,11 +26,11 @@ use oxydoras_vulkan::wrappers::{
 /// Les fautes signalées par les validation layers.
 static MESSAGES: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
-unsafe extern "system" fn recevoir(severite: VkDebugUtilsMessageSeverityFlagBitsEXT, _: VkDebugUtilsMessageTypeFlagBitsEXT, donnees: *const VkDebugUtilsMessengerCallbackDataEXT, _: *mut std::ffi::c_void) -> VkBool32 {
-    let fautes = VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
-    if fautes.contains(severite) {
+unsafe extern "system" fn receive(severity: VkDebugUtilsMessageSeverityFlagBitsEXT, _: VkDebugUtilsMessageTypeFlagBitsEXT, data: *const VkDebugUtilsMessengerCallbackDataEXT, _: *mut std::ffi::c_void) -> VkBool32 {
+    let faults = VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
+    if faults.contains(severity) {
         // SAFETY: Vulkan donne des pointeurs valides pendant l'appel.
-        let message = unsafe { CStr::from_ptr((*donnees).p_message) };
+        let message = unsafe { CStr::from_ptr((*data).p_message) };
         if let Ok(mut messages) = MESSAGES.lock() {
             messages.push(message.to_string_lossy().into_owned());
         }
@@ -39,8 +39,8 @@ unsafe extern "system" fn recevoir(severite: VkDebugUtilsMessageSeverityFlagBits
 }
 
 #[test]
-fn confie_la_memoire_a_vma() -> Result<(), VkError> {
-    let vulkan = charger_vulkan();
+fn lets_vma_manage_the_memory() -> Result<(), VkError> {
+    let vulkan = load_vulkan();
     let description = RawInstanceDescription {
         enabled_extension: vec![VkName::new(EXT_DEBUG_UTILS_NAME)],
         enabled_layers: vec![VkName::new(LAYER_KHRONOS_VALIDATION_NAME)],
@@ -52,21 +52,21 @@ fn confie_la_memoire_a_vma() -> Result<(), VkError> {
         debugger: None,
     };
     let instance = Arc::new(RawInstance::new(&vulkan, &description)?);
-    // SAFETY: `recevoir` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
-    let debugger = RawDebugger::new(&instance, &unsafe { RawDebuggerDescription::new(recevoir) })?;
+    // SAFETY: `receive` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
+    let debugger = RawDebugger::new(&instance, &unsafe { RawDebuggerDescription::new(receive) })?;
 
     let physical_device = PhysicalDevice::enumerate(&instance)?.into_iter().next().expect("aucun pilote Vulkan trouvé");
-    let famille = physical_device.raw_physical_device().queue_families().iter().position(|famille| famille.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
-    let nombre_memoires = physical_device.raw_physical_device().memory_properties().memory_heap_count as usize;
+    let family = physical_device.raw_physical_device().queue_families().iter().position(|family| family.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
+    let heap_count = physical_device.raw_physical_device().memory_properties().memory_heap_count as usize;
 
     // Avec cette extension, le pilote dit lui-même ce qu'il reste de mémoire. Sans elle, VMA l'estime.
     let use_memory_budget = physical_device.supports_extension(EXT_MEMORY_BUDGET_NAME);
     let extensions = if use_memory_budget { vec![VkName::new(EXT_MEMORY_BUDGET_NAME)] } else { vec![] };
     let description = DeviceDescription {
-        graphic_queue_family: famille,
-        transfer_queue_family: famille,
-        compute_queue_family: famille,
-        present_queue_family: famille,
+        graphic_queue_family: family,
+        transfer_queue_family: family,
+        compute_queue_family: family,
+        present_queue_family: family,
         extensions: &extensions,
         ..Default::default()
     };
@@ -75,14 +75,14 @@ fn confie_la_memoire_a_vma() -> Result<(), VkError> {
     // `Device` a déjà le sien, `device.raw_allocator()`. On en crée un autre pour l'exemple.
     for use_memory_budget in [false, use_memory_budget] {
         let allocator = Arc::new(RawAllocator::new(device.raw(), &RawAllocatorDescription { use_memory_budget })?);
-        allouer(&device, &allocator)?;
+        allocate(&device, &allocator)?;
 
-        let memoires = allocator.heap_budgets();
-        assert_eq!(memoires.len(), nombre_memoires);
-        for (index, memoire) in memoires.iter().enumerate() {
-            println!("mémoire {index} : {} Mio utilisés sur {}", memoire.usage >> 20, memoire.budget >> 20);
-            assert!(memoire.budget > 0);
-            assert_eq!(memoire.statistics.allocation_count, 0, "tout a été rendu");
+        let memories = allocator.heap_budgets();
+        assert_eq!(memories.len(), heap_count);
+        for (index, memory) in memories.iter().enumerate() {
+            println!("mémoire {index} : {} Mio utilisés sur {}", memory.usage >> 20, memory.budget >> 20);
+            assert!(memory.budget > 0);
+            assert_eq!(memory.statistics.allocation_count, 0, "tout a été rendu");
         }
     }
 
@@ -95,18 +95,18 @@ fn confie_la_memoire_a_vma() -> Result<(), VkError> {
     Ok(())
 }
 
-fn allouer(device: &Device, allocator: &Arc<RawAllocator>) -> Result<(), VkError> {
+fn allocate(device: &Device, allocator: &Arc<RawAllocator>) -> Result<(), VkError> {
     let visible = VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
 
     // On dit à quoi sert le buffer et qui y accède : VMA choisit la mémoire. Le résultat dépend du GPU.
-    let (sommets, copie) = (VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_SRC_BIT);
-    for (usage, acces) in [(sommets, MemoryAccess::Gpu), (sommets, MemoryAccess::CpuWrite), (copie, MemoryAccess::CpuWrite), (copie, MemoryAccess::CpuRead)] {
-        let (_buffer, allocation) = RawBuffer::with_allocator(allocator, &RawBufferDescription::new(100, usage), acces)?;
-        println!("{usage:?}, {acces:?} : {:?}", allocation.memory_properties());
-        assert_eq!(allocation.memory_access(), acces);
+    let (vertices, copy) = (VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_SRC_BIT);
+    for (usage, access) in [(vertices, MemoryAccess::Gpu), (vertices, MemoryAccess::CpuWrite), (copy, MemoryAccess::CpuWrite), (copy, MemoryAccess::CpuRead)] {
+        let (_buffer, allocation) = RawBuffer::with_allocator(allocator, &RawBufferDescription::new(100, usage), access)?;
+        println!("{usage:?}, {access:?} : {:?}", allocation.memory_properties());
+        assert_eq!(allocation.memory_access(), access);
         assert!(allocation.size() >= 100);
 
-        if acces == MemoryAccess::Gpu {
+        if access == MemoryAccess::Gpu {
             // Même si cette mémoire est aussi visible par le CPU, comme souvent sur un GPU intégré.
             assert!(matches!(allocation.map(), Err(VkError::AllocationReservedToGpu)));
             continue;
@@ -114,11 +114,11 @@ fn allouer(device: &Device, allocator: &Arc<RawAllocator>) -> Result<(), VkError
         assert!(allocation.memory_properties().contains(visible));
 
         // Un deuxième `map` renvoie la même adresse.
-        let adresse = allocation.map()?;
-        assert_eq!(allocation.map()?, adresse);
+        let address = allocation.map()?;
+        assert_eq!(allocation.map()?, address);
         // SAFETY: `map` rend accessibles les 100 octets du buffer, dont personne d'autre ne se sert.
-        unsafe { adresse.cast::<u8>().write_bytes(7, 100) };
-        assert_eq!(unsafe { *adresse.cast::<u8>().add(99) }, 7);
+        unsafe { address.cast::<u8>().write_bytes(7, 100) };
+        assert_eq!(unsafe { *address.cast::<u8>().add(99) }, 7);
     }
 
     // Les images aussi. Ici, seul le GPU y accède.
@@ -130,11 +130,11 @@ fn allouer(device: &Device, allocator: &Arc<RawAllocator>) -> Result<(), VkError
     };
     let (mut image, allocation) = RawImage::with_allocator(allocator, &description, MemoryAccess::Gpu)?;
     assert!(matches!(allocation.map(), Err(VkError::AllocationReservedToGpu)));
-    assert_eq!(allocator.heap_budgets().iter().map(|memoire| memoire.statistics.allocation_count).sum::<u32>(), 1);
+    assert_eq!(allocator.heap_budgets().iter().map(|memory| memory.statistics.allocation_count).sum::<u32>(), 1);
 
     // L'image a déjà sa mémoire : Vulkan interdit de lui en donner une autre.
-    let memoire = Arc::new(RawDeviceMemory::new(device.raw(), &RawDeviceMemoryDescription { size: image.memory_requirements().size, memory_type_index: 0 })?);
-    assert!(matches!(image.bind(&memoire, 0), Err(VkError::ImageAlreadyBound)));
+    let memory = Arc::new(RawDeviceMemory::new(device.raw(), &RawDeviceMemoryDescription { size: image.memory_requirements().size, memory_type_index: 0 })?);
+    assert!(matches!(image.bind(&memory, 0), Err(VkError::ImageAlreadyBound)));
 
     // L'ordre dans lequel on lâche la ressource et l'allocation ne compte pas : l'image garde la sienne.
     drop(allocation);

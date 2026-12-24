@@ -28,21 +28,21 @@ use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use winit::window::Window;
 
 /// Le CPU prépare une frame pendant que le GPU dessine la précédente.
-const FRAMES_EN_VOL: usize = 2;
+const FRAMES_IN_FLIGHT: usize = 2;
 
 /// Même disposition que les entrées de `shaders/triangle.vert`.
 #[repr(C)]
 #[derive(Clone, Copy)]
-struct Sommet {
+struct Vertex {
     position: [f32; 2],
-    couleur: [f32; 3],
+    color: [f32; 3],
 }
 
-const FOND: [f32; 4] = [0.02, 0.02, 0.05, 1.0];
+const BACKGROUND: [f32; 4] = [0.02, 0.02, 0.05, 1.0];
 
 // Dans Vulkan, y vaut -1 en haut et 1 en bas. Les sommets tournent dans le sens inverse des aiguilles d'une montre : c'est la face
 // avant, et `Pipeline` ne dessine pas l'autre.
-const SOMMETS: [Sommet; 3] = [Sommet { position: [0.0, -0.5], couleur: [1.0, 0.0, 0.0] }, Sommet { position: [-0.5, 0.5], couleur: [0.0, 1.0, 0.0] }, Sommet { position: [0.5, 0.5], couleur: [0.0, 0.0, 1.0] }];
+const VERTICES: [Vertex; 3] = [Vertex { position: [0.0, -0.5], color: [1.0, 0.0, 0.0] }, Vertex { position: [-0.5, 0.5], color: [0.0, 1.0, 0.0] }, Vertex { position: [0.5, 0.5], color: [0.0, 0.0, 1.0] }];
 const INDICES: [u16; 3] = [0, 1, 2];
 
 /// Lus au démarrage du programme, dans le dossier de l'exemple.
@@ -52,25 +52,25 @@ const SHADERS: [(&str, VkShaderStageFlags); 2] = [
 ];
 
 /// Tout ce qu'il faut pour dessiner. Chaque objet garde en vie ceux dont il dépend : l'ordre des champs est libre.
-pub struct Rendu {
-    frames: [Frame; FRAMES_EN_VOL],
+pub struct Renderer {
+    frames: [Frame; FRAMES_IN_FLIGHT],
     /// La frame à utiliser au prochain dessin.
-    prochaine: usize,
+    next_frame: usize,
 
-    sommets: Buffer,
+    vertices: Buffer,
     indices: Buffer,
     pipeline: Pipeline,
 
     swap_chain: SwapChain,
     /// Le swapchain ne convient plus à la fenêtre : le recréer avant de dessiner.
-    a_recreer: bool,
+    needs_recreation: bool,
 
-    contexte: Context,
+    context: Context,
 }
 
-impl Rendu {
+impl Renderer {
     /// La fenêtre doit rester ouverte tant que le rendu existe.
-    pub fn new(fenetre: &Window) -> Result<Self, Box<dyn Error>> {
+    pub fn new(window: &Window) -> Result<Self, Box<dyn Error>> {
         // 1. L'instance, la surface et le device.
         let vulkan = VkVulkan::new(VkLibrary::system()?)?;
         let description = ContextDescription {
@@ -81,128 +81,128 @@ impl Rendu {
             // Les validation layers viennent du SDK Vulkan : avec `--release`, l'exemple s'en passe.
             debugger: cfg!(debug_assertions).then(RawDebuggerDescription::default),
         };
-        let contexte = Context::new(&vulkan, &description, |instance| creer_surface(instance, fenetre))?;
-        let device = contexte.device();
+        let context = Context::new(&vulkan, &description, |instance| create_surface(instance, window))?;
+        let device = context.device();
 
         // 2. Les images de la fenêtre.
-        let taille = fenetre.inner_size();
+        let size = window.inner_size();
         let description = SwapChainDescription {
-            width: taille.width,
-            height: taille.height,
+            width: size.width,
+            height: size.height,
             vsync: true,
-            frame_count: FRAMES_EN_VOL as u32,
+            frame_count: FRAMES_IN_FLIGHT as u32,
             old_swap_chain: None,
         };
-        let swap_chain = SwapChain::new(device, contexte.surface(), &description)?;
+        let swap_chain = SwapChain::new(device, context.surface(), &description)?;
 
         // 3. Ce qu'on dessine, et comment.
-        let sommets = creer_buffer(device, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, &SOMMETS)?;
-        let indices = creer_buffer(device, VkBufferUsageFlags::VK_BUFFER_USAGE_INDEX_BUFFER_BIT, &INDICES)?;
-        let pipeline = creer_pipeline(device, swap_chain.format())?;
+        let vertices = create_buffer(device, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, &VERTICES)?;
+        let indices = create_buffer(device, VkBufferUsageFlags::VK_BUFFER_USAGE_INDEX_BUFFER_BIT, &INDICES)?;
+        let pipeline = create_pipeline(device, swap_chain.format())?;
 
         // 4. De quoi enregistrer et suivre chaque frame.
         let command_pool = CommandPool::new(device, &CommandPoolDescription::new(device.graphic_queue().queue_family_index()))?;
         let frames = [Frame::new(device, &command_pool)?, Frame::new(device, &command_pool)?];
 
-        Ok(Self { frames, prochaine: 0, sommets, indices, pipeline, swap_chain, a_recreer: false, contexte })
+        Ok(Self { frames, next_frame: 0, vertices, indices, pipeline, swap_chain, needs_recreation: false, context })
     }
 
     /// Le prochain dessin adaptera le swapchain. Windows envoie beaucoup de changements de taille d'affilée : rien n'est recréé ici.
-    pub fn fenetre_redimensionnee(&mut self) {
-        self.a_recreer = true;
+    pub fn window_resized(&mut self) {
+        self.needs_recreation = true;
     }
 
     /// Dessine et présente une image, à la taille actuelle de la fenêtre.
-    pub fn dessiner(&mut self, largeur: u32, hauteur: u32) -> Result<(), VkError> {
-        let device = self.contexte.device();
-        if self.a_recreer {
-            match self.swap_chain.recreate(device, largeur, hauteur) {
-                Ok(()) => self.a_recreer = false,
+    pub fn draw(&mut self, width: u32, height: u32) -> Result<(), VkError> {
+        let device = self.context.device();
+        if self.needs_recreation {
+            match self.swap_chain.recreate(device, width, height) {
+                Ok(()) => self.needs_recreation = false,
                 // La fenêtre vient d'être réduite : rien à dessiner pour l'instant.
                 Err(VkError::SwapChainZeroExtent) => return Ok(()),
-                Err(erreur) => return Err(erreur),
+                Err(error) => return Err(error),
             }
         }
 
         // 1. Attendre que le GPU ait fini la dernière frame qui utilisait ces objets.
-        let frame = &self.frames[self.prochaine];
-        frame.terminee.wait_for(u64::MAX)?;
+        let frame = &self.frames[self.next_frame];
+        frame.finished.wait_for(u64::MAX)?;
 
         // 2. Demander une image. Sans image, rien ne sera envoyé au GPU : ne pas toucher à la fence, que personne ne signalerait plus.
-        let Some(index) = self.swap_chain.acquire(&frame.acquise)? else {
-            self.a_recreer = true;
+        let Some(index) = self.swap_chain.acquire(&frame.acquired)? else {
+            self.needs_recreation = true;
             return Ok(());
         };
-        frame.terminee.reset()?;
+        frame.finished.reset()?;
 
-        // 3. Dessiner. L'image n'est libre qu'une fois `acquise` signalé : le GPU l'attend avant d'écrire les couleurs.
-        self.enregistrer(&frame.commandes, index)?;
-        let envoi = SubmitDescription {
-            command_buffers: &[&frame.commandes],
-            wait_semaphores: &[(&frame.acquise, VkPipelineStageFlags::VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT)],
+        // 3. Dessiner. L'image n'est libre qu'une fois `acquired` signalé : le GPU l'attend avant d'écrire les couleurs.
+        self.record(&frame.commands, index)?;
+        let submission = SubmitDescription {
+            command_buffers: &[&frame.commands],
+            wait_semaphores: &[(&frame.acquired, VkPipelineStageFlags::VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT)],
             signal_semaphores: &[self.swap_chain.image(index).present_semaphore()],
         };
-        device.graphic_queue().submit(&envoi, Some(&frame.terminee))?;
+        device.graphic_queue().submit(&submission, Some(&frame.finished))?;
 
         // 4. Présenter, sans attendre le GPU : la présentation attend elle-même `present_semaphore`.
         if device.present_queue().present(&self.swap_chain, index)? == PresentStatus::SwapChainOutdated {
-            self.a_recreer = true;
+            self.needs_recreation = true;
         }
-        self.prochaine = (self.prochaine + 1) % FRAMES_EN_VOL;
+        self.next_frame = (self.next_frame + 1) % FRAMES_IN_FLIGHT;
         Ok(())
     }
 
-    fn enregistrer(&self, commandes: &CommandBuffer, index: usize) -> Result<(), VkError> {
+    fn record(&self, commands: &CommandBuffer, index: usize) -> Result<(), VkError> {
         let image = self.swap_chain.image(index);
-        let taille = self.swap_chain.extent2d();
+        let size = self.swap_chain.extent2d();
 
-        commandes.begin()?;
-        commandes.transition_image_layout(image, VkImageLayout::VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+        commands.begin()?;
+        commands.transition_image_layout(image, VkImageLayout::VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
 
-        commandes.begin_rendering(&taille, None, &[VkRenderingAttachmentInfo::color(image.image_view_handle(), FOND)]);
-        commandes.bind_graphic_pipeline(&self.pipeline);
-        commandes.set_viewport_and_scissor(&taille);
-        commandes.bind_vertex_buffers(0, &[(&self.sommets, 0)]);
-        commandes.bind_index_buffer(&self.indices, 0, VkIndexType::VK_INDEX_TYPE_UINT16);
-        commandes.draw_indexed(INDICES.len() as u32, 1, 0, 0, 0);
-        commandes.end_rendering();
+        commands.begin_rendering(&size, None, &[VkRenderingAttachmentInfo::color(image.image_view_handle(), BACKGROUND)]);
+        commands.bind_graphic_pipeline(&self.pipeline);
+        commands.set_viewport_and_scissor(&size);
+        commands.bind_vertex_buffers(0, &[(&self.vertices, 0)]);
+        commands.bind_index_buffer(&self.indices, 0, VkIndexType::VK_INDEX_TYPE_UINT16);
+        commands.draw_indexed(INDICES.len() as u32, 1, 0, 0, 0);
+        commands.end_rendering();
 
-        commandes.transition_image_layout(image, VkImageLayout::VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
-        commandes.end()
+        commands.transition_image_layout(image, VkImageLayout::VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
+        commands.end()
     }
 }
 
-impl Drop for Rendu {
+impl Drop for Renderer {
     /// Les objets se détruisent tout seuls, mais le GPU doit avoir fini de s'en servir.
     fn drop(&mut self) {
-        if let Err(erreur) = self.contexte.device().raw().wait_idle() {
-            eprintln!("échec de l'attente du GPU : {erreur}");
+        if let Err(error) = self.context.device().raw().wait_idle() {
+            eprintln!("échec de l'attente du GPU : {error}");
         }
     }
 }
 
 /// Ce que le CPU réutilise d'une frame à l'autre, une fois que le GPU a fini.
 struct Frame {
-    commandes: CommandBuffer,
+    commands: CommandBuffer,
     /// Signalé quand l'image acquise est libre.
-    acquise: RawSemaphore,
+    acquired: RawSemaphore,
     /// Signalée quand le GPU a fini la frame. Déjà signalée à la création : la première attente ne bloque pas.
-    terminee: RawFence,
+    finished: RawFence,
 }
 
 impl Frame {
     fn new(device: &Device, command_pool: &CommandPool) -> Result<Self, VkError> {
         Ok(Self {
-            commandes: command_pool.allocate_command_buffer(VkCommandBufferLevel::VK_COMMAND_BUFFER_LEVEL_PRIMARY)?,
-            acquise: RawSemaphore::new(device.raw())?,
-            terminee: RawFence::new(device.raw(), &RawFenceDescription { signaled: true })?,
+            commands: command_pool.allocate_command_buffer(VkCommandBufferLevel::VK_COMMAND_BUFFER_LEVEL_PRIMARY)?,
+            acquired: RawSemaphore::new(device.raw())?,
+            finished: RawFence::new(device.raw(), &RawFenceDescription { signaled: true })?,
         })
     }
 }
 
 /// La surface relie Vulkan à la fenêtre Windows.
-fn creer_surface(instance: &Arc<RawInstance>, fenetre: &Window) -> Result<RawSurface, VkError> {
-    let Ok(RawWindowHandle::Win32(win32)) = fenetre.window_handle().map(|handle| handle.as_raw()) else {
+fn create_surface(instance: &Arc<RawInstance>, window: &Window) -> Result<RawSurface, VkError> {
+    let Ok(RawWindowHandle::Win32(win32)) = window.window_handle().map(|handle| handle.as_raw()) else {
         panic!("la fenêtre n'est pas une fenêtre Win32 ouverte");
     };
     let hinstance = win32.hinstance.expect("winit donne toujours hinstance").get() as *mut c_void;
@@ -217,25 +217,25 @@ fn creer_surface(instance: &Arc<RawInstance>, fenetre: &Window) -> Result<RawSur
 }
 
 /// Un buffer que le CPU remplit directement. Pour de gros objets, mieux vaut une mémoire réservée au GPU et une copie.
-fn creer_buffer<T: Copy>(device: &Device, usage: VkBufferUsageFlags, contenu: &[T]) -> Result<Buffer, VkError> {
-    let mut buffer = Buffer::new(device, &RawBufferDescription::new(size_of_val(contenu) as u64, usage), MemoryAccess::CpuWrite)?;
+fn create_buffer<T: Copy>(device: &Device, usage: VkBufferUsageFlags, content: &[T]) -> Result<Buffer, VkError> {
+    let mut buffer = Buffer::new(device, &RawBufferDescription::new(size_of_val(content) as u64, usage), MemoryAccess::CpuWrite)?;
     buffer.map()?;
-    buffer.write(contenu)?;
+    buffer.write(content)?;
     Ok(buffer)
 }
 
 /// Le pipeline réunit les shaders et les réglages du dessin. `format` est celui des images du swapchain.
-fn creer_pipeline(device: &Device, format: VkFormat) -> Result<Pipeline, VkError> {
+fn create_pipeline(device: &Device, format: VkFormat) -> Result<Pipeline, VkError> {
     // Ces shaders ne lisent ni buffer, ni texture, ni push constant.
     let layout = PipelineLayout::new(device, &PipelineLayoutDescription { set_layouts: &[], push_constant_ranges: &[] })?;
 
     let description = PipelineDescription {
-        shaders: &SHADERS.map(|(chemin, etape)| (Path::new(chemin), etape)),
-        // Comment lire un `Sommet` dans le vertex buffer.
-        vertex_input_binding_description: &[VkVertexInputBindingDescription { binding: 0, stride: size_of::<Sommet>() as u32, input_rate: VkVertexInputRate::VK_VERTEX_INPUT_RATE_VERTEX }],
+        shaders: &SHADERS.map(|(path, stage)| (Path::new(path), stage)),
+        // Comment lire un `Vertex` dans le vertex buffer.
+        vertex_input_binding_description: &[VkVertexInputBindingDescription { binding: 0, stride: size_of::<Vertex>() as u32, input_rate: VkVertexInputRate::VK_VERTEX_INPUT_RATE_VERTEX }],
         vertex_input_attribute_description: &[
-            VkVertexInputAttributeDescription::new(0, 0, VkFormat::VK_FORMAT_R32G32_SFLOAT, offset_of!(Sommet, position) as u32),
-            VkVertexInputAttributeDescription::new(0, 1, VkFormat::VK_FORMAT_R32G32B32_SFLOAT, offset_of!(Sommet, couleur) as u32),
+            VkVertexInputAttributeDescription::new(0, 0, VkFormat::VK_FORMAT_R32G32_SFLOAT, offset_of!(Vertex, position) as u32),
+            VkVertexInputAttributeDescription::new(0, 1, VkFormat::VK_FORMAT_R32G32B32_SFLOAT, offset_of!(Vertex, color) as u32),
         ],
         rendering_color_attachment_formats: &[format],
         ..Default::default()

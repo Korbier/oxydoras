@@ -1,21 +1,21 @@
 //! Affiche un triangle dans une fenêtre, avec toolkit : `cargo run -p oxydoras-example --example 001_triangle_toolkit`
 //!
 //! À lire dans cet ordre :
-//! 1. `fenetre.rs` ouvre la fenêtre et dit au rendu quand dessiner. Rien n'y concerne Vulkan.
-//! 2. `rendu.rs` crée le `Context`, le swapchain et le pipeline, puis dessine les frames : `acquire`, `submit`, `present`.
+//! 1. `window.rs` ouvre la fenêtre et dit au rendu quand dessiner. Rien n'y concerne Vulkan.
+//! 2. `renderer.rs` crée le `Context`, le swapchain et le pipeline, puis dessine les frames : `acquire`, `submit`, `present`.
 //!
 //! Il a besoin de Windows, seul système dont le binding sait créer les surfaces.
 
 #[cfg(windows)]
-mod fenetre;
+mod window;
 #[cfg(windows)]
-mod rendu;
+mod renderer;
 
 #[cfg(windows)]
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Le moteur et les validation layers parlent avec `tracing` : ceci affiche leurs messages dans la console.
     tracing_subscriber::fmt().init();
-    fenetre::ouvrir()
+    window::open()
 }
 
 #[cfg(not(windows))]

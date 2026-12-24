@@ -2,12 +2,12 @@
 //!
 //! `006_triangle.rs` fait la même chose avec le binding seul.
 
-mod commun;
+mod common;
 
 use std::ffi::CStr;
 use std::sync::{Arc, Mutex};
 
-use commun::charger_vulkan;
+use common::load_vulkan;
 use oxydoras_vulkan::binding::constants::extensions::extension::EXT_DEBUG_UTILS_NAME;
 use oxydoras_vulkan::binding::constants::layers::LAYER_KHRONOS_VALIDATION_NAME;
 use oxydoras_vulkan::binding::constants::versions::VK_VERSION_1_3;
@@ -39,19 +39,19 @@ const VERTEX_SHADER: &[u8] = include_bytes!("shaders/triangle.vert.spv");
 const FRAGMENT_SHADER: &[u8] = include_bytes!("shaders/triangle.frag.spv");
 
 /// Le SPIR-V en mots de 32 bits, comme Vulkan l'attend. `ShaderModule` de toolkit le fait à partir d'un fichier.
-fn mots(spirv: &[u8]) -> Vec<u32> {
-    spirv.as_chunks::<4>().0.iter().map(|mot| u32::from_ne_bytes(*mot)).collect()
+fn words(spirv: &[u8]) -> Vec<u32> {
+    spirv.as_chunks::<4>().0.iter().map(|word| u32::from_ne_bytes(*word)).collect()
 }
 
 /// Les fautes signalées par les validation layers. `static` car `RawDebuggerDescription` ne transmet pas de données au
 /// callback.
 static MESSAGES: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
-unsafe extern "system" fn recevoir(severite: VkDebugUtilsMessageSeverityFlagBitsEXT, _: VkDebugUtilsMessageTypeFlagBitsEXT, donnees: *const VkDebugUtilsMessengerCallbackDataEXT, _: *mut std::ffi::c_void) -> VkBool32 {
-    let fautes = VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
-    if fautes.contains(severite) {
+unsafe extern "system" fn receive(severity: VkDebugUtilsMessageSeverityFlagBitsEXT, _: VkDebugUtilsMessageTypeFlagBitsEXT, data: *const VkDebugUtilsMessengerCallbackDataEXT, _: *mut std::ffi::c_void) -> VkBool32 {
+    let faults = VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
+    if faults.contains(severity) {
         // SAFETY: Vulkan donne des pointeurs valides pendant l'appel.
-        let message = unsafe { CStr::from_ptr((*donnees).p_message) };
+        let message = unsafe { CStr::from_ptr((*data).p_message) };
 
         // Pas de `unwrap` : une panique ne doit pas traverser le code C qui nous appelle.
         if let Ok(mut messages) = MESSAGES.lock() {
@@ -61,18 +61,18 @@ unsafe extern "system" fn recevoir(severite: VkDebugUtilsMessageSeverityFlagBits
     VkBool32::VK_FALSE
 }
 
-struct Moteur {
+struct Engine {
     instance: Arc<RawInstance>,
     debugger: RawDebugger,
     /// Celui de toolkit, qui sait choisir un type de mémoire.
     physical_device: PhysicalDevice,
     device: Arc<RawDevice>,
-    famille: u32,
+    family: u32,
 }
 
-impl Moteur {
+impl Engine {
     fn new() -> Result<Self, VkError> {
-        let vulkan = charger_vulkan();
+        let vulkan = load_vulkan();
         let description = RawInstanceDescription {
             enabled_extension: vec![VkName::new(EXT_DEBUG_UTILS_NAME)],
             enabled_layers: vec![VkName::new(LAYER_KHRONOS_VALIDATION_NAME)],
@@ -85,11 +85,11 @@ impl Moteur {
         };
         let instance = Arc::new(RawInstance::new(&vulkan, &description)?);
 
-        // SAFETY: `recevoir` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
-        let debugger = RawDebugger::new(&instance, &unsafe { RawDebuggerDescription::new(recevoir) })?;
+        // SAFETY: `receive` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
+        let debugger = RawDebugger::new(&instance, &unsafe { RawDebuggerDescription::new(receive) })?;
 
         let physical_device = PhysicalDevice::enumerate(&instance)?.into_iter().next().expect("aucun pilote Vulkan trouvé");
-        let famille = physical_device.raw_physical_device().queue_families().iter().position(|famille| famille.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
+        let family = physical_device.raw_physical_device().queue_families().iter().position(|family| family.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
 
         let features = VkPhysicalDeviceFeatures::default();
 
@@ -106,15 +106,15 @@ impl Moteur {
             descriptor_indexing_features: bindless,
             dynamic_rendering_features: VkPhysicalDeviceDynamicRenderingFeatures::enabled(),
             synchronization2_features: VkPhysicalDeviceSynchronization2Features::default(),
-            queue_families: &[famille],
+            queue_families: &[family],
         };
         let device = Arc::new(RawDevice::new(physical_device.raw_physical_device(), description)?);
 
-        Ok(Self { instance, debugger, physical_device, device, famille })
+        Ok(Self { instance, debugger, physical_device, device, family })
     }
 
     /// Détruit le device et l'instance, puis échoue si les validation layers ont signalé quelque chose.
-    fn detruire(self) -> Result<(), VkError> {
+    fn destroy(self) -> Result<(), VkError> {
         drop(self.device);
         drop(self.physical_device); // garde aussi l'instance en vie
         drop(self.debugger);
@@ -127,24 +127,24 @@ impl Moteur {
 }
 
 #[test]
-fn cree_un_pipeline() -> Result<(), VkError> {
-    let moteur = Moteur::new()?;
-    let device = &moteur.device;
+fn creates_a_pipeline() -> Result<(), VkError> {
+    let engine = Engine::new()?;
+    let device = &engine.device;
 
     let shaders = [
-        RawShaderModule::new(device, &RawShaderModuleDescription { stage: VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT, source: &mots(VERTEX_SHADER) })?,
-        RawShaderModule::new(device, &RawShaderModuleDescription { stage: VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT, source: &mots(FRAGMENT_SHADER) })?,
+        RawShaderModule::new(device, &RawShaderModuleDescription { stage: VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT, source: &words(VERTEX_SHADER) })?,
+        RawShaderModule::new(device, &RawShaderModuleDescription { stage: VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT, source: &words(FRAGMENT_SHADER) })?,
     ];
     let layout = RawPipelineLayout::new(device, &RawPipelineLayoutDescription { set_layouts: &[], push_constant_ranges: &[] })?;
 
     // Un sommet : une position (2 `f32`) puis une couleur (3 `f32`), comme dans `shaders/triangle.vert`.
     let bindings = [VkVertexInputBindingDescription { binding: 0, stride: 20, input_rate: VkVertexInputRate::VK_VERTEX_INPUT_RATE_VERTEX }];
-    let attributs = [VkVertexInputAttributeDescription::new(0, 0, VkFormat::VK_FORMAT_R32G32_SFLOAT, 0), VkVertexInputAttributeDescription::new(0, 1, VkFormat::VK_FORMAT_R32G32B32_SFLOAT, 8)];
+    let attributes = [VkVertexInputAttributeDescription::new(0, 0, VkFormat::VK_FORMAT_R32G32_SFLOAT, 0), VkVertexInputAttributeDescription::new(0, 1, VkFormat::VK_FORMAT_R32G32B32_SFLOAT, 8)];
     let description = RawPipelineDescription {
         extent: VkExtent2D::new(64, 64),
         shader_modules: &[&shaders[0], &shaders[1]],
         vertex_input_binding_description: &bindings,
-        vertex_input_attribute_description: &attributs,
+        vertex_input_attribute_description: &attributes,
         color_blend_attachment_states: &[VkPipelineColorBlendAttachmentState::default()],
         rendering_color_attachment_formats: &[VkFormat::VK_FORMAT_R8G8B8A8_UNORM],
         ..Default::default()
@@ -155,22 +155,22 @@ fn cree_un_pipeline() -> Result<(), VkError> {
     drop(pipeline);
     drop(layout);
     drop(shaders);
-    moteur.detruire()
+    engine.destroy()
 }
 
 #[test]
-fn cree_les_autres_objets() -> Result<(), VkError> {
-    let moteur = Moteur::new()?;
-    let device = &moteur.device;
+fn creates_the_other_objects() -> Result<(), VkError> {
+    let engine = Engine::new()?;
+    let device = &engine.device;
 
     let mut buffer = RawBuffer::new(device, &RawBufferDescription::new(16, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT))?;
-    let besoins = buffer.memory_requirements();
-    let memory_type_index = moteur.physical_device.find_memory_type(besoins.memory_type_bits, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT)?;
-    let memoire = Arc::new(RawDeviceMemory::new(device, &RawDeviceMemoryDescription { size: besoins.size, memory_type_index })?);
+    let requirements = buffer.memory_requirements();
+    let memory_type_index = engine.physical_device.find_memory_type(requirements.memory_type_bits, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT)?;
+    let memory = Arc::new(RawDeviceMemory::new(device, &RawDeviceMemoryDescription { size: requirements.size, memory_type_index })?);
     // Trop loin pour cette mémoire : refusé avant d'appeler Vulkan.
-    assert!(matches!(buffer.bind(&memoire, memoire.size()), Err(VkError::MemoryInvalidOffset { .. })));
-    buffer.bind(&memoire, 0)?;
-    assert!(matches!(buffer.bind(&memoire, 0), Err(VkError::BufferAlreadyBound)));
+    assert!(matches!(buffer.bind(&memory, memory.size()), Err(VkError::MemoryInvalidOffset { .. })));
+    buffer.bind(&memory, 0)?;
+    assert!(matches!(buffer.bind(&memory, 0), Err(VkError::BufferAlreadyBound)));
 
     let description = RawImageDescription {
         format: VkFormat::VK_FORMAT_R8G8B8A8_UNORM,
@@ -179,11 +179,11 @@ fn cree_les_autres_objets() -> Result<(), VkError> {
         ..Default::default()
     };
     let mut image = RawImage::new(device, &description)?;
-    let besoins = image.memory_requirements();
-    let memory_type_index = moteur.physical_device.find_memory_type(besoins.memory_type_bits, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT)?;
-    let memoire_image = Arc::new(RawDeviceMemory::new(device, &RawDeviceMemoryDescription { size: besoins.size, memory_type_index })?);
-    image.bind(&memoire_image, 0)?;
-    assert!(matches!(image.bind(&memoire_image, 0), Err(VkError::ImageAlreadyBound)));
+    let requirements = image.memory_requirements();
+    let memory_type_index = engine.physical_device.find_memory_type(requirements.memory_type_bits, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT)?;
+    let image_memory = Arc::new(RawDeviceMemory::new(device, &RawDeviceMemoryDescription { size: requirements.size, memory_type_index })?);
+    image.bind(&image_memory, 0)?;
+    assert!(matches!(image.bind(&image_memory, 0), Err(VkError::ImageAlreadyBound)));
 
     let description = RawImageViewDescription {
         view_type: VkImageViewType::VK_IMAGE_VIEW_TYPE_2D,
@@ -198,10 +198,10 @@ fn cree_les_autres_objets() -> Result<(), VkError> {
     let sampler = RawSampler::new(device, &RawSamplerDescription::default())?;
 
     // Une texture sans répétition ni flou, et un sampler pour lire une ombre.
-    let bord = VkSamplerAddressMode::VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-    let description = RawSamplerDescription { mag_filter: VkFilter::VK_FILTER_NEAREST, address_mode_u: bord, address_mode_v: bord, ..Default::default() };
+    let edge = VkSamplerAddressMode::VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+    let description = RawSamplerDescription { mag_filter: VkFilter::VK_FILTER_NEAREST, address_mode_u: edge, address_mode_v: edge, ..Default::default() };
     let pixels = RawSampler::new(device, &description)?;
-    let ombre = RawSampler::new(device, &RawSamplerDescription { compare_op: Some(VkCompareOp::VK_COMPARE_OP_LESS), ..Default::default() })?;
+    let shadow = RawSampler::new(device, &RawSamplerDescription { compare_op: Some(VkCompareOp::VK_COMPARE_OP_LESS), ..Default::default() })?;
 
     let bindings = [VkDescriptorSetLayoutBinding::default().descriptor_type(VkDescriptorType::VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER).descriptor_count(1).stage_flags(VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT)];
     let layout = RawDescriptorSetLayout::new(device, &RawDescriptorSetLayoutDescription { bindings: &bindings, ..Default::default() })?;
@@ -210,31 +210,31 @@ fn cree_les_autres_objets() -> Result<(), VkError> {
 
     // Deux flags pour un seul binding : refusé avant d'appeler Vulkan.
     let flags = [VkDescriptorBindingFlags::VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT; 2];
-    let resultat = RawDescriptorSetLayout::new(device, &RawDescriptorSetLayoutDescription { bindings: &bindings, binding_flags: &flags });
-    assert!(matches!(resultat, Err(VkError::DescriptorSetLayoutFlagsMismatch { binding_count: 1, flags_count: 2 })));
+    let result = RawDescriptorSetLayout::new(device, &RawDescriptorSetLayoutDescription { bindings: &bindings, binding_flags: &flags });
+    assert!(matches!(result, Err(VkError::DescriptorSetLayoutFlagsMismatch { binding_count: 1, flags_count: 2 })));
     let pipeline_layout = RawPipelineLayout::new(device, &RawPipelineLayoutDescription { set_layouts: &[&layout, &bindless], push_constant_ranges: &[] })?;
 
-    let taille = VkDescriptorPoolSize { descriptor_type: VkDescriptorType::VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, descriptor_count: 1 };
-    let descriptor_pool = RawDescriptorPool::new(device, &RawDescriptorPoolDescription { max_sets: 1, pool_sizes: &[taille], update_after_bind: true })?;
+    let size = VkDescriptorPoolSize { descriptor_type: VkDescriptorType::VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, descriptor_count: 1 };
+    let descriptor_pool = RawDescriptorPool::new(device, &RawDescriptorPoolDescription { max_sets: 1, pool_sizes: &[size], update_after_bind: true })?;
 
-    let command_pool = Arc::new(RawCommandPool::new(device, &RawCommandPoolDescription { queue_family_index: moteur.famille })?);
+    let command_pool = Arc::new(RawCommandPool::new(device, &RawCommandPoolDescription { queue_family_index: engine.family })?);
     let command_buffers = command_pool.allocate_command_buffers(VkCommandBufferLevel::VK_COMMAND_BUFFER_LEVEL_PRIMARY, 2)?;
     assert_eq!(command_buffers.len(), 2);
     assert!(command_pool.allocate_command_buffers(VkCommandBufferLevel::VK_COMMAND_BUFFER_LEVEL_PRIMARY, 0)?.is_empty());
 
     // Chaque command buffer garde son pool en vie : on peut encore l'enregistrer après avoir lâché le pool.
     drop(command_pool);
-    let commandes = command_buffers[0].handle();
+    let commands = command_buffers[0].handle();
     // SAFETY: le command buffer est neuf, et valide tant que `command_buffers` existe.
     unsafe {
-        device.vulkan().v1_0().vk_begin_command_buffer(&commandes, &VkCommandBufferBeginInfo::default()).into_result()?;
-        device.vulkan().v1_0().vk_end_command_buffer(&commandes).into_result()?;
+        device.vulkan().v1_0().vk_begin_command_buffer(&commands, &VkCommandBufferBeginInfo::default()).into_result()?;
+        device.vulkan().v1_0().vk_end_command_buffer(&commands).into_result()?;
     }
 
-    // Le device n'a créé une queue que pour `famille`.
-    RawQueue::new(device, moteur.famille)?.wait_idle()?;
-    let inconnue = moteur.famille + 1;
-    assert!(matches!(RawQueue::new(device, inconnue), Err(VkError::DeviceQueueFamilyNotRequested { family }) if family == inconnue));
+    // Le device n'a créé une queue que pour `family`.
+    RawQueue::new(device, engine.family)?.wait_idle()?;
+    let unknown = engine.family + 1;
+    assert!(matches!(RawQueue::new(device, unknown), Err(VkError::DeviceQueueFamilyNotRequested { family }) if family == unknown));
 
     let semaphore = RawSemaphore::new(device)?;
     let fence = RawFence::new(device, &RawFenceDescription { signaled: true })?; // déjà signalée : l'attente se termine tout de suite
@@ -249,12 +249,12 @@ fn cree_les_autres_objets() -> Result<(), VkError> {
     drop(pipeline_layout);
     drop(bindless);
     drop(layout);
-    drop(ombre);
+    drop(shadow);
     drop(pixels);
     drop(sampler);
-    drop(memoire_image);
+    drop(image_memory);
     drop(view); // la dernière à garder l'image et sa mémoire
-    drop(memoire);
+    drop(memory);
     drop(buffer); // le dernier à garder sa mémoire
-    moteur.detruire()
+    engine.destroy()
 }
