@@ -1,5 +1,6 @@
 pub mod pipeline_layout;
 
+use std::path::Path;
 use crate::binding::vk_vulkan_1_0::vk_constants::{VkCompareOp, VkDynamicState, VkFormat};
 use crate::binding::vk_vulkan_1_0::vk_flags::{VkCullModeFlags, VkShaderStageFlags};
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
@@ -18,7 +19,7 @@ pub struct PipelineDescription<'a> {
     pub extent: VkExtent2D,
 
     /// Le chemin de chaque fichier SPIR-V, et l'étape à laquelle il sert.
-    pub shaders: &'a [(&'a str, VkShaderStageFlags)],
+    pub shaders: &'a [(&'a Path, VkShaderStageFlags)],
 
     pub vertex_input_binding_description: &'a [VkVertexInputBindingDescription],
     pub vertex_input_attribute_description: &'a [VkVertexInputAttributeDescription],
@@ -35,7 +36,6 @@ pub struct PipelineDescription<'a> {
     pub rendering_color_attachment_formats: &'a [VkFormat],
     /// Active le test de profondeur, sauf avec `VK_FORMAT_UNDEFINED` : le plus proche, donc la plus petite valeur, l'emporte.
     pub rendering_depth_attachment_format: VkFormat,
-    pub rendering_stencil_attachment_format: VkFormat,
 
     /// À `false`, le pipeline respecte la profondeur sans la changer, par exemple pour des objets transparents.
     pub depth_write_enable: bool,
@@ -56,14 +56,13 @@ impl Default for PipelineDescription<'_> {
             dynamic_states: &[VkDynamicState::VK_DYNAMIC_STATE_VIEWPORT, VkDynamicState::VK_DYNAMIC_STATE_SCISSOR],
             rendering_color_attachment_formats: &[],
             rendering_depth_attachment_format: VkFormat::VK_FORMAT_UNDEFINED,
-            rendering_stencil_attachment_format: VkFormat::VK_FORMAT_UNDEFINED,
             depth_write_enable: true,
             cull_mode: VkCullModeFlags::VK_CULL_MODE_BACK_BIT,
         }
     }
 }
 
-/// Un pipeline graphique, pour le dynamic rendering : le device doit avoir été créé avec `use_dynamic_rendering`.
+/// Un pipeline graphique, pour dessiner entre `CommandBuffer::begin_rendering` et `end_rendering`.
 #[derive(Debug)]
 pub struct Pipeline {
     raw_pipeline: RawPipeline,
@@ -115,7 +114,8 @@ impl Pipeline {
             dynamic_states: description.dynamic_states,
             rendering_color_attachment_formats: description.rendering_color_attachment_formats,
             rendering_depth_attachment_format: description.rendering_depth_attachment_format,
-            rendering_stencil_attachment_format: description.rendering_stencil_attachment_format,
+            // Pas de stencil : `CommandBuffer::begin_rendering` ne reçoit pas d'image pour lui.
+            rendering_stencil_attachment_format: VkFormat::VK_FORMAT_UNDEFINED,
             depth_test_enable: use_depth,
             depth_write_enable: use_depth && description.depth_write_enable,
             depth_compare_op: VkCompareOp::VK_COMPARE_OP_LESS,

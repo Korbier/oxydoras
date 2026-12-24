@@ -15,6 +15,7 @@ use oxydoras_vulkan::toolkit::image::Image;
 use oxydoras_vulkan::wrappers::{MemoryAccess, RawBufferDescription, RawImageDescription};
 
 const RECEVOIR: VkImageLayout = VkImageLayout::VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+const COPIE: (VkPipelineStageFlags, VkAccessFlags) = (VkPipelineStageFlags::VK_PIPELINE_STAGE_TRANSFER_BIT, VkAccessFlags::VK_ACCESS_TRANSFER_WRITE_BIT);
 const CPU: (VkPipelineStageFlags, VkAccessFlags) = (VkPipelineStageFlags::VK_PIPELINE_STAGE_HOST_BIT, VkAccessFlags::VK_ACCESS_HOST_READ_BIT);
 
 /// Un buffer rempli par le CPU, que le GPU ne fait que lire.
@@ -44,10 +45,13 @@ fn remplit_un_buffer_en_deux_morceaux() -> Result<(), VkError> {
 
     // Les deux moitiés, échangées.
     contexte.executer(|commandes| {
-        commandes.transfer_buffer_to_buffer(&source, &destination, &VkBufferCopy { src_offset: 0, dst_offset: 4, size: 4 }, CPU.0, CPU.1)?;
-        commandes.transfer_buffer_to_buffer(&source, &destination, &VkBufferCopy { src_offset: 4, dst_offset: 0, size: 4 }, CPU.0, CPU.1)?;
+        commandes.transfer_buffer_to_buffer(&source, &destination, &VkBufferCopy { src_offset: 0, dst_offset: 4, size: 4 })?;
+        commandes.transfer_buffer_to_buffer(&source, &destination, &VkBufferCopy { src_offset: 4, dst_offset: 0, size: 4 })?;
 
-        let deborde = |src_offset, dst_offset, size| commandes.transfer_buffer_to_buffer(&source, &destination, &VkBufferCopy { src_offset, dst_offset, size }, CPU.0, CPU.1);
+        // Une seule barrière pour toutes les copies, qui ne se chevauchent pas.
+        commandes.buffer_barrier(&destination, COPIE, CPU);
+
+        let deborde = |src_offset, dst_offset, size| commandes.transfer_buffer_to_buffer(&source, &destination, &VkBufferCopy { src_offset, dst_offset, size });
         assert!(matches!(deborde(0, 0, 9), Err(VkError::BufferCopyOutOfBounds { offset: 0, copy_size: 9, buffer_size: 8 })));
         assert!(matches!(deborde(0, 5, 4), Err(VkError::BufferCopyOutOfBounds { offset: 5, .. })));
         assert!(matches!(deborde(u64::MAX, 0, 4), Err(VkError::BufferCopyOutOfBounds { .. })), "l'addition ne doit pas déborder");

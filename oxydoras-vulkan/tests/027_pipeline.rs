@@ -5,6 +5,8 @@
 
 mod commun;
 
+use std::path::Path;
+
 use commun::{ContexteToolkit, copier_image_vers_buffer};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkDescriptorType, VkFormat, VkImageLayout, VkVertexInputRate};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_descriptor_set_layout_binding::VkDescriptorSetLayoutBinding;
@@ -103,7 +105,7 @@ fn refuse_une_description_incoherente() -> Result<(), VkError> {
     assert!(matches!(erreur, VkError::PipelineBlendStatesMismatch { format_count: 1, blend_state_count: 2 }), "{erreur}");
 
     // Le premier shader est déjà créé quand le second manque : il est détruit, sinon les validation layers le signaleraient.
-    let shaders = [SHADERS[0], ("absent.spv", VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT)];
+    let shaders = [(Path::new(SHADERS[0].0), SHADERS[0].1), (Path::new("absent.spv"), VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT)];
     let erreur = Pipeline::new(&contexte.device, &layout, &PipelineDescription { shaders: &shaders, ..Default::default() }).unwrap_err();
     assert!(matches!(&erreur, VkError::ShaderModuleFileError { path, .. } if path.ends_with("absent.spv")), "{erreur}");
     Ok(())
@@ -118,7 +120,7 @@ fn creer_layout(contexte: &ContexteToolkit, set_layouts: &[&DescriptorSetLayout]
 /// Complète `reglages` avec ce que tous les pipelines de ce fichier ont en commun.
 fn creer_pipeline(contexte: &ContexteToolkit, layout: &PipelineLayout, reglages: &PipelineDescription) -> Result<Pipeline, VkError> {
     let description = PipelineDescription {
-        shaders: &SHADERS,
+        shaders: &SHADERS.map(|(chemin, etape)| (Path::new(chemin), etape)),
         vertex_input_binding_description: &[VkVertexInputBindingDescription {
             binding: 0,
             stride: size_of_val(&SOMMETS[0]) as u32,

@@ -33,7 +33,7 @@ impl ContexteToolkit {
         Self::avec_options(&DeviceDescription::default())
     }
 
-    /// Avec des options en plus. Le dynamic rendering est toujours activé.
+    /// Avec des options en plus.
     pub fn avec_options(options: &DeviceDescription) -> Result<Self, VkError> {
         Self::creer(&charger_vulkan(), false, options)
     }
@@ -71,7 +71,7 @@ impl ContexteToolkit {
         };
 
         let extensions: &[VkName] = if avec_surface { &[VkName::new(KHR_SWAPCHAIN_EXTENSION_NAME)] } else { &[] };
-        let (physical_device, description) = DeviceSelector::select(&instance, surface.as_deref(), &DeviceDescription { extensions, use_dynamic_rendering: true, ..*options })?;
+        let (physical_device, description) = DeviceSelector::select(&instance, surface.as_deref(), &DeviceDescription { extensions, ..*options })?;
         let device = Device::new(physical_device, &description)?;
 
         Ok(Self { surface, device, famille: description.graphic_queue_family, instance, surveillance })

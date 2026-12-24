@@ -70,13 +70,7 @@ fn cree_et_recree_un_swapchain() -> Result<(), VkError> {
 
     let extensions = [VkName::new(KHR_SWAPCHAIN_EXTENSION_NAME)];
     // Tout ce que le moteur demande au GPU. Les familles de queues sont choisies par `select`.
-    let demande = DeviceDescription {
-        extensions: &extensions,
-        use_bindless_descriptor: true,
-        use_dynamic_rendering: true,
-        use_sampler_anisotropy: true,
-        ..Default::default()
-    };
+    let demande = DeviceDescription { extensions: &extensions, use_bindless_descriptor: true, use_sampler_anisotropy: true, ..Default::default() };
     let (physical_device, description) = DeviceSelector::select(&instance, Some(&surface), &demande)?;
     let device = Device::new(physical_device, &description)?;
 

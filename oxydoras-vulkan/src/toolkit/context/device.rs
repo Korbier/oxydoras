@@ -11,6 +11,8 @@ use crate::toolkit::context::physical_device::PhysicalDevice;
 use crate::toolkit::context::queue::Queue;
 use crate::wrappers::{RawAllocator, RawAllocatorDescription, RawDevice, RawDeviceDescription};
 
+/// Ce que le moteur demande au GPU. Le dynamic rendering et `synchronization2` n'y sont pas : `Device` les active toujours, car
+/// tout GPU en Vulkan 1.3 les propose.
 #[derive(Debug, Default, Clone, Copy)]
 pub struct DeviceDescription<'a> {
     pub graphic_queue_family: u32,
@@ -21,14 +23,6 @@ pub struct DeviceDescription<'a> {
     /// Active les options Vulkan dont le bindless a besoin. Le GPU doit les proposer, voir
     /// `PhysicalDevice::supports_descriptor_indexing`.
     pub use_bindless_descriptor: bool,
-
-    /// Active le dynamic rendering, dont `Pipeline` a besoin. Le GPU doit le proposer, voir
-    /// `PhysicalDevice::supports_dynamic_rendering`.
-    pub use_dynamic_rendering: bool,
-
-    /// Active la synchronisation de Vulkan 1.3, dont `vk_cmd_write_timestamp_2` a besoin. Le GPU doit la proposer, voir
-    /// `PhysicalDevice::supports_synchronization2`.
-    pub use_synchronization2: bool,
 
     /// Active l'anisotropie, dont `RawSamplerDescription::max_anisotropy` a besoin. Le GPU doit la proposer, voir
     /// `PhysicalDevice::supports_sampler_anisotropy`.
@@ -75,8 +69,8 @@ impl Device {
             enabled_extensions: device_description.extensions,
             enabled_features: &enabled_features,
             descriptor_indexing_features: Device::create_descriptor_indexing_features(device_description.use_bindless_descriptor),
-            dynamic_rendering_features: Device::create_dynamic_rendering_features(device_description.use_dynamic_rendering),
-            synchronization2_features: VkPhysicalDeviceSynchronization2Features::default().synchronization2(VkBool32::from_bool(device_description.use_synchronization2)),
+            dynamic_rendering_features: VkPhysicalDeviceDynamicRenderingFeatures::default().dynamic_rendering(VkBool32::VK_TRUE),
+            synchronization2_features: VkPhysicalDeviceSynchronization2Features::default().synchronization2(VkBool32::VK_TRUE),
             queue_families: &[device_description.graphic_queue_family, device_description.transfer_queue_family, device_description.compute_queue_family, device_description.present_queue_family],
         };
 
@@ -139,11 +133,5 @@ impl Device {
             .descriptor_binding_sampled_image_update_after_bind(enabled)
             .descriptor_binding_storage_buffer_update_after_bind(enabled)
             .shader_sampled_image_array_non_uniform_indexing(enabled)
-    }
-
-    fn create_dynamic_rendering_features(use_dynamic_rendering: bool) -> VkPhysicalDeviceDynamicRenderingFeatures<'static> {
-        let enabled = VkBool32::from_bool(use_dynamic_rendering);
-
-        VkPhysicalDeviceDynamicRenderingFeatures::default().dynamic_rendering(enabled)
     }
 }

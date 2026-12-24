@@ -27,7 +27,8 @@ use crate::wrappers::RawCommandBuffer;
 /// ait fini, c'est à l'appelant de garder en vie les objets cités, de donner des objets du même device et de respecter l'ordre
 /// demandé par Vulkan (`begin`, commandes, `end`). Les validation layers signalent les fautes : voir [`wrappers`](crate::wrappers).
 ///
-/// Le command buffer garde en vie son pool et son device : son propre handle est donc toujours valide.
+/// Le command buffer garde en vie son pool et son device : son propre handle est donc toujours valide. Il rend sa place au pool
+/// quand il est détruit : le garder lui aussi jusqu'à ce que le GPU ait fini.
 #[derive(Debug)]
 pub struct CommandBuffer {
     raw_command_buffer: RawCommandBuffer,
@@ -103,9 +104,10 @@ impl CommandBuffer {
             return;
         }
 
-        let descriptor_sets: Vec<_> = descriptor_sets.iter().map(|descriptor_set| descriptor_set.handle()).collect();
-        // SAFETY: voir `CommandBuffer`.
-        unsafe { self.vulkan().v1_0().vk_cmd_bind_descriptor_sets(&self.handle(), VkPipelineBindPoint::VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline_layout.handle(), first_set, &descriptor_sets, dynamic_offsets) };
+        with_list(descriptor_sets.iter().map(|descriptor_set| descriptor_set.handle()), |descriptor_sets| {
+            // SAFETY: voir `CommandBuffer`.
+            unsafe { self.vulkan().v1_0().vk_cmd_bind_descriptor_sets(&self.handle(), VkPipelineBindPoint::VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline_layout.handle(), first_set, descriptor_sets, dynamic_offsets) };
+        });
     }
 }
 
@@ -141,9 +143,12 @@ impl CommandBuffer {
             return;
         }
 
-        let (buffers, offsets): (Vec<_>, Vec<_>) = vertex_buffers.iter().map(|(buffer, offset)| (buffer.handle(), *offset)).unzip();
-        // SAFETY: voir `CommandBuffer`.
-        unsafe { self.vulkan().v1_0().vk_cmd_bind_vertex_buffers(&self.handle(), first_binding, &buffers, &offsets) };
+        with_list(vertex_buffers.iter().map(|(buffer, _)| buffer.handle()), |buffers| {
+            with_list(vertex_buffers.iter().map(|(_, offset)| *offset), |offsets| {
+                // SAFETY: voir `CommandBuffer`.
+                unsafe { self.vulkan().v1_0().vk_cmd_bind_vertex_buffers(&self.handle(), first_binding, buffers, offsets) };
+            });
+        });
     }
 
     pub fn bind_index_buffer(&self, buffer: &Buffer, offset: VkDeviceSize, index_type: VkIndexType) {
@@ -186,30 +191,46 @@ impl CommandBuffer {
 
 //Copies
 impl CommandBuffer {
-    /// Copie `region`, puis rend le résultat visible à `destination_stage` et `destination_access`. Ne fait rien si sa taille est nulle.
+    /// Attend que `from` ait fini avec ce buffer, avant de laisser `to` s'en servir. Chacun est une étape du GPU et l'accès
+    /// qu'elle fait.
+    ///
+    /// Sans barrière, le GPU mélange librement deux usages d'un même buffer, y compris entre deux envois. Il en faut donc une dès
+    /// que l'un des deux écrit. Par exemple, pour changer un vertex buffer déjà utilisé par une frame :
+    ///
+    /// 1. `buffer_barrier(&buffer, SOMMETS, COPIE)` : les dessins précédents ont fini de lire ;
+    /// 2. `transfer_buffer_to_buffer`, autant de fois que nécessaire, à des endroits différents ;
+    /// 3. `buffer_barrier(&buffer, COPIE, SOMMETS)` : les dessins suivants voient les nouvelles valeurs.
+    ///
+    /// Avec `SOMMETS = (VERTEX_INPUT, VERTEX_ATTRIBUTE_READ)` et `COPIE = (TRANSFER, TRANSFER_WRITE)`. Interdit entre
+    /// `begin_rendering` et `end_rendering`.
+    pub fn buffer_barrier(&self, buffer: &Buffer, from: (VkPipelineStageFlags, VkAccessFlags), to: (VkPipelineStageFlags, VkAccessFlags)) {
+        let barrier = VkBufferMemoryBarrier::default()
+            .src_access_mask(from.1)
+            .dst_access_mask(to.1)
+            .src_queue_family_index(VK_QUEUE_FAMILY_IGNORED)
+            .dst_queue_family_index(VK_QUEUE_FAMILY_IGNORED)
+            .buffer(buffer.handle())
+            .size(buffer.raw_buffer().size());
+
+        // SAFETY: voir `CommandBuffer`.
+        unsafe { self.vulkan().v1_0().vk_cmd_pipeline_barrier(&self.handle(), from.0, to.0, VkDependencyFlags::empty(), &[], &[barrier], &[]) };
+    }
+
+    /// Copie `region`. Ne fait rien si sa taille est nulle.
+    ///
+    /// N'attend rien et ne rend rien visible : entourer les copies de deux [`buffer_barrier`](Self::buffer_barrier).
     ///
     /// Renvoie `VkError::BufferCopyOutOfBounds` si la région sort d'un des deux buffers. Entre un buffer et lui-même, les deux
     /// parties ne doivent pas se chevaucher.
-    pub fn transfer_buffer_to_buffer(&self, from: &Buffer, to: &Buffer, region: &VkBufferCopy, destination_stage: VkPipelineStageFlags, destination_access: VkAccessFlags) -> Result<(), VkError> {
+    pub fn transfer_buffer_to_buffer(&self, from: &Buffer, to: &Buffer, region: &VkBufferCopy) -> Result<(), VkError> {
         from.check_copy(region.src_offset, region.size)?;
         to.check_copy(region.dst_offset, region.size)?;
         if region.size == 0 {
             return Ok(());
         }
 
-        let barrier = VkBufferMemoryBarrier::default()
-            .src_access_mask(VkAccessFlags::VK_ACCESS_TRANSFER_WRITE_BIT)
-            .dst_access_mask(destination_access)
-            .src_queue_family_index(VK_QUEUE_FAMILY_IGNORED)
-            .dst_queue_family_index(VK_QUEUE_FAMILY_IGNORED)
-            .buffer(to.handle())
-            .offset(region.dst_offset)
-            .size(region.size);
-
         // SAFETY: voir `CommandBuffer`. La région est dans les deux buffers, vérifié au-dessus.
         unsafe { self.vulkan().v1_0().vk_cmd_copy_buffer(&self.handle(), from.handle(), to.handle(), &[*region]) };
-        // SAFETY: voir `CommandBuffer`.
-        unsafe { self.vulkan().v1_0().vk_cmd_pipeline_barrier(&self.handle(), VkPipelineStageFlags::VK_PIPELINE_STAGE_TRANSFER_BIT, destination_stage, VkDependencyFlags::empty(), &[], &[barrier], &[]) };
         Ok(())
     }
 
@@ -256,4 +277,18 @@ impl CommandBuffer {
         unsafe { self.vulkan().v1_0().vk_cmd_pipeline_barrier(&self.handle(), src_stage, dst_stage, VkDependencyFlags::empty(), &[], &[], &[barrier]) };
         image.tracked_layout().set(to);
     }
+}
+
+/// Passe à `action` la liste des `items`, sans allocation jusqu'à 8 éléments : ces commandes reviennent à chaque objet dessiné.
+fn with_list<T: Copy + Default>(items: impl ExactSizeIterator<Item = T>, action: impl FnOnce(&[T])) {
+    let count = items.len();
+    let mut small = [T::default(); 8];
+    if count > small.len() {
+        return action(&items.collect::<Vec<_>>());
+    }
+
+    for (place, item) in small.iter_mut().zip(items) {
+        *place = item;
+    }
+    action(&small[..count])
 }

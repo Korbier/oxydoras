@@ -34,6 +34,7 @@ Chaque test est aussi un exemple : il montre comment se servir du binding, puis 
 | `027_pipeline.rs` | Créer des pipelines avec toolkit : ce que font la profondeur et l'ordre des sommets, partager un layout, et comprendre un refus |
 | `028_descriptor_sets.rs` | Donner des buffers et des textures aux shaders : `link` avec ses propres types, tableaux, décalages dynamiques, bindless, et réutiliser un pool |
 | `029_frames.rs` | Tout créer avec le `Context` de toolkit, puis enchaîner les frames : deux en vol, `acquire`, `submit`, `present`, changement de taille et fenêtre réduite |
+| `030_buffer_reecrit.rs` | Changer un vertex buffer déjà utilisé par la frame précédente, sans attendre le GPU : où mettre les barrières |
 
 Les numéros vont du plus simple au plus évolué : pour découvrir le binding, lis-les dans l'ordre.
 

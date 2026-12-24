@@ -4,6 +4,8 @@
 
 mod commun;
 
+use std::path::Path;
+
 use commun::{ContexteToolkit, copier_image_vers_buffer};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkFormat, VkImageLayout, VkIndexType, VkVertexInputRate};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_draw_indexed_indirect_command::VkDrawIndexedIndirectCommand;
@@ -91,7 +93,7 @@ fn creer_buffer<T: Copy>(contexte: &ContexteToolkit, usage: VkBufferUsageFlags, 
 
 fn creer_pipeline(contexte: &ContexteToolkit, layout: &PipelineLayout) -> Result<Pipeline, VkError> {
     let description = PipelineDescription {
-        shaders: &[(VERTEX_SHADER, VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT), (FRAGMENT_SHADER, VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT)],
+        shaders: &[(Path::new(VERTEX_SHADER), VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT), (Path::new(FRAGMENT_SHADER), VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT)],
         vertex_input_binding_description: &[VkVertexInputBindingDescription {
             binding: 0,
             stride: size_of_val(&SOMMETS[0]) as u32,

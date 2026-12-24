@@ -1,6 +1,7 @@
 use std::error::Error;
 use std::ffi::c_void;
 use std::mem::offset_of;
+use std::path::Path;
 use std::sync::Arc;
 
 use oxydoras_vulkan::binding::constants::extensions::extension::KHR_WIN32_SURFACE_NAME;
@@ -76,7 +77,7 @@ impl Rendu {
             application_name: c"001_triangle_toolkit",
             application_version: 1,
             surface_extensions: &[VkName::new(KHR_WIN32_SURFACE_NAME)],
-            device: DeviceDescription { use_dynamic_rendering: true, ..Default::default() },
+            device: DeviceDescription::default(),
             // Les validation layers viennent du SDK Vulkan : avec `--release`, l'exemple s'en passe.
             debugger: cfg!(debug_assertions).then(RawDebuggerDescription::default),
         };
@@ -229,7 +230,7 @@ fn creer_pipeline(device: &Device, format: VkFormat) -> Result<Pipeline, VkError
     let layout = PipelineLayout::new(device, &PipelineLayoutDescription { set_layouts: &[], push_constant_ranges: &[] })?;
 
     let description = PipelineDescription {
-        shaders: &SHADERS,
+        shaders: &SHADERS.map(|(chemin, etape)| (Path::new(chemin), etape)),
         // Comment lire un `Sommet` dans le vertex buffer.
         vertex_input_binding_description: &[VkVertexInputBindingDescription { binding: 0, stride: size_of::<Sommet>() as u32, input_rate: VkVertexInputRate::VK_VERTEX_INPUT_RATE_VERTEX }],
         vertex_input_attribute_description: &[
