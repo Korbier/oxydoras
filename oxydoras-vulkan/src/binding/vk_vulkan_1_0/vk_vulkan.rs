@@ -77,6 +77,7 @@ pub struct VkVulkan10 {
     vk_create_command_pool: VkDeviceFn<VkCreateCommandPool>,
     vk_destroy_command_pool: VkDeviceFn<VkDestroyCommandPool>,
     vk_allocate_command_buffers: VkDeviceFn<VkAllocateCommandBuffers>,
+    vk_free_command_buffers: VkDeviceFn<VkFreeCommandBuffers>,
     vk_begin_command_buffer: VkDeviceFn<VkBeginCommandBuffer>,
     vk_cmd_begin_render_pass: VkDeviceFn<VkCmdBeginRenderPass>,
     vk_cmd_bind_pipeline: VkDeviceFn<VkCmdBindPipeline>,
@@ -165,6 +166,7 @@ impl VkVulkan10 {
             vk_create_command_pool: unsafe { loader.get_device(c"vkCreateCommandPool")? },
             vk_destroy_command_pool: unsafe { loader.get_device(c"vkDestroyCommandPool")? },
             vk_allocate_command_buffers: unsafe { loader.get_device(c"vkAllocateCommandBuffers")? },
+            vk_free_command_buffers: unsafe { loader.get_device(c"vkFreeCommandBuffers")? },
             vk_begin_command_buffer: unsafe { loader.get_device(c"vkBeginCommandBuffer")? },
             vk_cmd_begin_render_pass: unsafe { loader.get_device(c"vkCmdBeginRenderPass")? },
             vk_cmd_bind_pipeline: unsafe { loader.get_device(c"vkCmdBindPipeline")? },
@@ -287,6 +289,7 @@ type VkCreateCommandPool = unsafe extern "system" fn(device: *const u8, p_create
 type VkDestroyCommandPool = unsafe extern "system" fn(device: *const u8, command_pool: VkNonDispatchableHandle, p_allocator: *const VkAllocationCallbacks);
 
 type VkAllocateCommandBuffers = unsafe extern "system" fn(device: *const u8, p_allocate_infos: *const VkCommandBufferAllocateInfo, p_command_buffers: *mut VkHandle) -> VkResult;
+type VkFreeCommandBuffers = unsafe extern "system" fn(device: *const u8, command_pool: VkNonDispatchableHandle, command_buffer_count: u32, p_command_buffers: *const VkHandle);
 
 type VkBeginCommandBuffer = unsafe extern "system" fn(command_buffer: *const u8, p_render_pass_begin: *const VkCommandBufferBeginInfo) -> VkResult;
 
@@ -703,6 +706,15 @@ impl VkVulkan10 {
     pub unsafe fn vk_allocate_command_buffers(&self, device: &VkHandle, p_allocate_infos: &VkCommandBufferAllocateInfo, p_command_buffers: &mut [VkHandle]) -> VkResult {
         assert_eq!(p_command_buffers.len(), p_allocate_infos.command_buffer_count as usize, "il faut une place par command buffer");
         unsafe { (self.vk_allocate_command_buffers)(device.raw_ptr(), p_allocate_infos, p_command_buffers.as_mut_ptr()) }
+    }
+
+    #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkFreeCommandBuffers.html>"]
+    /// # Safety
+    /// Les command buffers viennent de `command_pool`, et aucun autre thread ne se sert de ce pool. Le GPU n'en exécute plus aucun.
+    ///
+    /// Voir aussi le [contrat commun](crate::binding#contrat-commun).
+    pub unsafe fn vk_free_command_buffers(&self, device: &VkHandle, command_pool: VkNonDispatchableHandle, p_command_buffers: &[VkHandle]) {
+        unsafe { (self.vk_free_command_buffers)(device.raw_ptr(), command_pool, p_command_buffers.len() as _, p_command_buffers.as_ptr()) }
     }
 
     #[doc = "<https://docs.vulkan.org/refpages/latest/refpages/source/vkBeginCommandBuffer.html>"]

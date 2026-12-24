@@ -41,11 +41,13 @@ impl Relais {
         let tout = VkBufferCopy::full(DONNEES.len() as u64);
 
         commandes[0].begin()?;
-        commandes[0].transfer_buffer_to_buffer(&depart, &milieu, &tout, COPIE, VkAccessFlags::VK_ACCESS_TRANSFER_READ_BIT)?;
+        commandes[0].transfer_buffer_to_buffer(&depart, &milieu, &tout)?;
+        commandes[0].buffer_barrier(&milieu, (COPIE, VkAccessFlags::VK_ACCESS_TRANSFER_WRITE_BIT), (COPIE, VkAccessFlags::VK_ACCESS_TRANSFER_READ_BIT));
         commandes[0].end()?;
 
         commandes[1].begin()?;
-        commandes[1].transfer_buffer_to_buffer(&milieu, &arrivee, &tout, VkPipelineStageFlags::VK_PIPELINE_STAGE_HOST_BIT, VkAccessFlags::VK_ACCESS_HOST_READ_BIT)?;
+        commandes[1].transfer_buffer_to_buffer(&milieu, &arrivee, &tout)?;
+        commandes[1].buffer_barrier(&arrivee, (COPIE, VkAccessFlags::VK_ACCESS_TRANSFER_WRITE_BIT), (VkPipelineStageFlags::VK_PIPELINE_STAGE_HOST_BIT, VkAccessFlags::VK_ACCESS_HOST_READ_BIT));
         commandes[1].end()?;
 
         Ok(Self { _depart: depart, _milieu: milieu, arrivee, commandes })

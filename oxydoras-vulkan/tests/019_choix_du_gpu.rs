@@ -69,8 +69,8 @@ fn choisit_un_gpu() -> Result<(), VkError> {
     assert!(matches!(Device::new(physical_device, &impossible), Err(VkError::PhysicalDeviceExtensionNotSupported { .. })));
 
     // La description revient avec les familles de queues du GPU choisi. Les options demandées restent.
-    let (physical_device, description) = DeviceSelector::select(&instance, None, &DeviceDescription { use_synchronization2: true, ..Default::default() })?;
-    assert!(description.use_synchronization2);
+    let (physical_device, description) = DeviceSelector::select(&instance, None, &DeviceDescription { use_draw_indirect_first_instance: true, ..Default::default() })?;
+    assert!(description.use_draw_indirect_first_instance);
     let famille = physical_device.raw_physical_device().queue_families()[description.graphic_queue_family as usize].properties.clone();
     assert!(famille.queue_flags.is_graphics() && famille.queue_flags.is_compute());
     let device = Device::new(physical_device, &description)?;
@@ -96,8 +96,7 @@ fn annonce_la_version_du_gpu() {
     assert!(erreur.to_string().contains("1.1"), "{erreur}");
 }
 
-/// Deux timestamps à la suite. `vk_cmd_write_timestamp_2` exige `use_synchronization2`, sinon les validation layers le
-/// signalent. `008_timestamp.rs` explique les timestamps.
+/// Deux timestamps à la suite. `vk_cmd_write_timestamp_2` exige `synchronization2`, que `Device` active toujours. `008_timestamp.rs` explique les timestamps.
 fn mesurer(device: &Device, famille: u32) -> Result<[u64; 2], VkError> {
     let (vk, v1_3) = (device.raw().vulkan().v1_0(), device.raw().vulkan().v1_3());
     let handle = device.raw().handle();

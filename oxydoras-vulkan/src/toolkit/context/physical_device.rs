@@ -60,14 +60,6 @@ impl PhysicalDevice {
         self.raw_physical_device.features().draw_indirect_first_instance.as_bool()
     }
 
-    pub fn supports_dynamic_rendering(&self) -> bool {
-        self.raw_physical_device.dynamic_rendering_features().dynamic_rendering.as_bool()
-    }
-
-    pub fn supports_synchronization2(&self) -> bool {
-        self.raw_physical_device.synchronization2_features().synchronization2.as_bool()
-    }
-
     /// Vérifie que le GPU supporte toutes les options "descriptor indexing" que `Device` active avec
     /// `use_bindless_descriptor`.
     pub fn supports_descriptor_indexing(&self) -> bool {
@@ -83,7 +75,7 @@ impl PhysicalDevice {
     /// Renvoie une erreur qui dit ce qui manque au GPU : version de Vulkan, extension ou option. Les familles de queues ne
     /// sont pas vérifiées.
     pub fn check_support(&self, description: &DeviceDescription) -> Result<(), VkError> {
-        // Le moteur se sert des fonctions de Vulkan 1.3.
+        // Le moteur se sert des fonctions de Vulkan 1.3. Cette version garantit aussi le dynamic rendering et `synchronization2`.
         let version = self.raw_physical_device.properties().api_version;
         if version < VK_VERSION_1_3 {
             return Err(VkError::PhysicalDeviceVersionTooOld { version });
@@ -97,8 +89,6 @@ impl PhysicalDevice {
 
         let features = [
             ("bindless descriptor", description.use_bindless_descriptor, self.supports_descriptor_indexing()),
-            ("dynamic rendering", description.use_dynamic_rendering, self.supports_dynamic_rendering()),
-            ("synchronization2", description.use_synchronization2, self.supports_synchronization2()),
             ("sampler anisotropy", description.use_sampler_anisotropy, self.supports_sampler_anisotropy()),
             ("multi draw indirect", description.use_multi_draw_indirect, self.supports_multi_draw_indirect()),
             ("draw indirect first instance", description.use_draw_indirect_first_instance, self.supports_draw_indirect_first_instance()),

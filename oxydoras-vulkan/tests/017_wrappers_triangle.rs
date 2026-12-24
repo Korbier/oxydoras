@@ -88,7 +88,6 @@ fn dessine_un_triangle_avec_les_wrappers() -> Result<(), VkError> {
         transfer_queue_family: famille,
         compute_queue_family: famille,
         present_queue_family: famille,
-        use_dynamic_rendering: true,
         ..Default::default()
     };
     let device = Device::new(physical_device, &description)?;

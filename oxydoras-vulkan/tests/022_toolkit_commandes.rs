@@ -6,6 +6,7 @@
 mod commun;
 
 use std::ffi::CStr;
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use commun::{charger_vulkan, copier_image_vers_buffer};
@@ -15,9 +16,8 @@ use oxydoras_vulkan::binding::constants::versions::VK_VERSION_1_3;
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_debug_utils_messenger_create_info_ext::VkDebugUtilsMessengerCallbackDataEXT;
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_flags::{VkDebugUtilsMessageSeverityFlagBitsEXT, VkDebugUtilsMessageTypeFlagBitsEXT};
 use oxydoras_vulkan::binding::vk_name::VkName;
-use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_buffer_memory_barrier::VkBufferMemoryBarrier;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkCommandBufferLevel, VkFormat, VkImageLayout, VkIndexType, VkVertexInputRate};
-use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkAccessFlags, VkBufferUsageFlags, VkCullModeFlags, VkDependencyFlags, VkImageAspectFlags, VkImageUsageFlags, VkPipelineStageFlags, VkShaderStageFlags};
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkAccessFlags, VkBufferUsageFlags, VkCullModeFlags, VkImageAspectFlags, VkImageUsageFlags, VkPipelineStageFlags, VkShaderStageFlags};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_pipeline_vertex_input_state_create_info::{VkVertexInputAttributeDescription, VkVertexInputBindingDescription};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkBufferCopy, VkBufferImageCopy, VkExtent2D, VkExtent3D, VkImageSubresourceLayers};
 use oxydoras_vulkan::binding::vk_vulkan_1_3::vk_rendering_attachment_info::VkRenderingAttachmentInfo;
@@ -32,6 +32,8 @@ use oxydoras_vulkan::toolkit::image_resource::ImageResource;
 use oxydoras_vulkan::toolkit::pipeline::pipeline_layout::{PipelineLayout, PipelineLayoutDescription};
 use oxydoras_vulkan::toolkit::pipeline::{Pipeline, PipelineDescription};
 use oxydoras_vulkan::wrappers::{MemoryAccess, RawBufferDescription, RawDebugger, RawDebuggerDescription, RawFence, RawFenceDescription, RawImageDescription, RawInstance, RawInstanceDescription};
+
+const COPIE: (VkPipelineStageFlags, VkAccessFlags) = (VkPipelineStageFlags::VK_PIPELINE_STAGE_TRANSFER_BIT, VkAccessFlags::VK_ACCESS_TRANSFER_WRITE_BIT);
 
 const VERTEX_SHADER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/shaders/triangle.vert.spv");
 const FRAGMENT_SHADER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/shaders/triangle.frag.spv");
@@ -84,7 +86,6 @@ fn dessine_un_triangle_avec_le_command_buffer() -> Result<(), VkError> {
         transfer_queue_family: famille,
         compute_queue_family: famille,
         present_queue_family: famille,
-        use_dynamic_rendering: true,
         ..Default::default()
     };
     let device = Device::new(physical_device, &description)?;
@@ -139,7 +140,9 @@ fn dessiner(instance: &RawInstance, device: &Device, famille: u32) -> Result<Vec
     let commandes = command_pool.allocate_command_buffer(VkCommandBufferLevel::VK_COMMAND_BUFFER_LEVEL_PRIMARY)?;
     commandes.begin()?;
 
-    commandes.transfer_buffer_to_buffer(&transfert, &sommets, &VkBufferCopy::full(taille_sommets), VkPipelineStageFlags::VK_PIPELINE_STAGE_VERTEX_INPUT_BIT, VkAccessFlags::VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT)?;
+    commandes.transfer_buffer_to_buffer(&transfert, &sommets, &VkBufferCopy::full(taille_sommets))?;
+    // Personne ne se servait de ce buffer neuf : une barrière après la copie suffit.
+    commandes.buffer_barrier(&sommets, COPIE, (VkPipelineStageFlags::VK_PIPELINE_STAGE_VERTEX_INPUT_BIT, VkAccessFlags::VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT));
 
     assert_eq!(image.current_layout(), VkImageLayout::VK_IMAGE_LAYOUT_UNDEFINED, "une image neuve n'a pas de disposition");
     commandes.transition_image_layout(&image, VkImageLayout::VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
@@ -161,10 +164,7 @@ fn dessiner(instance: &RawInstance, device: &Device, famille: u32) -> Result<Vec
         ..Default::default()
     };
     copier_image_vers_buffer(instance.vulkan(), &instance.handle(), &commandes.handle(), image.handle(), lecture.handle(), &region);
-    let vers_cpu = VkBufferMemoryBarrier::default().src_access_mask(VkAccessFlags::VK_ACCESS_TRANSFER_WRITE_BIT).dst_access_mask(VkAccessFlags::VK_ACCESS_HOST_READ_BIT).buffer(lecture.handle()).size(octets);
-    let (copie, cpu) = (VkPipelineStageFlags::VK_PIPELINE_STAGE_TRANSFER_BIT, VkPipelineStageFlags::VK_PIPELINE_STAGE_HOST_BIT);
-    // SAFETY: le command buffer est en cours d'enregistrement, et `lecture` vit jusqu'à la fin de la fonction.
-    unsafe { device.raw().vulkan().v1_0().vk_cmd_pipeline_barrier(&commandes.handle(), copie, cpu, VkDependencyFlags::empty(), &[], &[vers_cpu], &[]) };
+    commandes.buffer_barrier(&lecture, COPIE, (VkPipelineStageFlags::VK_PIPELINE_STAGE_HOST_BIT, VkAccessFlags::VK_ACCESS_HOST_READ_BIT));
 
     commandes.end()?;
 
@@ -192,7 +192,7 @@ fn creer_pipeline(device: &Device, layout: &PipelineLayout) -> Result<Pipeline, 
     let attributs = [VkVertexInputAttributeDescription::new(0, 0, VkFormat::VK_FORMAT_R32G32_SFLOAT, 0), VkVertexInputAttributeDescription::new(0, 1, VkFormat::VK_FORMAT_R32G32B32_SFLOAT, 8)];
 
     let description = PipelineDescription {
-        shaders: &[(VERTEX_SHADER, VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT), (FRAGMENT_SHADER, VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT)],
+        shaders: &[(Path::new(VERTEX_SHADER), VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT), (Path::new(FRAGMENT_SHADER), VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT)],
         vertex_input_binding_description: &bindings,
         vertex_input_attribute_description: &attributs,
         rendering_color_attachment_formats: &[FORMAT],

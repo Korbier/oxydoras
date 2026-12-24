@@ -24,6 +24,9 @@ impl DescriptorSetLayout {
     /// Tous les descriptors peuvent rester vides tant que le shader ne les lit pas. Les textures, les samplers et les
     /// storage buffers peuvent aussi changer après le bind ; les autres types, comme les uniform buffers, non.
     ///
+    /// Vulkan interdit les types `..._DYNAMIC` à côté d'un binding qui peut changer après le bind : les mettre dans un autre
+    /// layout, créé avec `new`.
+    ///
     /// Le device doit avoir été créé avec `use_bindless_descriptor`, et le pool avec `update_after_bind`.
     pub fn bindless(device: &Device, bindings: &[VkDescriptorSetLayoutBinding<'static>]) -> Result<Self, VkError> {
         let binding_flags: Vec<_> = bindings.iter().map(|binding| DescriptorSetLayout::bindless_flags(binding.descriptor_type)).collect();

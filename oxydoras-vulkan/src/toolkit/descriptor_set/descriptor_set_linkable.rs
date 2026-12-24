@@ -10,7 +10,7 @@ use crate::wrappers::{RawImageView, RawSampler};
 /// Des références plutôt que des handles : la ressource existe donc encore au moment du lien.
 #[derive(Debug, Clone, Copy)]
 pub enum DescriptorResource<'a> {
-    /// Une partie d'un buffer, en octets. Pour un uniform buffer, `offset` est un multiple de
+    /// Une partie d'un buffer, en octets : ni vide, ni hors du buffer. Pour un uniform buffer, `offset` est un multiple de
     /// `min_uniform_buffer_offset_alignment`, dans les limites du GPU (256 convient partout).
     Buffer { buffer: &'a Buffer, offset: VkDeviceSize, size: VkDeviceSize },
 
@@ -56,6 +56,9 @@ pub trait DescriptorSetLinkable {
 }
 
 /// Le buffer entier.
+///
+/// Sur un binding de type `..._DYNAMIC`, il ne reste alors aucune place pour un décalage : tout décalage non nul sortirait du
+/// buffer. Lier la taille d'un seul élément, avec `DescriptorResource::Buffer`.
 impl DescriptorSetLinkable for Buffer {
     fn descriptor_resource(&self) -> Result<DescriptorResource<'_>, VkError> {
         Ok(DescriptorResource::Buffer { buffer: self, offset: 0, size: self.raw_buffer().size() })

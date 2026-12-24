@@ -16,7 +16,7 @@ impl CommandPoolDescription {
     }
 }
 
-/// Fournit des command buffers. Chacun garde le pool en vie : le détruire en premier ne pose pas de problème.
+/// Fournit des command buffers, et reprend leur place quand ils sont détruits. Chacun garde le pool en vie : le détruire en premier ne pose pas de problème.
 #[derive(Debug)]
 pub struct CommandPool {
     raw_command_pool: Arc<RawCommandPool>,

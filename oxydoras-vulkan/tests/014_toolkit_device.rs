@@ -68,8 +68,6 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
         DeviceDescription::default(),
         DeviceDescription { extensions: &extensions, ..Default::default() },
         DeviceDescription { use_bindless_descriptor: true, ..Default::default() },
-        DeviceDescription { use_dynamic_rendering: true, ..Default::default() },
-        DeviceDescription { use_synchronization2: true, ..Default::default() },
         DeviceDescription { use_sampler_anisotropy: true, ..Default::default() },
         DeviceDescription { use_multi_draw_indirect: true, ..Default::default() },
         DeviceDescription { use_draw_indirect_first_instance: true, ..Default::default() },

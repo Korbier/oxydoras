@@ -7,7 +7,7 @@ mod commun;
 use std::cell::Cell;
 
 use commun::{Contexte, verifier};
-use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::VkResult;
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkDescriptorType, VkImageLayout, VkResult};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_descriptor_pool_create_info::VkDescriptorPoolCreateInfo;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_descriptor_set_allocate_info::VkDescriptorSetAllocateInfo;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_descriptor_set_layout_create_info::VkDescriptorSetLayoutCreateInfo;
@@ -112,4 +112,9 @@ fn donne_le_nom_des_erreurs() {
 
     // Un pilote plus récent que le binding peut renvoyer un code inconnu : il reste au moins son numéro.
     assert_eq!(VkResult::from(-1234).to_string(), "VkResult(-1234)");
+
+    // De même pour les constantes citées par les erreurs de toolkit.
+    assert_eq!(VkImageLayout::VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL.to_string(), "VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL");
+    assert_eq!(VkImageLayout(-1).to_string(), "VkImageLayout(-1)");
+    assert_eq!(VkDescriptorType::VK_DESCRIPTOR_TYPE_SAMPLER.to_string(), "VK_DESCRIPTOR_TYPE_SAMPLER");
 }

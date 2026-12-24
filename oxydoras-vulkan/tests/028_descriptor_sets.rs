@@ -4,6 +4,8 @@
 
 mod commun;
 
+use std::path::Path;
+
 use commun::{ContexteToolkit, copier_image_vers_buffer};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkDescriptorType, VkFormat, VkImageLayout, VkVertexInputRate};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_descriptor_set_layout_binding::VkDescriptorSetLayoutBinding;
@@ -151,7 +153,16 @@ fn refuse_un_lien_qui_ne_convient_pas() -> Result<(), VkError> {
     assert!(matches!(set.link(1, &rouge), Err(VkError::DescriptorSetBindingNotFound { binding: 1 })));
     assert!(matches!(set.link_array(TEXTURES, 2, &bleu), Err(VkError::DescriptorSetElementOutOfBounds { binding: TEXTURES, array_element: 2, descriptor_count: 2 })));
     assert!(matches!(set.link(TEXTURES, &rouge), Err(VkError::DescriptorSetTypeMismatch { binding: TEXTURES, .. })));
-    assert!(matches!(set.link(TEINTE, &bleu), Err(VkError::DescriptorSetTypeMismatch { binding: TEINTE, .. })));
+    let erreur = set.link(TEINTE, &bleu).unwrap_err();
+    assert!(matches!(erreur, VkError::DescriptorSetTypeMismatch { binding: TEINTE, .. }));
+    assert!(erreur.to_string().contains("VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER"), "{erreur}");
+
+    // Une partie du buffer, qui fait 16 octets, doit y tenir et ne pas être vide.
+    for (offset, size) in [(0, 17), (16, 1), (0, 0), (u64::MAX, 16)] {
+        let partie = DescriptorResource::Buffer { buffer: &rouge, offset, size };
+        let erreur = set.link(TEINTE, &partie).unwrap_err();
+        assert!(matches!(erreur, VkError::DescriptorSetInvalidBufferRange { binding: TEINTE, buffer_size: 16, .. }), "{erreur}");
+    }
 
     // Vulkan interdit de donner une vue à une image qui ne sert qu'à des copies.
     let copie = Texture {
@@ -228,7 +239,7 @@ impl<'a> Rendu<'a> {
 
         let triangle: [[f32; 2]; 3] = [[-1.0, -1.0], [0.0, 1.0], [1.0, -1.0]];
         let description = PipelineDescription {
-            shaders: &SHADERS,
+            shaders: &SHADERS.map(|(chemin, etape)| (Path::new(chemin), etape)),
             vertex_input_binding_description: &[VkVertexInputBindingDescription {
                 binding: 0,
                 stride: size_of_val(&triangle[0]) as u32,

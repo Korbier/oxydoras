@@ -59,7 +59,7 @@ fn creer_contexte(debugger: Option<RawDebuggerDescription>) -> Result<Option<Con
         application_name: c"test des frames",
         application_version: 1,
         surface_extensions: &[VkName::new(EXT_HEADLESS_SURFACE_NAME)],
-        device: DeviceDescription { use_dynamic_rendering: true, ..Default::default() },
+        device: DeviceDescription::default(),
         debugger,
     };
     Context::new(&vulkan, &description, creer_surface).map(Some)

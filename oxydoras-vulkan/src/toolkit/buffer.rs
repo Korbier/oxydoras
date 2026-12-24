@@ -68,7 +68,7 @@ impl Buffer {
 
         let size = self.raw_buffer.size();
         let write_size = size_of_val(data);
-        if offset.checked_add(write_size as VkDeviceSize).is_none_or(|end| end > size) {
+        if !self.contains(offset, write_size as VkDeviceSize) {
             return Err(VkError::BufferWriteOutOfBounds { offset: offset as usize, write_size, buffer_size: size as usize });
         }
 
@@ -91,12 +91,17 @@ impl Buffer {
         Ok(unsafe { slice::from_raw_parts(self.data.cast::<u8>(), self.raw_buffer.size() as usize) }.to_vec())
     }
 
+    /// Les `size` octets à partir de `offset` sont-ils dans le buffer ?
+    pub(crate) fn contains(&self, offset: VkDeviceSize, size: VkDeviceSize) -> bool {
+        offset.checked_add(size).is_some_and(|end| end <= self.raw_buffer.size())
+    }
+
     /// Vérifie qu'une copie faite par le GPU reste dans le buffer.
     pub(crate) fn check_copy(&self, offset: VkDeviceSize, copy_size: VkDeviceSize) -> Result<(), VkError> {
-        let buffer_size = self.raw_buffer.size();
-        if offset.checked_add(copy_size).is_none_or(|end| end > buffer_size) {
-            return Err(VkError::BufferCopyOutOfBounds { offset, copy_size, buffer_size });
+        if self.contains(offset, copy_size) {
+            Ok(())
+        } else {
+            Err(VkError::BufferCopyOutOfBounds { offset, copy_size, buffer_size: self.raw_buffer.size() })
         }
-        Ok(())
     }
 }
