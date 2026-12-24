@@ -1,9 +1,9 @@
 use std::sync::Arc;
 use crate::binding::vk_vulkan_1_0::vk_constants::VkCommandBufferLevel;
-use crate::engine::vulkan_context::VulkanContext;
 use crate::errors::vk_error::VkError;
-use crate::engine::command::managed_command_buffer::ManagedCommandBuffer;
-use crate::wrappers::command_pool::{CommandPool, CommandPoolDescription};
+use crate::toolkit::command::command_buffer::CommandBuffer;
+use crate::toolkit::context::device::Device;
+use crate::wrappers::{RawCommandPool, RawCommandPoolDescription};
 
 #[derive(Debug, Clone, Copy)]
 pub struct CommandPoolDescription {
@@ -11,55 +11,34 @@ pub struct CommandPoolDescription {
 }
 
 impl CommandPoolDescription {
-
     pub fn new(queue_family_index: u32) -> Self {
-        Self {
-            queue_family_index
-        }
+        Self { queue_family_index }
     }
-
 }
 
+/// Fournit des command buffers. Chacun garde le pool en vie : le détruire en premier ne pose pas de problème.
 #[derive(Debug)]
 pub struct CommandPool {
-    context: Arc<VulkanContext>,
-    command_pool: CommandPool,
+    raw_command_pool: Arc<RawCommandPool>,
 }
 
 impl CommandPool {
-
-    pub fn new(context: Arc<VulkanContext>, description: CommandPoolDescription) -> Result<Self, VkError> {
-
-        let command_pool = CommandPool::new(&context.vulkan(), &context.device(), &CommandPoolDescription {
-            queue_family_index: description.queue_family_index
-        })?;
-
-        Ok(Self {
-            context: context.clone(),
-            command_pool,
-        })
-
+    pub fn new(device: &Device, description: &CommandPoolDescription) -> Result<Self, VkError> {
+        let raw_command_pool = RawCommandPool::new(device.raw(), &RawCommandPoolDescription { queue_family_index: description.queue_family_index })?;
+        Ok(Self { raw_command_pool: Arc::new(raw_command_pool) })
     }
 
-    pub fn command_pool(&self) -> &CommandPool {
-        &self.command_pool
+    pub fn raw_command_pool(&self) -> &Arc<RawCommandPool> {
+        &self.raw_command_pool
     }
-
-    pub fn destroy(&self) {
-        self.command_pool.destroy(&self.context.vulkan(), &self.context.device());
-    }
-
 }
 
 impl CommandPool {
-
     pub fn allocate_command_buffers(&self, level: VkCommandBufferLevel, count: u32) -> Result<Vec<CommandBuffer>, VkError> {
-        let buffers = self.command_pool.allocate_command_buffers(&self.context.vulkan(), &self.context.device(), level,count)?;
-        buffers.into_iter().map(|buffer| CommandBuffer::new(self.context.clone(), buffer)).collect::<Result<Vec<CommandBuffer>, VkError>>()
+        Ok(self.raw_command_pool.allocate_command_buffers(level, count)?.into_iter().map(CommandBuffer::new).collect())
     }
 
     pub fn allocate_command_buffer(&self, level: VkCommandBufferLevel) -> Result<CommandBuffer, VkError> {
-        CommandBuffer::new(self.context.clone(), self.command_pool.allocate_command_buffer(&self.context.vulkan(), &self.context.device(), level)?)
+        Ok(CommandBuffer::new(self.raw_command_pool.allocate_command_buffer(level)?))
     }
-
 }

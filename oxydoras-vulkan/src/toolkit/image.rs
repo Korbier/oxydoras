@@ -1,5 +1,6 @@
+use std::cell::Cell;
 use std::sync::Arc;
-use crate::binding::vk_vulkan_1_0::vk_constants::{VkFormat, VkImageViewType};
+use crate::binding::vk_vulkan_1_0::vk_constants::{VkFormat, VkImageLayout, VkImageViewType};
 use crate::binding::vk_vulkan_1_0::vk_flags::{VkImageAspectFlags, VkImageUsageFlags};
 use crate::binding::vk_vulkan_1_0::vk_image_view_create_info::VkImageSubresourceRange;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
@@ -17,7 +18,6 @@ pub struct Image {
     raw_image_view: Option<RawImageView>,
 
     current_layout: Cell<VkImageLayout>,
-
 }
 
 impl Image {
@@ -27,12 +27,7 @@ impl Image {
         let raw_image = Arc::new(raw_image);
         let raw_image_view = if Image::can_have_view(raw_image.usage()) { Some(Image::new_image_view(&raw_image)?) } else { None };
 
-        Ok(Self { 
-            raw_image, 
-            raw_allocation, 
-            raw_image_view, 
-            current_layout: Cell::new(VkImageLayout::VK_IMAGE_LAYOUT_UNDEFINED) 
-        })
+        Ok(Self { raw_image, raw_allocation, raw_image_view, current_layout: Cell::new(VkImageLayout::VK_IMAGE_LAYOUT_UNDEFINED) })
     }
 
     pub fn handle(&self) -> VkNonDispatchableHandle {
@@ -80,7 +75,6 @@ impl Image {
     pub fn set_current_layout(&self, layout: VkImageLayout) {
         self.current_layout.set(layout);
     }
-    
 }
 
 impl Image {
