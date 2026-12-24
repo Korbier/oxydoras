@@ -32,6 +32,7 @@ Chaque test est aussi un exemple : il montre comment se servir du binding, puis 
 | `025_queue.rs` | Envoyer des command buffers avec la `Queue` de toolkit : plusieurs à la fois, ou l'un après l'autre avec un sémaphore |
 | `026_dessin_indirect.rs` | Dessiner plusieurs objets en une commande, avec des paramètres que le GPU lit dans un buffer, et une couleur donnée par push constant |
 | `027_pipeline.rs` | Créer des pipelines avec toolkit : ce que font la profondeur et l'ordre des sommets, partager un layout, et comprendre un refus |
+| `028_descriptor_sets.rs` | Donner des buffers et des textures aux shaders : `link` avec ses propres types, tableaux, décalages dynamiques, bindless, et réutiliser un pool |
 
 Les numéros vont du plus simple au plus évolué : pour découvrir le binding, lis-les dans l'ordre.
 
@@ -116,6 +117,7 @@ glslangValidator -V triangle.vert -o triangle.vert.spv
 glslangValidator -V triangle.frag -o triangle.frag.spv
 glslangValidator -V indirect.vert -o indirect.vert.spv
 glslangValidator -V profondeur.vert -o profondeur.vert.spv
+glslangValidator -V texture.frag -o texture.frag.spv
 ```
 
 ## Ce que ces tests ne disent pas

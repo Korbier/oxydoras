@@ -15,7 +15,7 @@ use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBufferImageCopy, VkExt
 use oxydoras_vulkan::binding::vk_vulkan_1_3::vk_rendering_attachment_info::VkRenderingAttachmentInfo;
 use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::toolkit::buffer::Buffer;
-use oxydoras_vulkan::toolkit::descriptor_set_layout::DescriptorSetLayout;
+use oxydoras_vulkan::toolkit::descriptor_set::descriptor_set_layout::DescriptorSetLayout;
 use oxydoras_vulkan::toolkit::image::Image;
 use oxydoras_vulkan::toolkit::pipeline::pipeline_layout::{PipelineLayout, PipelineLayoutDescription};
 use oxydoras_vulkan::toolkit::pipeline::{Pipeline, PipelineDescription};

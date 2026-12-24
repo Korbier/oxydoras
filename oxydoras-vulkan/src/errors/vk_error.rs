@@ -2,7 +2,7 @@ use std::fmt::{Display, Formatter};
 use std::io::Error;
 use std::path::PathBuf;
 use crate::binding::vk_load_error::VkLoadError;
-use crate::binding::vk_vulkan_1_0::vk_constants::{VkFormat, VkImageLayout, VkResult};
+use crate::binding::vk_vulkan_1_0::vk_constants::{VkDescriptorType, VkFormat, VkImageLayout, VkResult};
 use crate::binding::vk_vulkan_1_0::vk_flags::VkMemoryPropertyFlags;
 use crate::binding::vk_vulkan_1_0::vk_types::VkDeviceSize;
 
@@ -38,6 +38,10 @@ pub enum VkError {
     ImageCopyMisaligned { reason: &'static str },
 
     DescriptorSetLayoutFlagsMismatch { binding_count: usize, flags_count: usize },
+    DescriptorSetBindingNotFound { binding: u32 },
+    DescriptorSetElementOutOfBounds { binding: u32, array_element: u32, descriptor_count: u32 },
+    DescriptorSetTypeMismatch { binding: u32, descriptor_type: VkDescriptorType },
+    DescriptorPoolStillInUse,
 
     CommandPoolNoBufferCreated,
 
@@ -77,6 +81,10 @@ impl Display for VkError {
             VkError::ImageCopyOutOfBounds { reason } => write!(f, "[Image] copie hors de l'image : {reason}"),
             VkError::ImageCopyMisaligned { reason } => write!(f, "[Image] copie mal alignée : {reason}"),
             VkError::DescriptorSetLayoutFlagsMismatch { binding_count, flags_count } => write!(f, "[DescriptorSetLayout] {flags_count} éléments dans binding_flags pour {binding_count} bindings"),
+            VkError::DescriptorSetBindingNotFound { binding } => write!(f, "[DescriptorSet] le layout n'a pas de binding {binding}"),
+            VkError::DescriptorSetElementOutOfBounds { binding, array_element, descriptor_count } => write!(f, "[DescriptorSet] pas d'élément {array_element} dans le binding {binding}, qui en a {descriptor_count}"),
+            VkError::DescriptorSetTypeMismatch { binding, descriptor_type } => write!(f, "[DescriptorSet] la ressource ne convient pas au binding {binding}, de type {descriptor_type:?}"),
+            VkError::DescriptorPoolStillInUse => write!(f, "[DescriptorPool] il reste un descriptor set de ce pool : le laisser partir avant reset()"),
             VkError::CommandPoolNoBufferCreated => write!(f, "[CommandPool] aucun command buffer créé"),
             VkError::PipelineBlendStatesMismatch { format_count, blend_state_count } => write!(f, "[Pipeline] {blend_state_count} éléments dans color_blend_attachment_states pour {format_count} formats de couleur"),
             VkError::ShaderModuleFileError { path, .. } => write!(f, "[ShaderModule] lecture impossible : {}", path.display()),

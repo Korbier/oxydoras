@@ -24,7 +24,7 @@ use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::toolkit::buffer::Buffer;
 use oxydoras_vulkan::toolkit::context::device::{Device, DeviceDescription};
 use oxydoras_vulkan::toolkit::context::physical_device::PhysicalDevice;
-use oxydoras_vulkan::toolkit::descriptor_set_layout::DescriptorSetLayout;
+use oxydoras_vulkan::toolkit::descriptor_set::descriptor_set_layout::DescriptorSetLayout;
 use oxydoras_vulkan::toolkit::image::Image;
 use oxydoras_vulkan::toolkit::shader_module::ShaderModule;
 use oxydoras_vulkan::wrappers::{MemoryAccess, RawBufferDescription, RawDebugger, RawDebuggerDescription, RawImageDescription, RawImageViewDescription, RawInstance, RawInstanceDescription, RawSampler, RawSamplerDescription};
