@@ -1,3 +1,4 @@
+use std::sync::Arc;
 use crate::binding::vk_vulkan_1_0::vk_constants::VkDescriptorType;
 use crate::binding::vk_vulkan_1_0::vk_descriptor_set_layout_binding::VkDescriptorSetLayoutBinding;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
@@ -6,27 +7,29 @@ use crate::errors::vk_error::VkError;
 use crate::toolkit::context::device::Device;
 use crate::wrappers::{RawDescriptorSetLayout, RawDescriptorSetLayoutDescription};
 
+/// Ce qu'un shader attend dans un descriptor set. Un seul suffit pour tous les sets de même forme.
 #[derive(Debug)]
 pub struct DescriptorSetLayout {
-    raw_descriptor_set_layout: RawDescriptorSetLayout,
+    /// Partagé avec les descriptor sets, qui en ont besoin tant qu'on les modifie.
+    raw_descriptor_set_layout: Arc<RawDescriptorSetLayout>,
 }
 
 impl DescriptorSetLayout {
     pub fn new(device: &Device, bindings: &[VkDescriptorSetLayoutBinding<'static>]) -> Result<Self, VkError> {
         let raw_descriptor_set_layout = RawDescriptorSetLayout::new(device.raw(), &RawDescriptorSetLayoutDescription { bindings, ..Default::default() })?;
 
-        Ok(Self { raw_descriptor_set_layout })
+        Ok(Self { raw_descriptor_set_layout: Arc::new(raw_descriptor_set_layout) })
     }
 
     /// Tous les descriptors peuvent rester vides tant que le shader ne les lit pas. Les textures, les samplers et les
     /// storage buffers peuvent aussi changer après le bind ; les autres types, comme les uniform buffers, non.
     ///
-    /// Le device doit avoir été créé avec `use_bindless_descriptor`.
+    /// Le device doit avoir été créé avec `use_bindless_descriptor`, et le pool avec `update_after_bind`.
     pub fn bindless(device: &Device, bindings: &[VkDescriptorSetLayoutBinding<'static>]) -> Result<Self, VkError> {
         let binding_flags: Vec<_> = bindings.iter().map(|binding| DescriptorSetLayout::bindless_flags(binding.descriptor_type)).collect();
         let raw_descriptor_set_layout = RawDescriptorSetLayout::new(device.raw(), &RawDescriptorSetLayoutDescription { bindings, binding_flags: &binding_flags })?;
 
-        Ok(Self { raw_descriptor_set_layout })
+        Ok(Self { raw_descriptor_set_layout: Arc::new(raw_descriptor_set_layout) })
     }
 
     pub fn handle(&self) -> VkNonDispatchableHandle {
@@ -35,6 +38,10 @@ impl DescriptorSetLayout {
 
     pub fn raw_descriptor_set_layout(&self) -> &RawDescriptorSetLayout {
         &self.raw_descriptor_set_layout
+    }
+
+    pub(super) fn shared(&self) -> Arc<RawDescriptorSetLayout> {
+        Arc::clone(&self.raw_descriptor_set_layout)
     }
 
     pub fn bindings(&self) -> &[VkDescriptorSetLayoutBinding<'static>] {

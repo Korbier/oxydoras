@@ -2,7 +2,7 @@ use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchable
 use crate::binding::vk_vulkan_1_0::vk_types::VkPushConstantRange;
 use crate::errors::vk_error::VkError;
 use crate::toolkit::context::device::Device;
-use crate::toolkit::descriptor_set_layout::DescriptorSetLayout;
+use crate::toolkit::descriptor_set::descriptor_set_layout::DescriptorSetLayout;
 use crate::wrappers::{RawPipelineLayout, RawPipelineLayoutDescription};
 
 #[derive(Debug, Default, Clone, Copy)]

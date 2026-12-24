@@ -16,6 +16,11 @@ pub struct VkDescriptorSetLayoutBinding<'a> {
 }
 
 impl<'a> VkDescriptorSetLayoutBinding<'a> {
+    /// Un seul descriptor. `descriptor_count` en demande plusieurs, pour un tableau.
+    pub fn new(binding: u32, descriptor_type: VkDescriptorType, stage_flags: VkShaderStageFlags) -> Self {
+        Self::default().binding(binding).descriptor_type(descriptor_type).descriptor_count(1).stage_flags(stage_flags)
+    }
+
     pub fn binding(mut self, binding: u32) -> Self {
         self.binding = binding;
         self
@@ -31,6 +36,11 @@ impl<'a> VkDescriptorSetLayoutBinding<'a> {
         self.descriptor_count = descriptor_count;
         self.p_immutable_samplers = ptr::null();
         self
+    }
+
+    /// Le nombre de descriptors du binding, fixé par `descriptor_count` ou `immutable_samplers`.
+    pub fn count(&self) -> u32 {
+        self.descriptor_count
     }
 
     pub fn stage_flags(mut self, stage_flags: VkShaderStageFlags) -> Self {

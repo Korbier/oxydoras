@@ -14,11 +14,12 @@ use crate::errors::vk_error::VkError;
 use crate::toolkit::buffer::Buffer;
 use crate::toolkit::command::image_copy::{self, BufferImageRegion};
 use crate::toolkit::command::layout_usage::barrier_usages;
+use crate::toolkit::descriptor_set::DescriptorSet;
 use crate::toolkit::image::Image;
 use crate::toolkit::image_resource::ImageResource;
 use crate::toolkit::pipeline::Pipeline;
 use crate::toolkit::pipeline::pipeline_layout::PipelineLayout;
-use crate::wrappers::{RawCommandBuffer, RawDescriptorSet};
+use crate::wrappers::RawCommandBuffer;
 
 /// Enregistre des commandes pour le GPU, une méthode par commande. Fourni par `CommandPool::allocate_command_buffer`.
 ///
@@ -94,7 +95,9 @@ impl CommandBuffer {
     }
 
     /// Donne ses ressources au shader : `descriptor_sets[0]` devient le set numéro `first_set`, et ainsi de suite.
-    pub fn bind_graphic_descriptor_sets(&self, pipeline_layout: &PipelineLayout, first_set: u32, descriptor_sets: &[&RawDescriptorSet], dynamic_offsets: &[u32]) {
+    ///
+    /// `dynamic_offsets` : un décalage en octets par binding de type `..._DYNAMIC`, dans l'ordre des sets puis des bindings.
+    pub fn bind_graphic_descriptor_sets(&self, pipeline_layout: &PipelineLayout, first_set: u32, descriptor_sets: &[&DescriptorSet], dynamic_offsets: &[u32]) {
         // Vulkan interdit une liste vide.
         if descriptor_sets.is_empty() {
             return;
