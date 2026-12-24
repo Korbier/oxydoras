@@ -15,6 +15,9 @@ pub struct Image {
     raw_image: Arc<RawImage>,
     raw_allocation: Arc<RawAllocation>,
     raw_image_view: Option<RawImageView>,
+
+    current_layout: Cell<VkImageLayout>,
+
 }
 
 impl Image {
@@ -24,7 +27,12 @@ impl Image {
         let raw_image = Arc::new(raw_image);
         let raw_image_view = if Image::can_have_view(raw_image.usage()) { Some(Image::new_image_view(&raw_image)?) } else { None };
 
-        Ok(Self { raw_image, raw_allocation, raw_image_view })
+        Ok(Self { 
+            raw_image, 
+            raw_allocation, 
+            raw_image_view, 
+            current_layout: Cell::new(VkImageLayout::VK_IMAGE_LAYOUT_UNDEFINED) 
+        })
     }
 
     pub fn handle(&self) -> VkNonDispatchableHandle {
@@ -64,6 +72,15 @@ impl Image {
             VkImageAspectFlags::VK_IMAGE_ASPECT_COLOR_BIT
         }
     }
+
+    pub fn current_layout(&self) -> VkImageLayout {
+        self.current_layout.get()
+    }
+
+    pub fn set_current_layout(&self, layout: VkImageLayout) {
+        self.current_layout.set(layout);
+    }
+    
 }
 
 impl Image {
