@@ -17,7 +17,7 @@ use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_flags::{VkDebugUt
 use oxydoras_vulkan::binding::vk_name::VkName;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_buffer_memory_barrier::VkBufferMemoryBarrier;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkCommandBufferLevel, VkDynamicState, VkFormat, VkImageLayout, VkIndexType, VkVertexInputRate};
-use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkAccessFlags, VkBufferUsageFlags, VkCommandBufferUsageFlags, VkCullModeFlags, VkDependencyFlags, VkImageAspectFlags, VkImageUsageFlags, VkPipelineStageFlags, VkShaderStageFlags};
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkAccessFlags, VkBufferUsageFlags, VkCullModeFlags, VkDependencyFlags, VkImageAspectFlags, VkImageUsageFlags, VkPipelineStageFlags, VkShaderStageFlags};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_pipeline_color_blend_attachment_state::VkPipelineColorBlendAttachmentState;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_pipeline_vertex_input_state_create_info::{VkVertexInputAttributeDescription, VkVertexInputBindingDescription};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkBufferCopy, VkBufferImageCopy, VkExtent2D, VkExtent3D, VkImageSubresourceLayers};
@@ -140,7 +140,7 @@ fn dessiner(instance: &RawInstance, device: &Device, famille: u32) -> Result<Vec
 
     let command_pool = CommandPool::new(device, &CommandPoolDescription::new(famille))?;
     let commandes = command_pool.allocate_command_buffer(VkCommandBufferLevel::VK_COMMAND_BUFFER_LEVEL_PRIMARY)?;
-    commandes.begin_with_usage(VkCommandBufferUsageFlags::VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT)?;
+    commandes.begin()?;
 
     commandes.transfer_buffer_to_buffer(&transfert, &sommets, &VkBufferCopy::full(taille_sommets), VkPipelineStageFlags::VK_PIPELINE_STAGE_VERTEX_INPUT_BIT, VkAccessFlags::VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT)?;
 
@@ -151,8 +151,8 @@ fn dessiner(instance: &RawInstance, device: &Device, famille: u32) -> Result<Vec
     commandes.begin_rendering(&taille, None, &[VkRenderingAttachmentInfo::color(image.raw_image_view()?.handle(), FOND)]);
     commandes.bind_graphic_pipeline(&pipeline);
     commandes.set_viewport_and_scissor(&taille);
-    commandes.bind_vertex_buffer(0, &[sommets.handle()], &[0]);
-    commandes.bind_index_buffer(indices.handle(), 0, VkIndexType::VK_INDEX_TYPE_UINT16);
+    commandes.bind_vertex_buffers(0, &[(&sommets, 0)]);
+    commandes.bind_index_buffer(&indices, 0, VkIndexType::VK_INDEX_TYPE_UINT16);
     commandes.draw_indexed(INDICES.len() as u32, 1, 0, 0, 0);
     commandes.end_rendering();
 

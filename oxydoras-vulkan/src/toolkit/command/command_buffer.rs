@@ -7,7 +7,6 @@ use crate::binding::vk_vulkan_1_0::vk_constants::{VkImageLayout, VkIndexType, Vk
 use crate::binding::vk_vulkan_1_0::vk_flags::{VkAccessFlags, VkCommandBufferResetFlags, VkCommandBufferUsageFlags, VkDependencyFlags, VkPipelineStageFlags, VkShaderStageFlags};
 use crate::binding::vk_vulkan_1_0::vk_handle::VkHandle;
 use crate::binding::vk_vulkan_1_0::vk_image_memory_barrier::VkImageMemoryBarrier;
-use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::binding::vk_vulkan_1_0::vk_types::{VkBufferCopy, VkBufferImageCopy, VkDeviceSize, VkExtent2D, VkOffset2D, VkRect2D, VkViewport};
 use crate::binding::vk_vulkan_1_3::vk_rendering_attachment_info::VkRenderingAttachmentInfo;
 use crate::binding::vk_vulkan_1_3::vk_rendering_info::VkRenderingInfo;
@@ -17,13 +16,13 @@ use crate::toolkit::command::image_copy::{self, BufferImageRegion};
 use crate::toolkit::command::layout_usage::barrier_usages;
 use crate::toolkit::image::Image;
 use crate::toolkit::image_resource::ImageResource;
-use crate::wrappers::{RawCommandBuffer, RawPipeline};
+use crate::wrappers::{RawCommandBuffer, RawDescriptorSet, RawPipeline, RawPipelineLayout};
 
 /// Enregistre des commandes pour le GPU, une méthode par commande. Fourni par `CommandPool::allocate_command_buffer`.
 ///
-/// Rien ne s'exécute avant [`Queue::submit`](crate::toolkit::context::queue::Queue::submit). D'ici là, et jusqu'à ce que le GPU ait fini, c'est à l'appelant de garder en vie
-/// les objets cités, de donner des handles du même device et de respecter l'ordre demandé par Vulkan (`begin`, commandes,
-/// `end`). Les validation layers signalent les fautes : voir [`wrappers`](crate::wrappers).
+/// Rien ne s'exécute avant [`Queue::submit`](crate::toolkit::context::queue::Queue::submit). D'ici là, et jusqu'à ce que le GPU
+/// ait fini, c'est à l'appelant de garder en vie les objets cités, de donner des objets du même device et de respecter l'ordre
+/// demandé par Vulkan (`begin`, commandes, `end`). Les validation layers signalent les fautes : voir [`wrappers`](crate::wrappers).
 ///
 /// Le command buffer garde en vie son pool et son device : son propre handle est donc toujours valide.
 #[derive(Debug)]
@@ -55,11 +54,13 @@ impl CommandBuffer {
         unsafe { self.vulkan().v1_0().vk_reset_command_buffer(&self.handle(), VkCommandBufferResetFlags::default()) }.into_result()
     }
 
+    /// Commence un enregistrement qui sera envoyé une seule fois, et efface le précédent. Le cas d'une frame.
     pub fn begin(&self) -> Result<(), VkError> {
-        // SAFETY: voir `CommandBuffer`.
-        unsafe { self.vulkan().v1_0().vk_begin_command_buffer(&self.handle(), &VkCommandBufferBeginInfo::default()) }.into_result()
+        self.begin_with_usage(VkCommandBufferUsageFlags::VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT)
     }
 
+    /// Pour envoyer plusieurs fois le même enregistrement : `VkCommandBufferUsageFlags::empty()`. Il ne doit alors pas changer la
+    /// disposition d'une image, voir [`ImageResource`].
     pub fn begin_with_usage(&self, flags: VkCommandBufferUsageFlags) -> Result<(), VkError> {
         // SAFETY: voir `CommandBuffer`.
         unsafe { self.vulkan().v1_0().vk_begin_command_buffer(&self.handle(), &VkCommandBufferBeginInfo::new(flags)) }.into_result()
@@ -90,13 +91,20 @@ impl CommandBuffer {
         unsafe { self.vulkan().v1_0().vk_cmd_bind_pipeline(&self.handle(), VkPipelineBindPoint::VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.handle()) };
     }
 
-    pub fn bind_graphic_descriptor_sets(&self, vk_pipeline_layout: VkNonDispatchableHandle, first_set: u32, p_descriptor_sets: &[VkNonDispatchableHandle], p_dynamic_offsets: &[u32]) {
+    /// Donne ses ressources au shader : `descriptor_sets[0]` devient le set numéro `first_set`, et ainsi de suite.
+    pub fn bind_graphic_descriptor_sets(&self, pipeline_layout: &RawPipelineLayout, first_set: u32, descriptor_sets: &[&RawDescriptorSet], dynamic_offsets: &[u32]) {
+        // Vulkan interdit une liste vide.
+        if descriptor_sets.is_empty() {
+            return;
+        }
+
+        let descriptor_sets: Vec<_> = descriptor_sets.iter().map(|descriptor_set| descriptor_set.handle()).collect();
         // SAFETY: voir `CommandBuffer`.
-        unsafe { self.vulkan().v1_0().vk_cmd_bind_descriptor_sets(&self.handle(), VkPipelineBindPoint::VK_PIPELINE_BIND_POINT_GRAPHICS, vk_pipeline_layout, first_set, p_descriptor_sets, p_dynamic_offsets) };
+        unsafe { self.vulkan().v1_0().vk_cmd_bind_descriptor_sets(&self.handle(), VkPipelineBindPoint::VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline_layout.handle(), first_set, &descriptor_sets, dynamic_offsets) };
     }
 }
 
-//Viewport and scissor
+//Viewport et scissor
 impl CommandBuffer {
     pub fn set_viewport(&self, vk_extent: &VkExtent2D) {
         // SAFETY: voir `CommandBuffer`.
@@ -119,16 +127,23 @@ impl CommandBuffer {
     }
 }
 
-//Draw
+//Dessin
 impl CommandBuffer {
-    pub fn bind_vertex_buffer(&self, first_binding: u32, p_buffers: &[VkNonDispatchableHandle], p_offsets: &[VkDeviceSize]) {
+    /// Chaque buffer va avec l'offset de son premier sommet, en octets. `vertex_buffers[0]` devient le binding numéro `first_binding`.
+    pub fn bind_vertex_buffers(&self, first_binding: u32, vertex_buffers: &[(&Buffer, VkDeviceSize)]) {
+        // Vulkan interdit une liste vide.
+        if vertex_buffers.is_empty() {
+            return;
+        }
+
+        let (buffers, offsets): (Vec<_>, Vec<_>) = vertex_buffers.iter().map(|(buffer, offset)| (buffer.handle(), *offset)).unzip();
         // SAFETY: voir `CommandBuffer`.
-        unsafe { self.vulkan().v1_0().vk_cmd_bind_vertex_buffers(&self.handle(), first_binding, p_buffers, p_offsets) };
+        unsafe { self.vulkan().v1_0().vk_cmd_bind_vertex_buffers(&self.handle(), first_binding, &buffers, &offsets) };
     }
 
-    pub fn bind_index_buffer(&self, buffer: VkNonDispatchableHandle, offset: VkDeviceSize, index_type: VkIndexType) {
+    pub fn bind_index_buffer(&self, buffer: &Buffer, offset: VkDeviceSize, index_type: VkIndexType) {
         // SAFETY: voir `CommandBuffer`.
-        unsafe { self.vulkan().v1_0().vk_cmd_bind_index_buffer(&self.handle(), buffer, offset, index_type) };
+        unsafe { self.vulkan().v1_0().vk_cmd_bind_index_buffer(&self.handle(), buffer.handle(), offset, index_type) };
     }
 
     pub fn draw(&self, vertex_count: u32, instance_count: u32, first_vertex: u32, first_instance: u32) {
@@ -141,18 +156,30 @@ impl CommandBuffer {
         unsafe { self.vulkan().v1_0().vk_cmd_draw_indexed(&self.handle(), index_count, instance_count, first_index, vertex_offset, first_instance) };
     }
 
-    pub fn draw_indexed_indirect(&self, buffer: VkNonDispatchableHandle, offset: VkDeviceSize, draw_count: u32, stride: u32) {
+    /// Dessine selon des `VkDrawIndexedIndirectCommand` lues par le GPU dans `buffer`, à partir de `offset`. `stride` sépare le
+    /// début de deux commandes, en octets : `size_of::<VkDrawIndexedIndirectCommand>()` si elles se suivent.
+    ///
+    /// `draw_count` supérieur à 1 demande `DeviceDescription::use_multi_draw_indirect`. Un `first_instance` non nul dans une
+    /// commande demande `DeviceDescription::use_draw_indirect_first_instance`.
+    pub fn draw_indexed_indirect(&self, buffer: &Buffer, offset: VkDeviceSize, draw_count: u32, stride: u32) {
         // SAFETY: voir `CommandBuffer`.
-        unsafe { self.vulkan().v1_0().vk_cmd_draw_indexed_indirect(&self.handle(), buffer, offset, draw_count, stride) };
+        unsafe { self.vulkan().v1_0().vk_cmd_draw_indexed_indirect(&self.handle(), buffer.handle(), offset, draw_count, stride) };
     }
 
-    pub fn push_constants<T>(&self, vk_pipeline_layout: VkNonDispatchableHandle, stage_flags: VkShaderStageFlags, offset: u32, p_values: &[T]) {
-        // SAFETY: voir `CommandBuffer`.
-        unsafe { self.vulkan().v1_0().vk_cmd_push_constants(&self.handle(), vk_pipeline_layout, stage_flags, offset, size_of_val(p_values) as _, p_values.as_ptr().cast::<c_void>()) };
+    /// Donne quelques valeurs au shader sans passer par un buffer. `offset` et la taille de `values`, en octets, sont des
+    /// multiples de 4, dans une plage déclarée par `pipeline_layout`. 128 octets sont garantis partout.
+    pub fn push_constants<T: Copy>(&self, pipeline_layout: &RawPipelineLayout, stage_flags: VkShaderStageFlags, offset: u32, values: &[T]) {
+        // Vulkan interdit une taille nulle.
+        if size_of_val(values) == 0 {
+            return;
+        }
+
+        // SAFETY: voir `CommandBuffer`. `values` contient bien `size_of_val(values)` octets, que Vulkan copie pendant l'appel.
+        unsafe { self.vulkan().v1_0().vk_cmd_push_constants(&self.handle(), pipeline_layout.handle(), stage_flags, offset, size_of_val(values) as _, values.as_ptr().cast::<c_void>()) };
     }
 }
 
-//Buffer and image copy
+//Copies
 impl CommandBuffer {
     /// Copie `region`, puis rend le résultat visible à `destination_stage` et `destination_access`. Ne fait rien si sa taille est nulle.
     ///
@@ -204,7 +231,7 @@ impl CommandBuffer {
     }
 }
 
-//Image transition
+//Disposition des images
 impl CommandBuffer {
     /// Prépare l'image pour son prochain usage : attend ceux d'avant, et change sa disposition si besoin.
     ///

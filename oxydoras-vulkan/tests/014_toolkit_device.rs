@@ -71,6 +71,8 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
         DeviceDescription { use_dynamic_rendering: true, ..Default::default() },
         DeviceDescription { use_synchronization2: true, ..Default::default() },
         DeviceDescription { use_sampler_anisotropy: true, ..Default::default() },
+        DeviceDescription { use_multi_draw_indirect: true, ..Default::default() },
+        DeviceDescription { use_draw_indirect_first_instance: true, ..Default::default() },
     ];
     for option in options {
         let physical_device = PhysicalDevice::enumerate(&instance)?.into_iter().next().expect("aucun pilote Vulkan trouvé");
@@ -78,6 +80,12 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
             continue;
         }
         if option.use_sampler_anisotropy && !physical_device.supports_sampler_anisotropy() {
+            continue;
+        }
+        if option.use_multi_draw_indirect && !physical_device.supports_multi_draw_indirect() {
+            continue;
+        }
+        if option.use_draw_indirect_first_instance && !physical_device.supports_draw_indirect_first_instance() {
             continue;
         }
 

@@ -30,17 +30,22 @@ pub struct ContexteToolkit {
 
 impl ContexteToolkit {
     pub fn new() -> Result<Self, VkError> {
-        Self::creer(&charger_vulkan(), false)
+        Self::avec_options(&DeviceDescription::default())
+    }
+
+    /// Avec des options en plus. Le dynamic rendering est toujours activé.
+    pub fn avec_options(options: &DeviceDescription) -> Result<Self, VkError> {
+        Self::creer(&charger_vulkan(), false, options)
     }
 
     /// `surface` vaut `None` si le pilote ne propose pas `VK_EXT_headless_surface`.
     pub fn avec_surface() -> Result<Self, VkError> {
         let vulkan = charger_vulkan();
         let disponible = extension_disponible(&vulkan, EXT_HEADLESS_SURFACE_NAME);
-        Self::creer(&vulkan, disponible)
+        Self::creer(&vulkan, disponible, &DeviceDescription::default())
     }
 
-    fn creer(vulkan: &VkVulkan, avec_surface: bool) -> Result<Self, VkError> {
+    fn creer(vulkan: &VkVulkan, avec_surface: bool, options: &DeviceDescription) -> Result<Self, VkError> {
         let mut extensions = vec![VkName::new(EXT_DEBUG_UTILS_NAME)];
         if avec_surface {
             extensions.extend([VkName::new(KHR_SURFACE_NAME), VkName::new(EXT_HEADLESS_SURFACE_NAME)]);
@@ -66,7 +71,7 @@ impl ContexteToolkit {
         };
 
         let extensions: &[VkName] = if avec_surface { &[VkName::new(KHR_SWAPCHAIN_EXTENSION_NAME)] } else { &[] };
-        let (physical_device, description) = DeviceSelector::select(&instance, surface.as_deref(), &DeviceDescription { extensions, use_dynamic_rendering: true, ..Default::default() })?;
+        let (physical_device, description) = DeviceSelector::select(&instance, surface.as_deref(), &DeviceDescription { extensions, use_dynamic_rendering: true, ..*options })?;
         let device = Device::new(physical_device, &description)?;
 
         Ok(Self { surface, device, famille: description.graphic_queue_family, instance, surveillance })
