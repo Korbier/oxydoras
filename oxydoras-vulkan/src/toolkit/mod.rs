@@ -15,9 +15,10 @@
 //!    [`MemoryAccess`](crate::wrappers::MemoryAccess).
 //! 4. Pour une fenêtre, créer un [`SwapChain`](swap_chain::SwapChain).
 //! 5. Créer un [`CommandPool`](command::command_pool::CommandPool), et enregistrer les commandes dans les
-//!    [`CommandBuffer`](command::command_buffer::CommandBuffer) qu'il fournit.
+//!    [`CommandBuffer`](command::command_buffer::CommandBuffer) qu'il fournit. Une [`Queue`](context::queue::Queue) du device
+//!    les envoie au GPU.
 //!
-//! Les tests `014` à `019`, puis `022` à `024`, montrent chaque étape.
+//! Les tests `014` à `019`, puis `022` à `025`, montrent chaque étape.
 //!
 //! # Durée de vie
 //!

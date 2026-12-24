@@ -24,6 +24,10 @@ impl RawQueue {
         Ok(Self { vk_handle, device: Arc::clone(device) })
     }
 
+    pub(crate) fn device(&self) -> &Arc<RawDevice> {
+        &self.device
+    }
+
     pub fn handle(&self) -> VkHandle {
         self.vk_handle
     }

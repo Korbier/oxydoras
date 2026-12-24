@@ -8,7 +8,6 @@ use crate::binding::vk_vulkan_1_0::vk_flags::{VkAccessFlags, VkCommandBufferRese
 use crate::binding::vk_vulkan_1_0::vk_handle::VkHandle;
 use crate::binding::vk_vulkan_1_0::vk_image_memory_barrier::VkImageMemoryBarrier;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
-use crate::binding::vk_vulkan_1_0::vk_submit_info::VkSubmitInfo;
 use crate::binding::vk_vulkan_1_0::vk_types::{VkBufferCopy, VkBufferImageCopy, VkDeviceSize, VkExtent2D, VkOffset2D, VkRect2D, VkViewport};
 use crate::binding::vk_vulkan_1_3::vk_rendering_attachment_info::VkRenderingAttachmentInfo;
 use crate::binding::vk_vulkan_1_3::vk_rendering_info::VkRenderingInfo;
@@ -22,7 +21,7 @@ use crate::wrappers::{RawCommandBuffer, RawPipeline};
 
 /// Enregistre des commandes pour le GPU, une méthode par commande. Fourni par `CommandPool::allocate_command_buffer`.
 ///
-/// Rien ne s'exécute avant `submit_to_queue`. D'ici là, et jusqu'à ce que le GPU ait fini, c'est à l'appelant de garder en vie
+/// Rien ne s'exécute avant [`Queue::submit`](crate::toolkit::context::queue::Queue::submit). D'ici là, et jusqu'à ce que le GPU ait fini, c'est à l'appelant de garder en vie
 /// les objets cités, de donner des handles du même device et de respecter l'ordre demandé par Vulkan (`begin`, commandes,
 /// `end`). Les validation layers signalent les fautes : voir [`wrappers`](crate::wrappers).
 ///
@@ -150,17 +149,6 @@ impl CommandBuffer {
     pub fn push_constants<T>(&self, vk_pipeline_layout: VkNonDispatchableHandle, stage_flags: VkShaderStageFlags, offset: u32, p_values: &[T]) {
         // SAFETY: voir `CommandBuffer`.
         unsafe { self.vulkan().v1_0().vk_cmd_push_constants(&self.handle(), vk_pipeline_layout, stage_flags, offset, size_of_val(p_values) as _, p_values.as_ptr().cast::<c_void>()) };
-    }
-}
-
-//Queue
-impl CommandBuffer {
-    pub fn submit_to_queue(&self, queue: &VkHandle, fence: VkNonDispatchableHandle) -> Result<(), VkError> {
-        let command_buffers = [self.handle()];
-        let submit_info = VkSubmitInfo::default().command_buffers(&command_buffers);
-
-        // SAFETY: voir `CommandBuffer`.
-        unsafe { self.vulkan().v1_0().vk_queue_submit(queue, &[submit_info], fence) }.into_result()
     }
 }
 

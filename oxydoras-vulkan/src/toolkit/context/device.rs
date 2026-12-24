@@ -8,7 +8,8 @@ use crate::binding::vk_vulkan_1_3::vk_physical_device_dynamic_rendering_features
 use crate::binding::vk_vulkan_1_3::vk_physical_device_synchronization_2_features::VkPhysicalDeviceSynchronization2Features;
 use crate::errors::vk_error::VkError;
 use crate::toolkit::context::physical_device::PhysicalDevice;
-use crate::wrappers::{RawAllocator, RawAllocatorDescription, RawDevice, RawDeviceDescription, RawQueue};
+use crate::toolkit::context::queue::Queue;
+use crate::wrappers::{RawAllocator, RawAllocatorDescription, RawDevice, RawDeviceDescription};
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct DeviceDescription<'a> {
@@ -43,10 +44,10 @@ pub struct Device {
     physical_device: PhysicalDevice,
     raw_allocator: Arc<RawAllocator>,
 
-    pub(crate) raw_graphic_queue: RawQueue,
-    pub(crate) raw_transfer_queue: RawQueue,
-    pub(crate) raw_present_queue: RawQueue,
-    pub(crate) raw_compute_queue: RawQueue,
+    graphic_queue: Queue,
+    transfer_queue: Queue,
+    present_queue: Queue,
+    compute_queue: Queue,
 }
 
 impl Device {
@@ -73,10 +74,10 @@ impl Device {
         };
 
         let device = Device {
-            raw_graphic_queue: RawQueue::new(&raw_device, device_description.graphic_queue_family)?,
-            raw_transfer_queue: RawQueue::new(&raw_device, device_description.transfer_queue_family)?,
-            raw_present_queue: RawQueue::new(&raw_device, device_description.present_queue_family)?,
-            raw_compute_queue: RawQueue::new(&raw_device, device_description.compute_queue_family)?,
+            graphic_queue: Queue::new(&raw_device, device_description.graphic_queue_family)?,
+            transfer_queue: Queue::new(&raw_device, device_description.transfer_queue_family)?,
+            present_queue: Queue::new(&raw_device, device_description.present_queue_family)?,
+            compute_queue: Queue::new(&raw_device, device_description.compute_queue_family)?,
             raw_allocator: Arc::new(RawAllocator::new(&raw_device, &raw_allocator_description)?),
             physical_device,
             raw_device,
@@ -93,20 +94,20 @@ impl Device {
         &self.physical_device
     }
 
-    pub fn raw_graphic_queue(&self) -> &RawQueue {
-        &self.raw_graphic_queue
+    pub fn graphic_queue(&self) -> &Queue {
+        &self.graphic_queue
     }
 
-    pub fn raw_transfer_queue(&self) -> &RawQueue {
-        &self.raw_transfer_queue
+    pub fn transfer_queue(&self) -> &Queue {
+        &self.transfer_queue
     }
 
-    pub fn raw_present_queue(&self) -> &RawQueue {
-        &self.raw_present_queue
+    pub fn present_queue(&self) -> &Queue {
+        &self.present_queue
     }
 
-    pub fn raw_compute_queue(&self) -> &RawQueue {
-        &self.raw_compute_queue
+    pub fn compute_queue(&self) -> &Queue {
+        &self.compute_queue
     }
 
     /// L'allocateur que se partagent les buffers et les images de toolkit.
