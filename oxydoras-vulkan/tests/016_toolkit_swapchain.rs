@@ -69,7 +69,15 @@ fn cree_et_recree_un_swapchain() -> Result<(), VkError> {
     let surface = Arc::new(unsafe { RawSurface::from_handle(&instance, creer_surface_sans_fenetre(instance.vulkan(), &instance.handle())) }?);
 
     let extensions = [VkName::new(KHR_SWAPCHAIN_EXTENSION_NAME)];
-    let (physical_device, description) = DeviceSelector::select(&instance, Some(&surface), &DeviceDescription { extensions: &extensions, ..Default::default() })?;
+    // Tout ce que le moteur demande au GPU. Les familles de queues sont choisies par `select`.
+    let demande = DeviceDescription {
+        extensions: &extensions,
+        use_bindless_descriptor: true,
+        use_dynamic_rendering: true,
+        use_sampler_anisotropy: true,
+        ..Default::default()
+    };
+    let (physical_device, description) = DeviceSelector::select(&instance, Some(&surface), &demande)?;
     let device = Device::new(physical_device, &description)?;
 
     let description = SwapChainDescription {
