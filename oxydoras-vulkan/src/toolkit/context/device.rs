@@ -34,6 +34,14 @@ pub struct DeviceDescription<'a> {
     /// `PhysicalDevice::supports_sampler_anisotropy`.
     pub use_sampler_anisotropy: bool,
 
+    /// Permet à `CommandBuffer::draw_indexed_indirect` de lancer plusieurs dessins à la fois. Le GPU doit le proposer, voir
+    /// `PhysicalDevice::supports_multi_draw_indirect`.
+    pub use_multi_draw_indirect: bool,
+
+    /// Permet un `first_instance` non nul dans un dessin indirect. Le GPU doit le proposer, voir
+    /// `PhysicalDevice::supports_draw_indirect_first_instance`.
+    pub use_draw_indirect_first_instance: bool,
+
     /// Avec `VK_EXT_memory_budget`, `RawAllocator::heap_budgets` demande la mémoire disponible au pilote, au lieu de l'estimer.
     pub extensions: &'a [VkName<'a>],
 }
@@ -56,7 +64,12 @@ impl Device {
         // Vulkan refuserait aussi, mais sans dire ce qui manque.
         physical_device.check_support(device_description)?;
 
-        let enabled_features = VkPhysicalDeviceFeatures { sampler_anisotropy: VkBool32::from_bool(device_description.use_sampler_anisotropy), ..Default::default() };
+        let enabled_features = VkPhysicalDeviceFeatures {
+            sampler_anisotropy: VkBool32::from_bool(device_description.use_sampler_anisotropy),
+            multi_draw_indirect: VkBool32::from_bool(device_description.use_multi_draw_indirect),
+            draw_indirect_first_instance: VkBool32::from_bool(device_description.use_draw_indirect_first_instance),
+            ..Default::default()
+        };
 
         let raw_device_description = RawDeviceDescription {
             enabled_extensions: device_description.extensions,

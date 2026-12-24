@@ -30,6 +30,7 @@ Chaque test est aussi un exemple : il montre comment se servir du binding, puis 
 | `023_dispositions.rs` | Changer la disposition des images avec toolkit : profondeur, couleur relue, et images du swapchain sur plusieurs frames |
 | `024_copies.rs` | Remplir un buffer et une image en plusieurs morceaux, et ce qui arrive quand une copie déborde |
 | `025_queue.rs` | Envoyer des command buffers avec la `Queue` de toolkit : plusieurs à la fois, ou l'un après l'autre avec un sémaphore |
+| `026_dessin_indirect.rs` | Dessiner plusieurs objets en une commande, avec des paramètres que le GPU lit dans un buffer, et une couleur donnée par push constant |
 
 Les numéros vont du plus simple au plus évolué : pour découvrir le binding, lis-les dans l'ordre.
 
@@ -112,6 +113,7 @@ Les fichiers `.spv` sont dans le dépôt, pour que les tests ne demandent pas de
 cd oxydoras-vulkan/tests/shaders
 glslangValidator -V triangle.vert -o triangle.vert.spv
 glslangValidator -V triangle.frag -o triangle.frag.spv
+glslangValidator -V indirect.vert -o indirect.vert.spv
 ```
 
 ## Ce que ces tests ne disent pas

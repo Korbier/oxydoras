@@ -52,6 +52,14 @@ impl PhysicalDevice {
         self.raw_physical_device.features().sampler_anisotropy.as_bool()
     }
 
+    pub fn supports_multi_draw_indirect(&self) -> bool {
+        self.raw_physical_device.features().multi_draw_indirect.as_bool()
+    }
+
+    pub fn supports_draw_indirect_first_instance(&self) -> bool {
+        self.raw_physical_device.features().draw_indirect_first_instance.as_bool()
+    }
+
     pub fn supports_dynamic_rendering(&self) -> bool {
         self.raw_physical_device.dynamic_rendering_features().dynamic_rendering.as_bool()
     }
@@ -92,6 +100,8 @@ impl PhysicalDevice {
             ("dynamic rendering", description.use_dynamic_rendering, self.supports_dynamic_rendering()),
             ("synchronization2", description.use_synchronization2, self.supports_synchronization2()),
             ("sampler anisotropy", description.use_sampler_anisotropy, self.supports_sampler_anisotropy()),
+            ("multi draw indirect", description.use_multi_draw_indirect, self.supports_multi_draw_indirect()),
+            ("draw indirect first instance", description.use_draw_indirect_first_instance, self.supports_draw_indirect_first_instance()),
         ];
         match features.into_iter().find(|(_, wanted, supported)| *wanted && !*supported) {
             Some((feature, ..)) => Err(VkError::PhysicalDeviceFeatureNotSupported { feature }),
