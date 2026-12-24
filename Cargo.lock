@@ -809,6 +809,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "oxydoras-example"
+version = "0.1.0"
+dependencies = [
+ "oxydoras-vulkan",
+ "tracing-subscriber",
+ "winit",
+]
+
+[[package]]
 name = "oxydoras-ext-vma"
 version = "0.1.0"
 dependencies = [
@@ -825,7 +834,6 @@ dependencies = [
  "oxydoras-ext-vma",
  "tracing",
  "tracing-subscriber",
- "winit",
 ]
 
 [[package]]
