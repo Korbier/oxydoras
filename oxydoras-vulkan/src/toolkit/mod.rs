@@ -14,8 +14,10 @@
 //!    mémoire, gérés par VMA. Il choisit la mémoire selon l'usage et
 //!    [`MemoryAccess`](crate::wrappers::MemoryAccess).
 //! 4. Pour une fenêtre, créer un [`SwapChain`](swap_chain::SwapChain).
+//! 5. Créer un [`CommandPool`](command::command_pool::CommandPool), et enregistrer les commandes dans les
+//!    [`CommandBuffer`](command::command_buffer::CommandBuffer) qu'il fournit.
 //!
-//! Les tests `014` à `019` montrent chaque étape.
+//! Les tests `014` à `019`, puis `022`, montrent chaque étape.
 //!
 //! # Durée de vie
 //!
@@ -23,6 +25,7 @@
 //! de laisser partir un objet qu'il utilise : voir la liste complète dans [`wrappers`](crate::wrappers).
 
 pub mod buffer;
+pub mod command;
 pub mod context;
 pub mod descriptor_set_layout;
 pub mod image;

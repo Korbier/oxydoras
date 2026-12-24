@@ -43,6 +43,10 @@ impl Drop for RawCommandPool {
 }
 
 impl RawCommandPool {
+    pub(crate) fn device(&self) -> &Arc<RawDevice> {
+        &self.device
+    }
+
     /// Un command buffer, qui garde le pool en vie : d'où le `Arc`.
     pub fn allocate_command_buffer(self: &Arc<Self>, level: VkCommandBufferLevel) -> Result<RawCommandBuffer, VkError> {
         self.allocate_command_buffers(level, 1)?.pop().ok_or(VkError::CommandPoolNoBufferCreated)
