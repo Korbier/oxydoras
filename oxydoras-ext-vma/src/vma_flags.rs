@@ -1,4 +1,4 @@
-//! Les options de VMA. Les valeurs sont comparées à celles du C++ par `tests/000_disposition.rs`.
+//! Les options de VMA. Les valeurs sont comparées à celles du C++ par `tests/000_layout.rs`.
 
 use bitflags::bitflags;
 

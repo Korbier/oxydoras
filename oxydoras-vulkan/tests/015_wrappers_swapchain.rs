@@ -3,12 +3,12 @@
 //! `007_swapchain.rs` fait la même chose avec le binding seul, puis présente une image. Comme lui, ce test est ignoré
 //! si le pilote ne propose pas `VK_EXT_headless_surface`.
 
-mod commun;
+mod common;
 
 use std::ffi::{CStr, c_void};
 use std::sync::{Arc, Mutex};
 
-use commun::{EXT_HEADLESS_SURFACE_NAME, charger_vulkan, creer_surface_sans_fenetre, extension_disponible};
+use common::{EXT_HEADLESS_SURFACE_NAME, load_vulkan, create_headless_surface, extension_available};
 use oxydoras_vulkan::binding::constants::extensions::extension::{EXT_DEBUG_UTILS_NAME, KHR_SURFACE_NAME, KHR_SWAPCHAIN_EXTENSION_NAME};
 use oxydoras_vulkan::binding::constants::layers::LAYER_KHRONOS_VALIDATION_NAME;
 use oxydoras_vulkan::binding::constants::versions::VK_VERSION_1_3;
@@ -27,11 +27,11 @@ use oxydoras_vulkan::wrappers::{RawDebugger, RawDebuggerDescription, RawInstance
 /// Les fautes signalées par les validation layers.
 static MESSAGES: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
-unsafe extern "system" fn recevoir(severite: VkDebugUtilsMessageSeverityFlagBitsEXT, _: VkDebugUtilsMessageTypeFlagBitsEXT, donnees: *const VkDebugUtilsMessengerCallbackDataEXT, _: *mut c_void) -> VkBool32 {
-    let fautes = VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
-    if fautes.contains(severite) {
+unsafe extern "system" fn receive(severity: VkDebugUtilsMessageSeverityFlagBitsEXT, _: VkDebugUtilsMessageTypeFlagBitsEXT, data: *const VkDebugUtilsMessengerCallbackDataEXT, _: *mut c_void) -> VkBool32 {
+    let faults = VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
+    if faults.contains(severity) {
         // SAFETY: Vulkan donne des pointeurs valides pendant l'appel.
-        let message = unsafe { CStr::from_ptr((*donnees).p_message) };
+        let message = unsafe { CStr::from_ptr((*data).p_message) };
         if let Ok(mut messages) = MESSAGES.lock() {
             messages.push(message.to_string_lossy().into_owned());
         }
@@ -40,9 +40,9 @@ unsafe extern "system" fn recevoir(severite: VkDebugUtilsMessageSeverityFlagBits
 }
 
 #[test]
-fn le_swapchain_garde_ses_parents_en_vie() -> Result<(), VkError> {
-    let vulkan = charger_vulkan();
-    if !extension_disponible(&vulkan, EXT_HEADLESS_SURFACE_NAME) {
+fn the_swapchain_keeps_its_parents_alive() -> Result<(), VkError> {
+    let vulkan = load_vulkan();
+    if !extension_available(&vulkan, EXT_HEADLESS_SURFACE_NAME) {
         return Ok(());
     }
 
@@ -57,30 +57,30 @@ fn le_swapchain_garde_ses_parents_en_vie() -> Result<(), VkError> {
         debugger: None,
     };
     let instance = Arc::new(RawInstance::new(&vulkan, &description)?);
-    // SAFETY: `recevoir` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
-    let debugger = RawDebugger::new(&instance, &unsafe { RawDebuggerDescription::new(recevoir) })?;
+    // SAFETY: `receive` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
+    let debugger = RawDebugger::new(&instance, &unsafe { RawDebuggerDescription::new(receive) })?;
 
     // SAFETY: la surface vient d'être créée avec cette instance, et rien d'autre ne la détruit.
-    let surface = Arc::new(unsafe { RawSurface::from_handle(&instance, creer_surface_sans_fenetre(instance.vulkan(), &instance.handle())) }?);
+    let surface = Arc::new(unsafe { RawSurface::from_handle(&instance, create_headless_surface(instance.vulkan(), &instance.handle())) }?);
 
     // Ce que la surface accepte, avec ce GPU.
     let physical_device = PhysicalDevice::enumerate(&instance)?.into_iter().next().expect("aucun pilote Vulkan trouvé");
     let handle = physical_device.raw_physical_device().handle();
-    let famille = physical_device.raw_physical_device().queue_families().iter().position(|famille| famille.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
+    let family = physical_device.raw_physical_device().queue_families().iter().position(|family| family.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
     let khr_surface = instance.vulkan().khr_surface()?;
     let mut presentable = VkBool32::VK_FALSE;
-    unsafe { khr_surface.vk_get_physical_device_surface_support_khr(&handle, famille, surface.handle(), &mut presentable) }.into_result()?;
+    unsafe { khr_surface.vk_get_physical_device_surface_support_khr(&handle, family, surface.handle(), &mut presentable) }.into_result()?;
     assert!(presentable.as_bool());
-    let mut capacites = VkSurfaceCapabilitiesKHR::default();
-    unsafe { khr_surface.vk_get_physical_device_surface_capabilities_khr(&handle, surface.handle(), &mut capacites) }.into_result()?;
+    let mut capabilities = VkSurfaceCapabilitiesKHR::default();
+    unsafe { khr_surface.vk_get_physical_device_surface_capabilities_khr(&handle, surface.handle(), &mut capabilities) }.into_result()?;
     let formats = unsafe { khr_surface.vk_get_physical_device_surface_formats_khr(&handle, surface.handle()) }?;
 
     let extensions = [VkName::new(KHR_SWAPCHAIN_EXTENSION_NAME)];
     let description = DeviceDescription {
-        graphic_queue_family: famille,
-        transfer_queue_family: famille,
-        compute_queue_family: famille,
-        present_queue_family: famille,
+        graphic_queue_family: family,
+        transfer_queue_family: family,
+        compute_queue_family: family,
+        present_queue_family: family,
         extensions: &extensions,
         ..Default::default()
     };
@@ -90,23 +90,23 @@ fn le_swapchain_garde_ses_parents_en_vie() -> Result<(), VkError> {
         surface_format: formats[0],
         present_mode: VkPresentModeKHR::VK_PRESENT_MODE_FIFO_KHR, // garanti partout
         image_extent: VkExtent2D::new(64, 64),
-        min_image_count: capacites.min_image_count,
-        pre_transform: capacites.current_transform,
+        min_image_count: capabilities.min_image_count,
+        pre_transform: capabilities.current_transform,
         composite_alpha: VkCompositeAlphaFlagsKHR::VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR,
         old_swapchain: None,
-        queue_families: &[famille],
+        queue_families: &[family],
     };
-    assert!(capacites.supported_composite_alpha.contains(description.composite_alpha));
-    let ancien = RawSwapChain::new(device.raw(), &surface, &description)?;
+    assert!(capabilities.supported_composite_alpha.contains(description.composite_alpha));
+    let old = RawSwapChain::new(device.raw(), &surface, &description)?;
 
     // La fenêtre change de taille : le nouveau swapchain remplace l'ancien, que l'on détruit quand le GPU a fini.
-    let description = RawSwapChainDescription { image_extent: VkExtent2D::new(128, 128), old_swapchain: Some(&ancien), ..description };
+    let description = RawSwapChainDescription { image_extent: VkExtent2D::new(128, 128), old_swapchain: Some(&old), ..description };
     let swap_chain = RawSwapChain::new(device.raw(), &surface, &description)?;
     // Un swapchain ne se remplace qu'une fois.
     assert!(matches!(RawSwapChain::new(device.raw(), &surface, &description), Err(VkError::SwapChainAlreadyReplaced)));
     device.raw().wait_idle()?;
-    drop(ancien);
-    assert!(swap_chain.image_count() >= capacites.min_image_count);
+    drop(old);
+    assert!(swap_chain.image_count() >= capabilities.min_image_count);
     assert!(swap_chain.images().iter().all(|image| !image.is_null()));
 
     // Dans le mauvais ordre exprès : le swapchain garde le device et la surface, qui gardent l'instance.

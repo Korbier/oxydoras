@@ -1,10 +1,10 @@
 //! Exemple : envoyer des command buffers au GPU avec la `Queue` de toolkit, puis savoir quand il a fini.
 //!
-//! `023_dispositions.rs` montre l'envoi d'une frame, entre l'acquisition d'une image du swapchain et sa présentation.
+//! `023_layouts.rs` montre l'envoi d'une frame, entre l'acquisition d'une image du swapchain et sa présentation.
 
-mod commun;
+mod common;
 
-use commun::ContexteToolkit;
+use common::ToolkitContext;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::VkCommandBufferLevel;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkAccessFlags, VkBufferUsageFlags, VkPipelineStageFlags};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::VkBufferCopy;
@@ -15,73 +15,73 @@ use oxydoras_vulkan::toolkit::command::command_pool::{CommandPool, CommandPoolDe
 use oxydoras_vulkan::toolkit::context::queue::SubmitDescription;
 use oxydoras_vulkan::wrappers::{MemoryAccess, RawBufferDescription, RawFence, RawFenceDescription, RawSemaphore};
 
-const COPIE: VkPipelineStageFlags = VkPipelineStageFlags::VK_PIPELINE_STAGE_TRANSFER_BIT;
-const DONNEES: [u8; 4] = [1, 2, 3, 4];
+const COPY: VkPipelineStageFlags = VkPipelineStageFlags::VK_PIPELINE_STAGE_TRANSFER_BIT;
+const DATA: [u8; 4] = [1, 2, 3, 4];
 
-/// Trois buffers, et deux command buffers : le premier copie `depart` vers `milieu`, le second `milieu` vers `arrivee`.
-struct Relais {
-    _depart: Buffer,
-    _milieu: Buffer,
-    arrivee: Buffer,
-    commandes: Vec<CommandBuffer>,
+/// Trois buffers, et deux command buffers : le premier copie `source` vers `middle`, le second `middle` vers `destination`.
+struct Relay {
+    _source: Buffer,
+    _middle: Buffer,
+    destination: Buffer,
+    commands: Vec<CommandBuffer>,
 }
 
-impl Relais {
-    fn new(contexte: &ContexteToolkit) -> Result<Self, VkError> {
-        let creer = |usage, acces| Buffer::new(&contexte.device, &RawBufferDescription::new(DONNEES.len() as u64, usage), acces);
-        let mut depart = creer(VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_SRC_BIT, MemoryAccess::CpuWrite)?;
-        depart.map()?;
-        depart.write(&DONNEES)?;
-        let milieu = creer(VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_DST_BIT | VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_SRC_BIT, MemoryAccess::Gpu)?;
-        let mut arrivee = creer(VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_DST_BIT, MemoryAccess::CpuRead)?;
-        arrivee.map()?;
+impl Relay {
+    fn new(context: &ToolkitContext) -> Result<Self, VkError> {
+        let create = |usage, access| Buffer::new(&context.device, &RawBufferDescription::new(DATA.len() as u64, usage), access);
+        let mut source = create(VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_SRC_BIT, MemoryAccess::CpuWrite)?;
+        source.map()?;
+        source.write(&DATA)?;
+        let middle = create(VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_DST_BIT | VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_SRC_BIT, MemoryAccess::Gpu)?;
+        let mut destination = create(VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_DST_BIT, MemoryAccess::CpuRead)?;
+        destination.map()?;
 
-        let command_pool = CommandPool::new(&contexte.device, &CommandPoolDescription::new(contexte.famille))?;
-        let commandes = command_pool.allocate_command_buffers(VkCommandBufferLevel::VK_COMMAND_BUFFER_LEVEL_PRIMARY, 2)?;
-        let tout = VkBufferCopy::full(DONNEES.len() as u64);
+        let command_pool = CommandPool::new(&context.device, &CommandPoolDescription::new(context.family))?;
+        let commands = command_pool.allocate_command_buffers(VkCommandBufferLevel::VK_COMMAND_BUFFER_LEVEL_PRIMARY, 2)?;
+        let whole = VkBufferCopy::full(DATA.len() as u64);
 
-        commandes[0].begin()?;
-        commandes[0].transfer_buffer_to_buffer(&depart, &milieu, &tout)?;
-        commandes[0].buffer_barrier(&milieu, (COPIE, VkAccessFlags::VK_ACCESS_TRANSFER_WRITE_BIT), (COPIE, VkAccessFlags::VK_ACCESS_TRANSFER_READ_BIT));
-        commandes[0].end()?;
+        commands[0].begin()?;
+        commands[0].transfer_buffer_to_buffer(&source, &middle, &whole)?;
+        commands[0].buffer_barrier(&middle, (COPY, VkAccessFlags::VK_ACCESS_TRANSFER_WRITE_BIT), (COPY, VkAccessFlags::VK_ACCESS_TRANSFER_READ_BIT));
+        commands[0].end()?;
 
-        commandes[1].begin()?;
-        commandes[1].transfer_buffer_to_buffer(&milieu, &arrivee, &tout)?;
-        commandes[1].buffer_barrier(&arrivee, (COPIE, VkAccessFlags::VK_ACCESS_TRANSFER_WRITE_BIT), (VkPipelineStageFlags::VK_PIPELINE_STAGE_HOST_BIT, VkAccessFlags::VK_ACCESS_HOST_READ_BIT));
-        commandes[1].end()?;
+        commands[1].begin()?;
+        commands[1].transfer_buffer_to_buffer(&middle, &destination, &whole)?;
+        commands[1].buffer_barrier(&destination, (COPY, VkAccessFlags::VK_ACCESS_TRANSFER_WRITE_BIT), (VkPipelineStageFlags::VK_PIPELINE_STAGE_HOST_BIT, VkAccessFlags::VK_ACCESS_HOST_READ_BIT));
+        commands[1].end()?;
 
-        Ok(Self { _depart: depart, _milieu: milieu, arrivee, commandes })
+        Ok(Self { _source: source, _middle: middle, destination, commands })
     }
 }
 
 #[test]
-fn envoie_plusieurs_command_buffers_a_la_fois() -> Result<(), VkError> {
-    let contexte = ContexteToolkit::new()?;
-    let relais = Relais::new(&contexte)?;
-    let terminee = RawFence::new(contexte.device.raw(), &RawFenceDescription::default())?;
+fn submits_several_command_buffers_at_once() -> Result<(), VkError> {
+    let context = ToolkitContext::new()?;
+    let relay = Relay::new(&context)?;
+    let finished = RawFence::new(context.device.raw(), &RawFenceDescription::default())?;
 
     // La barrière à la fin du premier vaut aussi pour le second.
-    let envoi = SubmitDescription { command_buffers: &[&relais.commandes[0], &relais.commandes[1]], ..Default::default() };
-    contexte.device.graphic_queue().submit(&envoi, Some(&terminee))?;
+    let submission = SubmitDescription { command_buffers: &[&relay.commands[0], &relay.commands[1]], ..Default::default() };
+    context.device.graphic_queue().submit(&submission, Some(&finished))?;
 
     // L'envoi n'attend pas : la fence dit quand le GPU a fini.
-    assert!(terminee.wait_for(u64::MAX)?);
-    assert_eq!(relais.arrivee.read()?, DONNEES);
+    assert!(finished.wait_for(u64::MAX)?);
+    assert_eq!(relay.destination.read()?, DATA);
     Ok(())
 }
 
 #[test]
-fn enchaine_deux_envois_avec_un_semaphore() -> Result<(), VkError> {
-    let contexte = ContexteToolkit::new()?;
-    let relais = Relais::new(&contexte)?;
-    let premier_fini = RawSemaphore::new(contexte.device.raw())?;
-    let queue = contexte.device.graphic_queue();
+fn chains_two_submissions_with_a_semaphore() -> Result<(), VkError> {
+    let context = ToolkitContext::new()?;
+    let relay = Relay::new(&context)?;
+    let first_done = RawSemaphore::new(context.device.raw())?;
+    let queue = context.device.graphic_queue();
 
-    queue.submit(&SubmitDescription { command_buffers: &[&relais.commandes[0]], signal_semaphores: &[&premier_fini], ..Default::default() }, None)?;
-    queue.submit(&SubmitDescription { command_buffers: &[&relais.commandes[1]], wait_semaphores: &[(&premier_fini, COPIE)], ..Default::default() }, None)?;
+    queue.submit(&SubmitDescription { command_buffers: &[&relay.commands[0]], signal_semaphores: &[&first_done], ..Default::default() }, None)?;
+    queue.submit(&SubmitDescription { command_buffers: &[&relay.commands[1]], wait_semaphores: &[(&first_done, COPY)], ..Default::default() }, None)?;
 
     // Sans fence, on peut attendre que la queue ait tout terminé.
     queue.wait_idle()?;
-    assert_eq!(relais.arrivee.read()?, DONNEES);
+    assert_eq!(relay.destination.read()?, DATA);
     Ok(())
 }

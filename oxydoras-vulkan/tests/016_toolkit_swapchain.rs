@@ -3,12 +3,12 @@
 //! `015_wrappers_swapchain.rs` fait ces choix lui-même, avec le wrapper `RawSwapChain`. Comme lui, le premier test est
 //! ignoré si le pilote ne propose pas `VK_EXT_headless_surface`. Les autres vérifient les choix sans pilote.
 
-mod commun;
+mod common;
 
 use std::ffi::{CStr, c_void};
 use std::sync::{Arc, Mutex};
 
-use commun::{EXT_HEADLESS_SURFACE_NAME, charger_vulkan, creer_surface_sans_fenetre, extension_disponible};
+use common::{EXT_HEADLESS_SURFACE_NAME, load_vulkan, create_headless_surface, extension_available};
 use oxydoras_vulkan::binding::constants::extensions::extension::{EXT_DEBUG_UTILS_NAME, KHR_SURFACE_NAME, KHR_SWAPCHAIN_EXTENSION_NAME};
 use oxydoras_vulkan::binding::constants::layers::LAYER_KHRONOS_VALIDATION_NAME;
 use oxydoras_vulkan::binding::constants::versions::VK_VERSION_1_3;
@@ -32,11 +32,11 @@ use oxydoras_vulkan::wrappers::{RawDebugger, RawDebuggerDescription, RawInstance
 /// Les fautes signalées par les validation layers.
 static MESSAGES: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
-unsafe extern "system" fn recevoir(severite: VkDebugUtilsMessageSeverityFlagBitsEXT, _: VkDebugUtilsMessageTypeFlagBitsEXT, donnees: *const VkDebugUtilsMessengerCallbackDataEXT, _: *mut c_void) -> VkBool32 {
-    let fautes = VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
-    if fautes.contains(severite) {
+unsafe extern "system" fn receive(severity: VkDebugUtilsMessageSeverityFlagBitsEXT, _: VkDebugUtilsMessageTypeFlagBitsEXT, data: *const VkDebugUtilsMessengerCallbackDataEXT, _: *mut c_void) -> VkBool32 {
+    let faults = VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
+    if faults.contains(severity) {
         // SAFETY: Vulkan donne des pointeurs valides pendant l'appel.
-        let message = unsafe { CStr::from_ptr((*donnees).p_message) };
+        let message = unsafe { CStr::from_ptr((*data).p_message) };
         if let Ok(mut messages) = MESSAGES.lock() {
             messages.push(message.to_string_lossy().into_owned());
         }
@@ -45,9 +45,9 @@ unsafe extern "system" fn recevoir(severite: VkDebugUtilsMessageSeverityFlagBits
 }
 
 #[test]
-fn cree_et_recree_un_swapchain() -> Result<(), VkError> {
-    let vulkan = charger_vulkan();
-    if !extension_disponible(&vulkan, EXT_HEADLESS_SURFACE_NAME) {
+fn creates_and_recreates_a_swapchain() -> Result<(), VkError> {
+    let vulkan = load_vulkan();
+    if !extension_available(&vulkan, EXT_HEADLESS_SURFACE_NAME) {
         return Ok(());
     }
 
@@ -62,30 +62,30 @@ fn cree_et_recree_un_swapchain() -> Result<(), VkError> {
         debugger: None,
     };
     let instance = Arc::new(RawInstance::new(&vulkan, &description)?);
-    // SAFETY: `recevoir` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
-    let debugger = RawDebugger::new(&instance, &unsafe { RawDebuggerDescription::new(recevoir) })?;
+    // SAFETY: `receive` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
+    let debugger = RawDebugger::new(&instance, &unsafe { RawDebuggerDescription::new(receive) })?;
 
     // SAFETY: la surface vient d'être créée avec cette instance, et rien d'autre ne la détruit.
-    let surface = Arc::new(unsafe { RawSurface::from_handle(&instance, creer_surface_sans_fenetre(instance.vulkan(), &instance.handle())) }?);
+    let surface = Arc::new(unsafe { RawSurface::from_handle(&instance, create_headless_surface(instance.vulkan(), &instance.handle())) }?);
 
     let extensions = [VkName::new(KHR_SWAPCHAIN_EXTENSION_NAME)];
     // Tout ce que le moteur demande au GPU. Les familles de queues sont choisies par `select`.
-    let demande = DeviceDescription { extensions: &extensions, use_bindless_descriptor: true, use_sampler_anisotropy: true, ..Default::default() };
-    let (physical_device, description) = DeviceSelector::select(&instance, Some(&surface), &demande)?;
+    let requested = DeviceDescription { extensions: &extensions, use_bindless_descriptor: true, use_sampler_anisotropy: true, ..Default::default() };
+    let (physical_device, description) = DeviceSelector::select(&instance, Some(&surface), &requested)?;
     let device = Device::new(physical_device, &description)?;
 
     let description = SwapChainDescription { width: 64, height: 64, vsync: true, frame_count: 2, old_swap_chain: None };
-    let ancien = SwapChain::new(&device, &surface, &description)?;
-    assert_eq!(ancien.raw_swap_chain().present_mode(), VkPresentModeKHR::VK_PRESENT_MODE_FIFO_KHR);
+    let old = SwapChain::new(&device, &surface, &description)?;
+    assert_eq!(old.raw_swap_chain().present_mode(), VkPresentModeKHR::VK_PRESENT_MODE_FIFO_KHR);
 
     // Fenêtre réduite : pas de nouveau swapchain, et l'ancien reste valable.
-    let reduite = SwapChain::new(&device, &surface, &SwapChainDescription { width: 0, height: 0, old_swap_chain: Some(&ancien), ..description });
-    assert!(matches!(reduite, Err(VkError::SwapChainZeroExtent)));
+    let minimized = SwapChain::new(&device, &surface, &SwapChainDescription { width: 0, height: 0, old_swap_chain: Some(&old), ..description });
+    assert!(matches!(minimized, Err(VkError::SwapChainZeroExtent)));
 
     // Fenêtre rouverte, plus grande et sans vsync.
-    let swap_chain = SwapChain::new(&device, &surface, &SwapChainDescription { width: 128, height: 96, vsync: false, old_swap_chain: Some(&ancien), ..description })?;
+    let swap_chain = SwapChain::new(&device, &surface, &SwapChainDescription { width: 128, height: 96, vsync: false, old_swap_chain: Some(&old), ..description })?;
     device.raw().wait_idle()?;
-    drop(ancien);
+    drop(old);
     assert_eq!((swap_chain.extent2d().width(), swap_chain.extent2d().height()), (128, 96));
     assert_eq!(swap_chain.images().len(), swap_chain.swap_chain_image_count() as usize);
     assert!(swap_chain.images().iter().all(|image| !image.handle().is_null() && !image.image_view_handle().is_null()));
@@ -103,32 +103,32 @@ fn cree_et_recree_un_swapchain() -> Result<(), VkError> {
 }
 
 #[test]
-fn choisit_un_format_srgb_si_possible() {
+fn selects_an_srgb_format_if_possible() {
     let format = |format| VkSurfaceFormatKHR { format, color_space: VkColorSpaceKHR::VK_COLOR_SPACE_SRGB_NONLINEAR_KHR };
-    let choix = |formats| SwapChainSelector::select_surface_format(&SwapChainSupportDetails { formats, ..Default::default() }).map(|choix| choix.format);
+    let choice = |formats| SwapChainSelector::select_surface_format(&SwapChainSupportDetails { formats, ..Default::default() }).map(|choice| choice.format);
     let (bgra, rgba, unorm) = (format(VkFormat::VK_FORMAT_B8G8R8A8_SRGB), format(VkFormat::VK_FORMAT_R8G8B8A8_SRGB), format(VkFormat::VK_FORMAT_B8G8R8A8_UNORM));
 
     // L'ordre de préférence est le nôtre, pas celui de la liste du pilote.
-    assert!(matches!(choix(vec![unorm, rgba, bgra]), Ok(VkFormat::VK_FORMAT_B8G8R8A8_SRGB)));
-    assert!(matches!(choix(vec![unorm, rgba]), Ok(VkFormat::VK_FORMAT_R8G8B8A8_SRGB)));
-    assert!(matches!(choix(vec![unorm]), Ok(VkFormat::VK_FORMAT_B8G8R8A8_UNORM))); // le cas de lavapipe
-    assert!(matches!(choix(vec![]), Err(VkError::SwapChainNoSuitableSurfaceFormat)));
+    assert!(matches!(choice(vec![unorm, rgba, bgra]), Ok(VkFormat::VK_FORMAT_B8G8R8A8_SRGB)));
+    assert!(matches!(choice(vec![unorm, rgba]), Ok(VkFormat::VK_FORMAT_R8G8B8A8_SRGB)));
+    assert!(matches!(choice(vec![unorm]), Ok(VkFormat::VK_FORMAT_B8G8R8A8_UNORM))); // le cas de lavapipe
+    assert!(matches!(choice(vec![]), Err(VkError::SwapChainNoSuitableSurfaceFormat)));
 }
 
 #[test]
-fn choisit_le_mode_de_presentation() {
+fn selects_the_present_mode() {
     let (fifo, relaxed) = (VkPresentModeKHR::VK_PRESENT_MODE_FIFO_KHR, VkPresentModeKHR::VK_PRESENT_MODE_FIFO_RELAXED_KHR);
     let (mailbox, immediate) = (VkPresentModeKHR::VK_PRESENT_MODE_MAILBOX_KHR, VkPresentModeKHR::VK_PRESENT_MODE_IMMEDIATE_KHR);
-    let choix = |present_modes, vsync| SwapChainSelector::select_present_mode(&SwapChainSupportDetails { present_modes, ..Default::default() }, vsync);
+    let choice = |present_modes, vsync| SwapChainSelector::select_present_mode(&SwapChainSupportDetails { present_modes, ..Default::default() }, vsync);
 
-    assert_eq!(choix(vec![immediate, mailbox, fifo, relaxed], true), fifo);
-    assert_eq!(choix(vec![immediate, mailbox, fifo], false), mailbox);
-    assert_eq!(choix(vec![immediate, fifo], false), immediate);
-    assert_eq!(choix(vec![fifo], false), fifo);
+    assert_eq!(choice(vec![immediate, mailbox, fifo, relaxed], true), fifo);
+    assert_eq!(choice(vec![immediate, mailbox, fifo], false), mailbox);
+    assert_eq!(choice(vec![immediate, fifo], false), immediate);
+    assert_eq!(choice(vec![fifo], false), fifo);
 }
 
 #[test]
-fn respecte_les_limites_de_la_surface() {
+fn respects_the_surface_limits() {
     let details = |current_extent, max_image_count| SwapChainSupportDetails {
         capabilities: VkSurfaceCapabilitiesKHR {
             min_image_count: 2,
@@ -141,21 +141,21 @@ fn respecte_les_limites_de_la_surface() {
         },
         ..Default::default()
     };
-    let taille = |details: &SwapChainSupportDetails, width, height| SwapChainSelector::select_extent(details, width, height).map(|taille| (taille.width(), taille.height()));
+    let size = |details: &SwapChainSupportDetails, width, height| SwapChainSelector::select_extent(details, width, height).map(|size| (size.width(), size.height()));
 
     // La surface impose sa taille, ou laisse choisir dans ses limites.
-    let imposee = details(VkExtent2D::new(800, 600), 0);
-    assert!(matches!(taille(&imposee, 64, 64), Ok((800, 600))));
-    let libre = details(VkExtent2D::new(u32::MAX, u32::MAX), 0);
-    assert!(matches!(taille(&libre, 8, 4096), Ok((16, 1024))));
+    let fixed = details(VkExtent2D::new(800, 600), 0);
+    assert!(matches!(size(&fixed, 64, 64), Ok((800, 600))));
+    let free = details(VkExtent2D::new(u32::MAX, u32::MAX), 0);
+    assert!(matches!(size(&free, 8, 4096), Ok((16, 1024))));
 
     // Fenêtre réduite, dans les deux cas.
-    assert!(matches!(taille(&details(VkExtent2D::new(0, 0), 0), 64, 64), Err(VkError::SwapChainZeroExtent)));
-    assert!(matches!(taille(&libre, 0, 0), Err(VkError::SwapChainZeroExtent)));
+    assert!(matches!(size(&details(VkExtent2D::new(0, 0), 0), 64, 64), Err(VkError::SwapChainZeroExtent)));
+    assert!(matches!(size(&free, 0, 0), Err(VkError::SwapChainZeroExtent)));
 
     // `max_image_count` à 0 veut dire : pas de limite.
-    assert_eq!(SwapChainSelector::select_image_count(&imposee, 3), 6);
+    assert_eq!(SwapChainSelector::select_image_count(&fixed, 3), 6);
     assert_eq!(SwapChainSelector::select_image_count(&details(VkExtent2D::new(800, 600), 4), 3), 4);
 
-    assert_eq!(SwapChainSelector::select_composite_alpha(&imposee), VkCompositeAlphaFlagsKHR::VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR);
+    assert_eq!(SwapChainSelector::select_composite_alpha(&fixed), VkCompositeAlphaFlagsKHR::VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR);
 }

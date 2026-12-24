@@ -3,12 +3,12 @@
 //! Vulkan limite le nombre d'allocations. `Device` confie donc la mémoire à VMA, qui réserve de gros blocs. `Buffer::new` et
 //! `Image::new` en prennent chacun une portion. `021_vma.rs` montre VMA lui-même.
 
-mod commun;
+mod common;
 
 use std::ffi::CStr;
 use std::sync::{Arc, Mutex};
 
-use commun::charger_vulkan;
+use common::load_vulkan;
 use oxydoras_vulkan::binding::constants::extensions::extension::EXT_DEBUG_UTILS_NAME;
 use oxydoras_vulkan::binding::constants::layers::LAYER_KHRONOS_VALIDATION_NAME;
 use oxydoras_vulkan::binding::constants::versions::VK_VERSION_1_3;
@@ -29,11 +29,11 @@ use oxydoras_vulkan::wrappers::{MemoryAccess, RawBufferDescription, RawDebugger,
 /// Les fautes signalées par les validation layers.
 static MESSAGES: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
-unsafe extern "system" fn recevoir(severite: VkDebugUtilsMessageSeverityFlagBitsEXT, _: VkDebugUtilsMessageTypeFlagBitsEXT, donnees: *const VkDebugUtilsMessengerCallbackDataEXT, _: *mut std::ffi::c_void) -> VkBool32 {
-    let fautes = VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
-    if fautes.contains(severite) {
+unsafe extern "system" fn receive(severity: VkDebugUtilsMessageSeverityFlagBitsEXT, _: VkDebugUtilsMessageTypeFlagBitsEXT, data: *const VkDebugUtilsMessengerCallbackDataEXT, _: *mut std::ffi::c_void) -> VkBool32 {
+    let faults = VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
+    if faults.contains(severity) {
         // SAFETY: Vulkan donne des pointeurs valides pendant l'appel.
-        let message = unsafe { CStr::from_ptr((*donnees).p_message) };
+        let message = unsafe { CStr::from_ptr((*data).p_message) };
         if let Ok(mut messages) = MESSAGES.lock() {
             messages.push(message.to_string_lossy().into_owned());
         }
@@ -42,8 +42,8 @@ unsafe extern "system" fn recevoir(severite: VkDebugUtilsMessageSeverityFlagBits
 }
 
 #[test]
-fn partage_la_memoire() -> Result<(), VkError> {
-    let vulkan = charger_vulkan();
+fn shares_the_memory() -> Result<(), VkError> {
+    let vulkan = load_vulkan();
     let description = RawInstanceDescription {
         enabled_extension: vec![VkName::new(EXT_DEBUG_UTILS_NAME)],
         enabled_layers: vec![VkName::new(LAYER_KHRONOS_VALIDATION_NAME)],
@@ -55,25 +55,25 @@ fn partage_la_memoire() -> Result<(), VkError> {
         debugger: None,
     };
     let instance = Arc::new(RawInstance::new(&vulkan, &description)?);
-    // SAFETY: `recevoir` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
-    let debugger = RawDebugger::new(&instance, &unsafe { RawDebuggerDescription::new(recevoir) })?;
+    // SAFETY: `receive` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
+    let debugger = RawDebugger::new(&instance, &unsafe { RawDebuggerDescription::new(receive) })?;
 
     let physical_device = PhysicalDevice::enumerate(&instance)?.into_iter().next().expect("aucun pilote Vulkan trouvé");
-    let famille = physical_device.raw_physical_device().queue_families().iter().position(|famille| famille.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
+    let family = physical_device.raw_physical_device().queue_families().iter().position(|family| family.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
     let description = DeviceDescription {
-        graphic_queue_family: famille,
-        transfer_queue_family: famille,
-        compute_queue_family: famille,
-        present_queue_family: famille,
+        graphic_queue_family: family,
+        transfer_queue_family: family,
+        compute_queue_family: family,
+        present_queue_family: family,
         ..Default::default()
     };
     let device = Device::new(physical_device, &description)?;
 
-    partager_entre_buffers(&device)?;
-    partager_entre_images(&device)?;
+    share_between_buffers(&device)?;
+    share_between_images(&device)?;
 
     // Un buffer peut survivre au device de toolkit.
-    let mut buffer = creer_buffer(&device, 100)?;
+    let mut buffer = create_buffer(&device, 100)?;
     drop(device);
     buffer.map()?;
     buffer.write(&[1u8; 100])?;
@@ -88,18 +88,18 @@ fn partage_la_memoire() -> Result<(), VkError> {
     Ok(())
 }
 
-fn partager_entre_buffers(device: &Device) -> Result<(), VkError> {
-    let mut buffers = (0..100).map(|_| creer_buffer(device, 100)).collect::<Result<Vec<_>, _>>()?;
-    let memoire = buffers[0].raw_allocation().device_memory();
-    assert!(buffers.iter().all(|buffer| buffer.raw_allocation().device_memory() == memoire), "une seule allocation pour tous");
+fn share_between_buffers(device: &Device) -> Result<(), VkError> {
+    let mut buffers = (0..100).map(|_| create_buffer(device, 100)).collect::<Result<Vec<_>, _>>()?;
+    let memory = buffers[0].raw_allocation().device_memory();
+    assert!(buffers.iter().all(|buffer| buffer.raw_allocation().device_memory() == memory), "une seule allocation pour tous");
 
     // Tous mappés en même temps, et chacun écrit chez lui.
-    for (valeur, buffer) in (0u8..).zip(&mut buffers) {
+    for (value, buffer) in (0u8..).zip(&mut buffers) {
         buffer.map()?;
-        buffer.write(&[valeur; 100])?;
+        buffer.write(&[value; 100])?;
     }
-    for (valeur, buffer) in (0u8..).zip(&buffers) {
-        assert_eq!(buffer.read()?, [valeur; 100]);
+    for (value, buffer) in (0u8..).zip(&buffers) {
+        assert_eq!(buffer.read()?, [value; 100]);
     }
 
     // `unmap` ne concerne que ce buffer, pas ses voisins.
@@ -108,29 +108,29 @@ fn partager_entre_buffers(device: &Device) -> Result<(), VkError> {
     assert_eq!(buffers[2].read()?, [2; 100]);
 
     // Un gros buffer ne tient pas dans le premier bloc : VMA en réserve un autre.
-    let gros = creer_buffer(device, 40 * 1024 * 1024)?;
-    assert!(gros.raw_allocation().device_memory() != memoire);
+    let large = create_buffer(device, 40 * 1024 * 1024)?;
+    assert!(large.raw_allocation().device_memory() != memory);
 
     // Chaque buffer rend sa place en partant.
-    assert_eq!(nombre_allocations(device), 101);
+    assert_eq!(allocation_count(device), 101);
     buffers.remove(50);
-    assert_eq!(nombre_allocations(device), 100);
-    drop((buffers, gros));
-    assert_eq!(nombre_allocations(device), 0);
+    assert_eq!(allocation_count(device), 100);
+    drop((buffers, large));
+    assert_eq!(allocation_count(device), 0);
     Ok(())
 }
 
-fn partager_entre_images(device: &Device) -> Result<(), VkError> {
-    let buffer = creer_buffer(device, 100)?;
-    let (image, voisine) = (creer_image(device)?, creer_image(device)?);
-    assert!(image.raw_allocation().device_memory() == voisine.raw_allocation().device_memory());
+fn share_between_images(device: &Device) -> Result<(), VkError> {
+    let buffer = create_buffer(device, 100)?;
+    let (image, neighbor) = (create_image(device)?, create_image(device)?);
+    assert!(image.raw_allocation().device_memory() == neighbor.raw_allocation().device_memory());
 
     // Buffers et images peuvent partager un bloc : VMA garde l'écart que Vulkan demande entre eux.
-    let allocations = [buffer.raw_allocation(), image.raw_allocation(), voisine.raw_allocation()];
+    let allocations = [buffer.raw_allocation(), image.raw_allocation(), neighbor.raw_allocation()];
     for (index, a) in allocations.iter().enumerate() {
         for b in &allocations[index + 1..] {
-            let separees = a.offset() + a.size() <= b.offset() || b.offset() + b.size() <= a.offset();
-            assert!(a.device_memory() != b.device_memory() || separees, "deux ressources se chevauchent");
+            let disjoint = a.offset() + a.size() <= b.offset() || b.offset() + b.size() <= a.offset();
+            assert!(a.device_memory() != b.device_memory() || disjoint, "deux ressources se chevauchent");
         }
     }
 
@@ -144,24 +144,24 @@ fn partager_entre_images(device: &Device) -> Result<(), VkError> {
             ..Default::default()
         },
     };
-    let vue = image.create_view(&description)?;
+    let view = image.create_view(&description)?;
     drop(image);
-    assert_eq!(nombre_allocations(device), 3);
-    drop(vue);
-    assert_eq!(nombre_allocations(device), 2);
+    assert_eq!(allocation_count(device), 3);
+    drop(view);
+    assert_eq!(allocation_count(device), 2);
     Ok(())
 }
 
 /// Les ressources qui occupent la mémoire en ce moment.
-fn nombre_allocations(device: &Device) -> u32 {
-    device.raw_allocator().heap_budgets().iter().map(|memoire| memoire.statistics.allocation_count).sum()
+fn allocation_count(device: &Device) -> u32 {
+    device.raw_allocator().heap_budgets().iter().map(|memory| memory.statistics.allocation_count).sum()
 }
 
-fn creer_buffer(device: &Device, taille: u64) -> Result<Buffer, VkError> {
-    Buffer::new(device, &RawBufferDescription::new(taille, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT), MemoryAccess::CpuWrite)
+fn create_buffer(device: &Device, size: u64) -> Result<Buffer, VkError> {
+    Buffer::new(device, &RawBufferDescription::new(size, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT), MemoryAccess::CpuWrite)
 }
 
-fn creer_image(device: &Device) -> Result<Image, VkError> {
+fn create_image(device: &Device) -> Result<Image, VkError> {
     let description = RawImageDescription {
         format: VkFormat::VK_FORMAT_R8G8B8A8_UNORM,
         extent: VkExtent3D::from(VkExtent2D::new(64, 64)),

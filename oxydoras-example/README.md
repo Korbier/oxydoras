@@ -21,9 +21,9 @@ Les exemples activent les validation layers, fournies par le [SDK Vulkan](https:
 
 ## Ajouter un exemple
 
-Règle du projet : une nouvelle fonctionnalité du moteur, un nouvel exemple.
+Règle du projet : une nouvelle fonctionnalité du moteur, un nouvel exemple. Le code est en anglais, les commentaires et la documentation en français.
 
-1. Crée un dossier avec le numéro suivant, comme `examples/002_mon_sujet/main.rs` : cargo le trouve tout seul. Les exemples existants gardent leur numéro.
+1. Crée un dossier avec le numéro suivant, comme `examples/002_my_topic/main.rs` : cargo le trouve tout seul. Les exemples existants gardent leur numéro.
 2. Mets ses shaders dans le même dossier, `.spv` compris, pour qu'il se lise sans chercher ailleurs.
 3. Ajoute une ligne au tableau ci-dessus.
 

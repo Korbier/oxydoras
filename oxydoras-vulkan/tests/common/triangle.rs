@@ -22,27 +22,27 @@ use oxydoras_vulkan::binding::vk_vulkan_1_3::vk_pipeline_rendering_create_info::
 use oxydoras_vulkan::binding::vk_vulkan_1_3::vk_rendering_attachment_info::VkRenderingAttachmentInfo;
 use oxydoras_vulkan::binding::vk_vulkan_1_3::vk_rendering_info::VkRenderingInfo;
 
-use super::{Buffer, Contexte, verifier};
+use super::{Buffer, TestContext, check};
 
 /// Même disposition que les entrées de `shaders/triangle.vert`.
 #[repr(C)]
 #[derive(Clone, Copy)]
-struct Sommet {
+struct Vertex {
     position: [f32; 2],
-    couleur: [f32; 3],
+    color: [f32; 3],
 }
 
 /// En octets : `[255, 51, 0]`.
 const ORANGE: [f32; 3] = [1.0, 0.2, 0.0];
 /// Le fond de l'image.
-const BLEU: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
+const BLUE: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
 
 // Dans Vulkan, x va de -1 (gauche) à 1 (droite) et y de -1 (haut) à 1 (bas) : ce triangle pointe vers le bas.
-const SOMMETS: [Sommet; 3] = [Sommet { position: [-0.5, -0.5], couleur: ORANGE }, Sommet { position: [0.5, -0.5], couleur: ORANGE }, Sommet { position: [0.0, 0.5], couleur: ORANGE }];
+const VERTICES: [Vertex; 3] = [Vertex { position: [-0.5, -0.5], color: ORANGE }, Vertex { position: [0.5, -0.5], color: ORANGE }, Vertex { position: [0.0, 0.5], color: ORANGE }];
 const INDICES: [u16; 3] = [0, 1, 2];
 
 pub struct Triangle {
-    sommets: Buffer,
+    vertices: Buffer,
     indices: Buffer,
     layout: VkNonDispatchableHandle,
     pipeline: VkNonDispatchableHandle,
@@ -50,79 +50,79 @@ pub struct Triangle {
 
 impl Triangle {
     /// `format` est celui des images dans lesquelles le triangle sera dessiné.
-    pub fn new(contexte: &Contexte, format: VkFormat) -> Self {
-        let sommets = Buffer::new(contexte, size_of_val(&SOMMETS) as u64, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
-        sommets.ecrire(&SOMMETS);
-        let indices = Buffer::new(contexte, size_of_val(&INDICES) as u64, VkBufferUsageFlags::VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
-        indices.ecrire(&INDICES);
+    pub fn new(context: &TestContext, format: VkFormat) -> Self {
+        let vertices = Buffer::new(context, size_of_val(&VERTICES) as u64, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
+        vertices.write(&VERTICES);
+        let indices = Buffer::new(context, size_of_val(&INDICES) as u64, VkBufferUsageFlags::VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
+        indices.write(&INDICES);
 
         let mut layout = VkNonDispatchableHandle::null();
-        verifier(unsafe { contexte.vulkan.v1_0().vk_create_pipeline_layout(&contexte.device, &VkPipelineLayoutCreateInfo::default(), &mut layout) }, "vkCreatePipelineLayout");
-        let pipeline = creer_pipeline(contexte, layout, format);
-        Self { sommets, indices, layout, pipeline }
+        check(unsafe { context.vulkan.v1_0().vk_create_pipeline_layout(&context.device, &VkPipelineLayoutCreateInfo::default(), &mut layout) }, "vkCreatePipelineLayout");
+        let pipeline = create_pipeline(context, layout, format);
+        Self { vertices, indices, layout, pipeline }
     }
 
     /// Enregistre le dessin. L'image doit être dans la disposition `COLOR_ATTACHMENT_OPTIMAL`.
-    pub fn dessiner(&self, contexte: &Contexte, commandes: &VkHandle, view: VkNonDispatchableHandle, taille: VkExtent2D) {
-        let vk = contexte.vulkan.v1_0();
+    pub fn draw(&self, context: &TestContext, commands: &VkHandle, view: VkNonDispatchableHandle, size: VkExtent2D) {
+        let vk = context.vulkan.v1_0();
 
         // Avec dynamic rendering, l'image est donnée ici, sans render pass ni framebuffer.
-        let couleurs = [VkRenderingAttachmentInfo::color(view, BLEU)];
-        let rendu = VkRenderingInfo::default().render_area(VkRect2D::new(&taille)).layer_count(1).color_attachments(&couleurs);
+        let colors = [VkRenderingAttachmentInfo::color(view, BLUE)];
+        let rendering_info = VkRenderingInfo::default().render_area(VkRect2D::new(&size)).layer_count(1).color_attachments(&colors);
 
         unsafe {
-            contexte.vulkan.v1_3().vk_cmd_begin_rendering(commandes, &rendu);
-            vk.vk_cmd_bind_pipeline(commandes, VkPipelineBindPoint::VK_PIPELINE_BIND_POINT_GRAPHICS, self.pipeline);
-            vk.vk_cmd_set_viewport(commandes, 0, &[VkViewport::from(&taille)]);
-            vk.vk_cmd_set_scissor(commandes, 0, &[VkRect2D::new(&taille)]);
-            vk.vk_cmd_bind_vertex_buffers(commandes, 0, &[self.sommets.handle], &[0]);
-            vk.vk_cmd_bind_index_buffer(commandes, self.indices.handle, 0, VkIndexType::VK_INDEX_TYPE_UINT16);
-            vk.vk_cmd_draw_indexed(commandes, INDICES.len() as u32, 1, 0, 0, 0);
-            contexte.vulkan.v1_3().vk_cmd_end_rendering(commandes);
+            context.vulkan.v1_3().vk_cmd_begin_rendering(commands, &rendering_info);
+            vk.vk_cmd_bind_pipeline(commands, VkPipelineBindPoint::VK_PIPELINE_BIND_POINT_GRAPHICS, self.pipeline);
+            vk.vk_cmd_set_viewport(commands, 0, &[VkViewport::from(&size)]);
+            vk.vk_cmd_set_scissor(commands, 0, &[VkRect2D::new(&size)]);
+            vk.vk_cmd_bind_vertex_buffers(commands, 0, &[self.vertices.handle], &[0]);
+            vk.vk_cmd_bind_index_buffer(commands, self.indices.handle, 0, VkIndexType::VK_INDEX_TYPE_UINT16);
+            vk.vk_cmd_draw_indexed(commands, INDICES.len() as u32, 1, 0, 0, 0);
+            context.vulkan.v1_3().vk_cmd_end_rendering(commands);
         }
     }
 
     /// Le GPU ne doit plus utiliser le triangle.
-    pub fn detruire(self, contexte: &Contexte) {
-        let vk = contexte.vulkan.v1_0();
+    pub fn destroy(self, context: &TestContext) {
+        let vk = context.vulkan.v1_0();
         unsafe {
-            vk.vk_destroy_pipeline(&contexte.device, self.pipeline);
-            vk.vk_destroy_pipeline_layout(&contexte.device, self.layout);
+            vk.vk_destroy_pipeline(&context.device, self.pipeline);
+            vk.vk_destroy_pipeline_layout(&context.device, self.layout);
         }
-        self.indices.detruire(contexte);
-        self.sommets.detruire(contexte);
+        self.indices.destroy(context);
+        self.vertices.destroy(context);
     }
 }
 
 /// Un pipeline réunit les shaders et tous les réglages du dessin.
-fn creer_pipeline(contexte: &Contexte, layout: VkNonDispatchableHandle, format: VkFormat) -> VkNonDispatchableHandle {
-    let vk = contexte.vulkan.v1_0();
-    let device = &contexte.device;
+fn create_pipeline(context: &TestContext, layout: VkNonDispatchableHandle, format: VkFormat) -> VkNonDispatchableHandle {
+    let vk = context.vulkan.v1_0();
+    let device = &context.device;
 
-    let vertex_shader = creer_shader(contexte, include_bytes!("../shaders/triangle.vert.spv"));
-    let fragment_shader = creer_shader(contexte, include_bytes!("../shaders/triangle.frag.spv"));
+    let vertex_shader = create_shader(context, include_bytes!("../shaders/triangle.vert.spv"));
+    let fragment_shader = create_shader(context, include_bytes!("../shaders/triangle.frag.spv"));
     let stages = [
         VkPipelineShaderStageCreateInfo::default().stage(VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT).module(vertex_shader).name(c"main"),
         VkPipelineShaderStageCreateInfo::default().stage(VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT).module(fragment_shader).name(c"main"),
     ];
 
-    // Comment lire un `Sommet` dans le vertex buffer.
-    let bindings = [VkVertexInputBindingDescription { binding: 0, stride: size_of::<Sommet>() as u32, input_rate: VkVertexInputRate::VK_VERTEX_INPUT_RATE_VERTEX }];
-    let attributs = [
+    // Comment lire un `Vertex` dans le vertex buffer.
+    let bindings = [VkVertexInputBindingDescription { binding: 0, stride: size_of::<Vertex>() as u32, input_rate: VkVertexInputRate::VK_VERTEX_INPUT_RATE_VERTEX }];
+    let attributes = [
         VkVertexInputAttributeDescription {
             location: 0,
             binding: 0,
             format: VkFormat::VK_FORMAT_R32G32_SFLOAT,
-            offset: std::mem::offset_of!(Sommet, position) as u32,
+            offset: std::mem::offset_of!(Vertex, position) as u32,
         },
         VkVertexInputAttributeDescription {
             location: 1,
             binding: 0,
             format: VkFormat::VK_FORMAT_R32G32B32_SFLOAT,
-            offset: std::mem::offset_of!(Sommet, couleur) as u32,
+            offset: std::mem::offset_of!(Vertex, color) as u32,
         },
     ];
-    let vertex_input = VkPipelineVertexInputStateCreateInfo::default().vertex_binding_descriptions(&bindings).vertex_attribute_descriptions(&attributs);
+    let vertex_input = VkPipelineVertexInputStateCreateInfo::default().vertex_binding_descriptions(&bindings).vertex_attribute_descriptions(&attributes);
 
     let input_assembly = VkPipelineInputAssemblyStateCreateInfo::default(); // une liste de triangles
     let rasterization = VkPipelineRasterizationStateCreateInfo::default().cull_mode(VkCullModeFlags::empty()); // dessine les deux faces : l'ordre des sommets est sans effet
@@ -132,8 +132,8 @@ fn creer_pipeline(contexte: &Contexte, layout: VkNonDispatchableHandle, format: 
 
     // Viewport et scissor sont donnés au moment du dessin : le pipeline sert à toutes les tailles d'image.
     let viewport = VkPipelineViewportStateCreateInfo::dynamic();
-    let etats = [VkDynamicState::VK_DYNAMIC_STATE_VIEWPORT, VkDynamicState::VK_DYNAMIC_STATE_SCISSOR];
-    let dynamic = VkPipelineDynamicStateCreateInfo::default().dynamic_states(&etats);
+    let states = [VkDynamicState::VK_DYNAMIC_STATE_VIEWPORT, VkDynamicState::VK_DYNAMIC_STATE_SCISSOR];
+    let dynamic = VkPipelineDynamicStateCreateInfo::default().dynamic_states(&states);
 
     // Remplace le render pass : le pipeline doit connaître le format des images de sortie.
     let formats = [format];
@@ -152,7 +152,7 @@ fn creer_pipeline(contexte: &Contexte, layout: VkNonDispatchableHandle, format: 
         .push_next(&mut rendering);
 
     let mut pipelines = [VkNonDispatchableHandle::null()];
-    verifier(unsafe { vk.vk_create_graphics_pipelines(device, VkNonDispatchableHandle::null(), &[info], &mut pipelines) }, "vkCreateGraphicsPipelines");
+    check(unsafe { vk.vk_create_graphics_pipelines(device, VkNonDispatchableHandle::null(), &[info], &mut pipelines) }, "vkCreateGraphicsPipelines");
 
     // Le pipeline garde sa propre copie du code : les modules ne servent plus.
     unsafe {
@@ -162,11 +162,11 @@ fn creer_pipeline(contexte: &Contexte, layout: VkNonDispatchableHandle, format: 
     pipelines[0]
 }
 
-fn creer_shader(contexte: &Contexte, spirv: &[u8]) -> VkNonDispatchableHandle {
+fn create_shader(context: &TestContext, spirv: &[u8]) -> VkNonDispatchableHandle {
     // Vulkan attend des mots de 32 bits alignés, ce que `include_bytes!` ne garantit pas.
-    let mots: Vec<u32> = spirv.as_chunks::<4>().0.iter().map(|mot| u32::from_le_bytes(*mot)).collect();
-    let info = VkShaderModuleCreateInfo::default().code(&mots);
+    let words: Vec<u32> = spirv.as_chunks::<4>().0.iter().map(|word| u32::from_le_bytes(*word)).collect();
+    let info = VkShaderModuleCreateInfo::default().code(&words);
     let mut shader = VkNonDispatchableHandle::null();
-    verifier(unsafe { contexte.vulkan.v1_0().vk_create_shader_module(&contexte.device, &info, &mut shader) }, "vkCreateShaderModule");
+    check(unsafe { context.vulkan.v1_0().vk_create_shader_module(&context.device, &info, &mut shader) }, "vkCreateShaderModule");
     shader
 }

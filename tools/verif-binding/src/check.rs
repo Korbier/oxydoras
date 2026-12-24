@@ -31,7 +31,7 @@ pub struct Config {
     #[serde(default)]
     pub types: HashMap<String, String>,
     #[serde(default)]
-    pub constantes: HashMap<String, String>,
+    pub constants: HashMap<String, String>,
     #[serde(default, rename = "exception")]
     pub exceptions: Vec<Exception>,
 }
@@ -40,7 +40,7 @@ pub struct Config {
 #[serde(deny_unknown_fields)]
 pub struct Exception {
     pub element: String,
-    pub raison: String,
+    pub reason: String,
 }
 
 #[derive(Default)]
@@ -651,7 +651,7 @@ impl Checker<'_> {
             },
             None => None,
         };
-        let name = self.config.constantes.get(&constant.name).unwrap_or(&constant.name);
+        let name = self.config.constants.get(&constant.name).unwrap_or(&constant.name);
         let known = self.find_constant(name);
 
         let bits = self.constant_bits(constant);
@@ -819,7 +819,7 @@ impl Checker<'_> {
         });
         for exception in &self.config.exceptions {
             if !used.contains(exception.element.as_str()) {
-                let message = format!("exception devenue inutile, à retirer (raison : {})", exception.raison);
+                let message = format!("exception devenue inutile, à retirer (raison : {})", exception.reason);
                 let at = Location { file: "verif-binding.toml".into(), line: 0 };
                 self.push(Severity::Warning, &at, &exception.element, message);
             }

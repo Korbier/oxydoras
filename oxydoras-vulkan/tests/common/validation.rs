@@ -31,7 +31,7 @@ pub struct ValidationFeatures {
 
 impl ValidationFeatures {
     /// Demande la vérification des barrières : accès simultanés, attentes manquantes.
-    pub fn synchronisation() -> Self {
+    pub fn synchronization() -> Self {
         const SYNCHRONIZATION_VALIDATION: &[i32] = &[4];
         Self {
             s_type: VkInfoStructureType(1_000_247_000),
@@ -51,60 +51,60 @@ unsafe impl VkExtends<VkInstanceCreateInfo<'_>> for ValidationFeatures {}
 
 /// Garde les messages reçus pour une instance.
 pub struct Messages {
-    recus: Arc<Mutex<Vec<String>>>,
-    messager: VkNonDispatchableHandle,
+    received: Arc<Mutex<Vec<String>>>,
+    messenger: VkNonDispatchableHandle,
 }
 
 impl Messages {
     /// `vulkan` doit venir de `for_instance`, avec `VK_EXT_debug_utils` activée.
-    pub fn ecouter(vulkan: &VkVulkan, instance: &VkHandle) -> Self {
-        let recus = Arc::new(Mutex::new(Vec::new()));
+    pub fn listen(vulkan: &VkVulkan, instance: &VkHandle) -> Self {
+        let received = Arc::new(Mutex::new(Vec::new()));
         let mut info = VkDebugUtilsMessengerCreateInfoEXT::default()
             .message_severity(VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT)
             .message_type(VkDebugUtilsMessageTypeFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT)
-            .pfn_user_callback(Some(recevoir));
+            .pfn_user_callback(Some(receive));
 
-        // Rendue telle quelle à `recevoir`. `Messages` garde `recus` en vie aussi longtemps que le messager.
-        info.p_user_data = Arc::as_ptr(&recus) as *mut c_void;
+        // Rendue telle quelle à `receive`. `Messages` garde `received` en vie aussi longtemps que le messager.
+        info.p_user_data = Arc::as_ptr(&received) as *mut c_void;
 
-        let mut messager = VkNonDispatchableHandle::null();
+        let mut messenger = VkNonDispatchableHandle::null();
         let debug = vulkan.ext_debug_utils().expect("VK_EXT_debug_utils n'est pas activée");
-        super::verifier(unsafe { debug.vk_create_debug_utils_messenger_ext(instance, &info, &mut messager) }, "vkCreateDebugUtilsMessengerEXT");
-        Self { recus, messager }
+        super::check(unsafe { debug.vk_create_debug_utils_messenger_ext(instance, &info, &mut messenger) }, "vkCreateDebugUtilsMessengerEXT");
+        Self { received, messenger }
     }
 
     /// Renvoie les messages reçus depuis le dernier appel, et vide la liste.
-    pub fn prendre(&self) -> Vec<String> {
-        std::mem::take(&mut *self.recus.lock().unwrap())
+    pub fn take(&self) -> Vec<String> {
+        std::mem::take(&mut *self.received.lock().unwrap())
     }
 
     /// À appeler après la destruction du device et avant celle de l'instance.
-    pub fn arreter(&self, vulkan: &VkVulkan, instance: &VkHandle) {
+    pub fn stop(&self, vulkan: &VkVulkan, instance: &VkHandle) {
         let debug = vulkan.ext_debug_utils().expect("VK_EXT_debug_utils n'est pas activée");
-        unsafe { debug.vk_destroy_debug_utils_messenger_ext(instance, self.messager) };
+        unsafe { debug.vk_destroy_debug_utils_messenger_ext(instance, self.messenger) };
     }
 }
 
 /// Appelée par les validation layers, pendant l'appel Vulkan fautif.
-unsafe extern "system" fn recevoir(_severite: VkDebugUtilsMessageSeverityFlagBitsEXT, _type: VkDebugUtilsMessageTypeFlagBitsEXT, donnees: *const VkDebugUtilsMessengerCallbackDataEXT, p_user_data: *mut c_void) -> VkBool32 {
-    let texte = |chaine: *const c_char| {
-        if chaine.is_null() {
+unsafe extern "system" fn receive(_severity: VkDebugUtilsMessageSeverityFlagBitsEXT, _type: VkDebugUtilsMessageTypeFlagBitsEXT, data: *const VkDebugUtilsMessengerCallbackDataEXT, p_user_data: *mut c_void) -> VkBool32 {
+    let text = |string: *const c_char| {
+        if string.is_null() {
             return String::new();
         }
 
         // SAFETY: les layers donnent des chaînes C valides pendant l'appel.
-        unsafe { CStr::from_ptr(chaine) }.to_string_lossy().into_owned()
+        unsafe { CStr::from_ptr(string) }.to_string_lossy().into_owned()
     };
 
-    // SAFETY: `p_user_data` est l'adresse donnée dans `ecouter`, et `donnees` est valide pendant l'appel.
-    let (recus, donnees) = unsafe { (&*(p_user_data as *const Mutex<Vec<String>>), &*donnees) };
+    // SAFETY: `p_user_data` est l'adresse donnée dans `listen`, et `data` est valide pendant l'appel.
+    let (received, data) = unsafe { (&*(p_user_data as *const Mutex<Vec<String>>), &*data) };
 
     // L'identifiant de la règle, à chercher dans la spécification, puis l'explication.
-    let message = format!("{} : {}", texte(donnees.p_message_id_name), texte(donnees.p_message));
+    let message = format!("{} : {}", text(data.p_message_id_name), text(data.p_message));
 
     // Pas de `unwrap` : une panique ne doit pas traverser le code C qui nous appelle.
-    if let Ok(mut recus) = recus.lock() {
-        recus.push(message);
+    if let Ok(mut received) = received.lock() {
+        received.push(message);
     }
     VkBool32::VK_FALSE // VK_TRUE ferait échouer l'appel Vulkan en cours
 }

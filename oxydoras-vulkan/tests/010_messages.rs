@@ -4,20 +4,20 @@
 //! ce qu'elle affiche en installant un abonné. Dans le moteur, une ligne au début de `main` suffit :
 //! `tracing_subscriber::fmt().with_max_level(Level::WARN).init()`.
 
-mod commun;
+mod common;
 
 use std::ffi::CStr;
 use std::io::{self, Write};
 use std::ptr;
 use std::sync::{Arc, Mutex};
 
-use commun::{charger_vulkan, verifier};
+use common::{load_vulkan, check};
 use oxydoras_vulkan::binding::constants::extensions::extension::EXT_DEBUG_UTILS_NAME;
 use oxydoras_vulkan::binding::constants::layers::LAYER_KHRONOS_VALIDATION_NAME;
 use oxydoras_vulkan::binding::constants::versions::VK_VERSION_1_3;
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_debug_utils_messenger_create_info_ext::{VkDebugUtilsMessengerCallbackDataEXT, VkDebugUtilsMessengerCreateInfoEXT};
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_extension::vk_debug_callback;
-use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_flags::{VkDebugUtilsMessageSeverityFlagBitsEXT as Gravite, VkDebugUtilsMessageTypeFlagBitsEXT, VkDebugUtilsMessengerCallbackDataFlagsEXT};
+use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_flags::{VkDebugUtilsMessageSeverityFlagBitsEXT as Severity, VkDebugUtilsMessageTypeFlagBitsEXT, VkDebugUtilsMessengerCallbackDataFlagsEXT};
 use oxydoras_vulkan::binding::vk_name::VkName;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_application_info::VkApplicationInfo;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::VkInfoStructureType;
@@ -28,11 +28,11 @@ use tracing::Level;
 
 /// Garde en mémoire ce que l'abonné écrirait dans le terminal, pour le vérifier.
 #[derive(Clone, Default)]
-struct Sortie(Arc<Mutex<Vec<u8>>>);
+struct Output(Arc<Mutex<Vec<u8>>>);
 
-impl Write for Sortie {
-    fn write(&mut self, octets: &[u8]) -> io::Result<usize> {
-        self.0.lock().unwrap().write(octets)
+impl Write for Output {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        self.0.lock().unwrap().write(bytes)
     }
 
     fn flush(&mut self) -> io::Result<()> {
@@ -41,19 +41,19 @@ impl Write for Sortie {
 }
 
 /// Renvoie ce qui s'affiche pendant `action`, à partir du niveau donné.
-fn afficher(niveau: Level, action: impl FnOnce()) -> String {
-    let sortie = Sortie::default();
-    let ecrire = sortie.clone();
-    let abonne = tracing_subscriber::fmt().with_max_level(niveau).with_writer(move || ecrire.clone()).finish();
-    tracing::subscriber::with_default(abonne, action);
+fn display(level: Level, action: impl FnOnce()) -> String {
+    let output = Output::default();
+    let writer = output.clone();
+    let subscriber = tracing_subscriber::fmt().with_max_level(level).with_writer(move || writer.clone()).finish();
+    tracing::subscriber::with_default(subscriber, action);
 
-    let octets = sortie.0.lock().unwrap();
-    String::from_utf8(octets.clone()).unwrap()
+    let bytes = output.0.lock().unwrap();
+    String::from_utf8(bytes.clone()).unwrap()
 }
 
 /// Appelle `vk_debug_callback` comme le ferait Vulkan.
-fn envoyer(gravite: Gravite, message: &CStr) {
-    let donnees = VkDebugUtilsMessengerCallbackDataEXT {
+fn send(severity: Severity, message: &CStr) {
+    let data = VkDebugUtilsMessengerCallbackDataEXT {
         s_type: VkInfoStructureType::VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CALLBACK_DATA_EXT,
         p_next: ptr::null(),
         flags: VkDebugUtilsMessengerCallbackDataFlagsEXT::empty(),
@@ -68,22 +68,22 @@ fn envoyer(gravite: Gravite, message: &CStr) {
         p_objects: ptr::null(),
     };
 
-    // SAFETY: `donnees` est valide pendant l'appel.
-    let resultat = unsafe { vk_debug_callback(gravite, VkDebugUtilsMessageTypeFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT, &donnees, ptr::null_mut()) };
-    assert!(!resultat.as_bool(), "VK_TRUE ferait échouer l'appel Vulkan en cours");
+    // SAFETY: `data` est valide pendant l'appel.
+    let result = unsafe { vk_debug_callback(severity, VkDebugUtilsMessageTypeFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT, &data, ptr::null_mut()) };
+    assert!(!result.as_bool(), "VK_TRUE ferait échouer l'appel Vulkan en cours");
 }
 
-fn envoyer_un_message_par_gravite() {
-    envoyer(Gravite::VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT, c"une erreur");
-    envoyer(Gravite::VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT, c"un avertissement");
-    envoyer(Gravite::VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT, c"une information");
-    envoyer(Gravite::VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT, c"un detail");
+fn send_one_message_per_severity() {
+    send(Severity::VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT, c"une erreur");
+    send(Severity::VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT, c"un avertissement");
+    send(Severity::VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT, c"une information");
+    send(Severity::VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT, c"un detail");
 }
 
 #[test]
-fn affiche_une_faute_signalee_par_les_layers() {
-    let affiche = afficher(Level::WARN, || {
-        let vulkan = charger_vulkan();
+fn displays_a_mistake_reported_by_the_layers() {
+    let displayed = display(Level::WARN, || {
+        let vulkan = load_vulkan();
         let application = VkApplicationInfo::default().api_version(VK_VERSION_1_3);
         let layers = [VkName::new(LAYER_KHRONOS_VALIDATION_NAME)];
         let extensions = [VkName::new(EXT_DEBUG_UTILS_NAME)];
@@ -92,54 +92,54 @@ fn affiche_une_faute_signalee_par_les_layers() {
         let mut messages = VkDebugUtilsMessengerCreateInfoEXT::default().pfn_user_callback(Some(vk_debug_callback));
         let info = VkInstanceCreateInfo::default().application_info(&application).set_enabled_layer_names(&layers).set_enabled_extension_names(&extensions).push_next(&mut messages);
         let mut instance = VkHandle::null();
-        verifier(unsafe { vulkan.v1_0().vk_create_instance(&info, &mut instance) }, "vkCreateInstance");
+        check(unsafe { vulkan.v1_0().vk_create_instance(&info, &mut instance) }, "vkCreateInstance");
         let vulkan = unsafe { vulkan.for_instance(&instance) }.expect("fonctions de l'instance");
         let debug = vulkan.ext_debug_utils().expect("activée plus haut");
 
         // Celui-ci reçoit les messages du reste du programme.
         let info = VkDebugUtilsMessengerCreateInfoEXT::default().pfn_user_callback(Some(vk_debug_callback));
-        let mut messager = VkNonDispatchableHandle::null();
-        verifier(unsafe { debug.vk_create_debug_utils_messenger_ext(&instance, &info, &mut messager) }, "vkCreateDebugUtilsMessengerEXT");
+        let mut messenger = VkNonDispatchableHandle::null();
+        check(unsafe { debug.vk_create_debug_utils_messenger_ext(&instance, &info, &mut messenger) }, "vkCreateDebugUtilsMessengerEXT");
 
         // Une faute commise exprès : un messager qui n'écoute aucun type de message.
         let info = VkDebugUtilsMessengerCreateInfoEXT::default().message_type(VkDebugUtilsMessageTypeFlagBitsEXT::empty()).pfn_user_callback(Some(vk_debug_callback));
-        let mut fautif = VkNonDispatchableHandle::null();
-        let _ = unsafe { debug.vk_create_debug_utils_messenger_ext(&instance, &info, &mut fautif) };
+        let mut faulty = VkNonDispatchableHandle::null();
+        let _ = unsafe { debug.vk_create_debug_utils_messenger_ext(&instance, &info, &mut faulty) };
 
-        if !fautif.is_null() {
-            unsafe { debug.vk_destroy_debug_utils_messenger_ext(&instance, fautif) };
+        if !faulty.is_null() {
+            unsafe { debug.vk_destroy_debug_utils_messenger_ext(&instance, faulty) };
         }
         unsafe {
-            debug.vk_destroy_debug_utils_messenger_ext(&instance, messager);
+            debug.vk_destroy_debug_utils_messenger_ext(&instance, messenger);
             vulkan.v1_0().vk_destroy_instance(&instance);
         }
     });
 
-    assert!(affiche.contains("ERROR") && affiche.contains("VUID-VkDebugUtilsMessengerCreateInfoEXT-messageType"), "{affiche}");
+    assert!(displayed.contains("ERROR") && displayed.contains("VUID-VkDebugUtilsMessengerCreateInfoEXT-messageType"), "{displayed}");
 }
 
 #[test]
-fn donne_un_niveau_a_chaque_gravite() {
-    let affiche = afficher(Level::DEBUG, envoyer_un_message_par_gravite);
+fn gives_a_level_to_each_severity() {
+    let displayed = display(Level::DEBUG, send_one_message_per_severity);
 
     // L'abonné écrit le niveau en tête de ligne, et le message sur la ligne suivante.
-    let lignes: Vec<&str> = affiche.lines().collect();
-    for (paire, (niveau, message)) in lignes.chunks(2).zip([("ERROR", "une erreur"), ("WARN", "un avertissement"), ("INFO", "une information"), ("DEBUG", "un detail")]) {
-        assert!(paire[0].contains(niveau) && paire[1] == message, "{affiche}");
+    let lines: Vec<&str> = displayed.lines().collect();
+    for (pair, (level, message)) in lines.chunks(2).zip([("ERROR", "une erreur"), ("WARN", "un avertissement"), ("INFO", "une information"), ("DEBUG", "un detail")]) {
+        assert!(pair[0].contains(level) && pair[1] == message, "{displayed}");
     }
-    assert_eq!(lignes.len(), 8, "{affiche}");
+    assert_eq!(lines.len(), 8, "{displayed}");
 }
 
 #[test]
-fn filtre_les_messages_par_niveau() {
-    let affiche = afficher(Level::WARN, envoyer_un_message_par_gravite);
-    assert!(affiche.contains("une erreur") && affiche.contains("un avertissement"), "{affiche}");
-    assert!(!affiche.contains("une information") && !affiche.contains("un detail"), "{affiche}");
+fn filters_the_messages_by_level() {
+    let displayed = display(Level::WARN, send_one_message_per_severity);
+    assert!(displayed.contains("une erreur") && displayed.contains("un avertissement"), "{displayed}");
+    assert!(!displayed.contains("une information") && !displayed.contains("un detail"), "{displayed}");
 }
 
 #[test]
-fn survit_a_un_abonne_qui_panique() {
+fn survives_a_subscriber_that_panics() {
     // Une panique dans l'abonné ne doit pas arrêter le programme : on perd le message, pas l'application.
-    let abonne = tracing_subscriber::fmt().with_writer(|| -> io::Stdout { panic!("panique voulue par le test") }).finish();
-    tracing::subscriber::with_default(abonne, || envoyer(Gravite::VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT, c"perdu"));
+    let subscriber = tracing_subscriber::fmt().with_writer(|| -> io::Stdout { panic!("panique voulue par le test") }).finish();
+    tracing::subscriber::with_default(subscriber, || send(Severity::VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT, c"perdu"));
 }

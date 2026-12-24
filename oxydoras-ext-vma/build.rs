@@ -8,7 +8,7 @@ fn main() {
         .include("vendor/vma")
         .include("vendor/vulkan-headers")
         .file("cpp/vma.cpp")
-        .file("cpp/disposition.cpp")
+        .file("cpp/layout.cpp")
         // Les avertissements de VMA ne nous concernent pas : on ne modifie pas son code.
         .warnings(false)
         // Visual Studio : nos fichiers sont en UTF-8.

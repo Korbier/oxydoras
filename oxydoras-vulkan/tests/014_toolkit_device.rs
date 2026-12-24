@@ -2,13 +2,13 @@
 //!
 //! `013_wrappers.rs` crée le device avec le wrapper `RawDevice`.
 
-mod commun;
+mod common;
 
 use std::error::Error;
 use std::ffi::CStr;
 use std::sync::{Arc, Mutex};
 
-use commun::charger_vulkan;
+use common::load_vulkan;
 use oxydoras_vulkan::binding::constants::extensions::extension::{EXT_DEBUG_UTILS_NAME, KHR_SURFACE_NAME, KHR_SWAPCHAIN_EXTENSION_NAME};
 use oxydoras_vulkan::binding::constants::layers::LAYER_KHRONOS_VALIDATION_NAME;
 use oxydoras_vulkan::binding::constants::versions::VK_VERSION_1_3;
@@ -34,11 +34,11 @@ const VERTEX_SHADER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/shaders/
 /// Les fautes signalées par les validation layers.
 static MESSAGES: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
-unsafe extern "system" fn recevoir(severite: VkDebugUtilsMessageSeverityFlagBitsEXT, _: VkDebugUtilsMessageTypeFlagBitsEXT, donnees: *const VkDebugUtilsMessengerCallbackDataEXT, _: *mut std::ffi::c_void) -> VkBool32 {
-    let fautes = VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
-    if fautes.contains(severite) {
+unsafe extern "system" fn receive(severity: VkDebugUtilsMessageSeverityFlagBitsEXT, _: VkDebugUtilsMessageTypeFlagBitsEXT, data: *const VkDebugUtilsMessengerCallbackDataEXT, _: *mut std::ffi::c_void) -> VkBool32 {
+    let faults = VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
+    if faults.contains(severity) {
         // SAFETY: Vulkan donne des pointeurs valides pendant l'appel.
-        let message = unsafe { CStr::from_ptr((*donnees).p_message) };
+        let message = unsafe { CStr::from_ptr((*data).p_message) };
         if let Ok(mut messages) = MESSAGES.lock() {
             messages.push(message.to_string_lossy().into_owned());
         }
@@ -47,7 +47,7 @@ unsafe extern "system" fn recevoir(severite: VkDebugUtilsMessageSeverityFlagBits
 }
 
 #[test]
-fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
+fn creates_a_device_and_its_queues() -> Result<(), VkError> {
     let description = RawInstanceDescription {
         enabled_extension: vec![VkName::new(EXT_DEBUG_UTILS_NAME), VkName::new(KHR_SURFACE_NAME)],
         enabled_layers: vec![VkName::new(LAYER_KHRONOS_VALIDATION_NAME)],
@@ -58,10 +58,10 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
         api_version: VK_VERSION_1_3,
         debugger: None,
     };
-    let vulkan = charger_vulkan();
+    let vulkan = load_vulkan();
     let instance = Arc::new(RawInstance::new(&vulkan, &description)?);
-    // SAFETY: `recevoir` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
-    let debugger = RawDebugger::new(&instance, &unsafe { RawDebuggerDescription::new(recevoir) })?;
+    // SAFETY: `receive` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
+    let debugger = RawDebugger::new(&instance, &unsafe { RawDebuggerDescription::new(receive) })?;
 
     let extensions = [VkName::new(KHR_SWAPCHAIN_EXTENSION_NAME)];
     let options = [
@@ -88,12 +88,12 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
         }
 
         // Une seule famille pour les quatre queues, comme sur un GPU intégré.
-        let famille = physical_device.raw_physical_device().queue_families().iter().position(|famille| famille.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
+        let family = physical_device.raw_physical_device().queue_families().iter().position(|family| family.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
         let description = DeviceDescription {
-            graphic_queue_family: famille,
-            transfer_queue_family: famille,
-            compute_queue_family: famille,
-            present_queue_family: famille,
+            graphic_queue_family: family,
+            transfer_queue_family: family,
+            compute_queue_family: family,
+            present_queue_family: family,
             ..option
         };
 
@@ -120,11 +120,11 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
         assert!(!image.raw_image_view()?.handle().is_null());
 
         // Une image de profondeur, seulement lue par un shader. Puis une image qui ne sert qu'à des copies : pas de vue.
-        let copie = VkImageUsageFlags::VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VkImageUsageFlags::VK_IMAGE_USAGE_TRANSFER_DST_BIT;
-        let cas = [(VkFormat::VK_FORMAT_D16_UNORM, VkImageUsageFlags::VK_IMAGE_USAGE_SAMPLED_BIT, true), (VkFormat::VK_FORMAT_R8G8B8A8_UNORM, copie, false)];
-        for (format, usage, avec_vue) in cas {
+        let copy = VkImageUsageFlags::VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VkImageUsageFlags::VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+        let cases = [(VkFormat::VK_FORMAT_D16_UNORM, VkImageUsageFlags::VK_IMAGE_USAGE_SAMPLED_BIT, true), (VkFormat::VK_FORMAT_R8G8B8A8_UNORM, copy, false)];
+        for (format, usage, has_view) in cases {
             let image = Image::new(&device, &RawImageDescription { format, usage, ..description }, MemoryAccess::Gpu)?;
-            assert_eq!(image.raw_image_view().is_ok(), avec_vue, "{format:?}");
+            assert_eq!(image.raw_image_view().is_ok(), has_view, "{format:?}");
         }
 
         // Une vue sur la deuxième couche seulement, qui survit à l'image.
@@ -138,7 +138,7 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
                 ..Default::default()
             },
         };
-        let vue = image.create_view(&description)?;
+        let view = image.create_view(&description)?;
 
         // L'anisotropie doit être activée sur le device, sinon les validation layers le signalent.
         let sampler = RawSampler::new(device.raw(), &RawSamplerDescription { max_anisotropy: option.use_sampler_anisotropy.then_some(4.0), ..Default::default() })?;
@@ -147,22 +147,22 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
         assert!(!shader.handle().is_null());
 
         // Du texte, dont la taille n'est pas un multiple de 4 : ce n'est pas du SPIR-V.
-        let chemin = std::env::temp_dir().join(format!("oxydoras-shader-{}.spv", std::process::id()));
-        std::fs::write(&chemin, b"12345").expect("écriture du fichier");
-        let resultat = ShaderModule::new(&device, VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT, &chemin);
-        let _ = std::fs::remove_file(&chemin);
-        assert!(matches!(resultat, Err(VkError::ShaderModuleFileError { .. })));
+        let path = std::env::temp_dir().join(format!("oxydoras-shader-{}.spv", std::process::id()));
+        std::fs::write(&path, b"12345").expect("écriture du fichier");
+        let result = ShaderModule::new(&device, VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT, &path);
+        let _ = std::fs::remove_file(&path);
+        assert!(matches!(result, Err(VkError::ShaderModuleFileError { .. })));
 
         // Le code source au lieu du SPIR-V, avec une taille multiple de 4 : refusé ici, au lieu d'un crash à la création du pipeline.
-        std::fs::write(&chemin, b"void main() { gl_Position = 0; }").expect("écriture du fichier");
-        let resultat = ShaderModule::new(&device, VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT, &chemin);
-        let _ = std::fs::remove_file(&chemin);
-        assert!(matches!(resultat, Err(VkError::ShaderModuleInvalidSpirv)));
+        std::fs::write(&path, b"void main() { gl_Position = 0; }").expect("écriture du fichier");
+        let result = ShaderModule::new(&device, VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT, &path);
+        let _ = std::fs::remove_file(&path);
+        assert!(matches!(result, Err(VkError::ShaderModuleInvalidSpirv)));
 
         // Le message donne le chemin, et `source()` la cause.
-        let erreur = ShaderModule::new(&device, VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT, "absent.spv").unwrap_err();
-        assert!(erreur.to_string().contains("absent.spv"));
-        let cause = erreur.source().and_then(|cause| cause.downcast_ref::<std::io::Error>()).expect("la cause");
+        let error = ShaderModule::new(&device, VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT, "missing.spv").unwrap_err();
+        assert!(error.to_string().contains("missing.spv"));
+        let cause = error.source().and_then(|cause| cause.downcast_ref::<std::io::Error>()).expect("la cause");
         assert_eq!(cause.kind(), std::io::ErrorKind::NotFound);
 
         // Des types mélangés : en bindless, tous ne peuvent pas changer après le bind.
@@ -180,7 +180,7 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
 
         drop(device);
         drop(image);
-        drop(vue);
+        drop(view);
         drop(sampler);
         drop(shader);
         drop(layout);
@@ -189,9 +189,9 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
         buffer.map()?;
         buffer.write(&[1.0f32, 2.0, 3.0, 4.0])?;
         buffer.write_at(1, &[5u32])?; // une adresse impaire convient, la copie se fait en octets
-        let taille = buffer.raw_buffer().size();
-        assert_eq!(taille, 16); // celle demandée, même si la mémoire réservée est plus grande
-        assert!(matches!(buffer.write_at(taille, &[0u8]), Err(VkError::BufferWriteOutOfBounds { .. })));
+        let size = buffer.raw_buffer().size();
+        assert_eq!(size, 16); // celle demandée, même si la mémoire réservée est plus grande
+        assert!(matches!(buffer.write_at(size, &[0u8]), Err(VkError::BufferWriteOutOfBounds { .. })));
         assert!(matches!(buffer.write_at(u64::MAX, &[0u8]), Err(VkError::BufferWriteOutOfBounds { .. })));
         drop(buffer);
     }
@@ -206,7 +206,7 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
 
 /// Sans pilote : tous les GPU n'acceptent pas les formats qui ont un stencil.
 #[test]
-fn choisit_l_aspect_de_la_vue() {
+fn selects_the_view_aspect() {
     let aspect = Image::default_view_aspect;
     assert_eq!(aspect(VkFormat::VK_FORMAT_R8G8B8A8_UNORM), VkImageAspectFlags::VK_IMAGE_ASPECT_COLOR_BIT);
     assert_eq!(aspect(VkFormat::VK_FORMAT_D32_SFLOAT), VkImageAspectFlags::VK_IMAGE_ASPECT_DEPTH_BIT);
