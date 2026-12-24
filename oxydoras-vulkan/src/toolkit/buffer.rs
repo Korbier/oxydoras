@@ -90,4 +90,13 @@ impl Buffer {
         // SAFETY: `map` a rendu accessibles `size` octets à partir de `self.data`, et n'importe quel octet est un `u8` valide.
         Ok(unsafe { slice::from_raw_parts(self.data.cast::<u8>(), self.raw_buffer.size() as usize) }.to_vec())
     }
+
+    /// Vérifie qu'une copie faite par le GPU reste dans le buffer.
+    pub(crate) fn check_copy(&self, offset: VkDeviceSize, copy_size: VkDeviceSize) -> Result<(), VkError> {
+        let buffer_size = self.raw_buffer.size();
+        if offset.checked_add(copy_size).is_none_or(|end| end > buffer_size) {
+            return Err(VkError::BufferCopyOutOfBounds { offset, copy_size, buffer_size });
+        }
+        Ok(())
+    }
 }
