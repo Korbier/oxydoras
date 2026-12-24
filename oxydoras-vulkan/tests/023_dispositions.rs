@@ -6,15 +6,13 @@
 mod commun;
 
 use commun::ContexteToolkit;
-use oxydoras_vulkan::binding::vk_extension::vk_khr_swapchain::vk_present_info_khr::VkPresentInfoKHR;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkAttachmentLoadOp, VkCommandBufferLevel, VkFormat, VkImageLayout};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkImageUsageFlags, VkPipelineStageFlags};
-use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkExtent2D, VkExtent3D};
 use oxydoras_vulkan::binding::vk_vulkan_1_3::vk_rendering_attachment_info::VkRenderingAttachmentInfo;
 use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::toolkit::command::command_pool::{CommandPool, CommandPoolDescription};
-use oxydoras_vulkan::toolkit::context::queue::SubmitDescription;
+use oxydoras_vulkan::toolkit::context::queue::{PresentStatus, SubmitDescription};
 use oxydoras_vulkan::toolkit::image::Image;
 use oxydoras_vulkan::toolkit::image_resource::ImageResource;
 use oxydoras_vulkan::toolkit::swap_chain::{SwapChain, SwapChainDescription};
@@ -96,33 +94,18 @@ fn profondeur(contexte: &ContexteToolkit) -> Result<(), VkError> {
 }
 
 /// Assez de frames pour revoir chaque image du swapchain : à la seconde fois, elle revient de la présentation.
-///
-/// L'acquisition et la présentation passent encore par le binding.
 fn swapchain(contexte: &ContexteToolkit, surface: &Arc<RawSurface>) -> Result<(), VkError> {
     let device = &contexte.device;
-    let description = SwapChainDescription {
-        width: TAILLE,
-        height: TAILLE,
-        vsync: true,
-        frame_count: 2,
-        present_queue_family: contexte.famille,
-        graphic_queue_family: contexte.famille,
-        old_swap_chain: None,
-    };
+    let description = SwapChainDescription { width: TAILLE, height: TAILLE, vsync: true, frame_count: 2, old_swap_chain: None };
     let swap_chain = SwapChain::new(device, surface, &description)?;
     let command_pool = CommandPool::new(device, &CommandPoolDescription::new(contexte.famille))?;
     let commandes = command_pool.allocate_command_buffer(VkCommandBufferLevel::VK_COMMAND_BUFFER_LEVEL_PRIMARY)?;
-    let (acquise, prete) = (RawSemaphore::new(device.raw())?, RawSemaphore::new(device.raw())?);
-
-    let khr_swapchain = device.raw().vulkan().khr_swapchain()?;
-    let queue = device.graphic_queue();
+    let acquise = RawSemaphore::new(device.raw())?;
     let mut deja_presentees = 0;
 
     for _ in 0..swap_chain.images().len() * 2 {
-        let mut index = 0;
-        // SAFETY: le swapchain est valide, et la frame précédente a rendu le sémaphore : voir `wait_idle` plus bas.
-        unsafe { khr_swapchain.vk_acquire_next_image_khr(&device.raw().handle(), swap_chain.handle(), u64::MAX, acquise.handle(), VkNonDispatchableHandle::null(), &mut index) }.into_result()?;
-        let image = swap_chain.image(index as usize);
+        let index = swap_chain.acquire(&acquise)?.expect("une surface sans fenêtre ne change pas");
+        let image = swap_chain.image(index);
         deja_presentees += usize::from(image.current_layout() == PRESENTATION);
 
         commandes.begin()?;
@@ -135,16 +118,12 @@ fn swapchain(contexte: &ContexteToolkit, surface: &Arc<RawSurface>) -> Result<()
         let envoi = SubmitDescription {
             command_buffers: &[&commandes],
             wait_semaphores: &[(&acquise, VkPipelineStageFlags::VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT)],
-            signal_semaphores: &[&prete],
+            signal_semaphores: &[image.present_semaphore()],
         };
-        queue.submit(&envoi, None)?;
+        device.graphic_queue().submit(&envoi, None)?;
+        assert_eq!(device.present_queue().present(&swap_chain, index)?, PresentStatus::UpToDate);
 
-        let (attendus, swapchains, indices) = ([prete.handle()], [swap_chain.handle()], [index]);
-        let presentation = VkPresentInfoKHR::default().wait_semaphores(&attendus).swapchains(&swapchains, &indices);
-        // SAFETY: l'envoi signalera `prete`, et tous ces objets vivent jusqu'au `wait_idle`.
-        unsafe { khr_swapchain.vk_queue_present_khr(&queue.handle(), &presentation) }.into_result()?;
-
-        // Un moteur préparerait déjà la frame suivante. Ici, attendre évite de gérer plusieurs sémaphores.
+        // Un moteur préparerait déjà la frame suivante. Ici, attendre évite de gérer plusieurs sémaphores : voir `029_frames.rs`.
         device.raw().wait_idle()?;
     }
 

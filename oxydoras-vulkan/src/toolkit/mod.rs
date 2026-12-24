@@ -6,13 +6,15 @@
 //!
 //! # Par où commencer
 //!
-//! 1. Créer un `RawInstance`, et un `RawDebugger` pendant le développement. Ils n'ont pas d'équivalent ici.
-//! 2. Choisir le GPU avec [`DeviceSelector::select`](context::device_selector::DeviceSelector::select), puis créer le
-//!    [`Device`](context::device::Device).
+//! 1. Créer un [`Context`](context::Context) : il crée l'instance et la surface de la fenêtre, choisit le GPU, puis crée le
+//!    [`Device`](context::device::Device). Pendant le développement, il active aussi les validation layers.
+//! 2. Sans fenêtre, faire ces étapes soi-même : `RawInstance`, puis
+//!    [`DeviceSelector::select`](context::device_selector::DeviceSelector::select) et `Device::new`.
 //! 3. Créer les ressources : [`Buffer`](buffer::Buffer), [`Image`](image::Image), [`ShaderModule`](shader_module::ShaderModule),
 //!    `RawSampler`. Buffers et images se partagent de gros blocs de mémoire, gérés par VMA. Il choisit la mémoire selon l'usage
 //!    et [`MemoryAccess`](crate::wrappers::MemoryAccess).
-//! 4. Pour une fenêtre, créer un [`SwapChain`](swap_chain::SwapChain).
+//! 4. Pour une fenêtre, créer un [`SwapChain`](swap_chain::SwapChain). À chaque frame : `acquire`, `submit`, `present`. Quand la
+//!    fenêtre change, `recreate`.
 //! 5. Décrire ce que lisent les shaders avec un [`DescriptorSetLayout`](descriptor_set::descriptor_set_layout::DescriptorSetLayout).
 //!    Un [`DescriptorPool`](descriptor_set::descriptor_pool::DescriptorPool) fournit les
 //!    [`DescriptorSet`](descriptor_set::DescriptorSet), où `link` place buffers et textures.
@@ -22,7 +24,7 @@
 //!    [`CommandBuffer`](command::command_buffer::CommandBuffer) qu'il fournit. Une [`Queue`](context::queue::Queue) du device
 //!    les envoie au GPU.
 //!
-//! Les tests `014` à `019`, puis `022` à `028`, montrent chaque étape.
+//! Les tests `014` à `019`, puis `022` à `029`, montrent chaque étape.
 //!
 //! # Durée de vie
 //!
