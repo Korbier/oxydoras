@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use crate::binding::vk_vulkan_1_0::vk_command_buffer_allocate_info::VkCommandBufferAllocateInfo;
 use crate::binding::vk_vulkan_1_0::vk_command_pool_create_info::VkCommandPoolCreateInfo;
-use crate::binding::vk_vulkan_1_0::vk_constants::{VkCommandBufferLevel, VkResult};
+use crate::binding::vk_vulkan_1_0::vk_constants::VkCommandBufferLevel;
 use crate::binding::vk_vulkan_1_0::vk_flags::{VkCommandPoolCreateFlags};
 use crate::binding::vk_vulkan_1_0::vk_handle::VkHandle;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
@@ -15,7 +15,7 @@ pub struct RawCommandPoolDescription {
 
 #[derive(Debug)]
 pub struct RawCommandPool {
-    pub(crate) vk_handle: VkNonDispatchableHandle,
+    vk_handle: VkNonDispatchableHandle,
     device: Arc<RawDevice>,
 }
 
@@ -25,10 +25,7 @@ impl RawCommandPool {
 
         let mut vk_handle = VkNonDispatchableHandle::default();
         // SAFETY: le device est valide, et la description ne contient que des données qui vivent jusqu'à la fin de l'appel.
-        let result = unsafe { device.vulkan().v1_0().vk_create_command_pool(&device.vk_handle, &create_info, &mut vk_handle) };
-        if result != VkResult::VK_SUCCESS {
-            return Err(result.into());
-        }
+        unsafe { device.vulkan().v1_0().vk_create_command_pool(&device.handle(), &create_info, &mut vk_handle) }.into_result()?;
 
         Ok(Self { vk_handle, device: Arc::clone(device) })
     }
@@ -41,7 +38,7 @@ impl RawCommandPool {
 impl Drop for RawCommandPool {
     fn drop(&mut self) {
         // SAFETY: le handle vient de `new`, et `Drop` ne passe qu'une fois. Le GPU ne doit plus s'en servir : voir `wrappers`.
-        unsafe { self.device.vulkan().v1_0().vk_destroy_command_pool(&self.device.vk_handle, self.vk_handle) };
+        unsafe { self.device.vulkan().v1_0().vk_destroy_command_pool(&self.device.handle(), self.vk_handle) };
     }
 }
 
@@ -62,10 +59,7 @@ impl RawCommandPool {
         let allocate_info = VkCommandBufferAllocateInfo::default().command_pool(self.vk_handle).level(level).command_buffer_count(command_buffer_count);
 
         // SAFETY: le device est valide, et la description ne contient que des données qui vivent jusqu'à la fin de l'appel.
-        let result = unsafe { self.device.vulkan().v1_0().vk_allocate_command_buffers(&self.device.vk_handle, &allocate_info, command_buffers) };
-        if result != VkResult::VK_SUCCESS {
-            return Err(result.into());
-        }
+        unsafe { self.device.vulkan().v1_0().vk_allocate_command_buffers(&self.device.handle(), &allocate_info, command_buffers) }.into_result()?;
 
         Ok(command_buffers.iter().map(|handle| RawCommandBuffer::from_handle(self, *handle)).collect())
     }

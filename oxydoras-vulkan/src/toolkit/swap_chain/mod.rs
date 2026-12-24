@@ -52,8 +52,7 @@ impl SwapChain {
             pre_transform: details.capabilities.current_transform,
             composite_alpha: SwapChainSelector::select_composite_alpha(&details),
             old_swapchain: description.old_swap_chain.map(|swap_chain| &*swap_chain.raw_swap_chain),
-            present_queue_family: description.present_queue_family,
-            graphic_queue_family: description.graphic_queue_family,
+            queue_families: &[description.graphic_queue_family, description.present_queue_family],
         };
         let raw_swap_chain = Arc::new(RawSwapChain::new(device.raw(), surface, &raw_description)?);
 
@@ -87,7 +86,7 @@ impl SwapChain {
 
     /// La taille réelle des images, parfois différente de celle demandée.
     pub fn extent2d(&self) -> VkExtent2D {
-        self.raw_swap_chain.image_extent
+        self.raw_swap_chain.image_extent()
     }
 
     pub fn swap_chain_image_count(&self) -> u32 {
@@ -95,6 +94,6 @@ impl SwapChain {
     }
 
     pub fn format(&self) -> VkFormat {
-        self.raw_swap_chain.surface_format.format
+        self.raw_swap_chain.surface_format().format
     }
 }

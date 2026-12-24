@@ -5,7 +5,7 @@ use crate::binding::vk_vulkan_1_0::vk_image_view_create_info::VkImageSubresource
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::errors::vk_error::VkError;
 use crate::toolkit::context::device::Device;
-use crate::wrappers::{RawAllocation, RawImage, RawImageDescription, RawImageView, RawImageViewDescription};
+use crate::wrappers::{MemoryAccess, RawAllocation, RawImage, RawImageDescription, RawImageView, RawImageViewDescription};
 
 /// Une image, sa mémoire et, sauf si elle ne sert qu'à des copies, une vue sur tout son contenu.
 ///
@@ -18,11 +18,11 @@ pub struct Image {
 }
 
 impl Image {
-    pub fn new(device: &Device, image_description: &RawImageDescription) -> Result<Self, VkError> {
-        let (raw_image, raw_allocation) = RawImage::with_allocator(device.raw_allocator(), image_description)?;
+    pub fn new(device: &Device, image_description: &RawImageDescription, memory_access: MemoryAccess) -> Result<Self, VkError> {
+        let (raw_image, raw_allocation) = RawImage::with_allocator(device.raw_allocator(), image_description, memory_access)?;
 
         let raw_image = Arc::new(raw_image);
-        let raw_image_view = if Image::can_have_view(raw_image.usage) { Some(Image::new_image_view(&raw_image)?) } else { None };
+        let raw_image_view = if Image::can_have_view(raw_image.usage()) { Some(Image::new_image_view(&raw_image)?) } else { None };
 
         Ok(Self { raw_image, raw_allocation, raw_image_view })
     }
@@ -81,15 +81,15 @@ impl Image {
 
     fn new_image_view(raw_image: &Arc<RawImage>) -> Result<RawImageView, VkError> {
         let description = RawImageViewDescription {
-            view_type: if raw_image.layers > 1 {
+            view_type: if raw_image.layers() > 1 {
                 VkImageViewType::VK_IMAGE_VIEW_TYPE_2D_ARRAY
             } else {
                 VkImageViewType::VK_IMAGE_VIEW_TYPE_2D
             },
             image_subresource_range: VkImageSubresourceRange {
-                aspect_mask: Image::default_view_aspect(raw_image.format),
-                layer_count: raw_image.layers,
-                level_count: raw_image.mip_levels,
+                aspect_mask: Image::default_view_aspect(raw_image.format()),
+                layer_count: raw_image.layers(),
+                level_count: raw_image.mip_levels(),
                 ..Default::default()
             },
         };

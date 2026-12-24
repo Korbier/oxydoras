@@ -2,7 +2,6 @@ use std::ffi::CStr;
 use crate::binding::vk_name::VkName;
 use crate::binding::vk_vulkan::VkVulkan;
 use crate::binding::vk_vulkan_1_0::vk_application_info::VkApplicationInfo;
-use crate::binding::vk_vulkan_1_0::vk_constants::VkResult;
 use crate::binding::vk_vulkan_1_0::vk_handle::VkHandle;
 use crate::binding::vk_vulkan_1_0::vk_instance_create_info::VkInstanceCreateInfo;
 use crate::errors::vk_error::VkError;
@@ -25,7 +24,7 @@ pub struct RawInstanceDescription<'a> {
 #[derive(Debug)]
 pub struct RawInstance {
     vulkan: VkVulkan,
-    pub(crate) vk_handle: VkHandle,
+    vk_handle: VkHandle,
 }
 
 impl RawInstance {
@@ -45,11 +44,7 @@ impl RawInstance {
 
         let mut vk_handle = VkHandle::default();
         // SAFETY: la description ne contient que des données qui vivent jusqu'à la fin de l'appel.
-        let result = unsafe { vk_vulkan.v1_0().vk_create_instance(&create_info, &mut vk_handle) };
-
-        if result != VkResult::VK_SUCCESS {
-            return Err(result.into());
-        }
+        unsafe { vk_vulkan.v1_0().vk_create_instance(&create_info, &mut vk_handle) }.into_result()?;
 
         // Ajoute les fonctions des extensions activées sur cette instance.
         // SAFETY: l'instance vient d'être créée, avec la même bibliothèque.

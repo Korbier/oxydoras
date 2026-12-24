@@ -30,8 +30,8 @@ use oxydoras_vulkan::binding::vk_vulkan_1_2::vk_flags::VkDescriptorBindingFlags;
 use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::toolkit::context::physical_device::PhysicalDevice;
 use oxydoras_vulkan::wrappers::{
-    MemoryAccess, RawBuffer, RawBufferDescription, RawCommandPool, RawCommandPoolDescription, RawDebugger, RawDebuggerDescription, RawDescriptorPool, RawDescriptorPoolDescription, RawDescriptorSetLayout, RawDescriptorSetLayoutDescription,
-    RawDevice, RawDeviceDescription, RawDeviceMemory, RawDeviceMemoryDescription, RawFence, RawFenceDescription, RawImage, RawImageDescription, RawImageView, RawImageViewDescription, RawInstance, RawInstanceDescription, RawPipeline,
+    RawBuffer, RawBufferDescription, RawCommandPool, RawCommandPoolDescription, RawDebugger, RawDebuggerDescription, RawDescriptorPool, RawDescriptorPoolDescription, RawDescriptorSetLayout, RawDescriptorSetLayoutDescription, RawDevice,
+    RawDeviceDescription, RawDeviceMemory, RawDeviceMemoryDescription, RawFence, RawFenceDescription, RawImage, RawImageDescription, RawImageView, RawImageViewDescription, RawInstance, RawInstanceDescription, RawPipeline,
     RawPipelineDescription, RawPipelineLayout, RawPipelineLayoutDescription, RawQueue, RawSampler, RawSamplerDescription, RawSemaphore, RawShaderModule, RawShaderModuleDescription,
 };
 
@@ -106,10 +106,7 @@ impl Moteur {
             descriptor_indexing_features: bindless,
             dynamic_rendering_features: VkPhysicalDeviceDynamicRenderingFeatures::enabled(),
             synchronization2_features: VkPhysicalDeviceSynchronization2Features::default(),
-            graphic_queue_family: famille,
-            transfer_queue_family: famille,
-            compute_queue_family: famille,
-            present_queue_family: famille,
+            queue_families: &[famille],
         };
         let device = Arc::new(RawDevice::new(physical_device.raw_physical_device(), description)?);
 
@@ -166,7 +163,7 @@ fn cree_les_autres_objets() -> Result<(), VkError> {
     let moteur = Moteur::new()?;
     let device = &moteur.device;
 
-    let mut buffer = RawBuffer::new(device, &RawBufferDescription::new(16, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, MemoryAccess::CpuWrite))?;
+    let mut buffer = RawBuffer::new(device, &RawBufferDescription::new(16, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT))?;
     let besoins = buffer.memory_requirements();
     let memory_type_index = moteur.physical_device.find_memory_type(besoins.memory_type_bits, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT)?;
     let memoire = Arc::new(RawDeviceMemory::new(device, &RawDeviceMemoryDescription { size: besoins.size, memory_type_index })?);

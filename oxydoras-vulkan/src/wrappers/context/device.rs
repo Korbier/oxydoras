@@ -1,10 +1,8 @@
 use crate::binding::vk_vulkan::VkVulkan;
-use crate::binding::vk_vulkan_1_0::vk_constants::VkResult;
 use crate::binding::vk_vulkan_1_0::vk_device_create_info::VkDeviceCreateInfo;
 use crate::binding::vk_vulkan_1_0::vk_device_queue_create_info::VkDeviceQueueCreateInfo;
 use crate::binding::vk_vulkan_1_0::vk_handle::VkHandle;
 use crate::binding::vk_vulkan_1_0::vk_physical_device_features::VkPhysicalDeviceFeatures;
-use std::collections::HashSet;
 use std::sync::Arc;
 use crate::binding::vk_name::VkName;
 use crate::binding::vk_vulkan_1_2::vk_physical_device_descriptor_indexing_features::VkPhysicalDeviceDescriptorIndexingFeatures;
@@ -23,16 +21,15 @@ pub struct RawDeviceDescription<'a> {
     pub descriptor_indexing_features: VkPhysicalDeviceDescriptorIndexingFeatures<'a>,
     pub dynamic_rendering_features: VkPhysicalDeviceDynamicRenderingFeatures<'a>,
     pub synchronization2_features: VkPhysicalDeviceSynchronization2Features<'a>,
-    pub graphic_queue_family: u32,
-    pub transfer_queue_family: u32,
-    pub compute_queue_family: u32,
-    pub present_queue_family: u32,
+
+    /// Les familles dont le device crée une queue, dans n'importe quel ordre. Les doublons sont ignorés.
+    pub queue_families: &'a [u32],
 }
 
 #[derive(Debug)]
 pub struct RawDevice {
     vulkan: VkVulkan,
-    pub(crate) vk_handle: VkHandle,
+    vk_handle: VkHandle,
     /// Les familles dont le device a créé une queue.
     queue_families: Vec<u32>,
     physical_device: VkHandle,
@@ -43,16 +40,13 @@ impl RawDevice {
     /// La description est donnée par valeur, contrairement aux autres : Vulkan chaîne les options en écrivant dedans.
     pub fn new(physical_device: &RawPhysicalDevice, mut device_description: RawDeviceDescription) -> Result<Self, VkError> {
         let instance = physical_device.instance();
-        let queue_families = RawDevice::list_queue_families(&device_description);
+        let queue_families = RawDevice::unique_queue_families(device_description.queue_families);
         let device_queue_create_infos = RawDevice::create_queue_create_infos(&queue_families);
         let device_create_info = RawDevice::create_device_create_info(&mut device_description, &device_queue_create_infos);
 
         let mut vk_handle = VkHandle::default();
         // SAFETY: `physical_device` est valide, et la description ne contient que des données qui vivent jusqu'à la fin de l'appel.
-        let result = unsafe { instance.vulkan().v1_0().vk_create_device(&physical_device.vk_handle, &device_create_info, &mut vk_handle) };
-        if result != VkResult::VK_SUCCESS {
-            return Err(result.into());
-        }
+        unsafe { instance.vulkan().v1_0().vk_create_device(&physical_device.handle(), &device_create_info, &mut vk_handle) }.into_result()?;
 
         // Les fonctions de ce device, et celles de ses extensions.
         // SAFETY: le device vient d'être créé, avec cette instance.
@@ -66,7 +60,7 @@ impl RawDevice {
             }
         };
 
-        Ok(Self { instance: Arc::clone(instance), physical_device: physical_device.vk_handle, vulkan, vk_handle, queue_families })
+        Ok(Self { instance: Arc::clone(instance), physical_device: physical_device.handle(), vulkan, vk_handle, queue_families })
     }
 
     pub fn vulkan(&self) -> &VkVulkan {
@@ -106,14 +100,11 @@ impl RawDevice {
 
 impl RawDevice {
     /// Une seule entrée par famille : Vulkan refuse les doublons.
-    fn list_queue_families(device_description: &RawDeviceDescription) -> Vec<u32> {
-        let mut device_indices: HashSet<u32> = HashSet::new();
-        device_indices.insert(device_description.graphic_queue_family);
-        device_indices.insert(device_description.transfer_queue_family);
-        device_indices.insert(device_description.present_queue_family);
-        device_indices.insert(device_description.compute_queue_family);
-
-        device_indices.into_iter().collect()
+    pub(crate) fn unique_queue_families(queue_families: &[u32]) -> Vec<u32> {
+        let mut queue_families = queue_families.to_vec();
+        queue_families.sort_unstable();
+        queue_families.dedup();
+        queue_families
     }
 
     fn create_queue_create_infos(queue_families: &[u32]) -> Vec<VkDeviceQueueCreateInfo<'static>> {

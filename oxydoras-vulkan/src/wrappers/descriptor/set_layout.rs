@@ -1,4 +1,3 @@
-use crate::binding::vk_vulkan_1_0::vk_constants::VkResult;
 use crate::binding::vk_vulkan_1_0::vk_descriptor_set_layout_binding::VkDescriptorSetLayoutBinding;
 use crate::binding::vk_vulkan_1_0::vk_descriptor_set_layout_create_info::VkDescriptorSetLayoutCreateInfo;
 use crate::binding::vk_vulkan_1_0::vk_flags::VkDescriptorSetLayoutCreateFlags;
@@ -19,10 +18,10 @@ pub struct RawDescriptorSetLayoutDescription<'a> {
 
 #[derive(Debug)]
 pub struct RawDescriptorSetLayout {
-    pub(crate) vk_handle: VkNonDispatchableHandle,
+    vk_handle: VkNonDispatchableHandle,
     device: Arc<RawDevice>,
 
-    pub(crate) bindings: Vec<VkDescriptorSetLayoutBinding<'static>>,
+    bindings: Vec<VkDescriptorSetLayoutBinding<'static>>,
 }
 
 impl RawDescriptorSetLayout {
@@ -47,10 +46,7 @@ impl RawDescriptorSetLayout {
 
         let mut vk_handle = VkNonDispatchableHandle::default();
         // SAFETY: le device est valide, et la description ne contient que des données qui vivent jusqu'à la fin de l'appel.
-        let result = unsafe { device.vulkan().v1_0().vk_create_descriptor_set_layout(&device.vk_handle, &create_info, &mut vk_handle) };
-        if result != VkResult::VK_SUCCESS {
-            return Err(result.into());
-        }
+        unsafe { device.vulkan().v1_0().vk_create_descriptor_set_layout(&device.handle(), &create_info, &mut vk_handle) }.into_result()?;
 
         Ok(Self { vk_handle, device: Arc::clone(device), bindings: bindings.to_vec() })
     }
@@ -63,7 +59,7 @@ impl RawDescriptorSetLayout {
 impl Drop for RawDescriptorSetLayout {
     fn drop(&mut self) {
         // SAFETY: le handle vient de `new`, et `Drop` ne passe qu'une fois. Le GPU ne doit plus s'en servir : voir `wrappers`.
-        unsafe { self.device.vulkan().v1_0().vk_destroy_descriptor_set_layout(&self.device.vk_handle, self.vk_handle) };
+        unsafe { self.device.vulkan().v1_0().vk_destroy_descriptor_set_layout(&self.device.handle(), self.vk_handle) };
     }
 }
 

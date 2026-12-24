@@ -10,7 +10,6 @@ use crate::binding::vk_extension::vk_khr_surface::vk_surface_format_khr::VkSurfa
 use crate::binding::vk_extension::vk_khr_surface::vk_types::VkPresentModeKHR;
 use crate::binding::vk_extension::vk_khr_swapchain::vk_swapchain_create_info_khr::VkSwapchainCreateInfoKHR;
 use crate::binding::vk_vulkan_1_0::vk_types::VkSharingMode;
-use crate::binding::vk_vulkan_1_0::vk_constants::VkResult;
 use crate::binding::vk_vulkan_1_0::vk_flags::VkImageUsageFlags;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkExtent2D};
@@ -39,20 +38,21 @@ pub struct RawSwapChainDescription<'a> {
     /// donne plus de nouvelle image. Après un échec, réessayer avec `None`. Le garder tant que le GPU utilise ses images.
     pub old_swapchain: Option<&'a RawSwapChain>,
 
-    pub present_queue_family: u32,
-    pub graphic_queue_family: u32,
+    /// Les familles qui se servent des images, dans n'importe quel ordre. S'il y en a plusieurs, les images sont partagées entre
+    /// elles (`CONCURRENT`). Les doublons sont ignorés.
+    pub queue_families: &'a [u32],
 }
 
 #[derive(Debug)]
 pub struct RawSwapChain {
-    pub(crate) vk_handle: VkNonDispatchableHandle,
+    vk_handle: VkNonDispatchableHandle,
     device: Arc<RawDevice>,
     /// Vulkan demande que la surface survive au swapchain.
     _surface: Arc<RawSurface>,
 
-    pub(crate) surface_format: VkSurfaceFormatKHR,
-    pub(crate) present_mode: VkPresentModeKHR,
-    pub(crate) image_extent: VkExtent2D,
+    surface_format: VkSurfaceFormatKHR,
+    present_mode: VkPresentModeKHR,
+    image_extent: VkExtent2D,
 
     /// Elles appartiennent au swapchain, qui les détruit avec lui.
     images: Vec<VkNonDispatchableHandle>,
@@ -63,10 +63,10 @@ pub struct RawSwapChain {
 
 impl RawSwapChain {
     pub fn new(device: &Arc<RawDevice>, surface: &Arc<RawSurface>, description: &RawSwapChainDescription) -> Result<Self, VkError> {
-        let queue_family_indices = [description.graphic_queue_family, description.present_queue_family];
+        let queue_families = RawDevice::unique_queue_families(description.queue_families);
 
         let mut swap_chain_create_info = VkSwapchainCreateInfoKHR::default()
-            .surface(surface.vk_handle)
+            .surface(surface.handle())
             .min_image_count(description.min_image_count)
             .image_format(description.surface_format.format)
             .image_color_space(description.surface_format.color_space)
@@ -78,8 +78,8 @@ impl RawSwapChain {
             .clipped(VkBool32::VK_TRUE)
             .old_swapchain(description.old_swapchain.map(RawSwapChain::handle).unwrap_or_default());
 
-        if description.graphic_queue_family != description.present_queue_family {
-            swap_chain_create_info = swap_chain_create_info.image_sharing_mode(VkSharingMode::VK_SHARING_MODE_CONCURRENT).queue_family_indices(&queue_family_indices);
+        if queue_families.len() > 1 {
+            swap_chain_create_info = swap_chain_create_info.image_sharing_mode(VkSharingMode::VK_SHARING_MODE_CONCURRENT).queue_family_indices(&queue_families);
         }
 
         let khr_swapchain = device.vulkan().khr_swapchain()?;
@@ -91,10 +91,7 @@ impl RawSwapChain {
 
         let mut vk_handle = VkNonDispatchableHandle::default();
         // SAFETY: le device est valide, et la description ne contient que des données qui vivent jusqu'à la fin de l'appel.
-        let result = unsafe { khr_swapchain.vk_create_swapchain_khr(&device.vk_handle, &swap_chain_create_info, &mut vk_handle) };
-        if result != VkResult::VK_SUCCESS {
-            return Err(result.into());
-        }
+        unsafe { khr_swapchain.vk_create_swapchain_khr(&device.handle(), &swap_chain_create_info, &mut vk_handle) }.into_result()?;
 
         // Dès maintenant dans la struct : si la lecture des images échoue, `Drop` détruit le swapchain.
         let mut swap_chain = Self {
@@ -108,7 +105,7 @@ impl RawSwapChain {
             replaced: Cell::new(false),
         };
         // SAFETY: le swapchain vient d'être créé, avec ce device.
-        swap_chain.images = unsafe { khr_swapchain.vk_get_swapchain_images_khr(&device.vk_handle, vk_handle) }?;
+        swap_chain.images = unsafe { khr_swapchain.vk_get_swapchain_images_khr(&device.handle(), vk_handle) }?;
 
         Ok(swap_chain)
     }
@@ -123,7 +120,7 @@ impl Drop for RawSwapChain {
         // Toujours `Ok` ici : `new` s'en est déjà servi, sur le même device.
         if let Ok(khr_swapchain) = self.device.vulkan().khr_swapchain() {
             // SAFETY: le handle vient de `new`, et `Drop` ne passe qu'une fois. Le GPU ne doit plus s'en servir : voir `wrappers`.
-            unsafe { khr_swapchain.vk_destroy_swapchain_khr(&self.device.vk_handle, self.vk_handle) };
+            unsafe { khr_swapchain.vk_destroy_swapchain_khr(&self.device.handle(), self.vk_handle) };
         }
     }
 }

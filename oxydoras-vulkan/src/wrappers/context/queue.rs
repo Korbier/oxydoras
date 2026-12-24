@@ -6,7 +6,7 @@ use crate::wrappers::RawDevice;
 /// Pas de `Drop` : les queues appartiennent au device, qui les détruit avec lui.
 #[derive(Debug)]
 pub struct RawQueue {
-    pub(crate) vk_handle: VkHandle,
+    vk_handle: VkHandle,
     device: Arc<RawDevice>,
 }
 
@@ -19,7 +19,7 @@ impl RawQueue {
 
         let mut vk_handle = VkHandle::default();
         // SAFETY: le device a créé une queue de cette famille, vérifié au-dessus.
-        unsafe { device.vulkan().v1_0().vk_get_device_queue(&device.vk_handle, queue_family_index, 0, &mut vk_handle) };
+        unsafe { device.vulkan().v1_0().vk_get_device_queue(&device.handle(), queue_family_index, 0, &mut vk_handle) };
 
         Ok(Self { vk_handle, device: Arc::clone(device) })
     }

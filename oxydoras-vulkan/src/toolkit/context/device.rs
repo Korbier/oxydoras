@@ -63,10 +63,7 @@ impl Device {
             descriptor_indexing_features: Device::create_descriptor_indexing_features(device_description.use_bindless_descriptor),
             dynamic_rendering_features: Device::create_dynamic_rendering_features(device_description.use_dynamic_rendering),
             synchronization2_features: VkPhysicalDeviceSynchronization2Features::default().synchronization2(VkBool32::from_bool(device_description.use_synchronization2)),
-            graphic_queue_family: device_description.graphic_queue_family,
-            transfer_queue_family: device_description.transfer_queue_family,
-            compute_queue_family: device_description.compute_queue_family,
-            present_queue_family: device_description.present_queue_family,
+            queue_families: &[device_description.graphic_queue_family, device_description.transfer_queue_family, device_description.compute_queue_family, device_description.present_queue_family],
         };
 
         let raw_device = Arc::new(RawDevice::new(physical_device.raw_physical_device(), raw_device_description)?);

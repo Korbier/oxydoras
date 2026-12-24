@@ -158,7 +158,7 @@ fn nombre_allocations(device: &Device) -> u32 {
 }
 
 fn creer_buffer(device: &Device, taille: u64) -> Result<Buffer, VkError> {
-    Buffer::new(device, &RawBufferDescription::new(taille, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, MemoryAccess::CpuWrite))
+    Buffer::new(device, &RawBufferDescription::new(taille, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT), MemoryAccess::CpuWrite)
 }
 
 fn creer_image(device: &Device) -> Result<Image, VkError> {
@@ -168,5 +168,5 @@ fn creer_image(device: &Device) -> Result<Image, VkError> {
         usage: VkImageUsageFlags::VK_IMAGE_USAGE_SAMPLED_BIT,
         ..Default::default()
     };
-    Image::new(device, &description)
+    Image::new(device, &description, MemoryAccess::Gpu)
 }

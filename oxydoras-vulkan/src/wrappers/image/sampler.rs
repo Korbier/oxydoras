@@ -1,5 +1,5 @@
 use std::sync::Arc;
-use crate::binding::vk_vulkan_1_0::vk_constants::{VkBorderColor, VkCompareOp, VkFilter, VkResult, VkSamplerAddressMode, VkSamplerMipmapMode};
+use crate::binding::vk_vulkan_1_0::vk_constants::{VkBorderColor, VkCompareOp, VkFilter, VkSamplerAddressMode, VkSamplerMipmapMode};
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::binding::vk_vulkan_1_0::vk_sampler_create_info::VkSamplerCreateInfo;
 use crate::binding::vk_vulkan_1_0::vk_types::VkBool32;
@@ -56,7 +56,7 @@ impl Default for RawSamplerDescription {
 
 #[derive(Debug)]
 pub struct RawSampler {
-    pub(crate) vk_handle: VkNonDispatchableHandle,
+    vk_handle: VkNonDispatchableHandle,
     device: Arc<RawDevice>,
 }
 
@@ -80,10 +80,7 @@ impl RawSampler {
 
         let mut vk_handle = VkNonDispatchableHandle::default();
         // SAFETY: le device est valide, et la description ne contient que des données qui vivent jusqu'à la fin de l'appel.
-        let result = unsafe { device.vulkan().v1_0().vk_create_sampler(&device.vk_handle, &create_infos, &mut vk_handle) };
-        if result != VkResult::VK_SUCCESS {
-            return Err(result.into());
-        }
+        unsafe { device.vulkan().v1_0().vk_create_sampler(&device.handle(), &create_infos, &mut vk_handle) }.into_result()?;
 
         Ok(Self { vk_handle, device: Arc::clone(device) })
     }
@@ -96,6 +93,6 @@ impl RawSampler {
 impl Drop for RawSampler {
     fn drop(&mut self) {
         // SAFETY: le handle vient de `new`, et `Drop` ne passe qu'une fois. Le GPU ne doit plus s'en servir : voir `wrappers`.
-        unsafe { self.device.vulkan().v1_0().vk_destroy_sampler(&self.device.vk_handle, self.vk_handle) };
+        unsafe { self.device.vulkan().v1_0().vk_destroy_sampler(&self.device.handle(), self.vk_handle) };
     }
 }

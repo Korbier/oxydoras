@@ -2,7 +2,6 @@ use std::cell::Cell;
 use std::ffi::c_void;
 use std::ptr;
 use std::sync::Arc;
-use crate::binding::vk_vulkan_1_0::vk_constants::VkResult;
 use crate::binding::vk_vulkan_1_0::vk_flags::VkMemoryMapFlags;
 use crate::binding::vk_vulkan_1_0::vk_memory_allocation_info::VkMemoryAllocateInfo;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
@@ -33,10 +32,7 @@ impl RawDeviceMemory {
 
         let mut vk_handle = VkNonDispatchableHandle::null();
         // SAFETY: le device est valide, et la description ne contient que des données qui vivent jusqu'à la fin de l'appel.
-        let result = unsafe { device.vulkan().v1_0().vk_allocate_memory(&device.vk_handle, &allocate_info, &mut vk_handle) };
-        if result != VkResult::VK_SUCCESS {
-            return Err(result.into());
-        }
+        unsafe { device.vulkan().v1_0().vk_allocate_memory(&device.handle(), &allocate_info, &mut vk_handle) }.into_result()?;
 
         Ok(Self { device: Arc::clone(device), vk_handle, size: description.size, data: Cell::new(ptr::null_mut()) })
     }
@@ -57,7 +53,7 @@ impl RawDeviceMemory {
         if self.data.get().is_null() {
             let mut data = ptr::null_mut();
             // SAFETY: la mémoire n'est pas encore mappée, vérifié au-dessus, et fait `size` octets. `HOST_VISIBLE` revient à l'appelant : voir `wrappers`.
-            unsafe { self.device.vulkan().v1_0().vk_map_memory(&self.device.vk_handle, self.vk_handle, 0, self.size, VkMemoryMapFlags::default(), &mut data) }.into_result()?;
+            unsafe { self.device.vulkan().v1_0().vk_map_memory(&self.device.handle(), self.vk_handle, 0, self.size, VkMemoryMapFlags::default(), &mut data) }.into_result()?;
             self.data.set(data);
         }
         Ok(self.data.get())
@@ -78,6 +74,6 @@ impl Drop for RawDeviceMemory {
     fn drop(&mut self) {
         // Libérer la mémoire met aussi fin au mapping.
         // SAFETY: le handle vient de `new`, et `Drop` ne passe qu'une fois. Le GPU ne doit plus s'en servir : voir `wrappers`.
-        unsafe { self.device.vulkan().v1_0().vk_free_memory(&self.device.vk_handle, self.vk_handle) };
+        unsafe { self.device.vulkan().v1_0().vk_free_memory(&self.device.handle(), self.vk_handle) };
     }
 }
