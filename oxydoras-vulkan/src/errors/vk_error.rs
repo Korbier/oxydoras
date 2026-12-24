@@ -2,7 +2,7 @@ use std::fmt::{Display, Formatter};
 use std::io::Error;
 use std::path::PathBuf;
 use crate::binding::vk_load_error::VkLoadError;
-use crate::binding::vk_vulkan_1_0::vk_constants::VkResult;
+use crate::binding::vk_vulkan_1_0::vk_constants::{VkFormat, VkImageLayout, VkResult};
 use crate::binding::vk_vulkan_1_0::vk_flags::VkMemoryPropertyFlags;
 use crate::binding::vk_vulkan_1_0::vk_types::VkDeviceSize;
 
@@ -28,9 +28,14 @@ pub enum VkError {
     BufferAlreadyBound,
     BufferNotMapped,
     BufferWriteOutOfBounds { offset: usize, write_size: usize, buffer_size: usize },
+    BufferCopyOutOfBounds { offset: VkDeviceSize, copy_size: VkDeviceSize, buffer_size: VkDeviceSize },
 
     ImageAlreadyBound,
     ImageNoDefaultView,
+    ImageNotReadyForCopy { layout: VkImageLayout },
+    ImageCopyFormatNotSupported { format: VkFormat },
+    ImageCopyOutOfBounds { reason: &'static str },
+    ImageCopyMisaligned { reason: &'static str },
 
     DescriptorSetLayoutFlagsMismatch { binding_count: usize, flags_count: usize },
 
@@ -62,8 +67,13 @@ impl Display for VkError {
             VkError::BufferAlreadyBound => write!(f, "[Buffer] déjà associé à une mémoire"),
             VkError::BufferNotMapped => write!(f, "[Buffer] pas mappé : appeler map() d'abord"),
             VkError::BufferWriteOutOfBounds { offset, write_size, buffer_size } => write!(f, "[Buffer] écriture hors du buffer : offset={offset} + write_size={write_size} > buffer_size={buffer_size}"),
+            VkError::BufferCopyOutOfBounds { offset, copy_size, buffer_size } => write!(f, "[Buffer] copie hors du buffer : offset={offset} + copy_size={copy_size} > buffer_size={buffer_size}"),
             VkError::ImageAlreadyBound => write!(f, "[Image] déjà associée à une mémoire"),
             VkError::ImageNoDefaultView => write!(f, "[Image] pas de vue par défaut : cette image ne sert qu'à des copies"),
+            VkError::ImageNotReadyForCopy { layout } => write!(f, "[Image] pas prête à recevoir une copie : layout {layout:?}, il faut TRANSFER_DST_OPTIMAL"),
+            VkError::ImageCopyFormatNotSupported { format } => write!(f, "[Image] copie impossible : taille inconnue pour le format {}", format.name()),
+            VkError::ImageCopyOutOfBounds { reason } => write!(f, "[Image] copie hors de l'image : {reason}"),
+            VkError::ImageCopyMisaligned { reason } => write!(f, "[Image] copie mal alignée : {reason}"),
             VkError::DescriptorSetLayoutFlagsMismatch { binding_count, flags_count } => write!(f, "[DescriptorSetLayout] {flags_count} éléments dans binding_flags pour {binding_count} bindings"),
             VkError::CommandPoolNoBufferCreated => write!(f, "[CommandPool] aucun command buffer créé"),
             VkError::ShaderModuleFileError { path, .. } => write!(f, "[ShaderModule] lecture impossible : {}", path.display()),

@@ -1,11 +1,11 @@
-use std::cell::Cell;
 use std::sync::Arc;
-use crate::binding::vk_vulkan_1_0::vk_constants::{VkFormat, VkImageLayout, VkImageViewType};
+use crate::binding::vk_vulkan_1_0::vk_constants::{VkFormat, VkImageViewType};
 use crate::binding::vk_vulkan_1_0::vk_flags::{VkImageAspectFlags, VkImageUsageFlags};
 use crate::binding::vk_vulkan_1_0::vk_image_view_create_info::VkImageSubresourceRange;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::errors::vk_error::VkError;
 use crate::toolkit::context::device::Device;
+use crate::toolkit::image_resource::{ImageResource, TrackedLayout};
 use crate::wrappers::{MemoryAccess, RawAllocation, RawImage, RawImageDescription, RawImageView, RawImageViewDescription};
 
 /// Une image, sa mémoire et, sauf si elle ne sert qu'à des copies, une vue sur tout son contenu.
@@ -17,7 +17,7 @@ pub struct Image {
     raw_allocation: Arc<RawAllocation>,
     raw_image_view: Option<RawImageView>,
 
-    current_layout: Cell<VkImageLayout>,
+    tracked_layout: TrackedLayout,
 }
 
 impl Image {
@@ -27,7 +27,7 @@ impl Image {
         let raw_image = Arc::new(raw_image);
         let raw_image_view = if Image::can_have_view(raw_image.usage()) { Some(Image::new_image_view(&raw_image)?) } else { None };
 
-        Ok(Self { raw_image, raw_allocation, raw_image_view, current_layout: Cell::new(VkImageLayout::VK_IMAGE_LAYOUT_UNDEFINED) })
+        Ok(Self { raw_image, raw_allocation, raw_image_view, tracked_layout: TrackedLayout::undefined() })
     }
 
     pub fn handle(&self) -> VkNonDispatchableHandle {
@@ -67,13 +67,27 @@ impl Image {
             VkImageAspectFlags::VK_IMAGE_ASPECT_COLOR_BIT
         }
     }
+}
 
-    pub fn current_layout(&self) -> VkImageLayout {
-        self.current_layout.get()
+impl ImageResource for Image {
+    fn handle(&self) -> VkNonDispatchableHandle {
+        self.raw_image.handle()
     }
 
-    pub fn set_current_layout(&self, layout: VkImageLayout) {
-        self.current_layout.set(layout);
+    fn format(&self) -> VkFormat {
+        self.raw_image.format()
+    }
+
+    fn layers(&self) -> u32 {
+        self.raw_image.layers()
+    }
+
+    fn mip_levels(&self) -> u32 {
+        self.raw_image.mip_levels()
+    }
+
+    fn tracked_layout(&self) -> &TrackedLayout {
+        &self.tracked_layout
     }
 }
 

@@ -17,7 +17,7 @@
 //! 5. Créer un [`CommandPool`](command::command_pool::CommandPool), et enregistrer les commandes dans les
 //!    [`CommandBuffer`](command::command_buffer::CommandBuffer) qu'il fournit.
 //!
-//! Les tests `014` à `019`, puis `022`, montrent chaque étape.
+//! Les tests `014` à `019`, puis `022` à `024`, montrent chaque étape.
 //!
 //! # Durée de vie
 //!
@@ -29,5 +29,6 @@ pub mod command;
 pub mod context;
 pub mod descriptor_set_layout;
 pub mod image;
+pub mod image_resource;
 pub mod shader_module;
 pub mod swap_chain;

@@ -1,3 +1,4 @@
+pub mod swap_chain_image;
 pub mod swap_chain_selector;
 pub mod swap_chain_support_details;
 
@@ -7,9 +8,10 @@ use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchable
 use crate::binding::vk_vulkan_1_0::vk_types::VkExtent2D;
 use crate::errors::vk_error::VkError;
 use crate::toolkit::context::device::Device;
+use crate::toolkit::swap_chain::swap_chain_image::SwapChainImage;
 use crate::toolkit::swap_chain::swap_chain_selector::SwapChainSelector;
 use crate::toolkit::swap_chain::swap_chain_support_details::SwapChainSupportDetails;
-use crate::wrappers::{RawSurface, RawSwapChain, RawSwapChainDescription, RawSwapChainImage};
+use crate::wrappers::{RawSurface, RawSwapChain, RawSwapChainDescription};
 
 #[derive(Clone, Copy, Debug)]
 pub struct SwapChainDescription<'a> {
@@ -35,7 +37,7 @@ pub struct SwapChainDescription<'a> {
 #[derive(Debug)]
 pub struct SwapChain {
     raw_swap_chain: Arc<RawSwapChain>,
-    images: Vec<RawSwapChainImage>,
+    images: Vec<SwapChainImage>,
     details: SwapChainSupportDetails,
 }
 
@@ -57,7 +59,7 @@ impl SwapChain {
         let raw_swap_chain = Arc::new(RawSwapChain::new(device.raw(), surface, &raw_description)?);
 
         // En cas d'erreur, `Drop` détruit les vues déjà créées et le swapchain.
-        let images = (0..raw_swap_chain.images().len()).map(|index| RawSwapChainImage::new(&raw_swap_chain, index)).collect::<Result<Vec<_>, _>>()?;
+        let images = (0..raw_swap_chain.images().len()).map(|index| SwapChainImage::new(&raw_swap_chain, index)).collect::<Result<Vec<_>, _>>()?;
 
         Ok(Self { raw_swap_chain, images, details })
     }
@@ -76,11 +78,11 @@ impl SwapChain {
     }
 
     /// `image_index` est donné par `vkAcquireNextImageKHR`.
-    pub fn image(&self, image_index: usize) -> &RawSwapChainImage {
+    pub fn image(&self, image_index: usize) -> &SwapChainImage {
         &self.images[image_index]
     }
 
-    pub fn images(&self) -> &[RawSwapChainImage] {
+    pub fn images(&self) -> &[SwapChainImage] {
         &self.images
     }
 

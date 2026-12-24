@@ -9,6 +9,7 @@ mod buffer;
 mod contexte;
 mod image;
 mod surface;
+mod toolkit;
 mod triangle;
 mod validation;
 
@@ -16,6 +17,7 @@ pub use buffer::Buffer;
 pub use contexte::Contexte;
 pub use image::{Image, copier_image_vers_buffer};
 pub use surface::{EXT_HEADLESS_SURFACE_NAME, creer_surface_sans_fenetre};
+pub use toolkit::ContexteToolkit;
 pub use triangle::Triangle;
 
 use std::ffi::CStr;

@@ -4,17 +4,20 @@ use crate::binding::vk_vulkan::VkVulkan;
 use crate::binding::vk_vulkan_1_0::vk_buffer_memory_barrier::VkBufferMemoryBarrier;
 use crate::binding::vk_vulkan_1_0::vk_command_buffer_begin_info::VkCommandBufferBeginInfo;
 use crate::binding::vk_vulkan_1_0::vk_constants::{VkImageLayout, VkIndexType, VkPipelineBindPoint};
-use crate::binding::vk_vulkan_1_0::vk_flags::{VkAccessFlags, VkCommandBufferResetFlags, VkCommandBufferUsageFlags, VkDependencyFlags, VkImageAspectFlags, VkPipelineStageFlags, VkShaderStageFlags};
+use crate::binding::vk_vulkan_1_0::vk_flags::{VkAccessFlags, VkCommandBufferResetFlags, VkCommandBufferUsageFlags, VkDependencyFlags, VkPipelineStageFlags, VkShaderStageFlags};
 use crate::binding::vk_vulkan_1_0::vk_handle::VkHandle;
 use crate::binding::vk_vulkan_1_0::vk_image_memory_barrier::VkImageMemoryBarrier;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::binding::vk_vulkan_1_0::vk_submit_info::VkSubmitInfo;
-use crate::binding::vk_vulkan_1_0::vk_types::{VkBufferCopy, VkBufferImageCopy, VkDeviceSize, VkExtent2D, VkExtent3D, VkImageSubresourceLayers, VkOffset2D, VkOffset3D, VkRect2D, VkViewport};
+use crate::binding::vk_vulkan_1_0::vk_types::{VkBufferCopy, VkBufferImageCopy, VkDeviceSize, VkExtent2D, VkOffset2D, VkRect2D, VkViewport};
 use crate::binding::vk_vulkan_1_3::vk_rendering_attachment_info::VkRenderingAttachmentInfo;
 use crate::binding::vk_vulkan_1_3::vk_rendering_info::VkRenderingInfo;
 use crate::errors::vk_error::VkError;
 use crate::toolkit::buffer::Buffer;
+use crate::toolkit::command::image_copy::{self, BufferImageRegion};
+use crate::toolkit::command::layout_usage::barrier_usages;
 use crate::toolkit::image::Image;
+use crate::toolkit::image_resource::ImageResource;
 use crate::wrappers::{RawCommandBuffer, RawPipeline};
 
 /// Enregistre des commandes pour le GPU, une méthode par commande. Fourni par `CommandPool::allocate_command_buffer`.
@@ -81,12 +84,6 @@ impl CommandBuffer {
     pub fn end_rendering(&self) {
         // SAFETY: voir `CommandBuffer`.
         unsafe { self.vulkan().v1_3().vk_cmd_end_rendering(&self.handle()) };
-    }
-
-    pub fn transition_image_layout(&self, image: &Image, to: VkImageLayout) {
-        let from = image.current_layout();
-        self.do_transition_image_layout(image, from, to);
-        image.set_current_layout(to);
     }
 
     pub fn bind_graphic_pipeline(&self, pipeline: &RawPipeline) {
@@ -169,144 +166,74 @@ impl CommandBuffer {
 
 //Buffer and image copy
 impl CommandBuffer {
-    pub fn transfer_buffer_to_buffer(&self, from: &Buffer, to: &Buffer, copy_size: VkDeviceSize, destination_stage: VkPipelineStageFlags, destination_access: VkAccessFlags) {
+    /// Copie `region`, puis rend le résultat visible à `destination_stage` et `destination_access`. Ne fait rien si sa taille est nulle.
+    ///
+    /// Renvoie `VkError::BufferCopyOutOfBounds` si la région sort d'un des deux buffers. Entre un buffer et lui-même, les deux
+    /// parties ne doivent pas se chevaucher.
+    pub fn transfer_buffer_to_buffer(&self, from: &Buffer, to: &Buffer, region: &VkBufferCopy, destination_stage: VkPipelineStageFlags, destination_access: VkAccessFlags) -> Result<(), VkError> {
+        from.check_copy(region.src_offset, region.size)?;
+        to.check_copy(region.dst_offset, region.size)?;
+        if region.size == 0 {
+            return Ok(());
+        }
+
         let barrier = VkBufferMemoryBarrier::default()
             .src_access_mask(VkAccessFlags::VK_ACCESS_TRANSFER_WRITE_BIT)
             .dst_access_mask(destination_access)
             .src_queue_family_index(VK_QUEUE_FAMILY_IGNORED)
             .dst_queue_family_index(VK_QUEUE_FAMILY_IGNORED)
             .buffer(to.handle())
-            .size(copy_size);
+            .offset(region.dst_offset)
+            .size(region.size);
 
-        // SAFETY: voir `CommandBuffer`.
-        unsafe { self.vulkan().v1_0().vk_cmd_copy_buffer(&self.handle(), from.handle(), to.handle(), &[VkBufferCopy::full(copy_size)]) };
+        // SAFETY: voir `CommandBuffer`. La région est dans les deux buffers, vérifié au-dessus.
+        unsafe { self.vulkan().v1_0().vk_cmd_copy_buffer(&self.handle(), from.handle(), to.handle(), &[*region]) };
         // SAFETY: voir `CommandBuffer`.
         unsafe { self.vulkan().v1_0().vk_cmd_pipeline_barrier(&self.handle(), VkPipelineStageFlags::VK_PIPELINE_STAGE_TRANSFER_BIT, destination_stage, VkDependencyFlags::empty(), &[], &[barrier], &[]) };
+        Ok(())
     }
 
-    pub fn transfer_buffer_to_image(&self, from: &Buffer, to: &Image) {
-        // SAFETY: voir `CommandBuffer`.
-        unsafe {
-            self.vulkan().v1_0().vk_cmd_copy_buffer_to_image(
-                &self.handle(),
-                from.handle(),
-                to.raw_image().handle(),
-                VkImageLayout::VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                &[VkBufferImageCopy {
-                    image_subresource: VkImageSubresourceLayers {
-                        aspect_mask: VkImageAspectFlags::VK_IMAGE_ASPECT_COLOR_BIT,
-                        layer_count: to.raw_image().layers(),
-                        ..Default::default()
-                    },
-                    image_extent: to.raw_image().extent(),
-                    ..Default::default()
-                }],
-            )
-        };
+    /// Remplit le premier niveau de mipmap, toutes couches comprises, avec le début du buffer.
+    ///
+    /// L'image doit être en `TRANSFER_DST_OPTIMAL`. Pour un format qui a une profondeur et un stencil, seule la profondeur est copiée.
+    pub fn transfer_buffer_to_image(&self, from: &Buffer, to: &Image) -> Result<(), VkError> {
+        self.copy_buffer_to_image(from, to, image_copy::full_copy(from, to)?);
+        Ok(())
     }
 
-    pub fn transfer_buffer_to_image_region(&self, from: &Buffer, to: &Image, start_row: u32, row_count: u32, mip_level: u32, mip_width: u32) {
-        // SAFETY: voir `CommandBuffer`.
-        unsafe {
-            self.vulkan().v1_0().vk_cmd_copy_buffer_to_image(
-                &self.handle(),
-                from.handle(),
-                to.raw_image().handle(),
-                VkImageLayout::VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                &[VkBufferImageCopy {
-                    buffer_offset: 0,
-                    buffer_row_length: 0,
-                    buffer_image_height: 0,
-                    image_offset: VkOffset3D::new(0, start_row as i32, 0),
-                    image_extent: VkExtent3D::new(mip_width, row_count, 1),
-                    image_subresource: VkImageSubresourceLayers { aspect_mask: VkImageAspectFlags::VK_IMAGE_ASPECT_COLOR_BIT, layer_count: 1, mip_level, ..Default::default() },
-                }],
-            )
-        };
+    /// Remplit une partie de l'image, pour l'envoyer en plusieurs fois. Mêmes conditions que `transfer_buffer_to_image`.
+    ///
+    /// Un seul buffer peut contenir plusieurs morceaux, chacun à son `buffer_offset`.
+    pub fn transfer_buffer_to_image_region(&self, from: &Buffer, to: &Image, region: &BufferImageRegion) -> Result<(), VkError> {
+        self.copy_buffer_to_image(from, to, image_copy::region_copy(from, to, region)?);
+        Ok(())
+    }
+
+    /// `region` vient d'`image_copy`, qui l'a vérifiée.
+    fn copy_buffer_to_image(&self, from: &Buffer, to: &Image, region: VkBufferImageCopy) {
+        // SAFETY: voir `CommandBuffer`. La région est dans le buffer et dans l'image, qui est dans la bonne disposition.
+        unsafe { self.vulkan().v1_0().vk_cmd_copy_buffer_to_image(&self.handle(), from.handle(), to.handle(), VkImageLayout::VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &[region]) };
     }
 }
 
 //Image transition
 impl CommandBuffer {
-    fn do_transition_image_layout(&self, image: &Image, from: VkImageLayout, to: VkImageLayout) {
-        if from == to {
+    /// Prépare l'image pour son prochain usage : attend ceux d'avant, et change sa disposition si besoin.
+    ///
+    /// À appeler aussi quand la disposition ne change pas, par exemple avant de dessiner à nouveau dans la même image : sans
+    /// barrière, les deux écritures pourraient se mélanger.
+    ///
+    /// Pour une image du swapchain, l'envoi doit attendre le sémaphore de l'acquisition à l'étape où elle sert, en général
+    /// `COLOR_ATTACHMENT_OUTPUT`.
+    pub fn transition_image_layout(&self, image: &dyn ImageResource, to: VkImageLayout) {
+        let from = image.current_layout();
+        let Some(((src_stage, src_access), (dst_stage, dst_access))) = barrier_usages(from, to) else {
             return;
-        }
-
-        let raw_image = image.raw_image();
-        let mut barrier = VkImageMemoryBarrier::transition_layout(raw_image.handle(), raw_image.format(), raw_image.layers(), raw_image.mip_levels(), from, to);
-
-        let (src_stage, dst_stage) = match (from, to) {
-            (VkImageLayout::VK_IMAGE_LAYOUT_UNDEFINED, VkImageLayout::VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL) => {
-                barrier.src_access_mask = VkAccessFlags::empty();
-                barrier.dst_access_mask = VkAccessFlags::VK_ACCESS_TRANSFER_WRITE_BIT;
-                (VkPipelineStageFlags::VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VkPipelineStageFlags::VK_PIPELINE_STAGE_TRANSFER_BIT)
-            }
-            (VkImageLayout::VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VkImageLayout::VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL) => {
-                barrier.src_access_mask = VkAccessFlags::VK_ACCESS_TRANSFER_WRITE_BIT;
-                barrier.dst_access_mask = VkAccessFlags::VK_ACCESS_SHADER_READ_BIT;
-                (VkPipelineStageFlags::VK_PIPELINE_STAGE_TRANSFER_BIT, VkPipelineStageFlags::VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT)
-            }
-            (VkImageLayout::VK_IMAGE_LAYOUT_UNDEFINED, VkImageLayout::VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL) => {
-                barrier.src_access_mask = VkAccessFlags::empty();
-                barrier.dst_access_mask = VkAccessFlags::VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VkAccessFlags::VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
-                (VkPipelineStageFlags::VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VkPipelineStageFlags::VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT)
-            }
-            // Frame 2+: depth attachment reused from a previous frame-in-flight slot.
-            // LOAD_OP_CLEAR will overwrite the content; barrier ensures pipeline ordering.
-            (VkImageLayout::VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, VkImageLayout::VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL) => {
-                barrier.src_access_mask = VkAccessFlags::VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VkAccessFlags::VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
-                barrier.dst_access_mask = VkAccessFlags::VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VkAccessFlags::VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
-                (VkPipelineStageFlags::VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT, VkPipelineStageFlags::VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT)
-            }
-            (VkImageLayout::VK_IMAGE_LAYOUT_UNDEFINED, VkImageLayout::VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL) => {
-                barrier.dst_access_mask = VkAccessFlags::VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-                (VkPipelineStageFlags::VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VkPipelineStageFlags::VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT)
-            }
-            (VkImageLayout::VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VkImageLayout::VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL) => {
-                barrier.src_access_mask = VkAccessFlags::VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-                barrier.dst_access_mask = VkAccessFlags::VK_ACCESS_SHADER_READ_BIT;
-                (VkPipelineStageFlags::VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VkPipelineStageFlags::VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT)
-            }
-            // Frame 2+: geometry color was left in SHADER_READ_ONLY after the UI pass sampled it.
-            (VkImageLayout::VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VkImageLayout::VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL) => {
-                barrier.src_access_mask = VkAccessFlags::VK_ACCESS_SHADER_READ_BIT;
-                barrier.dst_access_mask = VkAccessFlags::VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-                (VkPipelineStageFlags::VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VkPipelineStageFlags::VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT)
-            }
-            // Swapchain image: returned by WSI in PRESENT_SRC after the first presentation.
-            (VkImageLayout::VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VkImageLayout::VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL) => {
-                barrier.src_access_mask = VkAccessFlags::empty();
-                barrier.dst_access_mask = VkAccessFlags::VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-                (VkPipelineStageFlags::VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VkPipelineStageFlags::VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT)
-            }
-            (VkImageLayout::VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VkImageLayout::VK_IMAGE_LAYOUT_PRESENT_SRC_KHR) => {
-                barrier.src_access_mask = VkAccessFlags::VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-                (VkPipelineStageFlags::VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VkPipelineStageFlags::VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT)
-            }
-            // Geometry a écrit la depth (ATTACHMENT_OPTIMAL) → skybox va la lire (READ_ONLY_OPTIMAL)
-            (VkImageLayout::VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, VkImageLayout::VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL) => {
-                barrier.src_access_mask = VkAccessFlags::VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
-                barrier.dst_access_mask = VkAccessFlags::VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT;
-                (VkPipelineStageFlags::VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT, VkPipelineStageFlags::VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT)
-            }
-            // Frame 2+ : depth était en READ_ONLY (fin de frame précédente) → geometry va l'écrire
-            (VkImageLayout::VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL, VkImageLayout::VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL) => {
-                barrier.src_access_mask = VkAccessFlags::VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT;
-                barrier.dst_access_mask = VkAccessFlags::VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VkAccessFlags::VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
-                (VkPipelineStageFlags::VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT, VkPipelineStageFlags::VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT)
-            }
-            _ => {
-                // Conservative full-barrier fallback for any unhandled transition.
-                // ALL_COMMANDS + MEMORY_READ|WRITE is always correct, though not optimal.
-                tracing::warn!("layout_transition: unhandled transition {:?} → {:?}, using full barrier fallback", from, to);
-                barrier.src_access_mask = VkAccessFlags::VK_ACCESS_MEMORY_READ_BIT | VkAccessFlags::VK_ACCESS_MEMORY_WRITE_BIT;
-                barrier.dst_access_mask = VkAccessFlags::VK_ACCESS_MEMORY_READ_BIT | VkAccessFlags::VK_ACCESS_MEMORY_WRITE_BIT;
-                (VkPipelineStageFlags::VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VkPipelineStageFlags::VK_PIPELINE_STAGE_ALL_COMMANDS_BIT)
-            }
         };
 
+        let barrier = VkImageMemoryBarrier::transition_layout(image.handle(), image.format(), image.layers(), image.mip_levels(), from, to).src_access_mask(src_access).dst_access_mask(dst_access);
         // SAFETY: voir `CommandBuffer`.
         unsafe { self.vulkan().v1_0().vk_cmd_pipeline_barrier(&self.handle(), src_stage, dst_stage, VkDependencyFlags::empty(), &[], &[], &[barrier]) };
+        image.tracked_layout().set(to);
     }
 }
