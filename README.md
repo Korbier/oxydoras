@@ -8,7 +8,8 @@ Un moteur de rendu 3D en Rust, sur Vulkan. Le projet est avant tout pédagogique
 | --- | --- |
 | `oxydoras-vulkan` | L'accès à Vulkan, en trois couches (voir plus bas) |
 | `oxydoras-ext-vma` | Le binding de [Vulkan Memory Allocator](https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator) (VMA), la bibliothèque C++ d'AMD qui gère la mémoire du GPU. Il ne dépend pas de `oxydoras-vulkan` |
-| `oxydoras-vulkan/tests` | Les tests, qui servent aussi d'exemples. À lire dans l'ordre : le binding d'abord, puis les wrappers et toolkit |
+| `oxydoras-vulkan/tests` | Les tests : une fonctionnalité à la fois, sans fenêtre. À lire dans l'ordre : le binding d'abord, puis les wrappers et toolkit |
+| `oxydoras-example` | Les [exemples](oxydoras-example/README.md) : de petits programmes complets, pour apprendre à se servir du moteur |
 | `tools/verif-binding` | L'outil qui compare le binding au registre officiel de Khronos |
 | `constats` | Les relectures du code, par date |
 
@@ -31,10 +32,10 @@ cargo test --workspace
 
 Les tests demandent aussi les validation layers, fournies par le [SDK Vulkan](https://vulkan.lunarg.com/). Leur [mode d'emploi](oxydoras-vulkan/tests/README.md) détaille l'installation, y compris sans GPU.
 
-Sous Windows, cet exemple affiche un triangle dans une fenêtre :
+Sous Windows, cet exemple affiche un triangle dans une fenêtre. Les autres sont dans [`oxydoras-example`](oxydoras-example/README.md) :
 
 ```sh
-cargo run -p oxydoras-vulkan --example triangle
+cargo run -p oxydoras-example --example 001_triangle_toolkit
 ```
 
 ## Avant de proposer une modification

@@ -24,7 +24,8 @@
 //!    [`CommandBuffer`](command::command_buffer::CommandBuffer) qu'il fournit. Une [`Queue`](context::queue::Queue) du device
 //!    les envoie au GPU.
 //!
-//! Les tests `014` à `019`, puis `022` à `029`, montrent chaque étape.
+//! L'exemple `001_triangle_toolkit` d'`oxydoras-example` les enchaîne dans un petit programme. Les tests `014` à `019`, puis `022`
+//! à `029`, montrent chaque étape séparément.
 //!
 //! # Durée de vie
 //!

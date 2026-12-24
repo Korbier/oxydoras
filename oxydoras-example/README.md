@@ -1,0 +1,36 @@
+# Exemples d'Oxydoras
+
+De petits programmes complets, pour apprendre à se servir du moteur. Chacun ouvre une fenêtre et montre une fonctionnalité. Les [tests](../oxydoras-vulkan/tests/README.md), eux, vérifient chaque brique séparément, sans fenêtre.
+
+| Exemple | Couche | Ce qu'il montre |
+| --- | --- | --- |
+| `000_triangle_binding` | binding | Un triangle avec les fonctions de Vulkan seules, pour voir tout ce que le moteur fait à ta place |
+| `001_triangle_toolkit` | toolkit | Un triangle avec `Context`, `SwapChain` et `Pipeline` : deux frames en vol, `acquire`, `submit`, `present`, changement de taille et fenêtre réduite |
+
+Les numéros vont du plus simple au plus évolué. Pour écrire ton propre programme, pars du dernier.
+
+## Lancer un exemple
+
+Il faut Windows, car le binding ne sait pas encore créer de surface ailleurs, et un pilote Vulkan 1.3.
+
+```sh
+cargo run -p oxydoras-example --example 001_triangle_toolkit
+```
+
+Les exemples activent les validation layers, fournies par le [SDK Vulkan](https://vulkan.lunarg.com/). Sans le SDK, ajoute `--release` : `001_triangle_toolkit` s'en passe alors. `000_triangle_binding` en a toujours besoin.
+
+## Ajouter un exemple
+
+Règle du projet : une nouvelle fonctionnalité du moteur, un nouvel exemple.
+
+1. Crée un dossier avec le numéro suivant, comme `examples/002_mon_sujet/main.rs` : cargo le trouve tout seul. Les exemples existants gardent leur numéro.
+2. Mets ses shaders dans le même dossier, `.spv` compris, pour qu'il se lise sans chercher ailleurs.
+3. Ajoute une ligne au tableau ci-dessus.
+
+Après une modification des shaders, régénère les `.spv` (SDK Vulkan, ou paquet `glslang-tools`) :
+
+```sh
+cd oxydoras-example/examples/001_triangle_toolkit/shaders
+glslangValidator -V triangle.vert -o triangle.vert.spv
+glslangValidator -V triangle.frag -o triangle.frag.spv
+```
