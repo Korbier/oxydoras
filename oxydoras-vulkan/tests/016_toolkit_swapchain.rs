@@ -80,15 +80,7 @@ fn cree_et_recree_un_swapchain() -> Result<(), VkError> {
     let (physical_device, description) = DeviceSelector::select(&instance, Some(&surface), &demande)?;
     let device = Device::new(physical_device, &description)?;
 
-    let description = SwapChainDescription {
-        width: 64,
-        height: 64,
-        vsync: true,
-        frame_count: 2,
-        present_queue_family: description.present_queue_family,
-        graphic_queue_family: description.graphic_queue_family,
-        old_swap_chain: None,
-    };
+    let description = SwapChainDescription { width: 64, height: 64, vsync: true, frame_count: 2, old_swap_chain: None };
     let ancien = SwapChain::new(&device, &surface, &description)?;
     assert_eq!(ancien.raw_swap_chain().present_mode(), VkPresentModeKHR::VK_PRESENT_MODE_FIFO_KHR);
 

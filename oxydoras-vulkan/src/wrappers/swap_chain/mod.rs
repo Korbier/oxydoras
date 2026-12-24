@@ -48,7 +48,7 @@ pub struct RawSwapChain {
     vk_handle: VkNonDispatchableHandle,
     device: Arc<RawDevice>,
     /// Vulkan demande que la surface survive au swapchain.
-    _surface: Arc<RawSurface>,
+    surface: Arc<RawSurface>,
 
     surface_format: VkSurfaceFormatKHR,
     present_mode: VkPresentModeKHR,
@@ -97,7 +97,7 @@ impl RawSwapChain {
         let mut swap_chain = Self {
             vk_handle,
             device: Arc::clone(device),
-            _surface: Arc::clone(surface),
+            surface: Arc::clone(surface),
             surface_format: description.surface_format,
             present_mode: description.present_mode,
             image_extent: description.image_extent,
@@ -129,6 +129,15 @@ impl Drop for RawSwapChain {
 impl RawSwapChain {
     pub(crate) fn device(&self) -> &Arc<RawDevice> {
         &self.device
+    }
+
+    pub(crate) fn surface(&self) -> &Arc<RawSurface> {
+        &self.surface
+    }
+
+    /// Vrai s'il a servi d'`old_swapchain` : il ne donne plus d'image, et ne peut pas être remplacé une seconde fois.
+    pub fn is_replaced(&self) -> bool {
+        self.replaced.get()
     }
 
     pub fn surface_format(&self) -> VkSurfaceFormatKHR {

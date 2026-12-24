@@ -33,6 +33,7 @@ Chaque test est aussi un exemple : il montre comment se servir du binding, puis 
 | `026_dessin_indirect.rs` | Dessiner plusieurs objets en une commande, avec des paramètres que le GPU lit dans un buffer, et une couleur donnée par push constant |
 | `027_pipeline.rs` | Créer des pipelines avec toolkit : ce que font la profondeur et l'ordre des sommets, partager un layout, et comprendre un refus |
 | `028_descriptor_sets.rs` | Donner des buffers et des textures aux shaders : `link` avec ses propres types, tableaux, décalages dynamiques, bindless, et réutiliser un pool |
+| `029_frames.rs` | Tout créer avec le `Context` de toolkit, puis enchaîner les frames : deux en vol, `acquire`, `submit`, `present`, changement de taille et fenêtre réduite |
 
 Les numéros vont du plus simple au plus évolué : pour découvrir le binding, lis-les dans l'ordre.
 
@@ -50,7 +51,7 @@ cargo test -p oxydoras-vulkan
 
 - Le nom du fichier varie selon la version de Mesa (`lvp_icd.x86_64.json` par exemple).
 - Sans `VK_DRIVER_FILES`, les tests utilisent le premier GPU de la machine. C'est utile aussi : lavapipe tolère des erreurs qu'un vrai pilote ne pardonne pas.
-- Sous Windows, le [SDK Vulkan](https://vulkan.lunarg.com/) fournit les validation layers, et les tests utilisent alors ton GPU. Le test de présentation de `007_swapchain.rs` et ceux de `015_wrappers_swapchain.rs` et `016_toolkit_swapchain.rs` sont ignorés, avec un message, si le pilote ne propose pas `VK_EXT_headless_surface`.
+- Sous Windows, le [SDK Vulkan](https://vulkan.lunarg.com/) fournit les validation layers, et les tests utilisent alors ton GPU. Le test de présentation de `007_swapchain.rs` et ceux de `015_wrappers_swapchain.rs`, `016_toolkit_swapchain.rs` et `029_frames.rs` sont ignorés, avec un message, si le pilote ne propose pas `VK_EXT_headless_surface`.
 - cargo s'arrête au premier fichier en échec. Pour tous les lancer quand même : `cargo test -p oxydoras-vulkan --no-fail-fast`
 - Pour un seul fichier, avec ses messages : `cargo test -p oxydoras-vulkan --test 000_instance -- --nocapture`
 

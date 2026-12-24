@@ -7,6 +7,7 @@ use crate::wrappers::RawDevice;
 #[derive(Debug)]
 pub struct RawQueue {
     vk_handle: VkHandle,
+    queue_family_index: u32,
     device: Arc<RawDevice>,
 }
 
@@ -21,7 +22,7 @@ impl RawQueue {
         // SAFETY: le device a créé une queue de cette famille, vérifié au-dessus.
         unsafe { device.vulkan().v1_0().vk_get_device_queue(&device.handle(), queue_family_index, 0, &mut vk_handle) };
 
-        Ok(Self { vk_handle, device: Arc::clone(device) })
+        Ok(Self { vk_handle, queue_family_index, device: Arc::clone(device) })
     }
 
     pub(crate) fn device(&self) -> &Arc<RawDevice> {
@@ -30,6 +31,10 @@ impl RawQueue {
 
     pub fn handle(&self) -> VkHandle {
         self.vk_handle
+    }
+
+    pub fn queue_family_index(&self) -> u32 {
+        self.queue_family_index
     }
 
     pub fn wait_idle(&self) -> Result<(), VkError> {
