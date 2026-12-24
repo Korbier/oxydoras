@@ -9,10 +9,7 @@ use crate::binding::vk_vulkan_1_0::vk_flags::VkBufferUsageFlags;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::binding::vk_vulkan_1_0::vk_types::{VkDeviceSize, VkMemoryRequirements};
 use crate::errors::vk_error::VkError;
-use crate::wrappers::allocation::{MemoryAccess, RawAllocation};
-use crate::wrappers::allocator::RawAllocator;
-use crate::wrappers::device::RawDevice;
-use crate::wrappers::device_memory::RawDeviceMemory;
+use crate::wrappers::{MemoryAccess, RawAllocation, RawAllocator, RawDevice, RawDeviceMemory};
 
 #[derive(Debug, Clone, Copy)]
 pub struct RawBufferDescription {

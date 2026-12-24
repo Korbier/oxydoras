@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::errors::vk_error::VkError;
-use crate::wrappers::instance::RawInstance;
+use crate::wrappers::RawInstance;
 
 #[derive(Debug)]
 pub struct RawSurface {

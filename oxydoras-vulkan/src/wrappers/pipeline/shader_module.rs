@@ -2,7 +2,7 @@ use std::sync::Arc;
 use crate::binding::vk_vulkan_1_0::vk_flags::VkShaderStageFlags;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::binding::vk_vulkan_1_0::vk_shader_module_create_info::VkShaderModuleCreateInfo;
-use crate::wrappers::device::RawDevice;
+use crate::wrappers::RawDevice;
 use crate::binding::vk_vulkan_1_0::vk_constants::VkResult;
 use crate::errors::vk_error::VkError;
 

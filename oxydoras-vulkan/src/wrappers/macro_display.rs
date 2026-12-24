@@ -1,7 +1,7 @@
 /// Affiche un wrapper avec son nom et son handle, par exemple `RawBuffer[@...]`.
 macro_rules! impl_display {
-    ($module:ident::$type:ident) => {
-        impl std::fmt::Display for crate::wrappers::$module::$type {
+    ($type:ident) => {
+        impl std::fmt::Display for crate::wrappers::$type {
             fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
                 write!(f, "{}[@{:?}]", stringify!($type), self.handle())
             }
@@ -9,28 +9,28 @@ macro_rules! impl_display {
     };
 }
 
-impl_display!(allocation::RawAllocation);
-impl_display!(allocator::RawAllocator);
-impl_display!(buffer::RawBuffer);
-impl_display!(command_buffer::RawCommandBuffer);
-impl_display!(command_pool::RawCommandPool);
-impl_display!(debugger::RawDebugger);
-impl_display!(descriptor_pool::RawDescriptorPool);
-impl_display!(descriptor_set::RawDescriptorSet);
-impl_display!(descriptor_set_layout::RawDescriptorSetLayout);
-impl_display!(device::RawDevice);
-impl_display!(device_memory::RawDeviceMemory);
-impl_display!(fence::RawFence);
-impl_display!(image::RawImage);
-impl_display!(image_view::RawImageView);
-impl_display!(instance::RawInstance);
-impl_display!(physical_device::RawPhysicalDevice);
-impl_display!(pipeline::RawPipeline);
-impl_display!(pipeline_layout::RawPipelineLayout);
-impl_display!(queue::RawQueue);
-impl_display!(sampler::RawSampler);
-impl_display!(semaphore::RawSemaphore);
-impl_display!(shader_module::RawShaderModule);
-impl_display!(surface::RawSurface);
-impl_display!(swap_chain::RawSwapChain);
-impl_display!(swap_chain_image::RawSwapChainImage);
+impl_display!(RawAllocation);
+impl_display!(RawAllocator);
+impl_display!(RawBuffer);
+impl_display!(RawCommandBuffer);
+impl_display!(RawCommandPool);
+impl_display!(RawDebugger);
+impl_display!(RawDescriptorPool);
+impl_display!(RawDescriptorSet);
+impl_display!(RawDescriptorSetLayout);
+impl_display!(RawDevice);
+impl_display!(RawDeviceMemory);
+impl_display!(RawFence);
+impl_display!(RawImage);
+impl_display!(RawImageView);
+impl_display!(RawInstance);
+impl_display!(RawPhysicalDevice);
+impl_display!(RawPipeline);
+impl_display!(RawPipelineLayout);
+impl_display!(RawQueue);
+impl_display!(RawSampler);
+impl_display!(RawSemaphore);
+impl_display!(RawShaderModule);
+impl_display!(RawSurface);
+impl_display!(RawSwapChain);
+impl_display!(RawSwapChainImage);

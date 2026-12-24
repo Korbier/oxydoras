@@ -24,12 +24,7 @@ use oxydoras_vulkan::toolkit::buffer::Buffer;
 use oxydoras_vulkan::toolkit::context::device::{Device, DeviceDescription};
 use oxydoras_vulkan::toolkit::context::physical_device::PhysicalDevice;
 use oxydoras_vulkan::toolkit::image::Image;
-use oxydoras_vulkan::wrappers::allocation::MemoryAccess;
-use oxydoras_vulkan::wrappers::buffer::RawBufferDescription;
-use oxydoras_vulkan::wrappers::debugger::{RawDebugger, RawDebuggerDescription};
-use oxydoras_vulkan::wrappers::image::RawImageDescription;
-use oxydoras_vulkan::wrappers::image_view::RawImageViewDescription;
-use oxydoras_vulkan::wrappers::instance::{RawInstance, RawInstanceDescription};
+use oxydoras_vulkan::wrappers::{MemoryAccess, RawBufferDescription, RawDebugger, RawDebuggerDescription, RawImageDescription, RawImageViewDescription, RawInstance, RawInstanceDescription};
 
 /// Les fautes signalées par les validation layers.
 static MESSAGES: Mutex<Vec<String>> = Mutex::new(Vec::new());

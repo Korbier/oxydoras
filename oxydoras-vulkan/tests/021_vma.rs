@@ -19,13 +19,9 @@ use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkExtent2D, Vk
 use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::toolkit::context::device::{Device, DeviceDescription};
 use oxydoras_vulkan::toolkit::context::physical_device::PhysicalDevice;
-use oxydoras_vulkan::wrappers::allocation::MemoryAccess;
-use oxydoras_vulkan::wrappers::allocator::{RawAllocator, RawAllocatorDescription};
-use oxydoras_vulkan::wrappers::buffer::{RawBuffer, RawBufferDescription};
-use oxydoras_vulkan::wrappers::debugger::{RawDebugger, RawDebuggerDescription};
-use oxydoras_vulkan::wrappers::device_memory::{RawDeviceMemory, RawDeviceMemoryDescription};
-use oxydoras_vulkan::wrappers::image::{RawImage, RawImageDescription};
-use oxydoras_vulkan::wrappers::instance::{RawInstance, RawInstanceDescription};
+use oxydoras_vulkan::wrappers::{
+    MemoryAccess, RawAllocator, RawAllocatorDescription, RawBuffer, RawBufferDescription, RawDebugger, RawDebuggerDescription, RawDeviceMemory, RawDeviceMemoryDescription, RawImage, RawImageDescription, RawInstance, RawInstanceDescription,
+};
 
 /// Les fautes signalées par les validation layers.
 static MESSAGES: Mutex<Vec<String>> = Mutex::new(Vec::new());

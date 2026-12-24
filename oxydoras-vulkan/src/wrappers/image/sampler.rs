@@ -4,7 +4,7 @@ use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchable
 use crate::binding::vk_vulkan_1_0::vk_sampler_create_info::VkSamplerCreateInfo;
 use crate::binding::vk_vulkan_1_0::vk_types::VkBool32;
 use crate::errors::vk_error::VkError;
-use crate::wrappers::device::RawDevice;
+use crate::wrappers::RawDevice;
 
 /// Par défaut : filtrage linéaire, texture répétée, tous les niveaux de mipmap, ni anisotropie ni comparaison.
 #[derive(Debug, Clone, Copy)]

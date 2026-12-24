@@ -6,7 +6,7 @@ use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchable
 use crate::binding::vk_vulkan_1_2::vk_descriptor_set_layout_binding_flags_create_info::VkDescriptorSetLayoutBindingFlagsCreateInfo;
 use crate::binding::vk_vulkan_1_2::vk_flags::VkDescriptorBindingFlags;
 use crate::errors::vk_error::VkError;
-use crate::wrappers::device::RawDevice;
+use crate::wrappers::RawDevice;
 use std::sync::Arc;
 
 #[derive(Debug, Default, Clone, Copy)]

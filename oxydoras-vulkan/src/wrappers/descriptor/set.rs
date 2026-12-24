@@ -1,6 +1,6 @@
 use std::sync::Arc;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
-use crate::wrappers::descriptor_pool::RawDescriptorPool;
+use crate::wrappers::RawDescriptorPool;
 
 /// Fourni par un `RawDescriptorPool`. Pas de `Drop` : le pool le libère quand il est détruit.
 #[derive(Debug)]

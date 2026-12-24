@@ -29,24 +29,11 @@ use oxydoras_vulkan::binding::vk_vulkan_1_3::vk_physical_device_synchronization_
 use oxydoras_vulkan::binding::vk_vulkan_1_2::vk_flags::VkDescriptorBindingFlags;
 use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::toolkit::context::physical_device::PhysicalDevice;
-use oxydoras_vulkan::wrappers::allocation::MemoryAccess;
-use oxydoras_vulkan::wrappers::buffer::{RawBuffer, RawBufferDescription};
-use oxydoras_vulkan::wrappers::command_pool::{RawCommandPool, RawCommandPoolDescription};
-use oxydoras_vulkan::wrappers::debugger::{RawDebugger, RawDebuggerDescription};
-use oxydoras_vulkan::wrappers::descriptor_pool::{RawDescriptorPool, RawDescriptorPoolDescription};
-use oxydoras_vulkan::wrappers::descriptor_set_layout::{RawDescriptorSetLayout, RawDescriptorSetLayoutDescription};
-use oxydoras_vulkan::wrappers::device::{RawDevice, RawDeviceDescription};
-use oxydoras_vulkan::wrappers::device_memory::{RawDeviceMemory, RawDeviceMemoryDescription};
-use oxydoras_vulkan::wrappers::fence::{RawFence, RawFenceDescription};
-use oxydoras_vulkan::wrappers::image::{RawImage, RawImageDescription};
-use oxydoras_vulkan::wrappers::image_view::{RawImageView, RawImageViewDescription};
-use oxydoras_vulkan::wrappers::instance::{RawInstance, RawInstanceDescription};
-use oxydoras_vulkan::wrappers::pipeline::{RawPipeline, RawPipelineDescription};
-use oxydoras_vulkan::wrappers::pipeline_layout::{RawPipelineLayout, RawPipelineLayoutDescription};
-use oxydoras_vulkan::wrappers::queue::RawQueue;
-use oxydoras_vulkan::wrappers::sampler::{RawSampler, RawSamplerDescription};
-use oxydoras_vulkan::wrappers::semaphore::RawSemaphore;
-use oxydoras_vulkan::wrappers::shader_module::{RawShaderModule, RawShaderModuleDescription};
+use oxydoras_vulkan::wrappers::{
+    MemoryAccess, RawBuffer, RawBufferDescription, RawCommandPool, RawCommandPoolDescription, RawDebugger, RawDebuggerDescription, RawDescriptorPool, RawDescriptorPoolDescription, RawDescriptorSetLayout, RawDescriptorSetLayoutDescription,
+    RawDevice, RawDeviceDescription, RawDeviceMemory, RawDeviceMemoryDescription, RawFence, RawFenceDescription, RawImage, RawImageDescription, RawImageView, RawImageViewDescription, RawInstance, RawInstanceDescription, RawPipeline,
+    RawPipelineDescription, RawPipelineLayout, RawPipelineLayoutDescription, RawQueue, RawSampler, RawSamplerDescription, RawSemaphore, RawShaderModule, RawShaderModuleDescription,
+};
 
 const VERTEX_SHADER: &[u8] = include_bytes!("shaders/triangle.vert.spv");
 const FRAGMENT_SHADER: &[u8] = include_bytes!("shaders/triangle.frag.spv");

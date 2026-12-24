@@ -3,7 +3,7 @@ use crate::binding::vk_extension::vk_khr_surface::vk_surface_format_khr::VkSurfa
 use crate::binding::vk_extension::vk_khr_surface::vk_types::VkPresentModeKHR;
 use crate::errors::vk_error::VkError;
 use crate::toolkit::context::physical_device::PhysicalDevice;
-use crate::wrappers::surface::RawSurface;
+use crate::wrappers::RawSurface;
 
 /// Ce que la surface accepte avec ce GPU. À relire après un changement de taille de la fenêtre.
 #[derive(Debug, Default)]

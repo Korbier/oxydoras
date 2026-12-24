@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use crate::binding::vk_vulkan_1_0::vk_image_view_create_info::{VkImageSubresourceRange, VkImageViewCreateInfo};
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
-use crate::wrappers::image::RawImage;
+use crate::wrappers::RawImage;
 use crate::binding::vk_vulkan_1_0::vk_constants::{VkImageViewType, VkResult};
 use crate::errors::vk_error::VkError;
 

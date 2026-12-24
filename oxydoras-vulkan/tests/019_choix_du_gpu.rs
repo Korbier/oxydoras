@@ -26,9 +26,7 @@ use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::toolkit::context::device::{Device, DeviceDescription};
 use oxydoras_vulkan::toolkit::context::device_selector::DeviceSelector;
 use oxydoras_vulkan::toolkit::context::physical_device::PhysicalDevice;
-use oxydoras_vulkan::wrappers::command_pool::{RawCommandPool, RawCommandPoolDescription};
-use oxydoras_vulkan::wrappers::debugger::{RawDebugger, RawDebuggerDescription};
-use oxydoras_vulkan::wrappers::instance::{RawInstance, RawInstanceDescription};
+use oxydoras_vulkan::wrappers::{RawCommandPool, RawCommandPoolDescription, RawDebugger, RawDebuggerDescription, RawInstance, RawInstanceDescription};
 
 /// Les fautes signalées par les validation layers.
 static MESSAGES: Mutex<Vec<String>> = Mutex::new(Vec::new());

@@ -1,3 +1,9 @@
+mod sampler;
+mod view;
+
+pub use sampler::{RawSampler, RawSamplerDescription};
+pub use view::{RawImageView, RawImageViewDescription};
+
 use std::fmt::Debug;
 use std::ptr;
 use std::sync::Arc;
@@ -9,10 +15,7 @@ use crate::binding::vk_vulkan_1_0::vk_flags::{VkImageCreateFlags, VkImageUsageFl
 use crate::binding::vk_vulkan_1_0::vk_image_create_info::VkImageCreateInfo;
 use crate::binding::vk_vulkan_1_0::vk_types::{VkDeviceSize, VkExtent3D, VkMemoryRequirements};
 use crate::errors::vk_error::VkError;
-use crate::wrappers::allocation::{MemoryAccess, RawAllocation};
-use crate::wrappers::allocator::RawAllocator;
-use crate::wrappers::device::RawDevice;
-use crate::wrappers::device_memory::RawDeviceMemory;
+use crate::wrappers::{MemoryAccess, RawAllocation, RawAllocator, RawDevice, RawDeviceMemory};
 
 #[derive(Debug, Clone, Copy)]
 pub struct RawImageDescription {

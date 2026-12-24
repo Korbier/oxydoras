@@ -9,9 +9,7 @@ use crate::errors::vk_error::VkError;
 use crate::toolkit::context::device::Device;
 use crate::toolkit::swap_chain::swap_chain_selector::SwapChainSelector;
 use crate::toolkit::swap_chain::swap_chain_support_details::SwapChainSupportDetails;
-use crate::wrappers::surface::RawSurface;
-use crate::wrappers::swap_chain::{RawSwapChain, RawSwapChainDescription};
-use crate::wrappers::swap_chain_image::RawSwapChainImage;
+use crate::wrappers::{RawSurface, RawSwapChain, RawSwapChainDescription, RawSwapChainImage};
 
 #[derive(Clone, Copy, Debug)]
 pub struct SwapChainDescription<'a> {

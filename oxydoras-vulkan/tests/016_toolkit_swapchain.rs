@@ -27,9 +27,7 @@ use oxydoras_vulkan::toolkit::context::device_selector::DeviceSelector;
 use oxydoras_vulkan::toolkit::swap_chain::swap_chain_selector::SwapChainSelector;
 use oxydoras_vulkan::toolkit::swap_chain::swap_chain_support_details::SwapChainSupportDetails;
 use oxydoras_vulkan::toolkit::swap_chain::{SwapChain, SwapChainDescription};
-use oxydoras_vulkan::wrappers::debugger::{RawDebugger, RawDebuggerDescription};
-use oxydoras_vulkan::wrappers::instance::{RawInstance, RawInstanceDescription};
-use oxydoras_vulkan::wrappers::surface::RawSurface;
+use oxydoras_vulkan::wrappers::{RawDebugger, RawDebuggerDescription, RawInstance, RawInstanceDescription, RawSurface};
 
 /// Les fautes signalées par les validation layers.
 static MESSAGES: Mutex<Vec<String>> = Mutex::new(Vec::new());

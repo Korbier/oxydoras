@@ -32,15 +32,10 @@ use oxydoras_vulkan::toolkit::context::device::{Device, DeviceDescription};
 use oxydoras_vulkan::toolkit::context::physical_device::PhysicalDevice;
 use oxydoras_vulkan::toolkit::image::Image;
 use oxydoras_vulkan::toolkit::shader_module::ShaderModule;
-use oxydoras_vulkan::wrappers::allocation::MemoryAccess;
-use oxydoras_vulkan::wrappers::buffer::RawBufferDescription;
-use oxydoras_vulkan::wrappers::command_pool::{RawCommandPool, RawCommandPoolDescription};
-use oxydoras_vulkan::wrappers::debugger::{RawDebugger, RawDebuggerDescription};
-use oxydoras_vulkan::wrappers::fence::{RawFence, RawFenceDescription};
-use oxydoras_vulkan::wrappers::image::RawImageDescription;
-use oxydoras_vulkan::wrappers::instance::{RawInstance, RawInstanceDescription};
-use oxydoras_vulkan::wrappers::pipeline::{RawPipeline, RawPipelineDescription};
-use oxydoras_vulkan::wrappers::pipeline_layout::{RawPipelineLayout, RawPipelineLayoutDescription};
+use oxydoras_vulkan::wrappers::{
+    MemoryAccess, RawBufferDescription, RawCommandPool, RawCommandPoolDescription, RawDebugger, RawDebuggerDescription, RawFence, RawFenceDescription, RawImageDescription, RawInstance, RawInstanceDescription, RawPipeline,
+    RawPipelineDescription, RawPipelineLayout, RawPipelineLayoutDescription,
+};
 
 const VERTEX_SHADER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/shaders/triangle.vert.spv");
 const FRAGMENT_SHADER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/shaders/triangle.frag.spv");

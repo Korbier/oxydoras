@@ -6,7 +6,7 @@ use crate::binding::vk_vulkan_1_0::vk_constants::VkResult;
 use crate::binding::vk_vulkan_1_0::vk_handle::VkHandle;
 use crate::binding::vk_vulkan_1_0::vk_instance_create_info::VkInstanceCreateInfo;
 use crate::errors::vk_error::VkError;
-use crate::wrappers::debugger::RawDebuggerDescription;
+use crate::wrappers::RawDebuggerDescription;
 
 pub struct RawInstanceDescription<'a> {
     pub enabled_extension: Vec<VkName<'a>>,

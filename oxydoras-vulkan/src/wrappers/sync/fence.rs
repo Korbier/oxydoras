@@ -5,7 +5,7 @@ use crate::binding::vk_vulkan_1_0::vk_flags::VkFenceCreateFlags;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::binding::vk_vulkan_1_0::vk_types::VkBool32;
 use crate::errors::vk_error::VkError;
-use crate::wrappers::device::RawDevice;
+use crate::wrappers::RawDevice;
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct RawFenceDescription {

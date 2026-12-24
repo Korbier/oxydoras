@@ -11,8 +11,7 @@ use crate::binding::vk_vulkan_1_2::vk_physical_device_descriptor_indexing_featur
 use crate::binding::vk_vulkan_1_3::vk_physical_device_dynamic_rendering_features::VkPhysicalDeviceDynamicRenderingFeatures;
 use crate::binding::vk_vulkan_1_3::vk_physical_device_synchronization_2_features::VkPhysicalDeviceSynchronization2Features;
 use crate::errors::vk_error::VkError;
-use crate::wrappers::instance::RawInstance;
-use crate::wrappers::physical_device::RawPhysicalDevice;
+use crate::wrappers::{RawInstance, RawPhysicalDevice};
 
 /// Priorités des queues : `static` pour que le pointeur reste valide jusqu'à `vkCreateDevice`.
 static QUEUE_PRIORITIES: [f32; 1] = [1.0];

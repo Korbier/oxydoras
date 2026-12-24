@@ -4,8 +4,7 @@ use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchable
 use crate::binding::vk_vulkan_1_0::vk_pipeline_layout_create_info::VkPipelineLayoutCreateInfo;
 use crate::binding::vk_vulkan_1_0::vk_types::VkPushConstantRange;
 use crate::errors::vk_error::VkError;
-use crate::wrappers::descriptor_set_layout::RawDescriptorSetLayout;
-use crate::wrappers::device::RawDevice;
+use crate::wrappers::{RawDescriptorSetLayout, RawDevice};
 
 #[derive(Debug, Clone, Copy)]
 pub struct RawPipelineLayoutDescription<'a> {

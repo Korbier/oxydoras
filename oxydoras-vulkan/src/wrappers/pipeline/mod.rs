@@ -1,3 +1,9 @@
+mod layout;
+mod shader_module;
+
+pub use layout::{RawPipelineLayout, RawPipelineLayoutDescription};
+pub use shader_module::{RawShaderModule, RawShaderModuleDescription};
+
 use std::sync::Arc;
 use crate::binding::vk_vulkan_1_0::vk_constants::{VkCompareOp, VkDynamicState, VkFormat};
 use crate::binding::vk_vulkan_1_0::vk_flags::VkCullModeFlags;
@@ -16,9 +22,7 @@ use crate::binding::vk_vulkan_1_0::vk_pipeline_viewport_state_create_info::VkPip
 use crate::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkExtent2D, VkRect2D, VkViewport};
 use crate::binding::vk_vulkan_1_3::vk_pipeline_rendering_create_info::VkPipelineRenderingCreateInfo;
 use crate::errors::vk_error::VkError;
-use crate::wrappers::device::RawDevice;
-use crate::wrappers::pipeline_layout::RawPipelineLayout;
-use crate::wrappers::shader_module::RawShaderModule;
+use crate::wrappers::RawDevice;
 
 #[derive(Debug)]
 pub struct RawPipelineDescription<'a> {
