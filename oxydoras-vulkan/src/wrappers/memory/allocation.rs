@@ -10,7 +10,7 @@ use crate::binding::vk_vulkan_1_0::vk_flags::VkMemoryPropertyFlags;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::binding::vk_vulkan_1_0::vk_types::VkDeviceSize;
 use crate::errors::vk_error::VkError;
-use crate::wrappers::allocator::RawAllocator;
+use crate::wrappers::RawAllocator;
 
 /// Qui accède à la mémoire d'un buffer ou d'une image. VMA en déduit, avec l'usage de la ressource, la mémoire qui convient.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

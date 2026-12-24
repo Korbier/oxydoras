@@ -5,8 +5,7 @@ use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchable
 use crate::binding::vk_vulkan_1_0::vk_types::VkDeviceSize;
 use crate::errors::vk_error::VkError;
 use crate::toolkit::context::device::Device;
-use crate::wrappers::allocation::RawAllocation;
-use crate::wrappers::buffer::{RawBuffer, RawBufferDescription};
+use crate::wrappers::{RawAllocation, RawBuffer, RawBufferDescription};
 
 /// Un buffer et sa mémoire, une portion d'un bloc partagé avec d'autres ressources.
 #[derive(Debug)]

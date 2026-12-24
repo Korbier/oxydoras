@@ -4,7 +4,7 @@ use crate::binding::vk_vulkan_1_0::vk_flags::VkImageAspectFlags;
 use crate::binding::vk_vulkan_1_0::vk_image_view_create_info::{VkImageSubresourceRange, VkImageViewCreateInfo};
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::errors::vk_error::VkError;
-use crate::wrappers::swap_chain::RawSwapChain;
+use crate::wrappers::RawSwapChain;
 
 /// Une image du swapchain et sa vue.
 ///

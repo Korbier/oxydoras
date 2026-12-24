@@ -8,7 +8,7 @@ use crate::binding::vk_vulkan_1_0::vk_memory_allocation_info::VkMemoryAllocateIn
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::binding::vk_vulkan_1_0::vk_types::{VkDeviceSize, VkMemoryRequirements};
 use crate::errors::vk_error::VkError;
-use crate::wrappers::device::RawDevice;
+use crate::wrappers::RawDevice;
 
 /// Le choix du type de mémoire revient à l'appelant, voir `PhysicalDevice::find_memory_type` dans toolkit.
 #[derive(Debug, Clone, Copy)]

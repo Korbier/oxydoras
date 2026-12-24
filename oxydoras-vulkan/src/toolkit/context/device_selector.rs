@@ -3,8 +3,7 @@ use crate::binding::vk_vulkan_1_0::vk_physical_device_properties::VkPhysicalDevi
 use crate::errors::vk_error::VkError;
 use crate::toolkit::context::device::DeviceDescription;
 use crate::toolkit::context::physical_device::PhysicalDevice;
-use crate::wrappers::instance::RawInstance;
-use crate::wrappers::surface::RawSurface;
+use crate::wrappers::{RawInstance, RawSurface};
 
 pub struct DeviceSelector;
 

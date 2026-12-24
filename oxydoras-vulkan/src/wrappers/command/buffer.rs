@@ -1,6 +1,6 @@
 use std::sync::Arc;
 use crate::binding::vk_vulkan_1_0::vk_handle::VkHandle;
-use crate::wrappers::command_pool::RawCommandPool;
+use crate::wrappers::RawCommandPool;
 
 /// Fourni par `RawCommandPool::allocate_command_buffer`. Pas de `Drop` : le pool le libère quand il est détruit.
 #[derive(Debug)]

@@ -19,8 +19,7 @@ use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDi
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::VkBool32;
 use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::toolkit::context::physical_device::PhysicalDevice;
-use oxydoras_vulkan::wrappers::debugger::{RawDebugger, RawDebuggerDescription};
-use oxydoras_vulkan::wrappers::instance::{RawInstance, RawInstanceDescription};
+use oxydoras_vulkan::wrappers::{RawDebugger, RawDebuggerDescription, RawInstance, RawInstanceDescription};
 
 /// Tous les messages reçus, avec leur gravité.
 static MESSAGES: Mutex<Vec<(Gravite, String)>> = Mutex::new(Vec::new());

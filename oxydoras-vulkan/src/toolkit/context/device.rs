@@ -8,9 +8,7 @@ use crate::binding::vk_vulkan_1_3::vk_physical_device_dynamic_rendering_features
 use crate::binding::vk_vulkan_1_3::vk_physical_device_synchronization_2_features::VkPhysicalDeviceSynchronization2Features;
 use crate::errors::vk_error::VkError;
 use crate::toolkit::context::physical_device::PhysicalDevice;
-use crate::wrappers::allocator::{RawAllocator, RawAllocatorDescription};
-use crate::wrappers::device::{RawDevice, RawDeviceDescription};
-use crate::wrappers::queue::RawQueue;
+use crate::wrappers::{RawAllocator, RawAllocatorDescription, RawDevice, RawDeviceDescription, RawQueue};
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct DeviceDescription<'a> {

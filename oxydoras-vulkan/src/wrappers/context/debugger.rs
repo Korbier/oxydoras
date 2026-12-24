@@ -6,7 +6,7 @@ use crate::binding::vk_extension::vk_debug_utils::vk_flags::{VkDebugUtilsMessage
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::binding::vk_vulkan_1_0::vk_types::VkBool32;
 use crate::errors::vk_error::VkError;
-use crate::wrappers::instance::RawInstance;
+use crate::wrappers::RawInstance;
 
 /// La fonction que Vulkan appelle pour chaque message.
 pub type RawDebuggerCallback = unsafe extern "system" fn(VkDebugUtilsMessageSeverityFlagBitsEXT, VkDebugUtilsMessageTypeFlagBitsEXT, *const VkDebugUtilsMessengerCallbackDataEXT, *mut c_void) -> VkBool32;

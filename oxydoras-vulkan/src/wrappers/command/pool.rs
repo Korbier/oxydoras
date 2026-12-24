@@ -6,8 +6,7 @@ use crate::binding::vk_vulkan_1_0::vk_flags::{VkCommandPoolCreateFlags};
 use crate::binding::vk_vulkan_1_0::vk_handle::VkHandle;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::errors::vk_error::VkError;
-use crate::wrappers::command_buffer::RawCommandBuffer;
-use crate::wrappers::device::RawDevice;
+use crate::wrappers::{RawCommandBuffer, RawDevice};
 
 #[derive(Debug, Clone, Copy)]
 pub struct RawCommandPoolDescription {

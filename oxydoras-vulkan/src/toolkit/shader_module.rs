@@ -4,7 +4,7 @@ use crate::binding::vk_vulkan_1_0::vk_flags::VkShaderStageFlags;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::errors::vk_error::VkError;
 use crate::toolkit::context::device::Device;
-use crate::wrappers::shader_module::{RawShaderModule, RawShaderModuleDescription};
+use crate::wrappers::{RawShaderModule, RawShaderModuleDescription};
 
 /// Un shader lu depuis un fichier SPIR-V.
 #[derive(Debug)]

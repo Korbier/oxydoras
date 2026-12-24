@@ -1,3 +1,9 @@
+mod image;
+mod surface;
+
+pub use image::RawSwapChainImage;
+pub use surface::RawSurface;
+
 use crate::binding::vk_extension::vk_khr_display::vk_flags::VkSurfaceTransformFlagsKHR;
 use crate::binding::vk_extension::vk_khr_surface::vk_flags::VkCompositeAlphaFlagsKHR;
 use crate::binding::vk_extension::vk_khr_surface::vk_surface_format_khr::VkSurfaceFormatKHR;
@@ -9,8 +15,7 @@ use crate::binding::vk_vulkan_1_0::vk_flags::VkImageUsageFlags;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkExtent2D};
 use crate::errors::vk_error::VkError;
-use crate::wrappers::device::RawDevice;
-use crate::wrappers::surface::RawSurface;
+use crate::wrappers::RawDevice;
 use std::cell::Cell;
 use std::sync::Arc;
 

@@ -28,29 +28,23 @@
 //! - donner des descriptions permises par Vulkan et par le GPU : tailles, formats, types de mémoire, extensions activées ;
 //! - donner du SPIR-V valide à `RawShaderModule`, qui ne vérifie que son en-tête.
 
-pub mod device;
-pub mod instance;
-pub mod physical_device;
-pub mod surface;
-pub mod pipeline_layout;
-pub mod shader_module;
-pub mod image;
-pub mod image_view;
-pub mod command_pool;
-pub mod command_buffer;
-pub mod semaphore;
-pub mod fence;
-pub mod buffer;
-pub mod descriptor_set_layout;
-pub mod descriptor_pool;
-pub mod descriptor_set;
-pub mod sampler;
-pub mod swap_chain;
-pub mod swap_chain_image;
-pub mod debugger;
+mod buffer;
+mod command;
+mod context;
+mod descriptor;
+mod image;
+mod memory;
+mod pipeline;
+mod swap_chain;
+mod sync;
 mod macro_display;
-pub mod pipeline;
-pub mod queue;
-pub mod device_memory;
-pub mod allocator;
-pub mod allocation;
+
+pub use buffer::*;
+pub use command::*;
+pub use context::*;
+pub use descriptor::*;
+pub use image::*;
+pub use memory::*;
+pub use pipeline::*;
+pub use swap_chain::*;
+pub use sync::*;

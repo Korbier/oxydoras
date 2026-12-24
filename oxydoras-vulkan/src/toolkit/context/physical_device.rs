@@ -5,9 +5,7 @@ use crate::binding::vk_vulkan_1_0::vk_flags::VkMemoryPropertyFlags;
 use crate::binding::vk_vulkan_1_0::vk_types::VkBool32;
 use crate::errors::vk_error::VkError;
 use crate::toolkit::context::device::DeviceDescription;
-use crate::wrappers::instance::RawInstance;
-use crate::wrappers::physical_device::RawPhysicalDevice;
-use crate::wrappers::surface::RawSurface;
+use crate::wrappers::{RawInstance, RawPhysicalDevice, RawSurface};
 
 #[derive(Debug)]
 pub struct PhysicalDevice {

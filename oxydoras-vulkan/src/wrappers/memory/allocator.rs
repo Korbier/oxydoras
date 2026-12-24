@@ -7,7 +7,7 @@ use crate::binding::constants::versions::VK_VERSION_1_3;
 use crate::binding::vk_vulkan_1_0::vk_constants::VkResult;
 use crate::binding::vk_vulkan_1_0::vk_physical_device_memory_properties::VkPhysicalDeviceMemoryProperties;
 use crate::errors::vk_error::VkError;
-use crate::wrappers::device::RawDevice;
+use crate::wrappers::RawDevice;
 
 #[derive(Debug, Clone, Copy, Default)]
 pub struct RawAllocatorDescription {

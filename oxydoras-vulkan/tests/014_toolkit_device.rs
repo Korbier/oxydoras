@@ -27,13 +27,7 @@ use oxydoras_vulkan::toolkit::context::physical_device::PhysicalDevice;
 use oxydoras_vulkan::toolkit::descriptor_set_layout::DescriptorSetLayout;
 use oxydoras_vulkan::toolkit::image::Image;
 use oxydoras_vulkan::toolkit::shader_module::ShaderModule;
-use oxydoras_vulkan::wrappers::allocation::MemoryAccess;
-use oxydoras_vulkan::wrappers::buffer::RawBufferDescription;
-use oxydoras_vulkan::wrappers::debugger::{RawDebugger, RawDebuggerDescription};
-use oxydoras_vulkan::wrappers::image::RawImageDescription;
-use oxydoras_vulkan::wrappers::image_view::RawImageViewDescription;
-use oxydoras_vulkan::wrappers::sampler::{RawSampler, RawSamplerDescription};
-use oxydoras_vulkan::wrappers::instance::{RawInstance, RawInstanceDescription};
+use oxydoras_vulkan::wrappers::{MemoryAccess, RawBufferDescription, RawDebugger, RawDebuggerDescription, RawImageDescription, RawImageViewDescription, RawInstance, RawInstanceDescription, RawSampler, RawSamplerDescription};
 
 const VERTEX_SHADER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/shaders/triangle.vert.spv");
 

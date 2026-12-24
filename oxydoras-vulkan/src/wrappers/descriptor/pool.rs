@@ -5,7 +5,7 @@ use crate::binding::vk_vulkan_1_0::vk_flags::VkDescriptorPoolCreateFlags;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::binding::vk_vulkan_1_0::vk_types::VkDescriptorPoolSize;
 use crate::errors::vk_error::VkError;
-use crate::wrappers::device::RawDevice;
+use crate::wrappers::RawDevice;
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct RawDescriptorPoolDescription<'a> {

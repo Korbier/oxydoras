@@ -5,9 +5,7 @@ use crate::binding::vk_vulkan_1_0::vk_image_view_create_info::VkImageSubresource
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::errors::vk_error::VkError;
 use crate::toolkit::context::device::Device;
-use crate::wrappers::allocation::RawAllocation;
-use crate::wrappers::image::{RawImage, RawImageDescription};
-use crate::wrappers::image_view::{RawImageView, RawImageViewDescription};
+use crate::wrappers::{RawAllocation, RawImage, RawImageDescription, RawImageView, RawImageViewDescription};
 
 /// Une image, sa mémoire et, sauf si elle ne sert qu'à des copies, une vue sur tout son contenu.
 ///
