@@ -128,9 +128,9 @@ fn dessiner(instance: &RawInstance, device: &Device, famille: u32) -> Result<Vec
         usage: VkImageUsageFlags::VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VkImageUsageFlags::VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
         ..Default::default()
     };
-    let image = Image::new(device, &description)?;
+    let image = Image::new(device, &description, MemoryAccess::Gpu)?;
     let octets = u64::from(COTE) * u64::from(COTE) * 4;
-    let mut lecture = Buffer::new(device, &RawBufferDescription::new(octets, VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_DST_BIT, MemoryAccess::CpuRead))?;
+    let mut lecture = Buffer::new(device, &RawBufferDescription::new(octets, VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_DST_BIT), MemoryAccess::CpuRead)?;
 
     let layout = RawPipelineLayout::new(device.raw(), &RawPipelineLayoutDescription { set_layouts: &[], push_constant_ranges: &[] })?;
     let pipeline = creer_pipeline(device, &layout, taille)?;
@@ -196,7 +196,7 @@ fn dessiner(instance: &RawInstance, device: &Device, famille: u32) -> Result<Vec
 }
 
 fn creer_buffer<T: Copy>(device: &Device, usage: VkBufferUsageFlags, valeurs: &[T]) -> Result<Buffer, VkError> {
-    let mut buffer = Buffer::new(device, &RawBufferDescription::new(size_of_val(valeurs) as u64, usage, MemoryAccess::CpuWrite))?;
+    let mut buffer = Buffer::new(device, &RawBufferDescription::new(size_of_val(valeurs) as u64, usage), MemoryAccess::CpuWrite)?;
     buffer.map()?;
     buffer.write(valeurs)?;
     Ok(buffer)

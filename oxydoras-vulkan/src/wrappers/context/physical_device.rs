@@ -16,18 +16,18 @@ use crate::wrappers::RawInstance;
 /// Un GPU et ce qu'il sait faire. Pas de `Drop` : il appartient à l'instance.
 #[derive(Debug)]
 pub struct RawPhysicalDevice {
-    pub(crate) vk_handle: VkHandle,
+    vk_handle: VkHandle,
     instance: Arc<RawInstance>,
 
-    pub(crate) extension_properties: Vec<VkExtensionProperties>,
-    pub(crate) queue_families: Vec<VkQueueFamilyProperties2>,
-    pub(crate) memory_properties: VkPhysicalDeviceMemoryProperties,
+    extension_properties: Vec<VkExtensionProperties>,
+    queue_families: Vec<VkQueueFamilyProperties2>,
+    memory_properties: VkPhysicalDeviceMemoryProperties,
 
-    pub(crate) properties: VkPhysicalDeviceProperties,
-    pub(crate) features: VkPhysicalDeviceFeatures,
-    pub(crate) dynamic_rendering_features: VkPhysicalDeviceDynamicRenderingFeatures<'static>,
-    pub(crate) synchronization2_features: VkPhysicalDeviceSynchronization2Features<'static>,
-    pub(crate) descriptor_indexing_features: VkPhysicalDeviceDescriptorIndexingFeatures<'static>,
+    properties: VkPhysicalDeviceProperties,
+    features: VkPhysicalDeviceFeatures,
+    dynamic_rendering_features: VkPhysicalDeviceDynamicRenderingFeatures<'static>,
+    synchronization2_features: VkPhysicalDeviceSynchronization2Features<'static>,
+    descriptor_indexing_features: VkPhysicalDeviceDescriptorIndexingFeatures<'static>,
 }
 
 impl RawPhysicalDevice {

@@ -5,7 +5,7 @@ use crate::wrappers::RawCommandPool;
 /// Fourni par `RawCommandPool::allocate_command_buffer`. Pas de `Drop` : le pool le libère quand il est détruit.
 #[derive(Debug)]
 pub struct RawCommandBuffer {
-    pub(crate) vk_handle: VkHandle,
+    vk_handle: VkHandle,
 
     /// Garde en vie le pool, dont la destruction libérerait ce command buffer.
     _pool: Arc<RawCommandPool>,

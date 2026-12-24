@@ -94,8 +94,7 @@ fn le_swapchain_garde_ses_parents_en_vie() -> Result<(), VkError> {
         pre_transform: capacites.current_transform,
         composite_alpha: VkCompositeAlphaFlagsKHR::VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR,
         old_swapchain: None,
-        present_queue_family: famille,
-        graphic_queue_family: famille,
+        queue_families: &[famille],
     };
     assert!(capacites.supported_composite_alpha.contains(description.composite_alpha));
     let ancien = RawSwapChain::new(device.raw(), &surface, &description)?;

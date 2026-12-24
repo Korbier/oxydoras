@@ -99,8 +99,8 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
         }
 
         // Chaque objet garde le device en vie : l'ordre dans lequel on les lâche ne compte pas.
-        let description = RawBufferDescription::new(16, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, MemoryAccess::CpuWrite);
-        let mut buffer = Buffer::new(&device, &description)?;
+        let description = RawBufferDescription::new(16, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
+        let mut buffer = Buffer::new(&device, &description, MemoryAccess::CpuWrite)?;
         assert!(!buffer.handle().is_null() && !buffer.raw_allocation().device_memory().is_null());
         let description = RawImageDescription {
             format: VkFormat::VK_FORMAT_R8G8B8A8_UNORM,
@@ -109,7 +109,7 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
             layers: 2,
             ..Default::default()
         };
-        let image = Image::new(&device, &description)?;
+        let image = Image::new(&device, &description, MemoryAccess::Gpu)?;
         assert!(!image.handle().is_null() && !image.raw_allocation().device_memory().is_null());
         assert!(!image.raw_image_view()?.handle().is_null());
 
@@ -117,7 +117,7 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
         let copie = VkImageUsageFlags::VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VkImageUsageFlags::VK_IMAGE_USAGE_TRANSFER_DST_BIT;
         let cas = [(VkFormat::VK_FORMAT_D16_UNORM, VkImageUsageFlags::VK_IMAGE_USAGE_SAMPLED_BIT, true), (VkFormat::VK_FORMAT_R8G8B8A8_UNORM, copie, false)];
         for (format, usage, avec_vue) in cas {
-            let image = Image::new(&device, &RawImageDescription { format, usage, ..description })?;
+            let image = Image::new(&device, &RawImageDescription { format, usage, ..description }, MemoryAccess::Gpu)?;
             assert_eq!(image.raw_image_view().is_ok(), avec_vue, "{format:?}");
         }
 

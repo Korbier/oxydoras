@@ -1,5 +1,4 @@
 use std::sync::Arc;
-use crate::binding::vk_vulkan_1_0::vk_constants::VkResult;
 use crate::binding::vk_vulkan_1_0::vk_descriptor_pool_create_info::VkDescriptorPoolCreateInfo;
 use crate::binding::vk_vulkan_1_0::vk_flags::VkDescriptorPoolCreateFlags;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
@@ -21,7 +20,7 @@ pub struct RawDescriptorPoolDescription<'a> {
 
 #[derive(Debug)]
 pub struct RawDescriptorPool {
-    pub(crate) vk_handle: VkNonDispatchableHandle,
+    vk_handle: VkNonDispatchableHandle,
     device: Arc<RawDevice>,
 }
 
@@ -38,10 +37,7 @@ impl RawDescriptorPool {
 
         let mut vk_handle = VkNonDispatchableHandle::default();
         // SAFETY: le device est valide, et la description ne contient que des données qui vivent jusqu'à la fin de l'appel.
-        let result = unsafe { device.vulkan().v1_0().vk_create_descriptor_pool(&device.vk_handle, &create_info, &mut vk_handle) };
-        if result != VkResult::VK_SUCCESS {
-            return Err(result.into());
-        }
+        unsafe { device.vulkan().v1_0().vk_create_descriptor_pool(&device.handle(), &create_info, &mut vk_handle) }.into_result()?;
 
         Ok(Self { vk_handle, device: Arc::clone(device) })
     }
@@ -54,6 +50,6 @@ impl RawDescriptorPool {
 impl Drop for RawDescriptorPool {
     fn drop(&mut self) {
         // SAFETY: le handle vient de `new`, et `Drop` ne passe qu'une fois. Le GPU ne doit plus s'en servir : voir `wrappers`.
-        unsafe { self.device.vulkan().v1_0().vk_destroy_descriptor_pool(&self.device.vk_handle, self.vk_handle) };
+        unsafe { self.device.vulkan().v1_0().vk_destroy_descriptor_pool(&self.device.handle(), self.vk_handle) };
     }
 }

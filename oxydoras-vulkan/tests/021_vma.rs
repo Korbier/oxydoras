@@ -101,7 +101,7 @@ fn allouer(device: &Device, allocator: &Arc<RawAllocator>) -> Result<(), VkError
     // On dit à quoi sert le buffer et qui y accède : VMA choisit la mémoire. Le résultat dépend du GPU.
     let (sommets, copie) = (VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_SRC_BIT);
     for (usage, acces) in [(sommets, MemoryAccess::Gpu), (sommets, MemoryAccess::CpuWrite), (copie, MemoryAccess::CpuWrite), (copie, MemoryAccess::CpuRead)] {
-        let (_buffer, allocation) = RawBuffer::with_allocator(allocator, &RawBufferDescription::new(100, usage, acces))?;
+        let (_buffer, allocation) = RawBuffer::with_allocator(allocator, &RawBufferDescription::new(100, usage), acces)?;
         println!("{usage:?}, {acces:?} : {:?}", allocation.memory_properties());
         assert_eq!(allocation.memory_access(), acces);
         assert!(allocation.size() >= 100);
@@ -121,14 +121,14 @@ fn allouer(device: &Device, allocator: &Arc<RawAllocator>) -> Result<(), VkError
         assert_eq!(unsafe { *adresse.cast::<u8>().add(99) }, 7);
     }
 
-    // Les images aussi. Sans `memory_access`, seul le GPU y accède.
+    // Les images aussi. Ici, seul le GPU y accède.
     let description = RawImageDescription {
         format: VkFormat::VK_FORMAT_R8G8B8A8_UNORM,
         extent: VkExtent3D::from(VkExtent2D::new(64, 64)),
         usage: VkImageUsageFlags::VK_IMAGE_USAGE_SAMPLED_BIT,
         ..Default::default()
     };
-    let (mut image, allocation) = RawImage::with_allocator(allocator, &description)?;
+    let (mut image, allocation) = RawImage::with_allocator(allocator, &description, MemoryAccess::Gpu)?;
     assert!(matches!(allocation.map(), Err(VkError::AllocationReservedToGpu)));
     assert_eq!(allocator.heap_budgets().iter().map(|memoire| memoire.statistics.allocation_count).sum::<u32>(), 1);
 

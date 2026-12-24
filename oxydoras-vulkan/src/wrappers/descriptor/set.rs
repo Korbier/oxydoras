@@ -5,7 +5,7 @@ use crate::wrappers::RawDescriptorPool;
 /// Fourni par un `RawDescriptorPool`. Pas de `Drop` : le pool le libère quand il est détruit.
 #[derive(Debug)]
 pub struct RawDescriptorSet {
-    pub(crate) vk_handle: VkNonDispatchableHandle,
+    vk_handle: VkNonDispatchableHandle,
 
     /// Garde en vie le pool, dont la destruction libérerait ce descriptor set.
     _pool: Arc<RawDescriptorPool>,

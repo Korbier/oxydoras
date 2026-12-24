@@ -71,7 +71,7 @@ impl Default for RawPipelineDescription<'_> {
 
 #[derive(Debug)]
 pub struct RawPipeline {
-    pub(crate) vk_handle: VkNonDispatchableHandle,
+    vk_handle: VkNonDispatchableHandle,
     device: Arc<RawDevice>,
 }
 
@@ -109,7 +109,7 @@ impl RawPipeline {
         let mut pipelines = [VkNonDispatchableHandle::default()];
 
         // SAFETY: le device est valide, et la description ne contient que des données qui vivent jusqu'à la fin de l'appel.
-        unsafe { device.vulkan().v1_0().vk_create_graphics_pipelines(&device.vk_handle, VkNonDispatchableHandle::null(), &[create_info], &mut pipelines) }.into_result()?;
+        unsafe { device.vulkan().v1_0().vk_create_graphics_pipelines(&device.handle(), VkNonDispatchableHandle::null(), &[create_info], &mut pipelines) }.into_result()?;
 
         Ok(Self { vk_handle: pipelines[0], device: Arc::clone(device) })
     }
@@ -122,13 +122,13 @@ impl RawPipeline {
 impl Drop for RawPipeline {
     fn drop(&mut self) {
         // SAFETY: le handle vient de `new`, et `Drop` ne passe qu'une fois. Le GPU ne doit plus s'en servir : voir `wrappers`.
-        unsafe { self.device.vulkan().v1_0().vk_destroy_pipeline(&self.device.vk_handle, self.vk_handle) };
+        unsafe { self.device.vulkan().v1_0().vk_destroy_pipeline(&self.device.handle(), self.vk_handle) };
     }
 }
 
 impl RawPipeline {
     fn create_shader_stages_create_info(description: &RawPipelineDescription) -> Vec<VkPipelineShaderStageCreateInfo<'static>> {
-        description.shader_modules.iter().map(|shader_module| VkPipelineShaderStageCreateInfo::default().stage(shader_module.stage).module(shader_module.handle()).name(c"main")).collect()
+        description.shader_modules.iter().map(|shader_module| VkPipelineShaderStageCreateInfo::default().stage(shader_module.stage()).module(shader_module.handle()).name(c"main")).collect()
     }
 
     fn create_pipeline_vertex_input_state_create_info<'a>(description: &RawPipelineDescription<'a>) -> VkPipelineVertexInputStateCreateInfo<'a> {

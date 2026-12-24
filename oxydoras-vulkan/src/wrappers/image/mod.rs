@@ -22,8 +22,6 @@ pub struct RawImageDescription {
     pub format: VkFormat,
     pub extent: VkExtent3D,
     pub usage: VkImageUsageFlags,
-    /// Ne sert qu'à `with_allocator`. Avec `bind`, l'appelant choisit la mémoire.
-    pub memory_access: MemoryAccess,
     pub tiling: VkImageTiling,
     pub layers: u32,
     pub create_flags: VkImageCreateFlags,
@@ -36,7 +34,6 @@ impl Default for RawImageDescription {
             format: VkFormat::default(),
             extent: VkExtent3D::default(),
             usage: VkImageUsageFlags::default(),
-            memory_access: MemoryAccess::default(),
             tiling: VkImageTiling::default(),
             layers: 1,
             create_flags: VkImageCreateFlags::default(),
@@ -47,20 +44,20 @@ impl Default for RawImageDescription {
 
 #[derive(Debug)]
 pub struct RawImage {
-    pub(crate) vk_handle: VkNonDispatchableHandle,
-    pub(crate) device: Arc<RawDevice>,
+    vk_handle: VkNonDispatchableHandle,
+    device: Arc<RawDevice>,
 
     //Creation informations
-    pub(crate) usage: VkImageUsageFlags,
-    pub(crate) format: VkFormat,
-    pub(crate) extent: VkExtent3D,
-    pub(crate) layers: u32,
-    pub(crate) mip_levels: u32,
+    usage: VkImageUsageFlags,
+    format: VkFormat,
+    extent: VkExtent3D,
+    layers: u32,
+    mip_levels: u32,
 
     //Memory
     /// Une `RawDeviceMemory` ou une `RawAllocation`, à ne rendre qu'après `vkDestroyImage`.
     memory: Option<Arc<dyn Debug>>,
-    pub(crate) memory_requirements: VkMemoryRequirements,
+    memory_requirements: VkMemoryRequirements,
 }
 
 impl RawImage {
@@ -69,11 +66,7 @@ impl RawImage {
 
         let mut vk_handle = VkNonDispatchableHandle::default();
         // SAFETY: le device est valide, et la description ne contient que des données qui vivent jusqu'à la fin de l'appel.
-        let result = unsafe { device.vulkan().v1_0().vk_create_image(&device.vk_handle, &create_infos, &mut vk_handle) };
-
-        if result != VkResult::VK_SUCCESS {
-            return Err(result.into());
-        }
+        unsafe { device.vulkan().v1_0().vk_create_image(&device.handle(), &create_infos, &mut vk_handle) }.into_result()?;
 
         // SAFETY: le handle vient d'être créé, avec ce device.
         Ok(unsafe { RawImage::from_handle(device, vk_handle, image_description) })
@@ -82,16 +75,16 @@ impl RawImage {
     /// Crée une image et sa mémoire. VMA la choisit selon l'usage et `memory_access`.
     ///
     /// L'image garde sa mémoire en vie. L'allocation renvoyée sert à la lire ou à y écrire.
-    pub fn with_allocator(allocator: &Arc<RawAllocator>, image_description: &RawImageDescription) -> Result<(Self, Arc<RawAllocation>), VkError> {
+    pub fn with_allocator(allocator: &Arc<RawAllocator>, image_description: &RawImageDescription, memory_access: MemoryAccess) -> Result<(Self, Arc<RawAllocation>), VkError> {
         let create_infos = RawImage::create_infos(image_description);
-        let allocation_create_info = RawAllocation::create_info(image_description.memory_access);
+        let allocation_create_info = RawAllocation::create_info(memory_access);
 
         let (mut vk_handle, mut vma_handle, mut info) = (0, VmaAllocation::null(), VmaAllocationInfo::default());
         // SAFETY: l'allocateur est valide, et les descriptions ne contiennent que des données qui vivent jusqu'à la fin de l'appel.
         VkResult::from(unsafe { vmaCreateImage(allocator.handle(), ptr::from_ref(&create_infos).cast(), &allocation_create_info, &mut vk_handle, &mut vma_handle, &mut info) }).into_result()?;
 
         // SAFETY: les deux handles viennent d'être créés, avec cet allocateur et son device. `memory` retient l'allocation jusqu'après la destruction dans `Drop`.
-        let (mut raw_image, allocation) = unsafe { (RawImage::from_handle(allocator.device(), vk_handle.into(), image_description), Arc::new(RawAllocation::from_vma(allocator, vma_handle, &info, image_description.memory_access))) };
+        let (mut raw_image, allocation) = unsafe { (RawImage::from_handle(allocator.device(), vk_handle.into(), image_description), Arc::new(RawAllocation::from_vma(allocator, vma_handle, &info, memory_access))) };
         raw_image.memory = Some(allocation.clone());
         Ok((raw_image, allocation))
     }
@@ -122,12 +115,20 @@ impl RawImage {
 impl Drop for RawImage {
     fn drop(&mut self) {
         // SAFETY: le handle vient de `new` ou de `with_allocator`, et `Drop` ne passe qu'une fois. Le GPU ne doit plus s'en servir : voir `wrappers`.
-        unsafe { self.device.vulkan().v1_0().vk_destroy_image(&self.device.vk_handle, self.vk_handle) };
+        unsafe { self.device.vulkan().v1_0().vk_destroy_image(&self.device.handle(), self.vk_handle) };
     }
 }
 
 //Public
 impl RawImage {
+    pub(crate) fn device(&self) -> &Arc<RawDevice> {
+        &self.device
+    }
+
+    pub fn usage(&self) -> VkImageUsageFlags {
+        self.usage
+    }
+
     pub fn format(&self) -> VkFormat {
         self.format
     }
@@ -159,7 +160,7 @@ impl RawImage {
         memory.check_offset(offset, &self.memory_requirements)?;
 
         // SAFETY: l'image n'a pas encore de mémoire, et `offset` convient, vérifiés au-dessus. Le type de `memory` revient à l'appelant : voir `wrappers`.
-        unsafe { self.device.vulkan().v1_0().vk_bind_image_memory(&self.device.vk_handle, self.vk_handle, memory.handle(), offset) }.into_result()?;
+        unsafe { self.device.vulkan().v1_0().vk_bind_image_memory(&self.device.handle(), self.vk_handle, memory.handle(), offset) }.into_result()?;
         self.memory = Some(memory.clone());
         Ok(())
     }
@@ -182,7 +183,7 @@ impl RawImage {
     fn get_memory_requirements(device: &RawDevice, vk_handle: VkNonDispatchableHandle) -> VkMemoryRequirements {
         let mut memory_requirements = VkMemoryRequirements::default();
         // SAFETY: le handle vient d'être créé, avec ce device.
-        unsafe { device.vulkan().v1_0().vk_get_image_memory_requirements(&device.vk_handle, vk_handle, &mut memory_requirements) };
+        unsafe { device.vulkan().v1_0().vk_get_image_memory_requirements(&device.handle(), vk_handle, &mut memory_requirements) };
         memory_requirements
     }
 }

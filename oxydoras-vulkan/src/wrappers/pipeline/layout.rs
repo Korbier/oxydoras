@@ -1,5 +1,4 @@
 use std::sync::Arc;
-use crate::binding::vk_vulkan_1_0::vk_constants::VkResult;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::binding::vk_vulkan_1_0::vk_pipeline_layout_create_info::VkPipelineLayoutCreateInfo;
 use crate::binding::vk_vulkan_1_0::vk_types::VkPushConstantRange;
@@ -14,7 +13,7 @@ pub struct RawPipelineLayoutDescription<'a> {
 
 #[derive(Debug)]
 pub struct RawPipelineLayout {
-    pub(crate) vk_handle: VkNonDispatchableHandle,
+    vk_handle: VkNonDispatchableHandle,
     device: Arc<RawDevice>,
 }
 
@@ -25,10 +24,7 @@ impl RawPipelineLayout {
 
         let mut vk_handle = VkNonDispatchableHandle::default();
         // SAFETY: le device est valide, et la description ne contient que des données qui vivent jusqu'à la fin de l'appel.
-        let result = unsafe { device.vulkan().v1_0().vk_create_pipeline_layout(&device.vk_handle, &create_info, &mut vk_handle) };
-        if result != VkResult::VK_SUCCESS {
-            return Err(result.into());
-        }
+        unsafe { device.vulkan().v1_0().vk_create_pipeline_layout(&device.handle(), &create_info, &mut vk_handle) }.into_result()?;
 
         Ok(Self { vk_handle, device: Arc::clone(device) })
     }
@@ -41,6 +37,6 @@ impl RawPipelineLayout {
 impl Drop for RawPipelineLayout {
     fn drop(&mut self) {
         // SAFETY: le handle vient de `new`, et `Drop` ne passe qu'une fois. Le GPU ne doit plus s'en servir : voir `wrappers`.
-        unsafe { self.device.vulkan().v1_0().vk_destroy_pipeline_layout(&self.device.vk_handle, self.vk_handle) };
+        unsafe { self.device.vulkan().v1_0().vk_destroy_pipeline_layout(&self.device.handle(), self.vk_handle) };
     }
 }
