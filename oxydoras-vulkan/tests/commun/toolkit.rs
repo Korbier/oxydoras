@@ -13,6 +13,7 @@ use oxydoras_vulkan::toolkit::command::command_buffer::CommandBuffer;
 use oxydoras_vulkan::toolkit::command::command_pool::{CommandPool, CommandPoolDescription};
 use oxydoras_vulkan::toolkit::context::device::{Device, DeviceDescription};
 use oxydoras_vulkan::toolkit::context::device_selector::DeviceSelector;
+use oxydoras_vulkan::toolkit::context::queue::SubmitDescription;
 use oxydoras_vulkan::wrappers::{RawFence, RawFenceDescription, RawInstance, RawInstanceDescription, RawSurface};
 
 use super::validation::Messages;
@@ -79,7 +80,7 @@ impl ContexteToolkit {
         commandes.end()?;
 
         let terminee = RawFence::new(self.device.raw(), &RawFenceDescription::default())?;
-        commandes.submit_to_queue(&self.device.raw_graphic_queue().handle(), terminee.handle())?;
+        self.device.graphic_queue().submit(&SubmitDescription { command_buffers: &[&commandes], ..Default::default() }, Some(&terminee))?;
         assert!(terminee.wait_for(u64::MAX)?);
         Ok(())
     }

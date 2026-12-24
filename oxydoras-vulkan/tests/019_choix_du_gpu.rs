@@ -115,7 +115,7 @@ fn mesurer(device: &Device, famille: u32) -> Result<[u64; 2], VkError> {
         v1_3.vk_cmd_write_timestamp_2(&command_buffers[0], VkPipelineStageFlags2::VK_PIPELINE_STAGE_2_NONE, mesures, 0);
         v1_3.vk_cmd_write_timestamp_2(&command_buffers[0], VkPipelineStageFlags2::VK_PIPELINE_STAGE_2_COPY_BIT, mesures, 1);
         vk.vk_end_command_buffer(&command_buffers[0]).into_result()?;
-        vk.vk_queue_submit(&device.raw_graphic_queue().handle(), &[VkSubmitInfo::default().command_buffers(&command_buffers)], VkNonDispatchableHandle::null()).into_result()?;
+        vk.vk_queue_submit(&device.graphic_queue().handle(), &[VkSubmitInfo::default().command_buffers(&command_buffers)], VkNonDispatchableHandle::null()).into_result()?;
         device.raw().wait_idle()?;
         vk.vk_get_query_pool_results(&handle, mesures, 0, 2, size_of_val(&temps), temps.as_mut_ptr().cast(), size_of::<u64>() as u64, VkQueryResultFlags::VK_QUERY_RESULT_64_BIT).into_result()?;
         vk.vk_destroy_query_pool(&handle, mesures);

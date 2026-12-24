@@ -27,6 +27,7 @@ use oxydoras_vulkan::toolkit::buffer::Buffer;
 use oxydoras_vulkan::toolkit::command::command_pool::{CommandPool, CommandPoolDescription};
 use oxydoras_vulkan::toolkit::context::device::{Device, DeviceDescription};
 use oxydoras_vulkan::toolkit::context::physical_device::PhysicalDevice;
+use oxydoras_vulkan::toolkit::context::queue::SubmitDescription;
 use oxydoras_vulkan::toolkit::image::Image;
 use oxydoras_vulkan::toolkit::image_resource::ImageResource;
 use oxydoras_vulkan::toolkit::shader_module::ShaderModule;
@@ -171,7 +172,7 @@ fn dessiner(instance: &RawInstance, device: &Device, famille: u32) -> Result<Vec
     commandes.end()?;
 
     let terminee = RawFence::new(device.raw(), &RawFenceDescription::default())?;
-    commandes.submit_to_queue(&device.raw_graphic_queue().handle(), terminee.handle())?;
+    device.graphic_queue().submit(&SubmitDescription { command_buffers: &[&commandes], ..Default::default() }, Some(&terminee))?;
     assert!(terminee.wait_for(u64::MAX)?);
 
     lecture.map()?;

@@ -93,7 +93,7 @@ fn cree_un_device_et_ses_queues() -> Result<(), VkError> {
 
         let device = Device::new(physical_device, &description)?;
 
-        for queue in [device.raw_graphic_queue(), device.raw_transfer_queue(), device.raw_present_queue(), device.raw_compute_queue()] {
+        for queue in [device.graphic_queue(), device.transfer_queue(), device.present_queue(), device.compute_queue()] {
             assert!(!queue.handle().is_null());
             queue.wait_idle()?;
         }

@@ -10,11 +10,11 @@ use oxydoras_vulkan::binding::vk_extension::vk_khr_swapchain::vk_present_info_kh
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkAttachmentLoadOp, VkCommandBufferLevel, VkFormat, VkImageLayout};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkImageUsageFlags, VkPipelineStageFlags};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
-use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_submit_info::VkSubmitInfo;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkExtent2D, VkExtent3D};
 use oxydoras_vulkan::binding::vk_vulkan_1_3::vk_rendering_attachment_info::VkRenderingAttachmentInfo;
 use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::toolkit::command::command_pool::{CommandPool, CommandPoolDescription};
+use oxydoras_vulkan::toolkit::context::queue::SubmitDescription;
 use oxydoras_vulkan::toolkit::image::Image;
 use oxydoras_vulkan::toolkit::image_resource::ImageResource;
 use oxydoras_vulkan::toolkit::swap_chain::{SwapChain, SwapChainDescription};
@@ -97,7 +97,7 @@ fn profondeur(contexte: &ContexteToolkit) -> Result<(), VkError> {
 
 /// Assez de frames pour revoir chaque image du swapchain : à la seconde fois, elle revient de la présentation.
 ///
-/// L'acquisition, l'envoi avec sémaphores et la présentation passent encore par le binding.
+/// L'acquisition et la présentation passent encore par le binding.
 fn swapchain(contexte: &ContexteToolkit, surface: &Arc<RawSurface>) -> Result<(), VkError> {
     let device = &contexte.device;
     let description = SwapChainDescription {
@@ -115,7 +115,7 @@ fn swapchain(contexte: &ContexteToolkit, surface: &Arc<RawSurface>) -> Result<()
     let (acquise, prete) = (RawSemaphore::new(device.raw())?, RawSemaphore::new(device.raw())?);
 
     let khr_swapchain = device.raw().vulkan().khr_swapchain()?;
-    let queue = device.raw_graphic_queue().handle();
+    let queue = device.graphic_queue();
     let mut deja_presentees = 0;
 
     for _ in 0..swap_chain.images().len() * 2 {
@@ -132,16 +132,18 @@ fn swapchain(contexte: &ContexteToolkit, surface: &Arc<RawSurface>) -> Result<()
         commandes.transition_image_layout(image, PRESENTATION);
         commandes.end()?;
 
-        let (attendus, signales, command_buffers) = ([acquise.handle()], [prete.handle()], [commandes.handle()]);
-        let etapes = [VkPipelineStageFlags::VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT];
-        let envoi = VkSubmitInfo::default().wait_semaphores(&attendus, &etapes).command_buffers(&command_buffers).signal_semaphores(&signales);
-        let (swapchains, indices) = ([swap_chain.handle()], [index]);
-        let presentation = VkPresentInfoKHR::default().wait_semaphores(&signales).swapchains(&swapchains, &indices);
-        // SAFETY: les commandes sont enregistrées, et tous ces objets vivent jusqu'au `wait_idle`.
-        unsafe {
-            device.raw().vulkan().v1_0().vk_queue_submit(&queue, &[envoi], VkNonDispatchableHandle::null()).into_result()?;
-            khr_swapchain.vk_queue_present_khr(&queue, &presentation).into_result()?;
-        }
+        let envoi = SubmitDescription {
+            command_buffers: &[&commandes],
+            wait_semaphores: &[(&acquise, VkPipelineStageFlags::VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT)],
+            signal_semaphores: &[&prete],
+        };
+        queue.submit(&envoi, None)?;
+
+        let (attendus, swapchains, indices) = ([prete.handle()], [swap_chain.handle()], [index]);
+        let presentation = VkPresentInfoKHR::default().wait_semaphores(&attendus).swapchains(&swapchains, &indices);
+        // SAFETY: l'envoi signalera `prete`, et tous ces objets vivent jusqu'au `wait_idle`.
+        unsafe { khr_swapchain.vk_queue_present_khr(&queue.handle(), &presentation) }.into_result()?;
+
         // Un moteur préparerait déjà la frame suivante. Ici, attendre évite de gérer plusieurs sémaphores.
         device.raw().wait_idle()?;
     }

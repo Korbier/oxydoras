@@ -188,7 +188,7 @@ fn dessiner(instance: &RawInstance, device: &Device, famille: u32) -> Result<Vec
     let terminee = RawFence::new(device.raw(), &RawFenceDescription::default())?;
     let command_buffers = [command_buffer.handle()];
     // SAFETY: les commandes sont enregistrées, et la fence est neuve.
-    unsafe { vk.vk_queue_submit(&device.raw_graphic_queue().handle(), &[VkSubmitInfo::default().command_buffers(&command_buffers)], terminee.handle()) }.into_result()?;
+    unsafe { vk.vk_queue_submit(&device.graphic_queue().handle(), &[VkSubmitInfo::default().command_buffers(&command_buffers)], terminee.handle()) }.into_result()?;
     assert!(terminee.wait_for(u64::MAX)?);
 
     lecture.map()?;
