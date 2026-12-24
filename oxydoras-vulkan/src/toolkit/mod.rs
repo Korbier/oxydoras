@@ -14,11 +14,13 @@
 //!    mémoire, gérés par VMA. Il choisit la mémoire selon l'usage et
 //!    [`MemoryAccess`](crate::wrappers::MemoryAccess).
 //! 4. Pour une fenêtre, créer un [`SwapChain`](swap_chain::SwapChain).
-//! 5. Créer un [`CommandPool`](command::command_pool::CommandPool), et enregistrer les commandes dans les
+//! 5. Créer un [`PipelineLayout`](pipeline::pipeline_layout::PipelineLayout), puis un [`Pipeline`](pipeline::Pipeline) par façon
+//!    de dessiner.
+//! 6. Créer un [`CommandPool`](command::command_pool::CommandPool), et enregistrer les commandes dans les
 //!    [`CommandBuffer`](command::command_buffer::CommandBuffer) qu'il fournit. Une [`Queue`](context::queue::Queue) du device
 //!    les envoie au GPU.
 //!
-//! Les tests `014` à `019`, puis `022` à `026`, montrent chaque étape.
+//! Les tests `014` à `019`, puis `022` à `027`, montrent chaque étape.
 //!
 //! # Durée de vie
 //!
@@ -31,5 +33,6 @@ pub mod context;
 pub mod descriptor_set_layout;
 pub mod image;
 pub mod image_resource;
+pub mod pipeline;
 pub mod shader_module;
 pub mod swap_chain;

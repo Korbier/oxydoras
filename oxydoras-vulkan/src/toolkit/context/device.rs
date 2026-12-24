@@ -22,7 +22,7 @@ pub struct DeviceDescription<'a> {
     /// `PhysicalDevice::supports_descriptor_indexing`.
     pub use_bindless_descriptor: bool,
 
-    /// Active le dynamic rendering, dont `RawPipeline` a besoin. Le GPU doit le proposer, voir
+    /// Active le dynamic rendering, dont `Pipeline` a besoin. Le GPU doit le proposer, voir
     /// `PhysicalDevice::supports_dynamic_rendering`.
     pub use_dynamic_rendering: bool,
 

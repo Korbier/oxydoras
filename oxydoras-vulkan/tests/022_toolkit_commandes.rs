@@ -16,9 +16,8 @@ use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_debug_utils_messe
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_flags::{VkDebugUtilsMessageSeverityFlagBitsEXT, VkDebugUtilsMessageTypeFlagBitsEXT};
 use oxydoras_vulkan::binding::vk_name::VkName;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_buffer_memory_barrier::VkBufferMemoryBarrier;
-use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkCommandBufferLevel, VkDynamicState, VkFormat, VkImageLayout, VkIndexType, VkVertexInputRate};
+use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkCommandBufferLevel, VkFormat, VkImageLayout, VkIndexType, VkVertexInputRate};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkAccessFlags, VkBufferUsageFlags, VkCullModeFlags, VkDependencyFlags, VkImageAspectFlags, VkImageUsageFlags, VkPipelineStageFlags, VkShaderStageFlags};
-use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_pipeline_color_blend_attachment_state::VkPipelineColorBlendAttachmentState;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_pipeline_vertex_input_state_create_info::{VkVertexInputAttributeDescription, VkVertexInputBindingDescription};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkBufferCopy, VkBufferImageCopy, VkExtent2D, VkExtent3D, VkImageSubresourceLayers};
 use oxydoras_vulkan::binding::vk_vulkan_1_3::vk_rendering_attachment_info::VkRenderingAttachmentInfo;
@@ -30,11 +29,9 @@ use oxydoras_vulkan::toolkit::context::physical_device::PhysicalDevice;
 use oxydoras_vulkan::toolkit::context::queue::SubmitDescription;
 use oxydoras_vulkan::toolkit::image::Image;
 use oxydoras_vulkan::toolkit::image_resource::ImageResource;
-use oxydoras_vulkan::toolkit::shader_module::ShaderModule;
-use oxydoras_vulkan::wrappers::{
-    MemoryAccess, RawBufferDescription, RawDebugger, RawDebuggerDescription, RawFence, RawFenceDescription, RawImageDescription, RawInstance, RawInstanceDescription, RawPipeline, RawPipelineDescription, RawPipelineLayout,
-    RawPipelineLayoutDescription,
-};
+use oxydoras_vulkan::toolkit::pipeline::pipeline_layout::{PipelineLayout, PipelineLayoutDescription};
+use oxydoras_vulkan::toolkit::pipeline::{Pipeline, PipelineDescription};
+use oxydoras_vulkan::wrappers::{MemoryAccess, RawBufferDescription, RawDebugger, RawDebuggerDescription, RawFence, RawFenceDescription, RawImageDescription, RawInstance, RawInstanceDescription};
 
 const VERTEX_SHADER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/shaders/triangle.vert.spv");
 const FRAGMENT_SHADER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/shaders/triangle.frag.spv");
@@ -135,8 +132,8 @@ fn dessiner(instance: &RawInstance, device: &Device, famille: u32) -> Result<Vec
     let octets = u64::from(COTE) * u64::from(COTE) * 4;
     let mut lecture = Buffer::new(device, &RawBufferDescription::new(octets, VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_DST_BIT), MemoryAccess::CpuRead)?;
 
-    let layout = RawPipelineLayout::new(device.raw(), &RawPipelineLayoutDescription { set_layouts: &[], push_constant_ranges: &[] })?;
-    let pipeline = creer_pipeline(device, &layout, taille)?;
+    let layout = PipelineLayout::new(device, &PipelineLayoutDescription::default())?;
+    let pipeline = creer_pipeline(device, &layout)?;
 
     let command_pool = CommandPool::new(device, &CommandPoolDescription::new(famille))?;
     let commandes = command_pool.allocate_command_buffer(VkCommandBufferLevel::VK_COMMAND_BUFFER_LEVEL_PRIMARY)?;
@@ -186,11 +183,7 @@ fn creer_buffer<T: Copy>(device: &Device, usage: VkBufferUsageFlags, valeurs: &[
     Ok(buffer)
 }
 
-/// Les shaders ne servent qu'à la création : `Drop` les détruit au retour.
-fn creer_pipeline(device: &Device, layout: &RawPipelineLayout, taille: VkExtent2D) -> Result<RawPipeline, VkError> {
-    let vertex_shader = ShaderModule::new(device, VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT, VERTEX_SHADER)?;
-    let fragment_shader = ShaderModule::new(device, VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT, FRAGMENT_SHADER)?;
-
+fn creer_pipeline(device: &Device, layout: &PipelineLayout) -> Result<Pipeline, VkError> {
     let bindings = [VkVertexInputBindingDescription {
         binding: 0,
         stride: size_of_val(&SOMMETS[0]) as u32,
@@ -198,16 +191,13 @@ fn creer_pipeline(device: &Device, layout: &RawPipelineLayout, taille: VkExtent2
     }];
     let attributs = [VkVertexInputAttributeDescription::new(0, 0, VkFormat::VK_FORMAT_R32G32_SFLOAT, 0), VkVertexInputAttributeDescription::new(0, 1, VkFormat::VK_FORMAT_R32G32B32_SFLOAT, 8)];
 
-    let description = RawPipelineDescription {
-        extent: taille,
-        shader_modules: &[vertex_shader.raw_shader_module(), fragment_shader.raw_shader_module()],
+    let description = PipelineDescription {
+        shaders: &[(VERTEX_SHADER, VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT), (FRAGMENT_SHADER, VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT)],
         vertex_input_binding_description: &bindings,
         vertex_input_attribute_description: &attributs,
-        color_blend_attachment_states: &[VkPipelineColorBlendAttachmentState::default()],
-        dynamic_states: &[VkDynamicState::VK_DYNAMIC_STATE_VIEWPORT, VkDynamicState::VK_DYNAMIC_STATE_SCISSOR],
         rendering_color_attachment_formats: &[FORMAT],
-        rasterization_culling: VkCullModeFlags::empty(), // dessine les deux faces : l'ordre des sommets est sans effet
+        cull_mode: VkCullModeFlags::empty(), // dessine les deux faces : l'ordre des sommets est sans effet
         ..Default::default()
     };
-    RawPipeline::new(device.raw(), layout, &description)
+    Pipeline::new(device, layout, &description)
 }
