@@ -8,7 +8,6 @@ use commun::{ContexteToolkit, copier_image_vers_buffer};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkFormat, VkImageLayout, VkIndexType, VkVertexInputRate};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_draw_indexed_indirect_command::VkDrawIndexedIndirectCommand;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkBufferUsageFlags, VkCullModeFlags, VkImageAspectFlags, VkImageUsageFlags, VkShaderStageFlags};
-use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_pipeline_color_blend_attachment_state::VkPipelineColorBlendAttachmentState;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_pipeline_vertex_input_state_create_info::{VkVertexInputAttributeDescription, VkVertexInputBindingDescription};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBufferImageCopy, VkExtent2D, VkExtent3D, VkImageSubresourceLayers, VkPushConstantRange};
 use oxydoras_vulkan::binding::vk_vulkan_1_3::vk_rendering_attachment_info::VkRenderingAttachmentInfo;
@@ -16,8 +15,9 @@ use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::toolkit::buffer::Buffer;
 use oxydoras_vulkan::toolkit::context::device::DeviceDescription;
 use oxydoras_vulkan::toolkit::image::Image;
-use oxydoras_vulkan::toolkit::shader_module::ShaderModule;
-use oxydoras_vulkan::wrappers::{MemoryAccess, RawBufferDescription, RawImageDescription, RawPipeline, RawPipelineDescription, RawPipelineLayout, RawPipelineLayoutDescription};
+use oxydoras_vulkan::toolkit::pipeline::pipeline_layout::{PipelineLayout, PipelineLayoutDescription};
+use oxydoras_vulkan::toolkit::pipeline::{Pipeline, PipelineDescription};
+use oxydoras_vulkan::wrappers::{MemoryAccess, RawBufferDescription, RawImageDescription};
 
 const VERTEX_SHADER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/shaders/indirect.vert.spv");
 const FRAGMENT_SHADER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/shaders/triangle.frag.spv");
@@ -48,13 +48,14 @@ fn dessine_deux_triangles_en_une_commande() -> Result<(), VkError> {
     let mut lecture = Buffer::new(device, &RawBufferDescription::new(u64::from(COTE * COTE * 4), VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_DST_BIT), MemoryAccess::CpuRead)?;
 
     let plage = VkPushConstantRange { stage_flags: VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT, offset: 0, size: size_of_val(&ORANGE) as u32 };
-    let layout = RawPipelineLayout::new(device.raw(), &RawPipelineLayoutDescription { set_layouts: &[], push_constant_ranges: &[plage] })?;
-    let pipeline = creer_pipeline(&contexte, &layout, taille)?;
+    let layout = PipelineLayout::new(device, &PipelineLayoutDescription { set_layouts: &[], push_constant_ranges: &[plage] })?;
+    let pipeline = creer_pipeline(&contexte, &layout)?;
 
     contexte.executer(|commandes| {
         commandes.transition_image_layout(&image, VkImageLayout::VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
         commandes.begin_rendering(&taille, None, &[VkRenderingAttachmentInfo::color(image.raw_image_view()?.handle(), FOND)]);
         commandes.bind_graphic_pipeline(&pipeline);
+        commandes.set_viewport_and_scissor(&taille);
         commandes.bind_vertex_buffers(0, &[(&sommets, 0)]);
         commandes.bind_index_buffer(&indices, 0, VkIndexType::VK_INDEX_TYPE_UINT16);
         commandes.push_constants(&layout, VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT, 0, &ORANGE);
@@ -88,23 +89,18 @@ fn creer_buffer<T: Copy>(contexte: &ContexteToolkit, usage: VkBufferUsageFlags, 
     Ok(buffer)
 }
 
-fn creer_pipeline(contexte: &ContexteToolkit, layout: &RawPipelineLayout, taille: VkExtent2D) -> Result<RawPipeline, VkError> {
-    let vertex_shader = ShaderModule::new(&contexte.device, VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT, VERTEX_SHADER)?;
-    let fragment_shader = ShaderModule::new(&contexte.device, VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT, FRAGMENT_SHADER)?;
-
-    let description = RawPipelineDescription {
-        extent: taille,
-        shader_modules: &[vertex_shader.raw_shader_module(), fragment_shader.raw_shader_module()],
+fn creer_pipeline(contexte: &ContexteToolkit, layout: &PipelineLayout) -> Result<Pipeline, VkError> {
+    let description = PipelineDescription {
+        shaders: &[(VERTEX_SHADER, VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT), (FRAGMENT_SHADER, VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT)],
         vertex_input_binding_description: &[VkVertexInputBindingDescription {
             binding: 0,
             stride: size_of_val(&SOMMETS[0]) as u32,
             input_rate: VkVertexInputRate::VK_VERTEX_INPUT_RATE_VERTEX,
         }],
         vertex_input_attribute_description: &[VkVertexInputAttributeDescription::new(0, 0, VkFormat::VK_FORMAT_R32G32_SFLOAT, 0)],
-        color_blend_attachment_states: &[VkPipelineColorBlendAttachmentState::default()],
         rendering_color_attachment_formats: &[FORMAT],
-        rasterization_culling: VkCullModeFlags::empty(),
+        cull_mode: VkCullModeFlags::empty(),
         ..Default::default()
     };
-    RawPipeline::new(contexte.device.raw(), layout, &description)
+    Pipeline::new(&contexte.device, layout, &description)
 }

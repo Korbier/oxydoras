@@ -16,7 +16,9 @@ use crate::toolkit::command::image_copy::{self, BufferImageRegion};
 use crate::toolkit::command::layout_usage::barrier_usages;
 use crate::toolkit::image::Image;
 use crate::toolkit::image_resource::ImageResource;
-use crate::wrappers::{RawCommandBuffer, RawDescriptorSet, RawPipeline, RawPipelineLayout};
+use crate::toolkit::pipeline::Pipeline;
+use crate::toolkit::pipeline::pipeline_layout::PipelineLayout;
+use crate::wrappers::{RawCommandBuffer, RawDescriptorSet};
 
 /// Enregistre des commandes pour le GPU, une méthode par commande. Fourni par `CommandPool::allocate_command_buffer`.
 ///
@@ -86,13 +88,13 @@ impl CommandBuffer {
         unsafe { self.vulkan().v1_3().vk_cmd_end_rendering(&self.handle()) };
     }
 
-    pub fn bind_graphic_pipeline(&self, pipeline: &RawPipeline) {
+    pub fn bind_graphic_pipeline(&self, pipeline: &Pipeline) {
         // SAFETY: voir `CommandBuffer`.
         unsafe { self.vulkan().v1_0().vk_cmd_bind_pipeline(&self.handle(), VkPipelineBindPoint::VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.handle()) };
     }
 
     /// Donne ses ressources au shader : `descriptor_sets[0]` devient le set numéro `first_set`, et ainsi de suite.
-    pub fn bind_graphic_descriptor_sets(&self, pipeline_layout: &RawPipelineLayout, first_set: u32, descriptor_sets: &[&RawDescriptorSet], dynamic_offsets: &[u32]) {
+    pub fn bind_graphic_descriptor_sets(&self, pipeline_layout: &PipelineLayout, first_set: u32, descriptor_sets: &[&RawDescriptorSet], dynamic_offsets: &[u32]) {
         // Vulkan interdit une liste vide.
         if descriptor_sets.is_empty() {
             return;
@@ -168,7 +170,7 @@ impl CommandBuffer {
 
     /// Donne quelques valeurs au shader sans passer par un buffer. `offset` et la taille de `values`, en octets, sont des
     /// multiples de 4, dans une plage déclarée par `pipeline_layout`. 128 octets sont garantis partout.
-    pub fn push_constants<T: Copy>(&self, pipeline_layout: &RawPipelineLayout, stage_flags: VkShaderStageFlags, offset: u32, values: &[T]) {
+    pub fn push_constants<T: Copy>(&self, pipeline_layout: &PipelineLayout, stage_flags: VkShaderStageFlags, offset: u32, values: &[T]) {
         // Vulkan interdit une taille nulle.
         if size_of_val(values) == 0 {
             return;

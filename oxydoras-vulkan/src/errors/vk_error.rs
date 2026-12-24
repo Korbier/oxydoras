@@ -41,6 +41,8 @@ pub enum VkError {
 
     CommandPoolNoBufferCreated,
 
+    PipelineBlendStatesMismatch { format_count: usize, blend_state_count: usize },
+
     ShaderModuleFileError { path: PathBuf, cause: Error },
     ShaderModuleInvalidSpirv,
 
@@ -76,6 +78,7 @@ impl Display for VkError {
             VkError::ImageCopyMisaligned { reason } => write!(f, "[Image] copie mal alignée : {reason}"),
             VkError::DescriptorSetLayoutFlagsMismatch { binding_count, flags_count } => write!(f, "[DescriptorSetLayout] {flags_count} éléments dans binding_flags pour {binding_count} bindings"),
             VkError::CommandPoolNoBufferCreated => write!(f, "[CommandPool] aucun command buffer créé"),
+            VkError::PipelineBlendStatesMismatch { format_count, blend_state_count } => write!(f, "[Pipeline] {blend_state_count} éléments dans color_blend_attachment_states pour {format_count} formats de couleur"),
             VkError::ShaderModuleFileError { path, .. } => write!(f, "[ShaderModule] lecture impossible : {}", path.display()),
             VkError::ShaderModuleInvalidSpirv => write!(f, "[ShaderModule] ce n'est pas du SPIR-V : compiler d'abord le shader, par exemple avec glslangValidator"),
             VkError::SwapChainNoSuitableSurfaceFormat => write!(f, "[SwapChain] aucun format de la surface ne convient"),
