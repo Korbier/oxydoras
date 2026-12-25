@@ -16,12 +16,12 @@ use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_pipeline_vertex_input_state_crea
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBufferImageCopy, VkExtent2D, VkExtent3D, VkImageSubresourceLayers, VkPushConstantRange};
 use oxydoras_vulkan::binding::vk_vulkan_1_3::vk_rendering_attachment_info::VkRenderingAttachmentInfo;
 use oxydoras_vulkan::errors::vk_error::VkError;
-use oxydoras_vulkan::toolkit::buffer::Buffer;
+use oxydoras_vulkan::toolkit::buffer::{Buffer, BufferDescription};
 use oxydoras_vulkan::toolkit::descriptor_set::descriptor_set_layout::DescriptorSetLayout;
-use oxydoras_vulkan::toolkit::image::Image;
+use oxydoras_vulkan::toolkit::image::{Image, ImageDescription};
+use oxydoras_vulkan::toolkit::memory::MemoryAccess;
 use oxydoras_vulkan::toolkit::pipeline::pipeline_layout::{PipelineLayout, PipelineLayoutDescription};
 use oxydoras_vulkan::toolkit::pipeline::{Pipeline, PipelineDescription};
-use oxydoras_vulkan::wrappers::{MemoryAccess, RawBufferDescription, RawImageDescription};
 
 const VERTEX: VkShaderStageFlags = VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT;
 const SHADERS: [(&str, VkShaderStageFlags); 2] =
@@ -139,20 +139,20 @@ fn draw(context: &ToolkitContext, layout: &PipelineLayout, draws: &[Draw]) -> Re
     let device = &context.device;
     let size = VkExtent2D::new(SIDE, SIDE);
 
-    let mut vertices = Buffer::new(device, &RawBufferDescription::new(size_of_val(&VERTICES) as u64, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT), MemoryAccess::CpuWrite)?;
+    let mut vertices = Buffer::new(device, &BufferDescription::new(size_of_val(&VERTICES) as u64, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT), MemoryAccess::CpuWrite)?;
     vertices.map()?;
     vertices.write(&VERTICES)?;
 
-    let create_image = |format, usage| Image::new(device, &RawImageDescription { format, extent: VkExtent3D::from(size), usage, ..Default::default() }, MemoryAccess::Gpu);
+    let create_image = |format, usage| Image::new(device, &ImageDescription { format, extent: VkExtent3D::from(size), usage, ..Default::default() }, MemoryAccess::Gpu);
     let color = create_image(FORMAT, VkImageUsageFlags::VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VkImageUsageFlags::VK_IMAGE_USAGE_TRANSFER_SRC_BIT)?;
     let depth = create_image(DEPTH_FORMAT, VkImageUsageFlags::VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT)?;
-    let mut readback = Buffer::new(device, &RawBufferDescription::new(u64::from(SIDE * SIDE * 4), VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_DST_BIT), MemoryAccess::CpuRead)?;
+    let mut readback = Buffer::new(device, &BufferDescription::new(u64::from(SIDE * SIDE * 4), VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_DST_BIT), MemoryAccess::CpuRead)?;
 
     context.execute(|commands| {
         commands.transition_image_layout(&color, VkImageLayout::VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
         commands.transition_image_layout(&depth, VkImageLayout::VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL);
 
-        commands.begin_rendering(&size, Some(VkRenderingAttachmentInfo::depth(depth.raw_image_view()?.handle())), &[VkRenderingAttachmentInfo::color(color.raw_image_view()?.handle(), BACKGROUND)]);
+        commands.begin_rendering(&size, Some(VkRenderingAttachmentInfo::depth(depth.image_view()?.handle())), &[VkRenderingAttachmentInfo::color(color.image_view()?.handle(), BACKGROUND)]);
         commands.set_viewport_and_scissor(&size);
         commands.bind_vertex_buffers(0, &[(&vertices, 0)]);
         for (pipeline, first_vertex, [r, g, b], depth) in draws {
@@ -168,7 +168,7 @@ fn draw(context: &ToolkitContext, layout: &PipelineLayout, draws: &[Draw]) -> Re
             image_extent: VkExtent3D::from(size),
             ..Default::default()
         };
-        copy_image_to_buffer(context.instance.vulkan(), &context.instance.handle(), &commands.handle(), color.handle(), readback.handle(), &region);
+        copy_image_to_buffer(context.instance.raw_instance().vulkan(), &context.instance.raw_instance().handle(), &commands.handle(), color.handle(), readback.handle(), &region);
         Ok(())
     })?;
 

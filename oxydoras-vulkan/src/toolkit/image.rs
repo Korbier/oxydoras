@@ -3,10 +3,13 @@ use crate::binding::vk_vulkan_1_0::vk_constants::{VkFormat, VkImageViewType};
 use crate::binding::vk_vulkan_1_0::vk_flags::{VkImageAspectFlags, VkImageUsageFlags};
 use crate::binding::vk_vulkan_1_0::vk_image_view_create_info::VkImageSubresourceRange;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
+use crate::binding::vk_vulkan_1_0::vk_types::VkExtent3D;
 use crate::errors::vk_error::VkError;
 use crate::toolkit::context::device::Device;
 use crate::toolkit::image_resource::{ImageResource, TrackedLayout};
-use crate::wrappers::{MemoryAccess, RawAllocation, RawImage, RawImageDescription, RawImageView, RawImageViewDescription};
+use crate::wrappers::{MemoryAccess, RawAllocation, RawImage};
+
+pub use crate::wrappers::{RawImageDescription as ImageDescription, RawImageView as ImageView, RawImageViewDescription as ImageViewDescription};
 
 /// Une image, sa mémoire et, sauf si elle ne sert qu'à des copies, une vue sur tout son contenu.
 ///
@@ -15,19 +18,19 @@ use crate::wrappers::{MemoryAccess, RawAllocation, RawImage, RawImageDescription
 pub struct Image {
     raw_image: Arc<RawImage>,
     raw_allocation: Arc<RawAllocation>,
-    raw_image_view: Option<RawImageView>,
+    image_view: Option<ImageView>,
 
     tracked_layout: TrackedLayout,
 }
 
 impl Image {
-    pub fn new(device: &Device, image_description: &RawImageDescription, memory_access: MemoryAccess) -> Result<Self, VkError> {
+    pub fn new(device: &Device, image_description: &ImageDescription, memory_access: MemoryAccess) -> Result<Self, VkError> {
         let (raw_image, raw_allocation) = RawImage::with_allocator(device.raw_allocator(), image_description, memory_access)?;
 
         let raw_image = Arc::new(raw_image);
-        let raw_image_view = if Image::can_have_view(raw_image.usage()) { Some(Image::new_image_view(&raw_image)?) } else { None };
+        let image_view = if Image::can_have_view(raw_image.usage()) { Some(Image::new_image_view(&raw_image)?) } else { None };
 
-        Ok(Self { raw_image, raw_allocation, raw_image_view, tracked_layout: TrackedLayout::undefined() })
+        Ok(Self { raw_image, raw_allocation, image_view, tracked_layout: TrackedLayout::undefined() })
     }
 
     pub fn handle(&self) -> VkNonDispatchableHandle {
@@ -38,12 +41,17 @@ impl Image {
         &self.raw_image
     }
 
+    /// La taille du premier niveau de mipmap.
+    pub fn extent(&self) -> VkExtent3D {
+        self.raw_image.extent()
+    }
+
     /// La vue par défaut, sur toutes les couches et tous les niveaux de mipmap. Pour un format qui a une profondeur et un
     /// stencil, elle montre la profondeur : un shader ne peut lire que l'un des deux.
     ///
     /// Renvoie `VkError::ImageNoDefaultView` si l'image ne sert qu'à des copies : Vulkan lui interdit d'avoir une vue.
-    pub fn raw_image_view(&self) -> Result<&RawImageView, VkError> {
-        self.raw_image_view.as_ref().ok_or(VkError::ImageNoDefaultView)
+    pub fn image_view(&self) -> Result<&ImageView, VkError> {
+        self.image_view.as_ref().ok_or(VkError::ImageNoDefaultView)
     }
 
     /// La portion de mémoire que cette image occupe.
@@ -52,8 +60,8 @@ impl Image {
     }
 
     /// Une vue de plus, par exemple sur une seule couche. Elle peut survivre à `Image`.
-    pub fn create_view(&self, description: &RawImageViewDescription) -> Result<RawImageView, VkError> {
-        RawImageView::new(&self.raw_image, description)
+    pub fn create_view(&self, description: &ImageViewDescription) -> Result<ImageView, VkError> {
+        ImageView::new(&self.raw_image, description)
     }
 
     /// Ce que montre la vue par défaut. Dépend du format, pas de l'usage : une image de profondeur peut n'être que lue par
@@ -104,8 +112,8 @@ impl Image {
         )
     }
 
-    fn new_image_view(raw_image: &Arc<RawImage>) -> Result<RawImageView, VkError> {
-        let description = RawImageViewDescription {
+    fn new_image_view(raw_image: &Arc<RawImage>) -> Result<ImageView, VkError> {
+        let description = ImageViewDescription {
             view_type: if raw_image.layers() > 1 {
                 VkImageViewType::VK_IMAGE_VIEW_TYPE_2D_ARRAY
             } else {
@@ -118,6 +126,6 @@ impl Image {
                 ..Default::default()
             },
         };
-        RawImageView::new(raw_image, &description)
+        ImageView::new(raw_image, &description)
     }
 }

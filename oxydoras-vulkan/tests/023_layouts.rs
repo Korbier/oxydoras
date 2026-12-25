@@ -13,11 +13,12 @@ use oxydoras_vulkan::binding::vk_vulkan_1_3::vk_rendering_attachment_info::VkRen
 use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::toolkit::command::command_pool::{CommandPool, CommandPoolDescription};
 use oxydoras_vulkan::toolkit::context::queue::{PresentStatus, SubmitDescription};
-use oxydoras_vulkan::toolkit::image::Image;
+use oxydoras_vulkan::toolkit::context::surface::Surface;
+use oxydoras_vulkan::toolkit::image::{Image, ImageDescription};
 use oxydoras_vulkan::toolkit::image_resource::ImageResource;
+use oxydoras_vulkan::toolkit::memory::MemoryAccess;
 use oxydoras_vulkan::toolkit::swap_chain::{SwapChain, SwapChainDescription};
-use oxydoras_vulkan::wrappers::{MemoryAccess, RawImageDescription, RawSemaphore, RawSurface};
-use std::sync::Arc;
+use oxydoras_vulkan::toolkit::sync::semaphore::Semaphore;
 
 const SIZE: u32 = 64;
 const BACKGROUND: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
@@ -43,14 +44,14 @@ fn prepares_each_image_for_its_next_usage() -> Result<(), VkError> {
 }
 
 fn create_image(context: &ToolkitContext, format: VkFormat, usage: VkImageUsageFlags) -> Result<Image, VkError> {
-    let description = RawImageDescription { format, extent: VkExtent3D::new(SIZE, SIZE, 1), usage, ..Default::default() };
+    let description = ImageDescription { format, extent: VkExtent3D::new(SIZE, SIZE, 1), usage, ..Default::default() };
     Image::new(&context.device, &description, MemoryAccess::Gpu)
 }
 
 /// Une image dessinée, lue par un shader, puis complétée sans être effacée.
 fn color(context: &ToolkitContext) -> Result<(), VkError> {
     let image = create_image(context, VkFormat::VK_FORMAT_R8G8B8A8_UNORM, VkImageUsageFlags::VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VkImageUsageFlags::VK_IMAGE_USAGE_SAMPLED_BIT)?;
-    let view = image.raw_image_view()?.handle();
+    let view = image.image_view()?.handle();
     let size = VkExtent2D::new(SIZE, SIZE);
 
     context.execute(|commands| {
@@ -76,7 +77,7 @@ fn color(context: &ToolkitContext) -> Result<(), VkError> {
 /// Une profondeur écrite, relue en lecture seule (un skybox, par exemple), puis réécrite à la frame suivante.
 fn depth(context: &ToolkitContext) -> Result<(), VkError> {
     let image = create_image(context, VkFormat::VK_FORMAT_D32_SFLOAT, VkImageUsageFlags::VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT)?;
-    let view = image.raw_image_view()?.handle();
+    let view = image.image_view()?.handle();
     let size = VkExtent2D::new(SIZE, SIZE);
 
     context.execute(|commands| {
@@ -94,13 +95,13 @@ fn depth(context: &ToolkitContext) -> Result<(), VkError> {
 }
 
 /// Assez de frames pour revoir chaque image du swapchain : à la seconde fois, elle revient de la présentation.
-fn swapchain(context: &ToolkitContext, surface: &Arc<RawSurface>) -> Result<(), VkError> {
+fn swapchain(context: &ToolkitContext, surface: &Surface) -> Result<(), VkError> {
     let device = &context.device;
     let description = SwapChainDescription { width: SIZE, height: SIZE, vsync: true, frame_count: 2, old_swap_chain: None };
     let swap_chain = SwapChain::new(device, surface, &description)?;
     let command_pool = CommandPool::new(device, &CommandPoolDescription::new(context.family))?;
     let commands = command_pool.allocate_command_buffer(VkCommandBufferLevel::VK_COMMAND_BUFFER_LEVEL_PRIMARY)?;
-    let acquired = RawSemaphore::new(device.raw())?;
+    let acquired = Semaphore::new(device)?;
     let mut already_presented = 0;
 
     for _ in 0..swap_chain.images().len() * 2 {
@@ -124,7 +125,7 @@ fn swapchain(context: &ToolkitContext, surface: &Arc<RawSurface>) -> Result<(), 
         assert_eq!(device.present_queue().present(&swap_chain, index)?, PresentStatus::UpToDate);
 
         // Un moteur préparerait déjà la frame suivante. Ici, attendre évite de gérer plusieurs sémaphores : voir `029_frames.rs`.
-        device.raw().wait_idle()?;
+        device.wait_idle()?;
     }
 
     assert!(already_presented > 0, "aucune image n'est revenue de la présentation");

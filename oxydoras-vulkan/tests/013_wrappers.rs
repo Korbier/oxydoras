@@ -28,11 +28,10 @@ use oxydoras_vulkan::binding::vk_vulkan_1_3::vk_physical_device_dynamic_renderin
 use oxydoras_vulkan::binding::vk_vulkan_1_3::vk_physical_device_synchronization_2_features::VkPhysicalDeviceSynchronization2Features;
 use oxydoras_vulkan::binding::vk_vulkan_1_2::vk_flags::VkDescriptorBindingFlags;
 use oxydoras_vulkan::errors::vk_error::VkError;
-use oxydoras_vulkan::toolkit::context::physical_device::PhysicalDevice;
 use oxydoras_vulkan::wrappers::{
     RawBuffer, RawBufferDescription, RawCommandPool, RawCommandPoolDescription, RawDebugger, RawDebuggerDescription, RawDescriptorPool, RawDescriptorPoolDescription, RawDescriptorSetLayout, RawDescriptorSetLayoutDescription, RawDevice,
-    RawDeviceDescription, RawDeviceMemory, RawDeviceMemoryDescription, RawFence, RawFenceDescription, RawImage, RawImageDescription, RawImageView, RawImageViewDescription, RawInstance, RawInstanceDescription, RawPipeline,
-    RawPipelineDescription, RawPipelineLayout, RawPipelineLayoutDescription, RawQueue, RawSampler, RawSamplerDescription, RawSemaphore, RawShaderModule, RawShaderModuleDescription,
+    RawDeviceDescription, RawDeviceMemory, RawDeviceMemoryDescription, RawFence, RawFenceDescription, RawImage, RawImageDescription, RawImageView, RawImageViewDescription, RawInstance, RawPhysicalDevice, RawInstanceDescription,
+    RawPipeline, RawPipelineDescription, RawPipelineLayout, RawPipelineLayoutDescription, RawQueue, RawSampler, RawSamplerDescription, RawSemaphore, RawShaderModule, RawShaderModuleDescription,
 };
 
 const VERTEX_SHADER: &[u8] = include_bytes!("shaders/triangle.vert.spv");
@@ -64,8 +63,7 @@ unsafe extern "system" fn receive(severity: VkDebugUtilsMessageSeverityFlagBitsE
 struct Engine {
     instance: Arc<RawInstance>,
     debugger: RawDebugger,
-    /// Celui de toolkit, qui sait choisir un type de mémoire.
-    physical_device: PhysicalDevice,
+    physical_device: RawPhysicalDevice,
     device: Arc<RawDevice>,
     family: u32,
 }
@@ -88,8 +86,8 @@ impl Engine {
         // SAFETY: `receive` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
         let debugger = RawDebugger::new(&instance, &unsafe { RawDebuggerDescription::new(receive) })?;
 
-        let physical_device = PhysicalDevice::enumerate(&instance)?.into_iter().next().expect("aucun pilote Vulkan trouvé");
-        let family = physical_device.raw_physical_device().queue_families().iter().position(|family| family.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
+        let physical_device = RawPhysicalDevice::enumerate(&instance)?.into_iter().next().expect("aucun pilote Vulkan trouvé");
+        let family = physical_device.queue_families().iter().position(|family| family.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
 
         let features = VkPhysicalDeviceFeatures::default();
 
@@ -108,9 +106,17 @@ impl Engine {
             synchronization2_features: VkPhysicalDeviceSynchronization2Features::default(),
             queue_families: &[family],
         };
-        let device = Arc::new(RawDevice::new(physical_device.raw_physical_device(), description)?);
+        let device = Arc::new(RawDevice::new(&physical_device, description)?);
 
         Ok(Self { instance, debugger, physical_device, device, family })
+    }
+
+    /// Le premier type de mémoire que la ressource accepte (`type_filter`) et qui possède `properties`. `PhysicalDevice` de toolkit
+    /// le fait aussi.
+    fn find_memory_type(&self, type_filter: u32, properties: VkMemoryPropertyFlags) -> Result<u32, VkError> {
+        let memory = self.physical_device.memory_properties();
+        let suits = |index: &u32| type_filter & (1 << index) != 0 && memory.memory_types[*index as usize].property_flags.contains(properties);
+        (0..memory.memory_type_count).find(suits).ok_or(VkError::DeviceNoSuitableMemoryType { type_filter, properties })
     }
 
     /// Détruit le device et l'instance, puis échoue si les validation layers ont signalé quelque chose.
@@ -165,7 +171,7 @@ fn creates_the_other_objects() -> Result<(), VkError> {
 
     let mut buffer = RawBuffer::new(device, &RawBufferDescription::new(16, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT))?;
     let requirements = buffer.memory_requirements();
-    let memory_type_index = engine.physical_device.find_memory_type(requirements.memory_type_bits, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT)?;
+    let memory_type_index = engine.find_memory_type(requirements.memory_type_bits, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT)?;
     let memory = Arc::new(RawDeviceMemory::new(device, &RawDeviceMemoryDescription { size: requirements.size, memory_type_index })?);
     // Trop loin pour cette mémoire : refusé avant d'appeler Vulkan.
     assert!(matches!(buffer.bind(&memory, memory.size()), Err(VkError::MemoryInvalidOffset { .. })));
@@ -180,7 +186,7 @@ fn creates_the_other_objects() -> Result<(), VkError> {
     };
     let mut image = RawImage::new(device, &description)?;
     let requirements = image.memory_requirements();
-    let memory_type_index = engine.physical_device.find_memory_type(requirements.memory_type_bits, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT)?;
+    let memory_type_index = engine.find_memory_type(requirements.memory_type_bits, VkMemoryPropertyFlags::VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT)?;
     let image_memory = Arc::new(RawDeviceMemory::new(device, &RawDeviceMemoryDescription { size: requirements.size, memory_type_index })?);
     image.bind(&image_memory, 0)?;
     assert!(matches!(image.bind(&image_memory, 0), Err(VkError::ImageAlreadyBound)));

@@ -14,16 +14,17 @@ use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_pipeline_vertex_input_state_crea
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBufferImageCopy, VkDescriptorPoolSize, VkExtent2D, VkExtent3D, VkImageSubresourceLayers, VkPushConstantRange};
 use oxydoras_vulkan::binding::vk_vulkan_1_3::vk_rendering_attachment_info::VkRenderingAttachmentInfo;
 use oxydoras_vulkan::errors::vk_error::VkError;
-use oxydoras_vulkan::toolkit::buffer::Buffer;
+use oxydoras_vulkan::toolkit::buffer::{Buffer, BufferDescription};
 use oxydoras_vulkan::toolkit::context::device::DeviceDescription;
 use oxydoras_vulkan::toolkit::descriptor_set::DescriptorSet;
 use oxydoras_vulkan::toolkit::descriptor_set::descriptor_pool::{DescriptorPool, DescriptorPoolDescription};
 use oxydoras_vulkan::toolkit::descriptor_set::descriptor_set_layout::DescriptorSetLayout;
 use oxydoras_vulkan::toolkit::descriptor_set::descriptor_set_linkable::{DescriptorResource, DescriptorSetLinkable};
-use oxydoras_vulkan::toolkit::image::Image;
+use oxydoras_vulkan::toolkit::image::{Image, ImageDescription};
+use oxydoras_vulkan::toolkit::memory::MemoryAccess;
 use oxydoras_vulkan::toolkit::pipeline::pipeline_layout::{PipelineLayout, PipelineLayoutDescription};
 use oxydoras_vulkan::toolkit::pipeline::{Pipeline, PipelineDescription};
-use oxydoras_vulkan::wrappers::{MemoryAccess, RawBufferDescription, RawImageDescription, RawSampler, RawSamplerDescription};
+use oxydoras_vulkan::toolkit::sampler::{Sampler, SamplerDescription};
 
 const VERTEX: VkShaderStageFlags = VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT;
 const FRAGMENT: VkShaderStageFlags = VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT;
@@ -48,7 +49,7 @@ const PIXEL_GREEN: [u8; 4] = [0, 255, 0, 255];
 /// Un type du moteur, que toolkit ne connaît pas. `DescriptorSetLinkable` suffit pour le lier comme un buffer.
 struct Texture {
     image: Image,
-    sampler: RawSampler,
+    sampler: Sampler,
 }
 
 impl DescriptorSetLinkable for Texture {
@@ -167,7 +168,7 @@ fn rejects_an_unsuitable_link() -> Result<(), VkError> {
     // Vulkan interdit de donner une vue à une image qui ne sert qu'à des copies.
     let copy = Texture {
         image: create_image(&context, VkImageUsageFlags::VK_IMAGE_USAGE_TRANSFER_DST_BIT)?,
-        sampler: RawSampler::new(context.device.raw(), &RawSamplerDescription::default())?,
+        sampler: Sampler::new(&context.device, &SamplerDescription::default())?,
     };
     assert!(matches!(set.link(TEXTURES, &copy), Err(VkError::ImageNoDefaultView)));
     Ok(())
@@ -196,20 +197,20 @@ fn bindings(tint_type: VkDescriptorType) -> [VkDescriptorSetLayoutBinding<'stati
 }
 
 fn create_uniform(context: &ToolkitContext, tints: &[[f32; 4]]) -> Result<Buffer, VkError> {
-    let mut buffer = Buffer::new(&context.device, &RawBufferDescription::new(size_of_val(tints) as u64, VkBufferUsageFlags::VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT), MemoryAccess::CpuWrite)?;
+    let mut buffer = Buffer::new(&context.device, &BufferDescription::new(size_of_val(tints) as u64, VkBufferUsageFlags::VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT), MemoryAccess::CpuWrite)?;
     buffer.map()?;
     buffer.write(tints)?;
     Ok(buffer)
 }
 
 fn create_image(context: &ToolkitContext, usage: VkImageUsageFlags) -> Result<Image, VkError> {
-    Image::new(&context.device, &RawImageDescription { format: FORMAT, extent: VkExtent3D::from(VkExtent2D::new(SIDE, SIDE)), usage, ..Default::default() }, MemoryAccess::Gpu)
+    Image::new(&context.device, &ImageDescription { format: FORMAT, extent: VkExtent3D::from(VkExtent2D::new(SIDE, SIDE)), usage, ..Default::default() }, MemoryAccess::Gpu)
 }
 
 /// Une texture d'une seule couleur, prête à être lue par un shader.
 fn create_texture(context: &ToolkitContext, color: [u8; 4]) -> Result<Texture, VkError> {
     let pixels = [color; (SIDE * SIDE) as usize];
-    let mut source = Buffer::new(&context.device, &RawBufferDescription::new(size_of_val(&pixels) as u64, VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_SRC_BIT), MemoryAccess::CpuWrite)?;
+    let mut source = Buffer::new(&context.device, &BufferDescription::new(size_of_val(&pixels) as u64, VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_SRC_BIT), MemoryAccess::CpuWrite)?;
     source.map()?;
     source.write(&pixels)?;
 
@@ -220,7 +221,7 @@ fn create_texture(context: &ToolkitContext, color: [u8; 4]) -> Result<Texture, V
         commands.transition_image_layout(&image, VkImageLayout::VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
         Ok(())
     })?;
-    Ok(Texture { image, sampler: RawSampler::new(context.device.raw(), &RawSamplerDescription::default())? })
+    Ok(Texture { image, sampler: Sampler::new(&context.device, &SamplerDescription::default())? })
 }
 
 /// De quoi dessiner un triangle avec un descriptor set.
@@ -251,7 +252,7 @@ impl<'a> Renderer<'a> {
         };
         let pipeline = Pipeline::new(&context.device, &layout, &description)?;
 
-        let mut vertices = Buffer::new(&context.device, &RawBufferDescription::new(size_of_val(&triangle) as u64, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT), MemoryAccess::CpuWrite)?;
+        let mut vertices = Buffer::new(&context.device, &BufferDescription::new(size_of_val(&triangle) as u64, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT), MemoryAccess::CpuWrite)?;
         vertices.map()?;
         vertices.write(&triangle)?;
         Ok(Self { context, layout, pipeline, vertices })
@@ -266,11 +267,11 @@ impl<'a> Renderer<'a> {
     fn draw_then(&self, set: &DescriptorSet, offsets: &[u32], before_submit: impl FnOnce() -> Result<(), VkError>) -> Result<[u8; 4], VkError> {
         let size = VkExtent2D::new(SIDE, SIDE);
         let image = create_image(self.context, VkImageUsageFlags::VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VkImageUsageFlags::VK_IMAGE_USAGE_TRANSFER_SRC_BIT)?;
-        let mut readback = Buffer::new(&self.context.device, &RawBufferDescription::new(u64::from(SIDE * SIDE * 4), VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_DST_BIT), MemoryAccess::CpuRead)?;
+        let mut readback = Buffer::new(&self.context.device, &BufferDescription::new(u64::from(SIDE * SIDE * 4), VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_DST_BIT), MemoryAccess::CpuRead)?;
 
         self.context.execute(|commands| {
             commands.transition_image_layout(&image, VkImageLayout::VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
-            commands.begin_rendering(&size, None, &[VkRenderingAttachmentInfo::color(image.raw_image_view()?.handle(), [1.0; 4])]);
+            commands.begin_rendering(&size, None, &[VkRenderingAttachmentInfo::color(image.image_view()?.handle(), [1.0; 4])]);
             commands.set_viewport_and_scissor(&size);
             commands.bind_graphic_pipeline(&self.pipeline);
             commands.bind_graphic_descriptor_sets(&self.layout, 0, &[set], offsets);
@@ -285,7 +286,7 @@ impl<'a> Renderer<'a> {
                 image_extent: VkExtent3D::from(size),
                 ..Default::default()
             };
-            copy_image_to_buffer(self.context.instance.vulkan(), &self.context.instance.handle(), &commands.handle(), image.handle(), readback.handle(), &region);
+            copy_image_to_buffer(self.context.instance.raw_instance().vulkan(), &self.context.instance.raw_instance().handle(), &commands.handle(), image.handle(), readback.handle(), &region);
             before_submit()
         })?;
 

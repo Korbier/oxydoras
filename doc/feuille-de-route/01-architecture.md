@@ -40,6 +40,8 @@ oxydoras-core/src/
 
 **La règle qui compte :** `render` n'importe jamais `scene`, et `scene` n'importe jamais `render`. Les deux connaissent `snapshot` et les handles d'`asset`. Une vérification simple : `use bevy_ecs` ne doit apparaître nulle part dans `render/`, ni `use oxydoras_vulkan` hors de `render/`, `asset/` et `gui/`.
 
+`core` ne voit que `toolkit` : les wrappers sont privés hors d'`oxydoras-vulkan`, et les types de Vulkan viennent de `toolkit::vk`. La CI doit donc compiler `core` seul : ajouter `-p oxydoras-core` à l'étape « Vérifier sans l'accès aux wrappers ».
+
 `asset` a besoin d'`oxydoras_vulkan` pour une seule chose, nommer les formats (`VkFormat`). C'est une simple valeur, qui passe d'un thread à l'autre.
 
 ## Setup et cleanup

@@ -9,7 +9,7 @@
 mod common;
 
 use std::ffi::{CStr, c_void};
-use std::sync::{Arc, Mutex};
+use std::sync::Mutex;
 
 use common::{EXT_HEADLESS_SURFACE_NAME, load_vulkan, create_headless_surface, extension_available};
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_debug_utils_messenger_create_info_ext::VkDebugUtilsMessengerCallbackDataEXT;
@@ -23,10 +23,13 @@ use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::toolkit::command::command_buffer::CommandBuffer;
 use oxydoras_vulkan::toolkit::command::command_pool::{CommandPool, CommandPoolDescription};
 use oxydoras_vulkan::toolkit::context::device::{Device, DeviceDescription};
+use oxydoras_vulkan::toolkit::context::instance::{DebuggerDescription, Instance};
 use oxydoras_vulkan::toolkit::context::queue::{PresentStatus, SubmitDescription};
+use oxydoras_vulkan::toolkit::context::surface::Surface;
 use oxydoras_vulkan::toolkit::context::{Context, ContextDescription};
 use oxydoras_vulkan::toolkit::swap_chain::{SwapChain, SwapChainDescription};
-use oxydoras_vulkan::wrappers::{RawDebuggerDescription, RawFence, RawFenceDescription, RawInstance, RawSemaphore, RawSurface};
+use oxydoras_vulkan::toolkit::sync::fence::{Fence, FenceDescription};
+use oxydoras_vulkan::toolkit::sync::semaphore::Semaphore;
 
 const FRAMES_IN_FLIGHT: u32 = 2;
 const BACKGROUND: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
@@ -43,13 +46,13 @@ unsafe extern "system" fn receive(_: VkDebugUtilsMessageSeverityFlagBitsEXT, _: 
     VkBool32::VK_FALSE
 }
 
-fn create_surface(instance: &Arc<RawInstance>) -> Result<RawSurface, VkError> {
+fn create_surface(instance: &Instance) -> Result<Surface, VkError> {
     // SAFETY: la surface vient d'être créée avec cette instance, et rien d'autre ne la détruit.
-    unsafe { RawSurface::from_handle(instance, create_headless_surface(instance.vulkan(), &instance.handle())) }
+    unsafe { Surface::from_handle(instance, create_headless_surface(instance.raw_instance().vulkan(), &instance.raw_instance().handle())) }
 }
 
 /// `None` si le pilote ne propose pas de surface sans fenêtre.
-fn create_context(debugger: Option<RawDebuggerDescription>) -> Result<Option<Context>, VkError> {
+fn create_context(debugger: Option<DebuggerDescription>) -> Result<Option<Context>, VkError> {
     let vulkan = load_vulkan();
     if !extension_available(&vulkan, EXT_HEADLESS_SURFACE_NAME) {
         return Ok(None);
@@ -68,16 +71,16 @@ fn create_context(debugger: Option<RawDebuggerDescription>) -> Result<Option<Con
 /// Ce que le CPU réutilise d'une frame à l'autre, une fois que le GPU a fini.
 struct Frame {
     commands: CommandBuffer,
-    acquired: RawSemaphore,
-    finished: RawFence,
+    acquired: Semaphore,
+    finished: Fence,
 }
 
 impl Frame {
     fn new(device: &Device, command_pool: &CommandPool) -> Result<Self, VkError> {
         Ok(Self {
             commands: command_pool.allocate_command_buffer(VkCommandBufferLevel::VK_COMMAND_BUFFER_LEVEL_PRIMARY)?,
-            acquired: RawSemaphore::new(device.raw())?,
-            finished: RawFence::new(device.raw(), &RawFenceDescription { signaled: true })?,
+            acquired: Semaphore::new(device)?,
+            finished: Fence::new(device, &FenceDescription { signaled: true })?,
         })
     }
 
@@ -114,7 +117,7 @@ impl Frame {
 #[test]
 fn chains_the_frames_and_follows_the_window() -> Result<(), VkError> {
     // SAFETY: `receive` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
-    let Some(context) = create_context(Some(unsafe { RawDebuggerDescription::new(receive) }))? else {
+    let Some(context) = create_context(Some(unsafe { DebuggerDescription::new(receive) }))? else {
         return Ok(());
     };
     let device = context.device();
@@ -149,14 +152,14 @@ fn chains_the_frames_and_follows_the_window() -> Result<(), VkError> {
     let replacement = SwapChain::new(device, context.surface(), &SwapChainDescription { old_swap_chain: Some(&swap_chain), ..description })?;
     assert!(!frames[0].draw(device, &swap_chain)?);
     assert!(!frames[0].draw(device, &swap_chain)?);
-    device.raw().wait_idle()?;
+    device.wait_idle()?;
     drop(replacement);
 
     // Il peut quand même être recréé, comme après un échec, et le dessin reprend avec les mêmes frames.
     swap_chain.recreate(device, 64, 64)?;
     run_frames(&swap_chain)?;
 
-    device.raw().wait_idle()?;
+    device.wait_idle()?;
     drop((frames, command_pool, swap_chain));
     drop(context);
     let messages = MESSAGES.lock().unwrap();
@@ -168,7 +171,7 @@ fn chains_the_frames_and_follows_the_window() -> Result<(), VkError> {
 #[test]
 fn works_without_the_debugger() -> Result<(), VkError> {
     let Some(context) = create_context(None)? else { return Ok(()) };
-    assert!(context.raw_debugger().is_none());
-    assert!(context.raw_instance().vulkan().ext_debug_utils().is_err());
+    assert!(context.instance().raw_debugger().is_none());
+    assert!(context.instance().raw_instance().vulkan().ext_debug_utils().is_err());
     Ok(())
 }

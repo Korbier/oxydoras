@@ -9,11 +9,13 @@ use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::VkCommandBufferLevel;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkAccessFlags, VkBufferUsageFlags, VkPipelineStageFlags};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::VkBufferCopy;
 use oxydoras_vulkan::errors::vk_error::VkError;
-use oxydoras_vulkan::toolkit::buffer::Buffer;
+use oxydoras_vulkan::toolkit::buffer::{Buffer, BufferDescription};
 use oxydoras_vulkan::toolkit::command::command_buffer::CommandBuffer;
 use oxydoras_vulkan::toolkit::command::command_pool::{CommandPool, CommandPoolDescription};
 use oxydoras_vulkan::toolkit::context::queue::SubmitDescription;
-use oxydoras_vulkan::wrappers::{MemoryAccess, RawBufferDescription, RawFence, RawFenceDescription, RawSemaphore};
+use oxydoras_vulkan::toolkit::memory::MemoryAccess;
+use oxydoras_vulkan::toolkit::sync::fence::{Fence, FenceDescription};
+use oxydoras_vulkan::toolkit::sync::semaphore::Semaphore;
 
 const COPY: VkPipelineStageFlags = VkPipelineStageFlags::VK_PIPELINE_STAGE_TRANSFER_BIT;
 const DATA: [u8; 4] = [1, 2, 3, 4];
@@ -28,7 +30,7 @@ struct Relay {
 
 impl Relay {
     fn new(context: &ToolkitContext) -> Result<Self, VkError> {
-        let create = |usage, access| Buffer::new(&context.device, &RawBufferDescription::new(DATA.len() as u64, usage), access);
+        let create = |usage, access| Buffer::new(&context.device, &BufferDescription::new(DATA.len() as u64, usage), access);
         let mut source = create(VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_SRC_BIT, MemoryAccess::CpuWrite)?;
         source.map()?;
         source.write(&DATA)?;
@@ -58,7 +60,7 @@ impl Relay {
 fn submits_several_command_buffers_at_once() -> Result<(), VkError> {
     let context = ToolkitContext::new()?;
     let relay = Relay::new(&context)?;
-    let finished = RawFence::new(context.device.raw(), &RawFenceDescription::default())?;
+    let finished = Fence::new(&context.device, &FenceDescription::default())?;
 
     // La barrière à la fin du premier vaut aussi pour le second.
     let submission = SubmitDescription { command_buffers: &[&relay.commands[0], &relay.commands[1]], ..Default::default() };
@@ -74,7 +76,7 @@ fn submits_several_command_buffers_at_once() -> Result<(), VkError> {
 fn chains_two_submissions_with_a_semaphore() -> Result<(), VkError> {
     let context = ToolkitContext::new()?;
     let relay = Relay::new(&context)?;
-    let first_done = RawSemaphore::new(context.device.raw())?;
+    let first_done = Semaphore::new(&context.device)?;
     let queue = context.device.graphic_queue();
 
     queue.submit(&SubmitDescription { command_buffers: &[&relay.commands[0]], signal_semaphores: &[&first_done], ..Default::default() }, None)?;

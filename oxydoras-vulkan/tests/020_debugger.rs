@@ -18,8 +18,7 @@ use oxydoras_vulkan::binding::vk_name::VkName;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::VkBool32;
 use oxydoras_vulkan::errors::vk_error::VkError;
-use oxydoras_vulkan::toolkit::context::physical_device::PhysicalDevice;
-use oxydoras_vulkan::wrappers::{RawDebugger, RawDebuggerDescription, RawInstance, RawInstanceDescription};
+use oxydoras_vulkan::wrappers::{RawDebugger, RawDebuggerDescription, RawInstance, RawInstanceDescription, RawPhysicalDevice};
 
 /// Tous les messages reçus, avec leur gravité.
 static MESSAGES: Mutex<Vec<(Severity, String)>> = Mutex::new(Vec::new());
@@ -63,7 +62,7 @@ fn selects_its_messages() -> Result<(), VkError> {
     for (description, expected) in [(quiet, false), (verbose, true)] {
         let instance = create_instance(None)?;
         let debugger = RawDebugger::new(&instance, &description)?;
-        PhysicalDevice::enumerate(&instance)?;
+        RawPhysicalDevice::enumerate(&instance)?;
         drop(debugger);
         drop(instance);
         assert_eq!(!received_messages().is_empty(), expected);

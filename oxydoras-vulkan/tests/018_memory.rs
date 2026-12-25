@@ -6,25 +6,22 @@
 mod common;
 
 use std::ffi::CStr;
-use std::sync::{Arc, Mutex};
+use std::sync::Mutex;
 
 use common::load_vulkan;
-use oxydoras_vulkan::binding::constants::extensions::extension::EXT_DEBUG_UTILS_NAME;
-use oxydoras_vulkan::binding::constants::layers::LAYER_KHRONOS_VALIDATION_NAME;
-use oxydoras_vulkan::binding::constants::versions::VK_VERSION_1_3;
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_debug_utils_messenger_create_info_ext::VkDebugUtilsMessengerCallbackDataEXT;
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_flags::{VkDebugUtilsMessageSeverityFlagBitsEXT, VkDebugUtilsMessageTypeFlagBitsEXT};
-use oxydoras_vulkan::binding::vk_name::VkName;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkFormat, VkImageViewType};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkBufferUsageFlags, VkImageAspectFlags, VkImageUsageFlags};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_image_view_create_info::VkImageSubresourceRange;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkExtent2D, VkExtent3D};
 use oxydoras_vulkan::errors::vk_error::VkError;
-use oxydoras_vulkan::toolkit::buffer::Buffer;
+use oxydoras_vulkan::toolkit::buffer::{Buffer, BufferDescription};
 use oxydoras_vulkan::toolkit::context::device::{Device, DeviceDescription};
+use oxydoras_vulkan::toolkit::context::instance::{DebuggerDescription, Instance, InstanceDescription};
 use oxydoras_vulkan::toolkit::context::physical_device::PhysicalDevice;
-use oxydoras_vulkan::toolkit::image::Image;
-use oxydoras_vulkan::wrappers::{MemoryAccess, RawBufferDescription, RawDebugger, RawDebuggerDescription, RawImageDescription, RawImageViewDescription, RawInstance, RawInstanceDescription};
+use oxydoras_vulkan::toolkit::image::{Image, ImageDescription, ImageViewDescription};
+use oxydoras_vulkan::toolkit::memory::MemoryAccess;
 
 /// Les fautes signalées par les validation layers.
 static MESSAGES: Mutex<Vec<String>> = Mutex::new(Vec::new());
@@ -44,19 +41,9 @@ unsafe extern "system" fn receive(severity: VkDebugUtilsMessageSeverityFlagBitsE
 #[test]
 fn shares_the_memory() -> Result<(), VkError> {
     let vulkan = load_vulkan();
-    let description = RawInstanceDescription {
-        enabled_extension: vec![VkName::new(EXT_DEBUG_UTILS_NAME)],
-        enabled_layers: vec![VkName::new(LAYER_KHRONOS_VALIDATION_NAME)],
-        application_name: c"partage de la mémoire",
-        application_version: 1,
-        engine_name: c"oxydoras",
-        engine_version: 1,
-        api_version: VK_VERSION_1_3,
-        debugger: None,
-    };
-    let instance = Arc::new(RawInstance::new(&vulkan, &description)?);
     // SAFETY: `receive` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
-    let debugger = RawDebugger::new(&instance, &unsafe { RawDebuggerDescription::new(receive) })?;
+    let debugger = unsafe { DebuggerDescription::new(receive) };
+    let instance = Instance::new(&vulkan, &InstanceDescription { application_name: c"partage de la mémoire", application_version: 1, extensions: &[], debugger: Some(debugger) })?;
 
     let physical_device = PhysicalDevice::enumerate(&instance)?.into_iter().next().expect("aucun pilote Vulkan trouvé");
     let family = physical_device.raw_physical_device().queue_families().iter().position(|family| family.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
@@ -80,7 +67,6 @@ fn shares_the_memory() -> Result<(), VkError> {
     assert_eq!(buffer.read()?, [1; 100]);
 
     drop(buffer);
-    drop(debugger);
     drop(instance);
 
     let messages = MESSAGES.lock().unwrap();
@@ -135,7 +121,7 @@ fn share_between_images(device: &Device) -> Result<(), VkError> {
     }
 
     // Une vue garde l'image en vie : sa place ne se libère qu'avec la vue.
-    let description = RawImageViewDescription {
+    let description = ImageViewDescription {
         view_type: VkImageViewType::VK_IMAGE_VIEW_TYPE_2D,
         image_subresource_range: VkImageSubresourceRange {
             aspect_mask: VkImageAspectFlags::VK_IMAGE_ASPECT_COLOR_BIT,
@@ -154,15 +140,15 @@ fn share_between_images(device: &Device) -> Result<(), VkError> {
 
 /// Les ressources qui occupent la mémoire en ce moment.
 fn allocation_count(device: &Device) -> u32 {
-    device.raw_allocator().heap_budgets().iter().map(|memory| memory.statistics.allocation_count).sum()
+    device.memory_budgets().iter().map(|memory| memory.statistics.allocation_count).sum()
 }
 
 fn create_buffer(device: &Device, size: u64) -> Result<Buffer, VkError> {
-    Buffer::new(device, &RawBufferDescription::new(size, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT), MemoryAccess::CpuWrite)
+    Buffer::new(device, &BufferDescription::new(size, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT), MemoryAccess::CpuWrite)
 }
 
 fn create_image(device: &Device) -> Result<Image, VkError> {
-    let description = RawImageDescription {
+    let description = ImageDescription {
         format: VkFormat::VK_FORMAT_R8G8B8A8_UNORM,
         extent: VkExtent3D::from(VkExtent2D::new(64, 64)),
         usage: VkImageUsageFlags::VK_IMAGE_USAGE_SAMPLED_BIT,

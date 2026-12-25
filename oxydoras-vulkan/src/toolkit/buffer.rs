@@ -5,7 +5,9 @@ use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchable
 use crate::binding::vk_vulkan_1_0::vk_types::VkDeviceSize;
 use crate::errors::vk_error::VkError;
 use crate::toolkit::context::device::Device;
-use crate::wrappers::{MemoryAccess, RawAllocation, RawBuffer, RawBufferDescription};
+use crate::wrappers::{MemoryAccess, RawAllocation, RawBuffer};
+
+pub use crate::wrappers::RawBufferDescription as BufferDescription;
 
 /// Un buffer et sa mémoire, une portion d'un bloc partagé avec d'autres ressources.
 #[derive(Debug)]
@@ -19,7 +21,7 @@ pub struct Buffer {
 }
 
 impl Buffer {
-    pub fn new(device: &Device, buffer_description: &RawBufferDescription, memory_access: MemoryAccess) -> Result<Self, VkError> {
+    pub fn new(device: &Device, buffer_description: &BufferDescription, memory_access: MemoryAccess) -> Result<Self, VkError> {
         let (raw_buffer, raw_allocation) = RawBuffer::with_allocator(device.raw_allocator(), buffer_description, memory_access)?;
         Ok(Self { raw_buffer, raw_allocation, data: ptr::null_mut(), mapped: false })
     }
@@ -30,6 +32,11 @@ impl Buffer {
 
     pub fn raw_buffer(&self) -> &RawBuffer {
         &self.raw_buffer
+    }
+
+    /// En octets, celle demandée à la création.
+    pub fn size(&self) -> VkDeviceSize {
+        self.raw_buffer.size()
     }
 
     /// La portion de mémoire que ce buffer occupe.

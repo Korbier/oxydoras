@@ -2,8 +2,8 @@ use crate::binding::vk_vulkan_1_0::vk_constants::{VkDescriptorType, VkImageLayou
 use crate::binding::vk_vulkan_1_0::vk_types::VkDeviceSize;
 use crate::errors::vk_error::VkError;
 use crate::toolkit::buffer::Buffer;
-use crate::toolkit::image::Image;
-use crate::wrappers::{RawImageView, RawSampler};
+use crate::toolkit::image::{Image, ImageView};
+use crate::toolkit::sampler::Sampler;
 
 /// Ce qu'un shader peut lire à travers un [`DescriptorSet`](crate::toolkit::descriptor_set::DescriptorSet).
 ///
@@ -15,16 +15,16 @@ pub enum DescriptorResource<'a> {
     Buffer { buffer: &'a Buffer, offset: VkDeviceSize, size: VkDeviceSize },
 
     /// Une image et la façon de la lire. `image_layout` est sa disposition au moment du dessin, pas du lien.
-    Texture { image_view: &'a RawImageView, sampler: &'a RawSampler, image_layout: VkImageLayout },
+    Texture { image_view: &'a ImageView, sampler: &'a Sampler, image_layout: VkImageLayout },
 }
 
 impl<'a> DescriptorResource<'a> {
     /// L'image entière, qui devra être en `SHADER_READ_ONLY_OPTIMAL` au moment du dessin.
     ///
     /// Renvoie `VkError::ImageNoDefaultView` si l'image ne sert qu'à des copies.
-    pub fn texture(image: &'a Image, sampler: &'a RawSampler) -> Result<Self, VkError> {
+    pub fn texture(image: &'a Image, sampler: &'a Sampler) -> Result<Self, VkError> {
         Ok(Self::Texture {
-            image_view: image.raw_image_view()?,
+            image_view: image.image_view()?,
             sampler,
             image_layout: VkImageLayout::VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
         })
@@ -49,7 +49,7 @@ impl<'a> DescriptorResource<'a> {
 
 /// Ce qui peut être donné à `DescriptorSet::link`.
 ///
-/// À implémenter pour les types du moteur, par exemple une texture qui réunit une `Image` et un `RawSampler` : elle se lie
+/// À implémenter pour les types du moteur, par exemple une texture qui réunit une `Image` et un `Sampler` : elle se lie
 /// alors comme un buffer, sans que toolkit la connaisse.
 pub trait DescriptorSetLinkable {
     fn descriptor_resource(&self) -> Result<DescriptorResource<'_>, VkError>;
@@ -61,7 +61,7 @@ pub trait DescriptorSetLinkable {
 /// buffer. Lier la taille d'un seul élément, avec `DescriptorResource::Buffer`.
 impl DescriptorSetLinkable for Buffer {
     fn descriptor_resource(&self) -> Result<DescriptorResource<'_>, VkError> {
-        Ok(DescriptorResource::Buffer { buffer: self, offset: 0, size: self.raw_buffer().size() })
+        Ok(DescriptorResource::Buffer { buffer: self, offset: 0, size: self.size() })
     }
 }
 

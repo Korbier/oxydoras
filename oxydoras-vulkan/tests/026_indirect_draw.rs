@@ -14,12 +14,12 @@ use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_pipeline_vertex_input_state_crea
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBufferImageCopy, VkExtent2D, VkExtent3D, VkImageSubresourceLayers, VkPushConstantRange};
 use oxydoras_vulkan::binding::vk_vulkan_1_3::vk_rendering_attachment_info::VkRenderingAttachmentInfo;
 use oxydoras_vulkan::errors::vk_error::VkError;
-use oxydoras_vulkan::toolkit::buffer::Buffer;
+use oxydoras_vulkan::toolkit::buffer::{Buffer, BufferDescription};
 use oxydoras_vulkan::toolkit::context::device::DeviceDescription;
-use oxydoras_vulkan::toolkit::image::Image;
+use oxydoras_vulkan::toolkit::image::{Image, ImageDescription};
+use oxydoras_vulkan::toolkit::memory::MemoryAccess;
 use oxydoras_vulkan::toolkit::pipeline::pipeline_layout::{PipelineLayout, PipelineLayoutDescription};
 use oxydoras_vulkan::toolkit::pipeline::{Pipeline, PipelineDescription};
-use oxydoras_vulkan::wrappers::{MemoryAccess, RawBufferDescription, RawImageDescription};
 
 const VERTEX_SHADER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/shaders/indirect.vert.spv");
 const FRAGMENT_SHADER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/shaders/triangle.frag.spv");
@@ -46,8 +46,8 @@ fn draws_two_triangles_with_one_command() -> Result<(), VkError> {
     let parameters = create_buffer(&context, VkBufferUsageFlags::VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT, &draws)?;
 
     let usage = VkImageUsageFlags::VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VkImageUsageFlags::VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
-    let image = Image::new(device, &RawImageDescription { format: FORMAT, extent: VkExtent3D::from(size), usage, ..Default::default() }, MemoryAccess::Gpu)?;
-    let mut readback = Buffer::new(device, &RawBufferDescription::new(u64::from(SIDE * SIDE * 4), VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_DST_BIT), MemoryAccess::CpuRead)?;
+    let image = Image::new(device, &ImageDescription { format: FORMAT, extent: VkExtent3D::from(size), usage, ..Default::default() }, MemoryAccess::Gpu)?;
+    let mut readback = Buffer::new(device, &BufferDescription::new(u64::from(SIDE * SIDE * 4), VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_DST_BIT), MemoryAccess::CpuRead)?;
 
     let range = VkPushConstantRange { stage_flags: VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT, offset: 0, size: size_of_val(&ORANGE) as u32 };
     let layout = PipelineLayout::new(device, &PipelineLayoutDescription { set_layouts: &[], push_constant_ranges: &[range] })?;
@@ -55,7 +55,7 @@ fn draws_two_triangles_with_one_command() -> Result<(), VkError> {
 
     context.execute(|commands| {
         commands.transition_image_layout(&image, VkImageLayout::VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
-        commands.begin_rendering(&size, None, &[VkRenderingAttachmentInfo::color(image.raw_image_view()?.handle(), BACKGROUND)]);
+        commands.begin_rendering(&size, None, &[VkRenderingAttachmentInfo::color(image.image_view()?.handle(), BACKGROUND)]);
         commands.bind_graphic_pipeline(&pipeline);
         commands.set_viewport_and_scissor(&size);
         commands.bind_vertex_buffers(0, &[(&vertices, 0)]);
@@ -70,7 +70,7 @@ fn draws_two_triangles_with_one_command() -> Result<(), VkError> {
             image_extent: VkExtent3D::from(size),
             ..Default::default()
         };
-        copy_image_to_buffer(context.instance.vulkan(), &context.instance.handle(), &commands.handle(), image.handle(), readback.handle(), &region);
+        copy_image_to_buffer(context.instance.raw_instance().vulkan(), &context.instance.raw_instance().handle(), &commands.handle(), image.handle(), readback.handle(), &region);
         Ok(())
     })?;
 
@@ -85,7 +85,7 @@ fn draws_two_triangles_with_one_command() -> Result<(), VkError> {
 }
 
 fn create_buffer<T: Copy>(context: &ToolkitContext, usage: VkBufferUsageFlags, values: &[T]) -> Result<Buffer, VkError> {
-    let mut buffer = Buffer::new(&context.device, &RawBufferDescription::new(size_of_val(values) as u64, usage), MemoryAccess::CpuWrite)?;
+    let mut buffer = Buffer::new(&context.device, &BufferDescription::new(size_of_val(values) as u64, usage), MemoryAccess::CpuWrite)?;
     buffer.map()?;
     buffer.write(values)?;
     Ok(buffer)

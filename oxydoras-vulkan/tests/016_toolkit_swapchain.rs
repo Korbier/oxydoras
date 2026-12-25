@@ -6,12 +6,10 @@
 mod common;
 
 use std::ffi::{CStr, c_void};
-use std::sync::{Arc, Mutex};
+use std::sync::Mutex;
 
 use common::{EXT_HEADLESS_SURFACE_NAME, load_vulkan, create_headless_surface, extension_available};
-use oxydoras_vulkan::binding::constants::extensions::extension::{EXT_DEBUG_UTILS_NAME, KHR_SURFACE_NAME, KHR_SWAPCHAIN_EXTENSION_NAME};
-use oxydoras_vulkan::binding::constants::layers::LAYER_KHRONOS_VALIDATION_NAME;
-use oxydoras_vulkan::binding::constants::versions::VK_VERSION_1_3;
+use oxydoras_vulkan::binding::constants::extensions::extension::{KHR_SURFACE_NAME, KHR_SWAPCHAIN_EXTENSION_NAME};
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_debug_utils_messenger_create_info_ext::VkDebugUtilsMessengerCallbackDataEXT;
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_flags::{VkDebugUtilsMessageSeverityFlagBitsEXT, VkDebugUtilsMessageTypeFlagBitsEXT};
 use oxydoras_vulkan::binding::vk_extension::vk_khr_surface::vk_flags::VkCompositeAlphaFlagsKHR;
@@ -24,10 +22,11 @@ use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkExtent2D};
 use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::toolkit::context::device::{Device, DeviceDescription};
 use oxydoras_vulkan::toolkit::context::device_selector::DeviceSelector;
+use oxydoras_vulkan::toolkit::context::instance::{DebuggerDescription, Instance, InstanceDescription};
+use oxydoras_vulkan::toolkit::context::surface::Surface;
 use oxydoras_vulkan::toolkit::swap_chain::swap_chain_selector::SwapChainSelector;
 use oxydoras_vulkan::toolkit::swap_chain::swap_chain_support_details::SwapChainSupportDetails;
 use oxydoras_vulkan::toolkit::swap_chain::{SwapChain, SwapChainDescription};
-use oxydoras_vulkan::wrappers::{RawDebugger, RawDebuggerDescription, RawInstance, RawInstanceDescription, RawSurface};
 
 /// Les fautes signalées par les validation layers.
 static MESSAGES: Mutex<Vec<String>> = Mutex::new(Vec::new());
@@ -51,22 +50,18 @@ fn creates_and_recreates_a_swapchain() -> Result<(), VkError> {
         return Ok(());
     }
 
-    let description = RawInstanceDescription {
-        enabled_extension: vec![VkName::new(EXT_DEBUG_UTILS_NAME), VkName::new(KHR_SURFACE_NAME), VkName::new(EXT_HEADLESS_SURFACE_NAME)],
-        enabled_layers: vec![VkName::new(LAYER_KHRONOS_VALIDATION_NAME)],
+    // SAFETY: `receive` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
+    let debugger = unsafe { DebuggerDescription::new(receive) };
+    let instance_description = InstanceDescription {
         application_name: c"test du swapchain de toolkit",
         application_version: 1,
-        engine_name: c"oxydoras",
-        engine_version: 1,
-        api_version: VK_VERSION_1_3,
-        debugger: None,
+        extensions: &[VkName::new(KHR_SURFACE_NAME), VkName::new(EXT_HEADLESS_SURFACE_NAME)],
+        debugger: Some(debugger),
     };
-    let instance = Arc::new(RawInstance::new(&vulkan, &description)?);
-    // SAFETY: `receive` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
-    let debugger = RawDebugger::new(&instance, &unsafe { RawDebuggerDescription::new(receive) })?;
+    let instance = Instance::new(&vulkan, &instance_description)?;
 
     // SAFETY: la surface vient d'être créée avec cette instance, et rien d'autre ne la détruit.
-    let surface = Arc::new(unsafe { RawSurface::from_handle(&instance, create_headless_surface(instance.vulkan(), &instance.handle())) }?);
+    let surface = unsafe { Surface::from_handle(&instance, create_headless_surface(instance.raw_instance().vulkan(), &instance.raw_instance().handle())) }?;
 
     let extensions = [VkName::new(KHR_SWAPCHAIN_EXTENSION_NAME)];
     // Tout ce que le moteur demande au GPU. Les familles de queues sont choisies par `select`.
@@ -84,18 +79,17 @@ fn creates_and_recreates_a_swapchain() -> Result<(), VkError> {
 
     // Fenêtre rouverte, plus grande et sans vsync.
     let swap_chain = SwapChain::new(&device, &surface, &SwapChainDescription { width: 128, height: 96, vsync: false, old_swap_chain: Some(&old), ..description })?;
-    device.raw().wait_idle()?;
+    device.wait_idle()?;
     drop(old);
     assert_eq!((swap_chain.extent2d().width(), swap_chain.extent2d().height()), (128, 96));
     assert_eq!(swap_chain.images().len(), swap_chain.swap_chain_image_count() as usize);
     assert!(swap_chain.images().iter().all(|image| !image.handle().is_null() && !image.image_view_handle().is_null()));
 
-    // Le swapchain garde en vie tout ce dont il dépend.
-    drop(instance);
+    // Le swapchain garde en vie tout ce dont il dépend. `instance` part en dernier, pour que son debugger reçoive tous les messages.
     drop(surface);
     drop(device);
     drop(swap_chain);
-    drop(debugger);
+    drop(instance);
 
     let messages = MESSAGES.lock().unwrap();
     assert!(messages.is_empty(), "les validation layers signalent :\n{}", messages.join("\n"));

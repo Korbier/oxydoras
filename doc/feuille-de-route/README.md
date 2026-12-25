@@ -79,7 +79,7 @@ Relevé dans le code de `main`. Rien ne bloque avant J4 : ces ajouts se font au 
 | `vkCmdDrawIndexedIndirectCount` et son option | les trois couches | Le GPU choisit combien d'objets dessiner | après J11 |
 | Lignes et fil de fer (`topology`, `polygon_mode`) | `PipelineDescription` | Dessiner des repères de débogage | au besoin |
 | Biais de profondeur, choix de la comparaison | `PipelineDescription` | Ombres, profondeur inversée | [fiche 15](15-ensuite.md) |
-| Nombre d'échantillons | `RawImageDescription`, `RawPipelineDescription` | MSAA | [fiche 15](15-ensuite.md) |
+| Nombre d'échantillons | `ImageDescription`, `PipelineDescription` | MSAA | [fiche 15](15-ensuite.md) |
 | Fonctions du cache de pipelines (issue 88) | les trois couches | Démarrer plus vite | quand il y aura des dizaines de pipelines |
 
 ## À trancher ensemble

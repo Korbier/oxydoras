@@ -5,12 +5,10 @@
 mod common;
 
 use std::ffi::CStr;
-use std::sync::{Arc, Mutex};
+use std::sync::Mutex;
 
 use common::load_vulkan;
-use oxydoras_vulkan::binding::constants::extensions::extension::EXT_DEBUG_UTILS_NAME;
-use oxydoras_vulkan::binding::constants::layers::LAYER_KHRONOS_VALIDATION_NAME;
-use oxydoras_vulkan::binding::constants::versions::{VK_VERSION_1_1, VK_VERSION_1_3};
+use oxydoras_vulkan::binding::constants::versions::VK_VERSION_1_1;
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_debug_utils_messenger_create_info_ext::VkDebugUtilsMessengerCallbackDataEXT;
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_flags::{VkDebugUtilsMessageSeverityFlagBitsEXT, VkDebugUtilsMessageTypeFlagBitsEXT};
 use oxydoras_vulkan::binding::vk_name::VkName;
@@ -23,10 +21,11 @@ use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_submit_info::VkSubmitInfo;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::VkBool32;
 use oxydoras_vulkan::binding::vk_vulkan_1_3::vk_flags::VkPipelineStageFlags2;
 use oxydoras_vulkan::errors::vk_error::VkError;
+use oxydoras_vulkan::toolkit::command::command_pool::{CommandPool, CommandPoolDescription};
 use oxydoras_vulkan::toolkit::context::device::{Device, DeviceDescription};
 use oxydoras_vulkan::toolkit::context::device_selector::DeviceSelector;
+use oxydoras_vulkan::toolkit::context::instance::{DebuggerDescription, Instance, InstanceDescription};
 use oxydoras_vulkan::toolkit::context::physical_device::PhysicalDevice;
-use oxydoras_vulkan::wrappers::{RawCommandPool, RawCommandPoolDescription, RawDebugger, RawDebuggerDescription, RawInstance, RawInstanceDescription};
 
 /// Les fautes signalées par les validation layers.
 static MESSAGES: Mutex<Vec<String>> = Mutex::new(Vec::new());
@@ -46,19 +45,9 @@ unsafe extern "system" fn receive(severity: VkDebugUtilsMessageSeverityFlagBitsE
 #[test]
 fn selects_a_gpu() -> Result<(), VkError> {
     let vulkan = load_vulkan();
-    let description = RawInstanceDescription {
-        enabled_extension: vec![VkName::new(EXT_DEBUG_UTILS_NAME)],
-        enabled_layers: vec![VkName::new(LAYER_KHRONOS_VALIDATION_NAME)],
-        application_name: c"choix du GPU",
-        application_version: 1,
-        engine_name: c"oxydoras",
-        engine_version: 1,
-        api_version: VK_VERSION_1_3,
-        debugger: None,
-    };
-    let instance = Arc::new(RawInstance::new(&vulkan, &description)?);
     // SAFETY: `receive` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
-    let debugger = RawDebugger::new(&instance, &unsafe { RawDebuggerDescription::new(receive) })?;
+    let debugger = unsafe { DebuggerDescription::new(receive) };
+    let instance = Instance::new(&vulkan, &InstanceDescription { application_name: c"choix du GPU", application_version: 1, extensions: &[], debugger: Some(debugger) })?;
 
     // Un refus dit ce qui manque, que l'on passe par le choix automatique ou non.
     let extensions = [VkName::new(c"VK_EXT_does_not_exist")];
@@ -81,7 +70,6 @@ fn selects_a_gpu() -> Result<(), VkError> {
     }
 
     drop(device);
-    drop(debugger);
     drop(instance);
 
     let messages = MESSAGES.lock().unwrap();
@@ -100,7 +88,7 @@ fn reports_the_gpu_version() {
 fn measure(device: &Device, family: u32) -> Result<[u64; 2], VkError> {
     let (vk, v1_3) = (device.raw().vulkan().v1_0(), device.raw().vulkan().v1_3());
     let handle = device.raw().handle();
-    let command_pool = Arc::new(RawCommandPool::new(device.raw(), &RawCommandPoolDescription { queue_family_index: family })?);
+    let command_pool = CommandPool::new(device, &CommandPoolDescription::new(family))?;
     let command_buffer = command_pool.allocate_command_buffer(VkCommandBufferLevel::VK_COMMAND_BUFFER_LEVEL_PRIMARY)?;
     let command_buffers = [command_buffer.handle()];
 
@@ -115,7 +103,7 @@ fn measure(device: &Device, family: u32) -> Result<[u64; 2], VkError> {
         v1_3.vk_cmd_write_timestamp_2(&command_buffers[0], VkPipelineStageFlags2::VK_PIPELINE_STAGE_2_COPY_BIT, query_pool, 1);
         vk.vk_end_command_buffer(&command_buffers[0]).into_result()?;
         vk.vk_queue_submit(&device.graphic_queue().handle(), &[VkSubmitInfo::default().command_buffers(&command_buffers)], VkNonDispatchableHandle::null()).into_result()?;
-        device.raw().wait_idle()?;
+        device.wait_idle()?;
         vk.vk_get_query_pool_results(&handle, query_pool, 0, 2, size_of_val(&timestamps), timestamps.as_mut_ptr().cast(), size_of::<u64>() as u64, VkQueryResultFlags::VK_QUERY_RESULT_64_BIT).into_result()?;
         vk.vk_destroy_query_pool(&handle, query_pool);
     }

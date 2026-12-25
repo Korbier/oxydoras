@@ -35,10 +35,13 @@ Chaque test est aussi un exemple : il montre comment se servir du binding, puis 
 | `028_descriptor_sets.rs` | Donner des buffers et des textures aux shaders : `link` avec ses propres types, tableaux, décalages dynamiques, bindless, et réutiliser un pool |
 | `029_frames.rs` | Tout créer avec le `Context` de toolkit, puis enchaîner les frames : deux en vol, `acquire`, `submit`, `present`, changement de taille et fenêtre réduite |
 | `030_buffer_rewrite.rs` | Changer un vertex buffer déjà utilisé par la frame précédente, sans attendre le GPU : où mettre les barrières |
+| `031_toolkit_only.rs` | Se servir du moteur sans fenêtre avec toolkit seulement, comme un autre crate : `Instance`, `Semaphore`, `Fence`, limites du GPU et mémoire disponible |
 
 Les numéros vont du plus simple au plus évolué : pour découvrir le binding, lis-les dans l'ordre.
 
 Les fonctions du binding sont `unsafe` : Vulkan ne vérifie pas ce qu'on lui donne. Écrire `unsafe { ... }` autour d'un appel, c'est garantir que ses handles sont valides et que l'ordre des appels est bon. Le contrat complet est en tête de `src/binding/mod.rs`. Dans les tests, les validation layers le contrôlent. Les wrappers s'en chargent à ta place.
+
+Hors de ce crate, les wrappers sont privés. Les tests y ont accès grâce à la feature `low-level`, que `Cargo.toml` active pour eux.
 
 ## Lancer les tests
 

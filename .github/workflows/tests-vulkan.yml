@@ -29,6 +29,11 @@ jobs:
           cargo +1.100.0 fmt --all --check
           cargo +1.100.0 clippy --locked --workspace --all-targets -- -D warnings
 
+      # À part : avec les tests, la feature `low-level` serait active pour tout le monde, et les wrappers visibles partout.
+      # Ajouter ici chaque nouveau crate qui utilise oxydoras-vulkan, avec un `-p` de plus.
+      - name: Vérifier sans l'accès aux wrappers
+        run: cargo +1.100.0 clippy --locked -p oxydoras-vulkan -- -D warnings
+
       - name: Installer lavapipe et les validation layers
         run: |
           sudo apt-get update
