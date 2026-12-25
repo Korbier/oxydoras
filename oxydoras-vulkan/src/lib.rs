@@ -10,3 +10,7 @@ pub mod toolkit;
 pub mod wrappers;
 #[cfg(not(feature = "low-level"))]
 mod wrappers;
+
+// Les exemples de doc/oxydoras-vulkan, compilés par `cargo test`.
+#[cfg(doctest)]
+mod documentation;

@@ -1,6 +1,6 @@
 # Tests de oxydoras-vulkan
 
-Chaque test est aussi un exemple : il montre comment se servir du binding, puis vérifie le résultat. Ils tournent sans fenêtre et sans GPU, grâce à **lavapipe**, le pilote Vulkan de Mesa qui calcule tout sur le CPU.
+Chaque test est aussi un exemple : il montre comment se servir du binding, puis vérifie le résultat. Ils tournent sans fenêtre et sans GPU, grâce à **lavapipe**, le pilote Vulkan de Mesa qui calcule tout sur le CPU. Pour apprendre à se servir du crate, commence plutôt par sa [documentation](../../doc/oxydoras-vulkan/README.md).
 
 | Fichier | Ce qu'il montre |
 | --- | --- |

@@ -7,6 +7,8 @@
 //! feature `low-level` les rend publics, pour les tests d'`oxydoras-vulkan`. La méthode `raw()` donne le wrapper d'un objet :
 //! ailleurs que dans ces tests, c'est le signe qu'il manque quelque chose à toolkit.
 //!
+//! La documentation complète, avec un exemple par objet, est dans `doc/oxydoras-vulkan`.
+//!
 //! # Par où commencer
 //!
 //! 1. Créer un [`Context`](context::Context) : il crée l'instance et la surface de la fenêtre, choisit le GPU, puis crée le
