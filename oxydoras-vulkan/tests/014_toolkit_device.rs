@@ -24,10 +24,10 @@ use oxydoras_vulkan::toolkit::context::device::{Device, DeviceDescription};
 use oxydoras_vulkan::toolkit::context::instance::{DebuggerDescription, Instance, InstanceDescription};
 use oxydoras_vulkan::toolkit::context::physical_device::PhysicalDevice;
 use oxydoras_vulkan::toolkit::descriptor_set::descriptor_set_layout::DescriptorSetLayout;
+use oxydoras_vulkan::toolkit::image::sampler::{Sampler, SamplerDescription};
 use oxydoras_vulkan::toolkit::image::{Image, ImageDescription, ImageViewDescription};
 use oxydoras_vulkan::toolkit::memory::MemoryAccess;
-use oxydoras_vulkan::toolkit::sampler::{Sampler, SamplerDescription};
-use oxydoras_vulkan::toolkit::shader_module::ShaderModule;
+use oxydoras_vulkan::toolkit::pipeline::shader_module::ShaderModule;
 
 const VERTEX_SHADER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/shaders/triangle.vert.spv");
 

@@ -16,7 +16,7 @@ use crate::toolkit::command::image_copy::{self, BufferImageRegion};
 use crate::toolkit::command::layout_usage::barrier_usages;
 use crate::toolkit::descriptor_set::DescriptorSet;
 use crate::toolkit::image::Image;
-use crate::toolkit::image_resource::ImageResource;
+use crate::toolkit::image::image_resource::ImageResource;
 use crate::toolkit::pipeline::Pipeline;
 use crate::toolkit::pipeline::pipeline_layout::PipelineLayout;
 use crate::wrappers::RawCommandBuffer;

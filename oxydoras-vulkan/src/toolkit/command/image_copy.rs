@@ -3,7 +3,7 @@ use crate::binding::vk_vulkan_1_0::vk_types::{VkBufferImageCopy, VkDeviceSize, V
 use crate::errors::vk_error::VkError;
 use crate::toolkit::buffer::Buffer;
 use crate::toolkit::image::Image;
-use crate::toolkit::image_resource::ImageResource;
+use crate::toolkit::image::image_resource::ImageResource;
 
 /// Des lignes entières d'une image, à copier depuis un buffer. De quoi remplir une image en plusieurs fois.
 ///

@@ -20,11 +20,11 @@ use oxydoras_vulkan::toolkit::descriptor_set::DescriptorSet;
 use oxydoras_vulkan::toolkit::descriptor_set::descriptor_pool::{DescriptorPool, DescriptorPoolDescription};
 use oxydoras_vulkan::toolkit::descriptor_set::descriptor_set_layout::DescriptorSetLayout;
 use oxydoras_vulkan::toolkit::descriptor_set::descriptor_set_linkable::{DescriptorResource, DescriptorSetLinkable};
+use oxydoras_vulkan::toolkit::image::sampler::{Sampler, SamplerDescription};
 use oxydoras_vulkan::toolkit::image::{Image, ImageDescription};
 use oxydoras_vulkan::toolkit::memory::MemoryAccess;
 use oxydoras_vulkan::toolkit::pipeline::pipeline_layout::{PipelineLayout, PipelineLayoutDescription};
 use oxydoras_vulkan::toolkit::pipeline::{Pipeline, PipelineDescription};
-use oxydoras_vulkan::toolkit::sampler::{Sampler, SamplerDescription};
 
 const VERTEX: VkShaderStageFlags = VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT;
 const FRAGMENT: VkShaderStageFlags = VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT;

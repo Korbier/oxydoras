@@ -28,7 +28,7 @@ use oxydoras_vulkan::toolkit::context::device::{Device, DeviceDescription};
 use oxydoras_vulkan::toolkit::context::instance::{Instance, InstanceDescription};
 use oxydoras_vulkan::toolkit::context::physical_device::PhysicalDevice;
 use oxydoras_vulkan::toolkit::image::Image;
-use oxydoras_vulkan::toolkit::shader_module::ShaderModule;
+use oxydoras_vulkan::toolkit::pipeline::shader_module::ShaderModule;
 use oxydoras_vulkan::wrappers::{
     MemoryAccess, RawBufferDescription, RawCommandPool, RawCommandPoolDescription, RawDebuggerDescription, RawFence, RawFenceDescription, RawImageDescription, RawInstance, RawPipeline, RawPipelineDescription, RawPipelineLayout,
     RawPipelineLayoutDescription,

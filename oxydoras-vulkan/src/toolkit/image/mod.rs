@@ -1,3 +1,6 @@
+pub mod image_resource;
+pub mod sampler;
+
 use std::sync::Arc;
 use crate::binding::vk_vulkan_1_0::vk_constants::{VkFormat, VkImageViewType};
 use crate::binding::vk_vulkan_1_0::vk_flags::{VkImageAspectFlags, VkImageUsageFlags};
@@ -6,7 +9,7 @@ use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchable
 use crate::binding::vk_vulkan_1_0::vk_types::VkExtent3D;
 use crate::errors::vk_error::VkError;
 use crate::toolkit::context::device::Device;
-use crate::toolkit::image_resource::{ImageResource, TrackedLayout};
+use crate::toolkit::image::image_resource::{ImageResource, TrackedLayout};
 use crate::wrappers::{MemoryAccess, RawAllocation, RawImage};
 
 pub use crate::wrappers::{RawImageDescription as ImageDescription, RawImageView as ImageView, RawImageViewDescription as ImageViewDescription};

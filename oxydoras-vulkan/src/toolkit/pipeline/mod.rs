@@ -1,4 +1,5 @@
 pub mod pipeline_layout;
+pub mod shader_module;
 
 use std::path::Path;
 use crate::binding::vk_vulkan_1_0::vk_constants::{VkCompareOp, VkDynamicState, VkFormat};
@@ -10,7 +11,7 @@ use crate::binding::vk_vulkan_1_0::vk_types::VkExtent2D;
 use crate::errors::vk_error::VkError;
 use crate::toolkit::context::device::Device;
 use crate::toolkit::pipeline::pipeline_layout::PipelineLayout;
-use crate::toolkit::shader_module::ShaderModule;
+use crate::toolkit::pipeline::shader_module::ShaderModule;
 use crate::wrappers::{RawPipeline, RawPipelineDescription, RawShaderModule};
 
 #[derive(Debug, Clone, Copy)]
