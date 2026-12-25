@@ -11,8 +11,8 @@ Un moteur de rendu 3D en Rust, sur Vulkan. Le projet est avant tout pédagogique
 | `oxydoras-vulkan/tests` | Les tests : une fonctionnalité à la fois, sans fenêtre. À lire dans l'ordre : le binding d'abord, puis les wrappers et toolkit |
 | `oxydoras-example` | Les [exemples](oxydoras-example/README.md) : de petits programmes complets, pour apprendre à se servir du moteur |
 | `tools/verif-binding` | L'outil qui compare le binding au registre officiel de Khronos |
-| `constats` | Les relectures du code, par date |
-| `feuille-de-route` | La [suite du moteur](feuille-de-route/README.md) : les fonctionnalités à venir, dans quel ordre et comment les aborder |
+| `doc/constats` | Les relectures du code, par date |
+| `doc/feuille-de-route` | La [suite du moteur](doc/feuille-de-route/README.md) : les fonctionnalités à venir, dans quel ordre et comment les aborder |
 
 ## Les couches de `oxydoras-vulkan`
 

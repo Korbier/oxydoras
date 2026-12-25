@@ -8,7 +8,7 @@ Transformer un snapshot en image, avec plusieurs frames en vol, sans jamais dét
 
 ## Ce qu'on a déjà
 
-- La boucle complète dans l'exemple [`001`](../oxydoras-example/examples/001_triangle_toolkit/renderer.rs) et le test [`029_frames.rs`](../oxydoras-vulkan/tests/029_frames.rs) : fence, `acquire`, `submit`, `present`, recréation.
+- La boucle complète dans l'exemple [`001`](../../oxydoras-example/examples/001_triangle_toolkit/renderer.rs) et le test [`029_frames.rs`](../../oxydoras-vulkan/tests/029_frames.rs) : fence, `acquire`, `submit`, `present`, recréation.
 - `SwapChainImage::present_semaphore`, un par image, et la règle pour ne pas bloquer : sans image, ne pas remettre la fence à zéro.
 - `VkRenderingAttachmentInfo::depth`, `PipelineDescription::rendering_depth_attachment_format` : tout est prêt pour la profondeur, et le test `027` la montre.
 - `DescriptorPool::reset`, qui vide un pool d'un coup.
