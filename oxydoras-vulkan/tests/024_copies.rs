@@ -86,7 +86,7 @@ fn fills_an_image_row_by_row() -> Result<(), VkError> {
             image_extent: VkExtent3D::new(4, 4, 1),
             ..Default::default()
         };
-        copy_image_to_buffer(context.instance.raw_instance().vulkan(), &context.instance.raw_instance().handle(), &commands.handle(), image.handle(), destination.handle(), &region);
+        copy_image_to_buffer(context.instance.raw().vulkan(), &context.instance.raw().handle(), &commands.handle(), image.handle(), destination.handle(), &region);
         Ok(())
     })?;
 

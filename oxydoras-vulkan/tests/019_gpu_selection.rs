@@ -60,7 +60,7 @@ fn selects_a_gpu() -> Result<(), VkError> {
     // La description revient avec les familles de queues du GPU choisi. Les options demandées restent.
     let (physical_device, description) = DeviceSelector::select(&instance, None, &DeviceDescription { use_draw_indirect_first_instance: true, ..Default::default() })?;
     assert!(description.use_draw_indirect_first_instance);
-    let family = physical_device.raw_physical_device().queue_families()[description.graphic_queue_family as usize].properties.clone();
+    let family = physical_device.raw().queue_families()[description.graphic_queue_family as usize].properties.clone();
     assert!(family.queue_flags.is_graphics() && family.queue_flags.is_compute());
     let device = Device::new(physical_device, &description)?;
 

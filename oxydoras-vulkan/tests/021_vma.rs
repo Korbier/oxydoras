@@ -43,8 +43,8 @@ fn lets_vma_manage_the_memory() -> Result<(), VkError> {
     let instance = Instance::new(&vulkan, &InstanceDescription { application_name: c"vma", application_version: 1, extensions: &[], debugger: Some(debugger) })?;
 
     let physical_device = PhysicalDevice::enumerate(&instance)?.into_iter().next().expect("aucun pilote Vulkan trouvé");
-    let family = physical_device.raw_physical_device().queue_families().iter().position(|family| family.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
-    let heap_count = physical_device.raw_physical_device().memory_properties().memory_heap_count as usize;
+    let family = physical_device.raw().queue_families().iter().position(|family| family.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
+    let heap_count = physical_device.raw().memory_properties().memory_heap_count as usize;
 
     // Avec cette extension, le pilote dit lui-même ce qu'il reste de mémoire. Sans elle, VMA l'estime.
     let use_memory_budget = physical_device.supports_extension(EXT_MEMORY_BUDGET_NAME);

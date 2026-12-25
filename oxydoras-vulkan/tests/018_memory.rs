@@ -46,7 +46,7 @@ fn shares_the_memory() -> Result<(), VkError> {
     let instance = Instance::new(&vulkan, &InstanceDescription { application_name: c"partage de la mémoire", application_version: 1, extensions: &[], debugger: Some(debugger) })?;
 
     let physical_device = PhysicalDevice::enumerate(&instance)?.into_iter().next().expect("aucun pilote Vulkan trouvé");
-    let family = physical_device.raw_physical_device().queue_families().iter().position(|family| family.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
+    let family = physical_device.raw().queue_families().iter().position(|family| family.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
     let description = DeviceDescription {
         graphic_queue_family: family,
         transfer_queue_family: family,

@@ -20,7 +20,7 @@ pub struct PipelineLayout {
 
 impl PipelineLayout {
     pub fn new(device: &Device, description: &PipelineLayoutDescription) -> Result<Self, VkError> {
-        let set_layouts: Vec<_> = description.set_layouts.iter().map(|set_layout| set_layout.raw_descriptor_set_layout()).collect();
+        let set_layouts: Vec<_> = description.set_layouts.iter().map(|set_layout| set_layout.raw()).collect();
         let raw_pipeline_layout = RawPipelineLayout::new(device.raw(), &RawPipelineLayoutDescription { set_layouts: &set_layouts, push_constant_ranges: description.push_constant_ranges })?;
 
         Ok(Self { raw_pipeline_layout })
@@ -30,7 +30,7 @@ impl PipelineLayout {
         self.raw_pipeline_layout.handle()
     }
 
-    pub fn raw_pipeline_layout(&self) -> &RawPipelineLayout {
+    pub fn raw(&self) -> &RawPipelineLayout {
         &self.raw_pipeline_layout
     }
 }

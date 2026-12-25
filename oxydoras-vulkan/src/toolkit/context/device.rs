@@ -75,7 +75,7 @@ impl Device {
             queue_families: &[device_description.graphic_queue_family, device_description.transfer_queue_family, device_description.compute_queue_family, device_description.present_queue_family],
         };
 
-        let raw_device = Arc::new(RawDevice::new(physical_device.raw_physical_device(), raw_device_description)?);
+        let raw_device = Arc::new(RawDevice::new(physical_device.raw(), raw_device_description)?);
 
         let raw_allocator_description = RawAllocatorDescription {
             use_memory_budget: device_description.extensions.iter().any(|extension| extension.as_c_str() == EXT_MEMORY_BUDGET_NAME),

@@ -33,10 +33,11 @@ impl DescriptorSet {
         self.raw_descriptor_set.handle()
     }
 
-    pub fn raw_descriptor_set(&self) -> &RawDescriptorSet {
+    pub fn raw(&self) -> &RawDescriptorSet {
         &self.raw_descriptor_set
     }
 
+    /// Le layout avec lequel ce set a été alloué.
     pub fn raw_descriptor_set_layout(&self) -> &RawDescriptorSetLayout {
         &self.raw_descriptor_set_layout
     }

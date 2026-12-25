@@ -16,12 +16,12 @@ pub struct SwapChainSupportDetails {
 
 impl SwapChainSupportDetails {
     pub fn new(physical_device: &PhysicalDevice, surface: &Surface) -> Result<Self, VkError> {
-        Self::with_raw_surface(physical_device, surface.raw_surface())
+        Self::with_raw_surface(physical_device, surface.raw())
     }
 
     pub(super) fn with_raw_surface(physical_device: &PhysicalDevice, surface: &RawSurface) -> Result<Self, VkError> {
         let khr_surface = surface.instance().vulkan().khr_surface()?;
-        let physical_device_handle = physical_device.raw_physical_device().handle();
+        let physical_device_handle = physical_device.raw().handle();
 
         let mut capabilities = VkSurfaceCapabilitiesKHR::default();
         // SAFETY: les deux handles sont valides tant que `physical_device` et `surface` existent.

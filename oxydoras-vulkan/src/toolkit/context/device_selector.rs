@@ -35,7 +35,7 @@ impl DeviceSelector {
 
         let mut graphic_families = Vec::new();
         let mut present_families = Vec::new();
-        for (index, family) in (0..).zip(physical_device.raw_physical_device().queue_families()) {
+        for (index, family) in (0..).zip(physical_device.raw().queue_families()) {
             // Vulkan garantit qu'un GPU qui sait dessiner a une famille qui sait aussi calculer.
             let flags = family.properties.queue_flags;
             if flags.is_graphics() && flags.is_compute() {

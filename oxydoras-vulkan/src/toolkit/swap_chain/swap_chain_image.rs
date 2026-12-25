@@ -41,7 +41,7 @@ impl SwapChainImage {
         &self.present_semaphore
     }
 
-    pub fn raw_swap_chain_image(&self) -> &RawSwapChainImage {
+    pub fn raw(&self) -> &RawSwapChainImage {
         &self.raw_swap_chain_image
     }
 }

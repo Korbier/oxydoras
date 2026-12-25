@@ -47,7 +47,7 @@ impl DescriptorPool {
         Ok(Self { raw_descriptor_pool: Arc::new(raw_descriptor_pool) })
     }
 
-    pub fn raw_descriptor_pool(&self) -> &Arc<RawDescriptorPool> {
+    pub fn raw(&self) -> &Arc<RawDescriptorPool> {
         &self.raw_descriptor_pool
     }
 
@@ -56,7 +56,7 @@ impl DescriptorPool {
     ///
     /// La place prise n'est rendue que par `reset`, ou par la destruction du pool : abandonner le set ne suffit pas.
     pub fn allocate_descriptor_set(&self, layout: &DescriptorSetLayout) -> Result<DescriptorSet, VkError> {
-        let raw_descriptor_set = self.raw_descriptor_pool.allocate_descriptor_set(layout.raw_descriptor_set_layout())?;
+        let raw_descriptor_set = self.raw_descriptor_pool.allocate_descriptor_set(layout.raw())?;
         Ok(DescriptorSet::new(raw_descriptor_set, layout.shared()))
     }
 

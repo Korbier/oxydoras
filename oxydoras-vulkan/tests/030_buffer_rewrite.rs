@@ -135,7 +135,7 @@ impl Frame {
             image_extent: VkExtent3D::new(SIDE, SIDE, 1),
             ..Default::default()
         };
-        copy_image_to_buffer(context.instance.raw_instance().vulkan(), &context.instance.raw_instance().handle(), &commands.handle(), self.image.handle(), self.readback.handle(), &region);
+        copy_image_to_buffer(context.instance.raw().vulkan(), &context.instance.raw().handle(), &commands.handle(), self.image.handle(), self.readback.handle(), &region);
         commands.buffer_barrier(&self.readback, COPY, CPU);
     }
 }

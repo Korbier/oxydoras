@@ -21,7 +21,7 @@ impl Surface {
     /// `hinstance` et `hwnd` sont valides, et la fenêtre reste ouverte tant que la surface existe. Le `Context` et les swapchains
     /// la gardent en vie.
     pub unsafe fn from_win32(instance: &Instance, hinstance: *mut c_void, hwnd: *mut c_void) -> Result<Self, VkError> {
-        let raw_instance = instance.raw_instance();
+        let raw_instance = instance.raw();
 
         let mut surface_handle = VkNonDispatchableHandle::null();
         // SAFETY: l'instance est valide, et l'appelant garantit que la fenêtre l'est aussi.
@@ -39,7 +39,7 @@ impl Surface {
     /// tant que la surface existe.
     pub unsafe fn from_handle(instance: &Instance, surface_handle: VkNonDispatchableHandle) -> Result<Self, VkError> {
         // SAFETY: garanti par l'appelant.
-        let raw_surface = unsafe { RawSurface::from_handle(instance.raw_instance(), surface_handle) }?;
+        let raw_surface = unsafe { RawSurface::from_handle(instance.raw(), surface_handle) }?;
         Ok(Self { raw_surface: Arc::new(raw_surface) })
     }
 
@@ -47,7 +47,7 @@ impl Surface {
         self.raw_surface.handle()
     }
 
-    pub fn raw_surface(&self) -> &Arc<RawSurface> {
+    pub fn raw(&self) -> &Arc<RawSurface> {
         &self.raw_surface
     }
 }

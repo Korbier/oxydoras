@@ -22,7 +22,7 @@ impl Fence {
         self.raw_fence.handle()
     }
 
-    pub fn raw_fence(&self) -> &RawFence {
+    pub fn raw(&self) -> &RawFence {
         &self.raw_fence
     }
 

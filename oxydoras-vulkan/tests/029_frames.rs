@@ -48,7 +48,7 @@ unsafe extern "system" fn receive(_: VkDebugUtilsMessageSeverityFlagBitsEXT, _: 
 
 fn create_surface(instance: &Instance) -> Result<Surface, VkError> {
     // SAFETY: la surface vient d'être créée avec cette instance, et rien d'autre ne la détruit.
-    unsafe { Surface::from_handle(instance, create_headless_surface(instance.raw_instance().vulkan(), &instance.raw_instance().handle())) }
+    unsafe { Surface::from_handle(instance, create_headless_surface(instance.raw().vulkan(), &instance.raw().handle())) }
 }
 
 /// `None` si le pilote ne propose pas de surface sans fenêtre.
@@ -172,6 +172,6 @@ fn chains_the_frames_and_follows_the_window() -> Result<(), VkError> {
 fn works_without_the_debugger() -> Result<(), VkError> {
     let Some(context) = create_context(None)? else { return Ok(()) };
     assert!(context.instance().raw_debugger().is_none());
-    assert!(context.instance().raw_instance().vulkan().ext_debug_utils().is_err());
+    assert!(context.instance().raw().vulkan().ext_debug_utils().is_err());
     Ok(())
 }

@@ -39,7 +39,7 @@ impl DescriptorSetLayout {
         self.raw_descriptor_set_layout.handle()
     }
 
-    pub fn raw_descriptor_set_layout(&self) -> &RawDescriptorSetLayout {
+    pub fn raw(&self) -> &RawDescriptorSetLayout {
         &self.raw_descriptor_set_layout
     }
 

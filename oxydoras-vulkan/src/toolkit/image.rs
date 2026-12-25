@@ -37,7 +37,7 @@ impl Image {
         self.raw_image.handle()
     }
 
-    pub fn raw_image(&self) -> &RawImage {
+    pub fn raw(&self) -> &RawImage {
         &self.raw_image
     }
 
