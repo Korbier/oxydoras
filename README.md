@@ -11,6 +11,7 @@ Un moteur de rendu 3D en Rust, sur Vulkan. Le projet est avant tout pédagogique
 | `oxydoras-vulkan/tests` | Les tests : une fonctionnalité à la fois, sans fenêtre. À lire dans l'ordre : le binding d'abord, puis les wrappers et toolkit |
 | `oxydoras-example` | Les [exemples](oxydoras-example/README.md) : de petits programmes complets, pour apprendre à se servir du moteur |
 | `tools/verif-binding` | L'outil qui compare le binding au registre officiel de Khronos |
+| `doc/oxydoras-vulkan` | La [documentation d'`oxydoras-vulkan`](doc/oxydoras-vulkan/README.md) : premiers pas, exemples pour chaque objet, erreurs courantes |
 | `doc/constats` | Les relectures du code, par date |
 | `doc/feuille-de-route` | La [suite du moteur](doc/feuille-de-route/README.md) : les fonctionnalités à venir, dans quel ordre et comment les aborder |
 
@@ -21,6 +22,8 @@ Un moteur de rendu 3D en Rust, sur Vulkan. Le projet est avant tout pédagogique
 | `binding` | Les fonctions, structures et constantes de Vulkan, telles quelles. Les fonctions sont `unsafe` | `VkBufferCreateInfo` |
 | `wrappers` | Un type par objet Vulkan, qui le détruit tout seul et garde ses parents en vie. Tous les réglages restent à l'appelant. Privé hors de ce crate, voir plus bas | `RawBuffer` |
 | `toolkit` | Des objets prêts à l'emploi, qui font les choix courants : GPU, mémoire, swapchain. C'est la couche à utiliser | `Buffer` |
+
+La [documentation](doc/oxydoras-vulkan/README.md) présente chaque objet avec un exemple.
 
 Les autres crates passent par `toolkit`, qui réexporte dans `toolkit::vk` les types du binding dont ils ont besoin. La feature `low-level` rend `wrappers` public : les tests d'`oxydoras-vulkan` l'activent tout seuls, et aucun autre crate ne doit la demander.
 

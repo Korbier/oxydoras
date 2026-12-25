@@ -14,6 +14,7 @@ on:
       - "oxydoras-example/**"
       - "oxydoras-ext-vma/**"
       - "oxydoras-vulkan/**"
+      - "doc/oxydoras-vulkan/**" # ses exemples sont compilés par les tests
       - "tools/verif-binding/**"
       - ".github/workflows/**"
       - "!.github/workflows/executables-windows.yml"

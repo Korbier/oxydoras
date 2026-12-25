@@ -7,7 +7,7 @@ De petits programmes complets, pour apprendre à se servir du moteur. Chacun ouv
 | `000_triangle_binding` | binding | Un triangle avec les fonctions de Vulkan seules, pour voir tout ce que le moteur fait à ta place |
 | `001_triangle_toolkit` | toolkit | Un triangle avec `Context`, `SwapChain` et `Pipeline` : deux frames en vol, `acquire`, `submit`, `present`, changement de taille et fenêtre réduite |
 
-Les numéros vont du plus simple au plus évolué. Pour écrire ton propre programme, pars du dernier.
+Les numéros vont du plus simple au plus évolué. Pour écrire ton propre programme, pars du dernier. La [documentation d'`oxydoras-vulkan`](../doc/oxydoras-vulkan/README.md) explique chaque objet.
 
 ## Lancer un exemple
 
