@@ -9,7 +9,7 @@ Charger un modèle fait dans Blender : meshes, matériaux, textures, hiérarchie
 ## Ce qu'on a déjà
 
 - Le repère de la [fiche 04](04-ecs-et-scene.md#le-repère), choisi pour que glTF n'ait besoin d'aucune conversion.
-- `RawSamplerDescription`, qui couvre tous les réglages d'un sampler glTF.
+- `SamplerDescription`, qui couvre tous les réglages d'un sampler glTF.
 
 ## Le crate `gltf`
 

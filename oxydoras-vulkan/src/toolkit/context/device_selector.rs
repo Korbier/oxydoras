@@ -1,9 +1,9 @@
-use std::sync::Arc;
 use crate::binding::vk_vulkan_1_0::vk_physical_device_properties::VkPhysicalDeviceType;
 use crate::errors::vk_error::VkError;
 use crate::toolkit::context::device::DeviceDescription;
 use crate::toolkit::context::physical_device::PhysicalDevice;
-use crate::wrappers::{RawInstance, RawSurface};
+use crate::toolkit::context::instance::Instance;
+use crate::toolkit::context::surface::Surface;
 
 pub struct DeviceSelector;
 
@@ -15,9 +15,9 @@ impl DeviceSelector {
     /// convient à `Device::new`. Sans `surface`, par exemple pour un calcul sans fenêtre, la présentation n'est pas vérifiée.
     ///
     /// Si aucun GPU ne convient, l'erreur est celle du meilleur : version de Vulkan, extension, option ou queue absente.
-    pub fn select<'a>(instance: &Arc<RawInstance>, surface: Option<&RawSurface>, description: &DeviceDescription<'a>) -> Result<(PhysicalDevice, DeviceDescription<'a>), VkError> {
+    pub fn select<'a>(instance: &Instance, surface: Option<&Surface>, description: &DeviceDescription<'a>) -> Result<(PhysicalDevice, DeviceDescription<'a>), VkError> {
         let mut physical_devices = PhysicalDevice::enumerate(instance)?;
-        physical_devices.sort_by_key(|physical_device| DeviceSelector::rank(physical_device.raw_physical_device().properties().device_type));
+        physical_devices.sort_by_key(|physical_device| DeviceSelector::rank(physical_device.properties().device_type));
 
         let mut first_error = None;
         for physical_device in physical_devices {
@@ -30,7 +30,7 @@ impl DeviceSelector {
     }
 
     /// Vérifie que le GPU convient, et ajoute ses familles de queues à la description.
-    fn complete<'a>(physical_device: &PhysicalDevice, surface: Option<&RawSurface>, description: &DeviceDescription<'a>) -> Result<DeviceDescription<'a>, VkError> {
+    fn complete<'a>(physical_device: &PhysicalDevice, surface: Option<&Surface>, description: &DeviceDescription<'a>) -> Result<DeviceDescription<'a>, VkError> {
         physical_device.check_support(description)?;
 
         let mut graphic_families = Vec::new();

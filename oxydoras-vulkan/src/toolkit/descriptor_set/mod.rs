@@ -71,7 +71,7 @@ impl DescriptorSet {
             DescriptorResource::Buffer { buffer, offset, size } => {
                 // Vulkan interdit aussi une partie vide.
                 if size == 0 || !buffer.contains(offset, size) {
-                    return Err(VkError::DescriptorSetInvalidBufferRange { binding, offset, size, buffer_size: buffer.raw_buffer().size() });
+                    return Err(VkError::DescriptorSetInvalidBufferRange { binding, offset, size, buffer_size: buffer.size() });
                 }
                 let buffer_info = VkDescriptorBufferInfo { buffer: buffer.handle(), offset, range: size };
                 self.update(write.buffer_infos(slice::from_ref(&buffer_info)));
@@ -88,7 +88,7 @@ impl DescriptorSet {
         let device = self.raw_descriptor_set.pool().device();
         // SAFETY: le set, son layout et la ressource existent encore, et `link_array` a vérifié le binding, l'élément, le type
         // et la partie du buffer.
-        // Le reste revient à l'appelant : voir `DescriptorSet::link` et `wrappers`.
+        // Le reste revient à l'appelant : voir `DescriptorSet::link` et `toolkit`.
         unsafe { device.vulkan().v1_0().vk_update_descriptor_sets(&device.handle(), &[write], &[]) };
     }
 }

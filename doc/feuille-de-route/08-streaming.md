@@ -11,7 +11,7 @@ Charger une grosse scène pendant que le jeu tourne, sans qu'une seule frame ne 
 - `transfer_buffer_to_image_region` et [`BufferImageRegion`](../../oxydoras-vulkan/src/toolkit/command/image_copy.rs) : copier quelques lignes d'une image, niveau par niveau. Écrits pour cette fiche.
 - `transfer_buffer_to_buffer` et `buffer_barrier` : le test [`030_buffer_rewrite.rs`](../../oxydoras-vulkan/tests/030_buffer_rewrite.rs) donne le modèle.
 - `MemoryAccess::CpuWrite` pour le buffer de passage, `MemoryAccess::Gpu` pour la destination.
-- `RawAllocator::heap_budgets`, pour savoir combien de mémoire il reste.
+- `Device::memory_budgets`, pour savoir combien de mémoire il reste.
 
 ## Le trajet
 

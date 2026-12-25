@@ -9,10 +9,10 @@ use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkFormat, VkImageLay
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkAccessFlags, VkBufferUsageFlags, VkImageAspectFlags, VkImageUsageFlags, VkPipelineStageFlags};
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBufferCopy, VkBufferImageCopy, VkExtent3D, VkImageSubresourceLayers};
 use oxydoras_vulkan::errors::vk_error::VkError;
-use oxydoras_vulkan::toolkit::buffer::Buffer;
+use oxydoras_vulkan::toolkit::buffer::{Buffer, BufferDescription};
 use oxydoras_vulkan::toolkit::command::BufferImageRegion;
-use oxydoras_vulkan::toolkit::image::Image;
-use oxydoras_vulkan::wrappers::{MemoryAccess, RawBufferDescription, RawImageDescription};
+use oxydoras_vulkan::toolkit::image::{Image, ImageDescription};
+use oxydoras_vulkan::toolkit::memory::MemoryAccess;
 
 const COPY_DST: VkImageLayout = VkImageLayout::VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
 const COPY: (VkPipelineStageFlags, VkAccessFlags) = (VkPipelineStageFlags::VK_PIPELINE_STAGE_TRANSFER_BIT, VkAccessFlags::VK_ACCESS_TRANSFER_WRITE_BIT);
@@ -20,21 +20,21 @@ const CPU: (VkPipelineStageFlags, VkAccessFlags) = (VkPipelineStageFlags::VK_PIP
 
 /// Un buffer rempli par le CPU, que le GPU ne fait que lire.
 fn staging_buffer(context: &ToolkitContext, bytes: &[u8]) -> Result<Buffer, VkError> {
-    let mut buffer = Buffer::new(&context.device, &RawBufferDescription::new(bytes.len() as u64, VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_SRC_BIT), MemoryAccess::CpuWrite)?;
+    let mut buffer = Buffer::new(&context.device, &BufferDescription::new(bytes.len() as u64, VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_SRC_BIT), MemoryAccess::CpuWrite)?;
     buffer.map()?;
     buffer.write(bytes)?;
     Ok(buffer)
 }
 
 fn readback_buffer(context: &ToolkitContext, size: u64) -> Result<Buffer, VkError> {
-    let mut buffer = Buffer::new(&context.device, &RawBufferDescription::new(size, VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_DST_BIT), MemoryAccess::CpuRead)?;
+    let mut buffer = Buffer::new(&context.device, &BufferDescription::new(size, VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_DST_BIT), MemoryAccess::CpuRead)?;
     buffer.map()?;
     Ok(buffer)
 }
 
 fn create_image(context: &ToolkitContext, format: VkFormat, side: u32, layers: u32, mip_levels: u32) -> Result<Image, VkError> {
     let usage = VkImageUsageFlags::VK_IMAGE_USAGE_TRANSFER_DST_BIT | VkImageUsageFlags::VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
-    Image::new(&context.device, &RawImageDescription { format, extent: VkExtent3D::new(side, side, 1), usage, layers, mip_levels, ..Default::default() }, MemoryAccess::Gpu)
+    Image::new(&context.device, &ImageDescription { format, extent: VkExtent3D::new(side, side, 1), usage, layers, mip_levels, ..Default::default() }, MemoryAccess::Gpu)
 }
 
 #[test]
@@ -86,7 +86,7 @@ fn fills_an_image_row_by_row() -> Result<(), VkError> {
             image_extent: VkExtent3D::new(4, 4, 1),
             ..Default::default()
         };
-        copy_image_to_buffer(context.instance.vulkan(), &context.instance.handle(), &commands.handle(), image.handle(), destination.handle(), &region);
+        copy_image_to_buffer(context.instance.raw_instance().vulkan(), &context.instance.raw_instance().handle(), &commands.handle(), image.handle(), destination.handle(), &region);
         Ok(())
     })?;
 

@@ -7,9 +7,7 @@ use std::ffi::CStr;
 use std::sync::{Arc, Mutex};
 
 use common::load_vulkan;
-use oxydoras_vulkan::binding::constants::extensions::extension::{EXT_DEBUG_UTILS_NAME, EXT_MEMORY_BUDGET_NAME};
-use oxydoras_vulkan::binding::constants::layers::LAYER_KHRONOS_VALIDATION_NAME;
-use oxydoras_vulkan::binding::constants::versions::VK_VERSION_1_3;
+use oxydoras_vulkan::binding::constants::extensions::extension::EXT_MEMORY_BUDGET_NAME;
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_debug_utils_messenger_create_info_ext::VkDebugUtilsMessengerCallbackDataEXT;
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_flags::{VkDebugUtilsMessageSeverityFlagBitsEXT, VkDebugUtilsMessageTypeFlagBitsEXT};
 use oxydoras_vulkan::binding::vk_name::VkName;
@@ -18,10 +16,9 @@ use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkBufferUsageFlags, VkIm
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkExtent2D, VkExtent3D};
 use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::toolkit::context::device::{Device, DeviceDescription};
+use oxydoras_vulkan::toolkit::context::instance::{Instance, InstanceDescription};
 use oxydoras_vulkan::toolkit::context::physical_device::PhysicalDevice;
-use oxydoras_vulkan::wrappers::{
-    MemoryAccess, RawAllocator, RawAllocatorDescription, RawBuffer, RawBufferDescription, RawDebugger, RawDebuggerDescription, RawDeviceMemory, RawDeviceMemoryDescription, RawImage, RawImageDescription, RawInstance, RawInstanceDescription,
-};
+use oxydoras_vulkan::wrappers::{MemoryAccess, RawAllocator, RawAllocatorDescription, RawBuffer, RawBufferDescription, RawDebuggerDescription, RawDeviceMemory, RawDeviceMemoryDescription, RawImage, RawImageDescription};
 
 /// Les fautes signalées par les validation layers.
 static MESSAGES: Mutex<Vec<String>> = Mutex::new(Vec::new());
@@ -41,19 +38,9 @@ unsafe extern "system" fn receive(severity: VkDebugUtilsMessageSeverityFlagBitsE
 #[test]
 fn lets_vma_manage_the_memory() -> Result<(), VkError> {
     let vulkan = load_vulkan();
-    let description = RawInstanceDescription {
-        enabled_extension: vec![VkName::new(EXT_DEBUG_UTILS_NAME)],
-        enabled_layers: vec![VkName::new(LAYER_KHRONOS_VALIDATION_NAME)],
-        application_name: c"vma",
-        application_version: 1,
-        engine_name: c"oxydoras",
-        engine_version: 1,
-        api_version: VK_VERSION_1_3,
-        debugger: None,
-    };
-    let instance = Arc::new(RawInstance::new(&vulkan, &description)?);
     // SAFETY: `receive` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
-    let debugger = RawDebugger::new(&instance, &unsafe { RawDebuggerDescription::new(receive) })?;
+    let debugger = unsafe { RawDebuggerDescription::new(receive) };
+    let instance = Instance::new(&vulkan, &InstanceDescription { application_name: c"vma", application_version: 1, extensions: &[], debugger: Some(debugger) })?;
 
     let physical_device = PhysicalDevice::enumerate(&instance)?.into_iter().next().expect("aucun pilote Vulkan trouvé");
     let family = physical_device.raw_physical_device().queue_families().iter().position(|family| family.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
@@ -87,7 +74,6 @@ fn lets_vma_manage_the_memory() -> Result<(), VkError> {
     }
 
     drop(device);
-    drop(debugger);
     drop(instance);
 
     let messages = MESSAGES.lock().unwrap();

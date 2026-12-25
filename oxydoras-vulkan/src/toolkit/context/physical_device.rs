@@ -1,11 +1,13 @@
 use std::ffi::CStr;
-use std::sync::Arc;
 use crate::binding::constants::versions::VK_VERSION_1_3;
 use crate::binding::vk_vulkan_1_0::vk_flags::VkMemoryPropertyFlags;
+use crate::binding::vk_vulkan_1_0::vk_physical_device_properties::VkPhysicalDeviceProperties;
 use crate::binding::vk_vulkan_1_0::vk_types::VkBool32;
 use crate::errors::vk_error::VkError;
 use crate::toolkit::context::device::DeviceDescription;
-use crate::wrappers::{RawInstance, RawPhysicalDevice, RawSurface};
+use crate::toolkit::context::instance::Instance;
+use crate::toolkit::context::surface::Surface;
+use crate::wrappers::RawPhysicalDevice;
 
 #[derive(Debug)]
 pub struct PhysicalDevice {
@@ -14,12 +16,17 @@ pub struct PhysicalDevice {
 
 impl PhysicalDevice {
     /// Tous les GPU de la machine, dans l'ordre donné par Vulkan.
-    pub fn enumerate(instance: &Arc<RawInstance>) -> Result<Vec<Self>, VkError> {
-        Ok(RawPhysicalDevice::enumerate(instance)?.into_iter().map(|raw_physical_device| Self { raw_physical_device }).collect())
+    pub fn enumerate(instance: &Instance) -> Result<Vec<Self>, VkError> {
+        Ok(RawPhysicalDevice::enumerate(instance.raw_instance())?.into_iter().map(|raw_physical_device| Self { raw_physical_device }).collect())
     }
 
     pub fn raw_physical_device(&self) -> &RawPhysicalDevice {
         &self.raw_physical_device
+    }
+
+    /// Le nom du GPU, son type et ses limites, comme l'alignement des uniform buffers ou l'anisotropie maximale.
+    pub fn properties(&self) -> &VkPhysicalDeviceProperties {
+        self.raw_physical_device.properties()
     }
 
     pub fn find_memory_type(&self, type_filter: u32, properties: VkMemoryPropertyFlags) -> Result<u32, VkError> {
@@ -39,12 +46,12 @@ impl PhysicalDevice {
     }
 
     /// Une image dessinée par cette famille de queues peut-elle s'afficher sur `surface` ? `surface` vient de la même instance.
-    pub fn supports_present(&self, surface: &RawSurface, queue_family_index: u32) -> Result<bool, VkError> {
+    pub fn supports_present(&self, surface: &Surface, queue_family_index: u32) -> Result<bool, VkError> {
         assert!((queue_family_index as usize) < self.raw_physical_device.queue_families().len(), "famille de queues inconnue : {queue_family_index}");
 
         let mut supported = VkBool32::VK_FALSE;
         // SAFETY: les deux handles sont valides tant que `self` et `surface` existent, et la famille existe, vérifié au-dessus.
-        unsafe { surface.instance().vulkan().khr_surface()?.vk_get_physical_device_surface_support_khr(&self.raw_physical_device.handle(), queue_family_index, surface.handle(), &mut supported) }.into_result()?;
+        unsafe { surface.raw_surface().instance().vulkan().khr_surface()?.vk_get_physical_device_surface_support_khr(&self.raw_physical_device.handle(), queue_family_index, surface.handle(), &mut supported) }.into_result()?;
         Ok(supported.as_bool())
     }
 

@@ -25,7 +25,7 @@ use crate::wrappers::RawCommandBuffer;
 ///
 /// Rien ne s'exécute avant [`Queue::submit`](crate::toolkit::context::queue::Queue::submit). D'ici là, et jusqu'à ce que le GPU
 /// ait fini, c'est à l'appelant de garder en vie les objets cités, de donner des objets du même device et de respecter l'ordre
-/// demandé par Vulkan (`begin`, commandes, `end`). Les validation layers signalent les fautes : voir [`wrappers`](crate::wrappers).
+/// demandé par Vulkan (`begin`, commandes, `end`). Les validation layers signalent les fautes : voir [`toolkit`](crate::toolkit#ce-qui-reste-à-lappelant).
 ///
 /// Le command buffer garde en vie son pool et son device : son propre handle est donc toujours valide. Il rend sa place au pool
 /// quand il est détruit : le garder lui aussi jusqu'à ce que le GPU ait fini.
@@ -204,13 +204,8 @@ impl CommandBuffer {
     /// Avec `SOMMETS = (VERTEX_INPUT, VERTEX_ATTRIBUTE_READ)` et `COPIE = (TRANSFER, TRANSFER_WRITE)`. Interdit entre
     /// `begin_rendering` et `end_rendering`.
     pub fn buffer_barrier(&self, buffer: &Buffer, from: (VkPipelineStageFlags, VkAccessFlags), to: (VkPipelineStageFlags, VkAccessFlags)) {
-        let barrier = VkBufferMemoryBarrier::default()
-            .src_access_mask(from.1)
-            .dst_access_mask(to.1)
-            .src_queue_family_index(VK_QUEUE_FAMILY_IGNORED)
-            .dst_queue_family_index(VK_QUEUE_FAMILY_IGNORED)
-            .buffer(buffer.handle())
-            .size(buffer.raw_buffer().size());
+        let barrier =
+            VkBufferMemoryBarrier::default().src_access_mask(from.1).dst_access_mask(to.1).src_queue_family_index(VK_QUEUE_FAMILY_IGNORED).dst_queue_family_index(VK_QUEUE_FAMILY_IGNORED).buffer(buffer.handle()).size(buffer.size());
 
         // SAFETY: voir `CommandBuffer`.
         unsafe { self.vulkan().v1_0().vk_cmd_pipeline_barrier(&self.handle(), from.0, to.0, VkDependencyFlags::empty(), &[], &[barrier], &[]) };

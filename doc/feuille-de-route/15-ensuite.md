@@ -17,7 +17,7 @@ Ce qui vient après, ou à côté. Moins détaillé : chaque sujet aura sa fiche
 ## Ombres
 
 1. Une passe depuis la lumière, avec la profondeur seule, dans une image `D32_SFLOAT` de 2048 × 2048.
-2. La scène compare chaque point à cette image. `RawSamplerDescription::compare_op` est déjà là pour cela.
+2. La scène compare chaque point à cette image. `SamplerDescription::compare_op` est déjà là pour cela.
 3. Un biais, pour éviter les rayures. Il se règle dans le pipeline : à exposer dans `PipelineDescription`.
 4. Plusieurs cascades pour les grandes scènes : une image à plusieurs couches, et une vue par couche avec `Image::create_view`.
 
@@ -32,7 +32,7 @@ Mettre 1 près de la caméra et 0 à l'infini répartit bien mieux la précision
 | Méthode | Coût | Demande |
 | --- | --- | --- |
 | **FXAA** | Très faible | Une passe après le tone mapping |
-| **MSAA ×4** | Moyen, surtout en mémoire | Un nombre d'échantillons dans `RawImageDescription` et le pipeline. `resolve_image_view` est déjà dans `VkRenderingAttachmentInfo` |
+| **MSAA ×4** | Moyen, surtout en mémoire | Un nombre d'échantillons dans `ImageDescription` et le pipeline. `resolve_image_view` est déjà dans `VkRenderingAttachmentInfo` |
 | **TAA** | Moyen | Les positions de la frame précédente, et de la patience pour les traînées |
 
 FXAA d'abord, puis MSAA, qui va bien avec le rendu direct choisi ici.

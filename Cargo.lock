@@ -832,6 +832,7 @@ dependencies = [
  "bitflags 2.13.2",
  "libloading 0.9.1",
  "oxydoras-ext-vma",
+ "oxydoras-vulkan",
  "tracing",
  "tracing-subscriber",
 ]

@@ -19,8 +19,10 @@ Un moteur de rendu 3D en Rust, sur Vulkan. Le projet est avant tout pédagogique
 | Module | Rôle | Exemple |
 | --- | --- | --- |
 | `binding` | Les fonctions, structures et constantes de Vulkan, telles quelles. Les fonctions sont `unsafe` | `VkBufferCreateInfo` |
-| `wrappers` | Un type par objet Vulkan, qui le détruit tout seul et garde ses parents en vie. Tous les réglages restent à l'appelant | `RawBuffer` |
-| `toolkit` | Des objets prêts à l'emploi, qui font les choix courants : GPU, mémoire, swapchain. À utiliser en priorité | `Buffer` |
+| `wrappers` | Un type par objet Vulkan, qui le détruit tout seul et garde ses parents en vie. Tous les réglages restent à l'appelant. Privé hors de ce crate, voir plus bas | `RawBuffer` |
+| `toolkit` | Des objets prêts à l'emploi, qui font les choix courants : GPU, mémoire, swapchain. C'est la couche à utiliser | `Buffer` |
+
+Les autres crates passent par `toolkit`, qui réexporte dans `toolkit::vk` les types du binding dont ils ont besoin. La feature `low-level` rend `wrappers` public : les tests d'`oxydoras-vulkan` l'activent tout seuls, et aucun autre crate ne doit la demander.
 
 ## Compiler
 
@@ -44,6 +46,7 @@ cargo run -p oxydoras-example --example 001_triangle_toolkit
 ```sh
 cargo fmt --all
 cargo clippy --workspace --all-targets -- -D warnings
+cargo clippy -p oxydoras-vulkan -- -D warnings   # sans les tests, donc sans la feature low-level
 cargo test --workspace
 ```
 

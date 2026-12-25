@@ -9,12 +9,8 @@ use std::ffi::CStr;
 use std::sync::{Arc, Mutex};
 
 use common::{load_vulkan, copy_image_to_buffer};
-use oxydoras_vulkan::binding::constants::extensions::extension::EXT_DEBUG_UTILS_NAME;
-use oxydoras_vulkan::binding::constants::layers::LAYER_KHRONOS_VALIDATION_NAME;
-use oxydoras_vulkan::binding::constants::versions::VK_VERSION_1_3;
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_debug_utils_messenger_create_info_ext::VkDebugUtilsMessengerCallbackDataEXT;
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_flags::{VkDebugUtilsMessageSeverityFlagBitsEXT, VkDebugUtilsMessageTypeFlagBitsEXT};
-use oxydoras_vulkan::binding::vk_name::VkName;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_buffer_memory_barrier::VkBufferMemoryBarrier;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_command_buffer_begin_info::VkCommandBufferBeginInfo;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkCommandBufferLevel, VkFormat, VkImageLayout, VkIndexType, VkPipelineBindPoint, VkVertexInputRate};
@@ -29,12 +25,13 @@ use oxydoras_vulkan::binding::vk_vulkan_1_3::vk_rendering_info::VkRenderingInfo;
 use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::toolkit::buffer::Buffer;
 use oxydoras_vulkan::toolkit::context::device::{Device, DeviceDescription};
+use oxydoras_vulkan::toolkit::context::instance::{Instance, InstanceDescription};
 use oxydoras_vulkan::toolkit::context::physical_device::PhysicalDevice;
 use oxydoras_vulkan::toolkit::image::Image;
 use oxydoras_vulkan::toolkit::shader_module::ShaderModule;
 use oxydoras_vulkan::wrappers::{
-    MemoryAccess, RawBufferDescription, RawCommandPool, RawCommandPoolDescription, RawDebugger, RawDebuggerDescription, RawFence, RawFenceDescription, RawImageDescription, RawInstance, RawInstanceDescription, RawPipeline,
-    RawPipelineDescription, RawPipelineLayout, RawPipelineLayoutDescription,
+    MemoryAccess, RawBufferDescription, RawCommandPool, RawCommandPoolDescription, RawDebuggerDescription, RawFence, RawFenceDescription, RawImageDescription, RawInstance, RawPipeline, RawPipelineDescription, RawPipelineLayout,
+    RawPipelineLayoutDescription,
 };
 
 const VERTEX_SHADER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/shaders/triangle.vert.spv");
@@ -67,19 +64,15 @@ unsafe extern "system" fn receive(severity: VkDebugUtilsMessageSeverityFlagBitsE
 #[test]
 fn draws_a_triangle_with_the_wrappers() -> Result<(), VkError> {
     let vulkan = load_vulkan();
-    let description = RawInstanceDescription {
-        enabled_extension: vec![VkName::new(EXT_DEBUG_UTILS_NAME)],
-        enabled_layers: vec![VkName::new(LAYER_KHRONOS_VALIDATION_NAME)],
+    // SAFETY: `receive` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
+    let debugger = unsafe { RawDebuggerDescription::new(receive) };
+    let instance_description = InstanceDescription {
         application_name: c"triangle avec les wrappers",
         application_version: 1,
-        engine_name: c"oxydoras",
-        engine_version: 1,
-        api_version: VK_VERSION_1_3,
-        debugger: None,
+        extensions: &[],
+        debugger: Some(debugger),
     };
-    let instance = Arc::new(RawInstance::new(&vulkan, &description)?);
-    // SAFETY: `receive` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
-    let debugger = RawDebugger::new(&instance, &unsafe { RawDebuggerDescription::new(receive) })?;
+    let instance = Instance::new(&vulkan, &instance_description)?;
 
     let physical_device = PhysicalDevice::enumerate(&instance)?.into_iter().next().expect("aucun pilote Vulkan trouvé");
     let family = physical_device.raw_physical_device().queue_families().iter().position(|family| family.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
@@ -92,11 +85,10 @@ fn draws_a_triangle_with_the_wrappers() -> Result<(), VkError> {
     };
     let device = Device::new(physical_device, &description)?;
 
-    let pixels = draw(&instance, &device, family)?;
+    let pixels = draw(instance.raw_instance(), &device, family)?;
 
     // Tout ce que `draw` a créé est déjà détruit. Un objet oublié serait signalé à la destruction du device.
     drop(device);
-    drop(debugger);
     drop(instance);
 
     let messages = MESSAGES.lock().unwrap();
@@ -149,7 +141,7 @@ fn draw(instance: &RawInstance, device: &Device, family: u32) -> Result<Vec<[u8;
     // Le CPU lira le buffer : il doit voir ce que le GPU y a écrit.
     let to_cpu = VkBufferMemoryBarrier::default().src_access_mask(VkAccessFlags::VK_ACCESS_TRANSFER_WRITE_BIT).dst_access_mask(VkAccessFlags::VK_ACCESS_HOST_READ_BIT).buffer(readback.handle()).size(byte_count);
 
-    let colors = [VkRenderingAttachmentInfo::color(image.raw_image_view()?.handle(), BACKGROUND)];
+    let colors = [VkRenderingAttachmentInfo::color(image.image_view()?.handle(), BACKGROUND)];
     let rendering_info = VkRenderingInfo::default().render_area(VkRect2D::new(&size)).layer_count(1).color_attachments(&colors);
     let region = VkBufferImageCopy {
         image_subresource: VkImageSubresourceLayers { aspect_mask: VkImageAspectFlags::VK_IMAGE_ASPECT_COLOR_BIT, layer_count: 1, ..Default::default() },

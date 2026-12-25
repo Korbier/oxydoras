@@ -2,28 +2,26 @@ use std::error::Error;
 use std::ffi::c_void;
 use std::mem::offset_of;
 use std::path::Path;
-use std::sync::Arc;
 
-use oxydoras_vulkan::binding::constants::extensions::extension::KHR_WIN32_SURFACE_NAME;
-use oxydoras_vulkan::binding::vk_library::VkLibrary;
-use oxydoras_vulkan::binding::vk_name::VkName;
-use oxydoras_vulkan::binding::vk_vulkan::VkVulkan;
-use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkCommandBufferLevel, VkFormat, VkImageLayout, VkIndexType, VkVertexInputRate};
-use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkBufferUsageFlags, VkPipelineStageFlags, VkShaderStageFlags};
-use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
-use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_pipeline_vertex_input_state_create_info::{VkVertexInputAttributeDescription, VkVertexInputBindingDescription};
-use oxydoras_vulkan::binding::vk_vulkan_1_3::vk_rendering_attachment_info::VkRenderingAttachmentInfo;
 use oxydoras_vulkan::errors::vk_error::VkError;
-use oxydoras_vulkan::toolkit::buffer::Buffer;
+use oxydoras_vulkan::toolkit::buffer::{Buffer, BufferDescription};
 use oxydoras_vulkan::toolkit::command::command_buffer::CommandBuffer;
 use oxydoras_vulkan::toolkit::command::command_pool::{CommandPool, CommandPoolDescription};
 use oxydoras_vulkan::toolkit::context::device::{Device, DeviceDescription};
+use oxydoras_vulkan::toolkit::context::instance::{DebuggerDescription, Instance};
 use oxydoras_vulkan::toolkit::context::queue::{PresentStatus, SubmitDescription};
+use oxydoras_vulkan::toolkit::context::surface::Surface;
 use oxydoras_vulkan::toolkit::context::{Context, ContextDescription};
+use oxydoras_vulkan::toolkit::memory::MemoryAccess;
 use oxydoras_vulkan::toolkit::pipeline::pipeline_layout::{PipelineLayout, PipelineLayoutDescription};
 use oxydoras_vulkan::toolkit::pipeline::{Pipeline, PipelineDescription};
 use oxydoras_vulkan::toolkit::swap_chain::{SwapChain, SwapChainDescription};
-use oxydoras_vulkan::wrappers::{MemoryAccess, RawBufferDescription, RawDebuggerDescription, RawFence, RawFenceDescription, RawInstance, RawSemaphore, RawSurface};
+use oxydoras_vulkan::toolkit::sync::fence::{Fence, FenceDescription};
+use oxydoras_vulkan::toolkit::sync::semaphore::Semaphore;
+use oxydoras_vulkan::toolkit::vk::{
+    KHR_WIN32_SURFACE_NAME, VkBufferUsageFlags, VkCommandBufferLevel, VkFormat, VkImageLayout, VkIndexType, VkLibrary, VkName, VkPipelineStageFlags, VkRenderingAttachmentInfo, VkShaderStageFlags, VkVertexInputAttributeDescription,
+    VkVertexInputBindingDescription, VkVertexInputRate, VkVulkan,
+};
 use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use winit::window::Window;
 
@@ -79,7 +77,7 @@ impl Renderer {
             surface_extensions: &[VkName::new(KHR_WIN32_SURFACE_NAME)],
             device: DeviceDescription::default(),
             // Les validation layers viennent du SDK Vulkan : avec `--release`, l'exemple s'en passe.
-            debugger: cfg!(debug_assertions).then(RawDebuggerDescription::default),
+            debugger: cfg!(debug_assertions).then(DebuggerDescription::default),
         };
         let context = Context::new(&vulkan, &description, |instance| create_surface(instance, window))?;
         let device = context.device();
@@ -175,7 +173,7 @@ impl Renderer {
 impl Drop for Renderer {
     /// Les objets se détruisent tout seuls, mais le GPU doit avoir fini de s'en servir.
     fn drop(&mut self) {
-        if let Err(error) = self.context.device().raw().wait_idle() {
+        if let Err(error) = self.context.device().wait_idle() {
             eprintln!("échec de l'attente du GPU : {error}");
         }
     }
@@ -185,40 +183,36 @@ impl Drop for Renderer {
 struct Frame {
     commands: CommandBuffer,
     /// Signalé quand l'image acquise est libre.
-    acquired: RawSemaphore,
+    acquired: Semaphore,
     /// Signalée quand le GPU a fini la frame. Déjà signalée à la création : la première attente ne bloque pas.
-    finished: RawFence,
+    finished: Fence,
 }
 
 impl Frame {
     fn new(device: &Device, command_pool: &CommandPool) -> Result<Self, VkError> {
         Ok(Self {
             commands: command_pool.allocate_command_buffer(VkCommandBufferLevel::VK_COMMAND_BUFFER_LEVEL_PRIMARY)?,
-            acquired: RawSemaphore::new(device.raw())?,
-            finished: RawFence::new(device.raw(), &RawFenceDescription { signaled: true })?,
+            acquired: Semaphore::new(device)?,
+            finished: Fence::new(device, &FenceDescription { signaled: true })?,
         })
     }
 }
 
 /// La surface relie Vulkan à la fenêtre Windows.
-fn create_surface(instance: &Arc<RawInstance>, window: &Window) -> Result<RawSurface, VkError> {
+fn create_surface(instance: &Instance, window: &Window) -> Result<Surface, VkError> {
     let Ok(RawWindowHandle::Win32(win32)) = window.window_handle().map(|handle| handle.as_raw()) else {
         panic!("la fenêtre n'est pas une fenêtre Win32 ouverte");
     };
     let hinstance = win32.hinstance.expect("winit donne toujours hinstance").get() as *mut c_void;
     let hwnd = win32.hwnd.get() as *mut c_void;
 
-    let mut surface = VkNonDispatchableHandle::null();
-    // SAFETY: l'instance et la fenêtre sont valides, et la surface n'appartient qu'au `RawSurface` renvoyé.
-    unsafe {
-        instance.vulkan().khr_win32_surface()?.vk_create_win32_surface_khr(&instance.handle(), hinstance, hwnd, &mut surface).into_result()?;
-        RawSurface::from_handle(instance, surface)
-    }
+    // SAFETY: la fenêtre est ouverte, et `Scene` la garde plus longtemps que le rendu, donc que la surface.
+    unsafe { Surface::from_win32(instance, hinstance, hwnd) }
 }
 
 /// Un buffer que le CPU remplit directement. Pour de gros objets, mieux vaut une mémoire réservée au GPU et une copie.
 fn create_buffer<T: Copy>(device: &Device, usage: VkBufferUsageFlags, content: &[T]) -> Result<Buffer, VkError> {
-    let mut buffer = Buffer::new(device, &RawBufferDescription::new(size_of_val(content) as u64, usage), MemoryAccess::CpuWrite)?;
+    let mut buffer = Buffer::new(device, &BufferDescription::new(size_of_val(content) as u64, usage), MemoryAccess::CpuWrite)?;
     buffer.map()?;
     buffer.write(content)?;
     Ok(buffer)

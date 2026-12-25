@@ -3,5 +3,10 @@ compile_error!("oxydoras-vulkan ne gère que les systèmes 64 bits");
 
 pub mod binding;
 pub mod errors;
-pub mod wrappers;
 pub mod toolkit;
+
+// Les autres crates passent par toolkit. Les tests de ce crate activent `low-level` pour les wrappers aussi : voir Cargo.toml.
+#[cfg(feature = "low-level")]
+pub mod wrappers;
+#[cfg(not(feature = "low-level"))]
+mod wrappers;

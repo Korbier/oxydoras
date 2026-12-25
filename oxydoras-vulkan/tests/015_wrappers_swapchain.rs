@@ -9,9 +9,7 @@ use std::ffi::{CStr, c_void};
 use std::sync::{Arc, Mutex};
 
 use common::{EXT_HEADLESS_SURFACE_NAME, load_vulkan, create_headless_surface, extension_available};
-use oxydoras_vulkan::binding::constants::extensions::extension::{EXT_DEBUG_UTILS_NAME, KHR_SURFACE_NAME, KHR_SWAPCHAIN_EXTENSION_NAME};
-use oxydoras_vulkan::binding::constants::layers::LAYER_KHRONOS_VALIDATION_NAME;
-use oxydoras_vulkan::binding::constants::versions::VK_VERSION_1_3;
+use oxydoras_vulkan::binding::constants::extensions::extension::{KHR_SURFACE_NAME, KHR_SWAPCHAIN_EXTENSION_NAME};
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_debug_utils_messenger_create_info_ext::VkDebugUtilsMessengerCallbackDataEXT;
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_flags::{VkDebugUtilsMessageSeverityFlagBitsEXT, VkDebugUtilsMessageTypeFlagBitsEXT};
 use oxydoras_vulkan::binding::vk_extension::vk_khr_surface::vk_flags::VkCompositeAlphaFlagsKHR;
@@ -21,8 +19,9 @@ use oxydoras_vulkan::binding::vk_name::VkName;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkExtent2D};
 use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::toolkit::context::device::{Device, DeviceDescription};
+use oxydoras_vulkan::toolkit::context::instance::{Instance, InstanceDescription};
 use oxydoras_vulkan::toolkit::context::physical_device::PhysicalDevice;
-use oxydoras_vulkan::wrappers::{RawDebugger, RawDebuggerDescription, RawInstance, RawInstanceDescription, RawSurface, RawSwapChain, RawSwapChainDescription};
+use oxydoras_vulkan::wrappers::{RawDebugger, RawDebuggerDescription, RawSurface, RawSwapChain, RawSwapChainDescription};
 
 /// Les fautes signalées par les validation layers.
 static MESSAGES: Mutex<Vec<String>> = Mutex::new(Vec::new());
@@ -46,28 +45,28 @@ fn the_swapchain_keeps_its_parents_alive() -> Result<(), VkError> {
         return Ok(());
     }
 
-    let description = RawInstanceDescription {
-        enabled_extension: vec![VkName::new(EXT_DEBUG_UTILS_NAME), VkName::new(KHR_SURFACE_NAME), VkName::new(EXT_HEADLESS_SURFACE_NAME)],
-        enabled_layers: vec![VkName::new(LAYER_KHRONOS_VALIDATION_NAME)],
+    // L'instance vient de toolkit. Un debugger de plus, à part, car celui de toolkit s'arrête avec `Instance`.
+    // SAFETY: `receive` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
+    let description = unsafe { RawDebuggerDescription::new(receive) };
+    let extensions = [VkName::new(KHR_SURFACE_NAME), VkName::new(EXT_HEADLESS_SURFACE_NAME)];
+    let instance_description = InstanceDescription {
         application_name: c"test du swapchain",
         application_version: 1,
-        engine_name: c"oxydoras",
-        engine_version: 1,
-        api_version: VK_VERSION_1_3,
-        debugger: None,
+        extensions: &extensions,
+        debugger: Some(description),
     };
-    let instance = Arc::new(RawInstance::new(&vulkan, &description)?);
-    // SAFETY: `receive` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
-    let debugger = RawDebugger::new(&instance, &unsafe { RawDebuggerDescription::new(receive) })?;
+    let instance = Instance::new(&vulkan, &instance_description)?;
+    let raw_instance = instance.raw_instance();
+    let debugger = RawDebugger::new(raw_instance, &description)?;
 
     // SAFETY: la surface vient d'être créée avec cette instance, et rien d'autre ne la détruit.
-    let surface = Arc::new(unsafe { RawSurface::from_handle(&instance, create_headless_surface(instance.vulkan(), &instance.handle())) }?);
+    let surface = Arc::new(unsafe { RawSurface::from_handle(raw_instance, create_headless_surface(raw_instance.vulkan(), &raw_instance.handle())) }?);
 
     // Ce que la surface accepte, avec ce GPU.
     let physical_device = PhysicalDevice::enumerate(&instance)?.into_iter().next().expect("aucun pilote Vulkan trouvé");
     let handle = physical_device.raw_physical_device().handle();
     let family = physical_device.raw_physical_device().queue_families().iter().position(|family| family.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
-    let khr_surface = instance.vulkan().khr_surface()?;
+    let khr_surface = raw_instance.vulkan().khr_surface()?;
     let mut presentable = VkBool32::VK_FALSE;
     unsafe { khr_surface.vk_get_physical_device_surface_support_khr(&handle, family, surface.handle(), &mut presentable) }.into_result()?;
     assert!(presentable.as_bool());

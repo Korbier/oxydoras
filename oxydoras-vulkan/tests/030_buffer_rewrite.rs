@@ -14,14 +14,14 @@ use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_pipeline_vertex_input_state_crea
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBufferCopy, VkBufferImageCopy, VkExtent2D, VkExtent3D, VkImageSubresourceLayers};
 use oxydoras_vulkan::binding::vk_vulkan_1_3::vk_rendering_attachment_info::VkRenderingAttachmentInfo;
 use oxydoras_vulkan::errors::vk_error::VkError;
-use oxydoras_vulkan::toolkit::buffer::Buffer;
+use oxydoras_vulkan::toolkit::buffer::{Buffer, BufferDescription};
 use oxydoras_vulkan::toolkit::command::command_buffer::CommandBuffer;
 use oxydoras_vulkan::toolkit::command::command_pool::{CommandPool, CommandPoolDescription};
 use oxydoras_vulkan::toolkit::context::queue::SubmitDescription;
-use oxydoras_vulkan::toolkit::image::Image;
+use oxydoras_vulkan::toolkit::image::{Image, ImageDescription};
+use oxydoras_vulkan::toolkit::memory::MemoryAccess;
 use oxydoras_vulkan::toolkit::pipeline::pipeline_layout::{PipelineLayout, PipelineLayoutDescription};
 use oxydoras_vulkan::toolkit::pipeline::{Pipeline, PipelineDescription};
-use oxydoras_vulkan::wrappers::{MemoryAccess, RawBufferDescription, RawImageDescription};
 
 const SIDE: u32 = 8;
 const FORMAT: VkFormat = VkFormat::VK_FORMAT_R8G8B8A8_UNORM;
@@ -50,11 +50,11 @@ fn changes_the_vertices_between_two_frames() -> Result<(), VkError> {
 
     // Les sommets des trois frames attendent dans un buffer rempli par le CPU. Le GPU les copie, l'un après l'autre, dans `vertices`.
     let colors = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
-    let mut source = Buffer::new(device, &RawBufferDescription::new(3 * TRIANGLE_SIZE, VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_SRC_BIT), MemoryAccess::CpuWrite)?;
+    let mut source = Buffer::new(device, &BufferDescription::new(3 * TRIANGLE_SIZE, VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_SRC_BIT), MemoryAccess::CpuWrite)?;
     source.map()?;
     source.write(&colors.map(triangle))?;
     let usage = VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_DST_BIT | VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT;
-    let vertices = Buffer::new(device, &RawBufferDescription::new(TRIANGLE_SIZE, usage), MemoryAccess::Gpu)?;
+    let vertices = Buffer::new(device, &BufferDescription::new(TRIANGLE_SIZE, usage), MemoryAccess::Gpu)?;
 
     let pipeline = create_pipeline(&context)?;
     let command_pool = CommandPool::new(device, &CommandPoolDescription::new(context.family))?;
@@ -87,14 +87,14 @@ struct Frame {
 
 impl Frame {
     fn new(context: &ToolkitContext, command_pool: &CommandPool) -> Result<Self, VkError> {
-        let description = RawImageDescription {
+        let description = ImageDescription {
             format: FORMAT,
             extent: VkExtent3D::new(SIDE, SIDE, 1),
             usage: VkImageUsageFlags::VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VkImageUsageFlags::VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
             ..Default::default()
         };
         let byte_count = u64::from(SIDE * SIDE * 4);
-        let mut readback = Buffer::new(&context.device, &RawBufferDescription::new(byte_count, VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_DST_BIT), MemoryAccess::CpuRead)?;
+        let mut readback = Buffer::new(&context.device, &BufferDescription::new(byte_count, VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_DST_BIT), MemoryAccess::CpuRead)?;
         readback.map()?;
 
         Ok(Self {
@@ -117,7 +117,7 @@ impl Frame {
         commands.buffer_barrier(vertices, COPY, VERTEX_READ);
 
         commands.transition_image_layout(&self.image, VkImageLayout::VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
-        commands.begin_rendering(&size, None, &[VkRenderingAttachmentInfo::color(self.image.raw_image_view()?.handle(), [0.0; 4])]);
+        commands.begin_rendering(&size, None, &[VkRenderingAttachmentInfo::color(self.image.image_view()?.handle(), [0.0; 4])]);
         commands.bind_graphic_pipeline(pipeline);
         commands.set_viewport_and_scissor(&size);
         commands.bind_vertex_buffers(0, &[(vertices, 0)]);
@@ -135,7 +135,7 @@ impl Frame {
             image_extent: VkExtent3D::new(SIDE, SIDE, 1),
             ..Default::default()
         };
-        copy_image_to_buffer(context.instance.vulkan(), &context.instance.handle(), &commands.handle(), self.image.handle(), self.readback.handle(), &region);
+        copy_image_to_buffer(context.instance.raw_instance().vulkan(), &context.instance.raw_instance().handle(), &commands.handle(), self.image.handle(), self.readback.handle(), &region);
         commands.buffer_barrier(&self.readback, COPY, CPU);
     }
 }

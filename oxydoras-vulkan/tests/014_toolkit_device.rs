@@ -6,12 +6,10 @@ mod common;
 
 use std::error::Error;
 use std::ffi::CStr;
-use std::sync::{Arc, Mutex};
+use std::sync::Mutex;
 
 use common::load_vulkan;
-use oxydoras_vulkan::binding::constants::extensions::extension::{EXT_DEBUG_UTILS_NAME, KHR_SURFACE_NAME, KHR_SWAPCHAIN_EXTENSION_NAME};
-use oxydoras_vulkan::binding::constants::layers::LAYER_KHRONOS_VALIDATION_NAME;
-use oxydoras_vulkan::binding::constants::versions::VK_VERSION_1_3;
+use oxydoras_vulkan::binding::constants::extensions::extension::{KHR_SURFACE_NAME, KHR_SWAPCHAIN_EXTENSION_NAME};
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_debug_utils_messenger_create_info_ext::VkDebugUtilsMessengerCallbackDataEXT;
 use oxydoras_vulkan::binding::vk_extension::vk_debug_utils::vk_flags::{VkDebugUtilsMessageSeverityFlagBitsEXT, VkDebugUtilsMessageTypeFlagBitsEXT};
 use oxydoras_vulkan::binding::vk_name::VkName;
@@ -21,13 +19,15 @@ use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkBufferUsageFlags, VkIm
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_image_view_create_info::VkImageSubresourceRange;
 use oxydoras_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBool32, VkExtent2D, VkExtent3D};
 use oxydoras_vulkan::errors::vk_error::VkError;
-use oxydoras_vulkan::toolkit::buffer::Buffer;
+use oxydoras_vulkan::toolkit::buffer::{Buffer, BufferDescription};
 use oxydoras_vulkan::toolkit::context::device::{Device, DeviceDescription};
+use oxydoras_vulkan::toolkit::context::instance::{DebuggerDescription, Instance, InstanceDescription};
 use oxydoras_vulkan::toolkit::context::physical_device::PhysicalDevice;
 use oxydoras_vulkan::toolkit::descriptor_set::descriptor_set_layout::DescriptorSetLayout;
-use oxydoras_vulkan::toolkit::image::Image;
+use oxydoras_vulkan::toolkit::image::{Image, ImageDescription, ImageViewDescription};
+use oxydoras_vulkan::toolkit::memory::MemoryAccess;
+use oxydoras_vulkan::toolkit::sampler::{Sampler, SamplerDescription};
 use oxydoras_vulkan::toolkit::shader_module::ShaderModule;
-use oxydoras_vulkan::wrappers::{MemoryAccess, RawBufferDescription, RawDebugger, RawDebuggerDescription, RawImageDescription, RawImageViewDescription, RawInstance, RawInstanceDescription, RawSampler, RawSamplerDescription};
 
 const VERTEX_SHADER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/shaders/triangle.vert.spv");
 
@@ -48,20 +48,16 @@ unsafe extern "system" fn receive(severity: VkDebugUtilsMessageSeverityFlagBitsE
 
 #[test]
 fn creates_a_device_and_its_queues() -> Result<(), VkError> {
-    let description = RawInstanceDescription {
-        enabled_extension: vec![VkName::new(EXT_DEBUG_UTILS_NAME), VkName::new(KHR_SURFACE_NAME)],
-        enabled_layers: vec![VkName::new(LAYER_KHRONOS_VALIDATION_NAME)],
+    let vulkan = load_vulkan();
+    // SAFETY: `receive` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
+    let debugger = unsafe { DebuggerDescription::new(receive) };
+    let instance_description = InstanceDescription {
         application_name: c"test du device de toolkit",
         application_version: 1,
-        engine_name: c"oxydoras",
-        engine_version: 1,
-        api_version: VK_VERSION_1_3,
-        debugger: None,
+        extensions: &[VkName::new(KHR_SURFACE_NAME)],
+        debugger: Some(debugger),
     };
-    let vulkan = load_vulkan();
-    let instance = Arc::new(RawInstance::new(&vulkan, &description)?);
-    // SAFETY: `receive` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
-    let debugger = RawDebugger::new(&instance, &unsafe { RawDebuggerDescription::new(receive) })?;
+    let instance = Instance::new(&vulkan, &instance_description)?;
 
     let extensions = [VkName::new(KHR_SWAPCHAIN_EXTENSION_NAME)];
     let options = [
@@ -105,10 +101,10 @@ fn creates_a_device_and_its_queues() -> Result<(), VkError> {
         }
 
         // Chaque objet garde le device en vie : l'ordre dans lequel on les lâche ne compte pas.
-        let description = RawBufferDescription::new(16, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
+        let description = BufferDescription::new(16, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
         let mut buffer = Buffer::new(&device, &description, MemoryAccess::CpuWrite)?;
         assert!(!buffer.handle().is_null() && !buffer.raw_allocation().device_memory().is_null());
-        let description = RawImageDescription {
+        let description = ImageDescription {
             format: VkFormat::VK_FORMAT_R8G8B8A8_UNORM,
             extent: VkExtent3D::from(VkExtent2D::new(4, 4)),
             usage: VkImageUsageFlags::VK_IMAGE_USAGE_SAMPLED_BIT,
@@ -117,18 +113,18 @@ fn creates_a_device_and_its_queues() -> Result<(), VkError> {
         };
         let image = Image::new(&device, &description, MemoryAccess::Gpu)?;
         assert!(!image.handle().is_null() && !image.raw_allocation().device_memory().is_null());
-        assert!(!image.raw_image_view()?.handle().is_null());
+        assert!(!image.image_view()?.handle().is_null());
 
         // Une image de profondeur, seulement lue par un shader. Puis une image qui ne sert qu'à des copies : pas de vue.
         let copy = VkImageUsageFlags::VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VkImageUsageFlags::VK_IMAGE_USAGE_TRANSFER_DST_BIT;
         let cases = [(VkFormat::VK_FORMAT_D16_UNORM, VkImageUsageFlags::VK_IMAGE_USAGE_SAMPLED_BIT, true), (VkFormat::VK_FORMAT_R8G8B8A8_UNORM, copy, false)];
         for (format, usage, has_view) in cases {
-            let image = Image::new(&device, &RawImageDescription { format, usage, ..description }, MemoryAccess::Gpu)?;
-            assert_eq!(image.raw_image_view().is_ok(), has_view, "{format:?}");
+            let image = Image::new(&device, &ImageDescription { format, usage, ..description }, MemoryAccess::Gpu)?;
+            assert_eq!(image.image_view().is_ok(), has_view, "{format:?}");
         }
 
         // Une vue sur la deuxième couche seulement, qui survit à l'image.
-        let description = RawImageViewDescription {
+        let description = ImageViewDescription {
             view_type: VkImageViewType::VK_IMAGE_VIEW_TYPE_2D,
             image_subresource_range: VkImageSubresourceRange {
                 aspect_mask: VkImageAspectFlags::VK_IMAGE_ASPECT_COLOR_BIT,
@@ -141,7 +137,7 @@ fn creates_a_device_and_its_queues() -> Result<(), VkError> {
         let view = image.create_view(&description)?;
 
         // L'anisotropie doit être activée sur le device, sinon les validation layers le signalent.
-        let sampler = RawSampler::new(device.raw(), &RawSamplerDescription { max_anisotropy: option.use_sampler_anisotropy.then_some(4.0), ..Default::default() })?;
+        let sampler = Sampler::new(&device, &SamplerDescription { max_anisotropy: option.use_sampler_anisotropy.then_some(4.0), ..Default::default() })?;
 
         let shader = ShaderModule::new(&device, VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT, VERTEX_SHADER)?;
         assert!(!shader.handle().is_null());
@@ -189,14 +185,13 @@ fn creates_a_device_and_its_queues() -> Result<(), VkError> {
         buffer.map()?;
         buffer.write(&[1.0f32, 2.0, 3.0, 4.0])?;
         buffer.write_at(1, &[5u32])?; // une adresse impaire convient, la copie se fait en octets
-        let size = buffer.raw_buffer().size();
+        let size = buffer.size();
         assert_eq!(size, 16); // celle demandée, même si la mémoire réservée est plus grande
         assert!(matches!(buffer.write_at(size, &[0u8]), Err(VkError::BufferWriteOutOfBounds { .. })));
         assert!(matches!(buffer.write_at(u64::MAX, &[0u8]), Err(VkError::BufferWriteOutOfBounds { .. })));
         drop(buffer);
     }
 
-    drop(debugger);
     drop(instance);
 
     let messages = MESSAGES.lock().unwrap();

@@ -21,8 +21,8 @@ Il manque ce qui est propre à un moteur : où ranger les données de chaque fra
 /// Ce qui appartient à une frame en vol. Libre de nouveau quand `finished` est signalée.
 pub struct Frame {
     pub commands: CommandBuffer,
-    pub acquired: RawSemaphore,
-    pub finished: RawFence,
+    pub acquired: Semaphore,
+    pub finished: Fence,
     /// Les données de cette frame : caméra, objets, matrices des squelettes, sommets d'imgui.
     pub arena: FrameArena,
     /// Le numéro de la frame dessinée avec ces objets.
@@ -62,7 +62,7 @@ impl FrameArena {
             | VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT
             | VkBufferUsageFlags::VK_BUFFER_USAGE_INDEX_BUFFER_BIT
             | VkBufferUsageFlags::VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT;
-        let mut buffer = Buffer::new(device, &RawBufferDescription::new(size, usage), MemoryAccess::CpuWrite)?;
+        let mut buffer = Buffer::new(device, &BufferDescription::new(size, usage), MemoryAccess::CpuWrite)?;
         buffer.map()?;
         Ok(Self { buffer, used: 0 })
     }
@@ -162,4 +162,4 @@ Les tests dessinent alors dans une `Image` ordinaire et relisent ses pixels, com
 
 - **Tests** : `DeletionQueue`, l'arène pleine, un cube devant un autre dessiné hors écran.
 - **Validation de synchronisation** activée sur plusieurs dizaines de frames, sans message : `VK_LAYER_ENABLES=VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT`.
-- Créer et détruire un objet à chaque frame ne fait grossir ni la mémoire (`RawAllocator::heap_budgets`), ni la durée d'une frame.
+- Créer et détruire un objet à chaque frame ne fait grossir ni la mémoire (`Device::memory_budgets`), ni la durée d'une frame.

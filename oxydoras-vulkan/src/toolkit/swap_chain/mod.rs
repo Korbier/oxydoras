@@ -11,7 +11,9 @@ use crate::toolkit::context::device::Device;
 use crate::toolkit::swap_chain::swap_chain_image::SwapChainImage;
 use crate::toolkit::swap_chain::swap_chain_selector::SwapChainSelector;
 use crate::toolkit::swap_chain::swap_chain_support_details::SwapChainSupportDetails;
-use crate::wrappers::{RawSemaphore, RawSurface, RawSwapChain, RawSwapChainDescription};
+use crate::toolkit::context::surface::Surface;
+use crate::toolkit::sync::semaphore::Semaphore;
+use crate::wrappers::{RawSurface, RawSwapChain, RawSwapChainDescription};
 
 #[derive(Clone, Copy, Debug)]
 pub struct SwapChainDescription<'a> {
@@ -41,8 +43,13 @@ pub struct SwapChain {
 
 impl SwapChain {
     /// Renvoie `VkError::SwapChainZeroExtent` tant que la fenêtre est réduite : attendre qu'elle soit rouverte.
-    pub fn new(device: &Device, surface: &Arc<RawSurface>, description: &SwapChainDescription) -> Result<Self, VkError> {
-        let details = SwapChainSupportDetails::new(device.physical_device(), surface)?;
+    pub fn new(device: &Device, surface: &Surface, description: &SwapChainDescription) -> Result<Self, VkError> {
+        Self::with_raw_surface(device, surface.raw_surface(), description)
+    }
+
+    /// `recreate` ne connaît que la surface gardée par l'ancien swapchain.
+    fn with_raw_surface(device: &Device, surface: &Arc<RawSurface>, description: &SwapChainDescription) -> Result<Self, VkError> {
+        let details = SwapChainSupportDetails::with_raw_surface(device.physical_device(), surface)?;
 
         let raw_description = RawSwapChainDescription {
             surface_format: SwapChainSelector::select_surface_format(&details)?,
@@ -69,7 +76,7 @@ impl SwapChain {
     /// Renvoie `VkError::SwapChainZeroExtent` tant que la fenêtre est réduite : arrêter de dessiner, et réessayer quand elle est
     /// rouverte. Après n'importe quelle erreur, `self` reste utilisable, et `acquire` demande si besoin de le recréer.
     pub fn recreate(&mut self, device: &Device, width: u32, height: u32) -> Result<(), VkError> {
-        device.raw().wait_idle()?;
+        device.wait_idle()?;
 
         let description = SwapChainDescription {
             width,
@@ -79,7 +86,7 @@ impl SwapChain {
             // Déjà remplacé si un appel précédent a échoué en route : Vulkan n'en veut plus.
             old_swap_chain: (!self.raw_swap_chain.is_replaced()).then_some(&*self),
         };
-        *self = Self::new(device, self.raw_swap_chain.surface(), &description)?;
+        *self = Self::with_raw_surface(device, self.raw_swap_chain.surface(), &description)?;
         Ok(())
     }
 
@@ -89,7 +96,7 @@ impl SwapChain {
     /// L'image n'est pas encore libre au retour : `semaphore` sera signalé quand elle le sera. Le `submit` qui dessine doit
     /// l'attendre à l'étape `COLOR_ATTACHMENT_OUTPUT`. Il en faut un par frame en vol, qu'aucun envoi en cours n'attend encore.
     /// Présenter chaque image acquise : sinon le swapchain finit par ne plus en avoir, et l'attente ne se termine pas.
-    pub fn acquire(&self, semaphore: &RawSemaphore) -> Result<Option<usize>, VkError> {
+    pub fn acquire(&self, semaphore: &Semaphore) -> Result<Option<usize>, VkError> {
         if self.raw_swap_chain.is_replaced() {
             return Ok(None);
         }

@@ -9,6 +9,7 @@ use crate::binding::vk_vulkan_1_3::vk_physical_device_synchronization_2_features
 use crate::errors::vk_error::VkError;
 use crate::toolkit::context::physical_device::PhysicalDevice;
 use crate::toolkit::context::queue::Queue;
+use crate::toolkit::memory::MemoryBudget;
 use crate::wrappers::{RawAllocator, RawAllocatorDescription, RawDevice, RawDeviceDescription};
 
 /// Ce que le moteur demande au GPU. Le dynamic rendering et `synchronization2` n'y sont pas : `Device` les active toujours, car
@@ -24,7 +25,7 @@ pub struct DeviceDescription<'a> {
     /// `PhysicalDevice::supports_descriptor_indexing`.
     pub use_bindless_descriptor: bool,
 
-    /// Active l'anisotropie, dont `RawSamplerDescription::max_anisotropy` a besoin. Le GPU doit la proposer, voir
+    /// Active l'anisotropie, dont `SamplerDescription::max_anisotropy` a besoin. Le GPU doit la proposer, voir
     /// `PhysicalDevice::supports_sampler_anisotropy`.
     pub use_sampler_anisotropy: bool,
 
@@ -36,7 +37,7 @@ pub struct DeviceDescription<'a> {
     /// `PhysicalDevice::supports_draw_indirect_first_instance`.
     pub use_draw_indirect_first_instance: bool,
 
-    /// Avec `VK_EXT_memory_budget`, `RawAllocator::heap_budgets` demande la mémoire disponible au pilote, au lieu de l'estimer.
+    /// Avec `VK_EXT_memory_budget`, `Device::memory_budgets` demande la mémoire disponible au pilote, au lieu de l'estimer.
     pub extensions: &'a [VkName<'a>],
 }
 
@@ -115,6 +116,18 @@ impl Device {
 
     pub fn compute_queue(&self) -> &Queue {
         &self.compute_queue
+    }
+
+    /// Attend que le GPU ait tout terminé. À faire avant de détruire ce dont il se sert, par exemple à la fermeture du programme.
+    pub fn wait_idle(&self) -> Result<(), VkError> {
+        self.raw_device.wait_idle()
+    }
+
+    /// La mémoire utilisée et disponible, une entrée par mémoire du GPU. L'extension `VK_EXT_memory_budget` la rend plus juste.
+    ///
+    /// Le pilote peut être interrogé à chaque appel : une fois par image suffit.
+    pub fn memory_budgets(&self) -> Vec<MemoryBudget> {
+        self.raw_allocator.heap_budgets()
     }
 
     /// L'allocateur que se partagent les buffers et les images de toolkit.
