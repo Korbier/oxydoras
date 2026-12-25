@@ -8,10 +8,10 @@ Poser les frontières avant d'écrire : qui dépend de qui, quel thread fait quo
 
 ## Ce qu'on a déjà
 
-- [`toolkit`](../oxydoras-vulkan/src/toolkit/mod.rs) : `Context`, `SwapChain`, `Buffer`, `Image`, `Pipeline`, `DescriptorSet`, `CommandBuffer`, `Queue`.
+- [`toolkit`](../../oxydoras-vulkan/src/toolkit/mod.rs) : `Context`, `SwapChain`, `Buffer`, `Image`, `Pipeline`, `DescriptorSet`, `CommandBuffer`, `Queue`.
 - Des objets qui se détruisent seuls et gardent leurs parents en vie. Il reste **une seule règle à la charge de core** : attendre que le GPU ait fini avant de laisser partir un objet.
 - Des handles Vulkan ni `Send` ni `Sync` : le compilateur interdit de les envoyer dans un autre thread.
-- L'exemple [`001_triangle_toolkit`](../oxydoras-example/examples/001_triangle_toolkit/renderer.rs), dont le `Renderer` est le brouillon de celui de core.
+- L'exemple [`001_triangle_toolkit`](../../oxydoras-example/examples/001_triangle_toolkit/renderer.rs), dont le `Renderer` est le brouillon de celui de core.
 
 ## Les crates
 

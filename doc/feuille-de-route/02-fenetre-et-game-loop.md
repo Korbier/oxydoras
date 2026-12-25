@@ -8,7 +8,7 @@ Ouvrir une fenêtre, et faire avancer le jeu à la même vitesse sur toutes les 
 
 ## Ce qu'on a déjà
 
-- [`window.rs`](../oxydoras-example/examples/001_triangle_toolkit/window.rs) de l'exemple `001` : winit 0.30, création dans `resumed`, `Resized`, fenêtre réduite, erreurs gardées pour `main`. À reprendre presque tel quel.
+- [`window.rs`](../../oxydoras-example/examples/001_triangle_toolkit/window.rs) de l'exemple `001` : winit 0.30, création dans `resumed`, `Resized`, fenêtre réduite, erreurs gardées pour `main`. À reprendre presque tel quel.
 - `SwapChain::recreate` et `VkError::SwapChainZeroExtent`, qui gèrent les changements de taille.
 
 ## Rester sur winit 0.30

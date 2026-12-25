@@ -8,7 +8,7 @@ Ce qui vient après, ou à côté. Moins détaillé : chaque sujet aura sa fiche
 
 À faire tôt : ils servent à tout le reste.
 
-- **Temps du GPU.** Le binding a `vkCreateQueryPool`, `vkCmdWriteTimestamp2` et `vkGetQueryPoolResults`, montrés dans le test [`008_timestamp.rs`](../oxydoras-vulkan/tests/008_timestamp.rs). Il manque un wrapper et un type toolkit, par exemple `GpuTimer`. Lire les résultats de la frame dont on vient d'attendre la fence, jamais ceux de la frame en cours.
+- **Temps du GPU.** Le binding a `vkCreateQueryPool`, `vkCmdWriteTimestamp2` et `vkGetQueryPoolResults`, montrés dans le test [`008_timestamp.rs`](../../oxydoras-vulkan/tests/008_timestamp.rs). Il manque un wrapper et un type toolkit, par exemple `GpuTimer`. Lire les résultats de la frame dont on vient d'attendre la fence, jamais ceux de la frame en cours.
 - **Noms et étiquettes.** `vkSetDebugUtilsObjectNameEXT` et `vkCmdBeginDebugUtilsLabelEXT`. « Image "hdr" » au lieu de « VkImage 0x5a3c » dans un message de validation : peu de code, beaucoup de temps gagné.
 - **RenderDoc.** Il marche déjà, sans rien ajouter. À apprendre dès le premier cube.
 - **Temps du CPU.** Le moteur utilise déjà `tracing`. Un `span` par étape, et `tracing-tracy` les affiche sur une frise.

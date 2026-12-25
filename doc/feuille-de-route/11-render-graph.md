@@ -10,7 +10,7 @@ Décrire chaque passe par ce qu'elle lit et ce qu'elle écrit, et laisser le mot
 
 Plus qu'il n'y paraît :
 
-- [`transition_image_layout`](../oxydoras-vulkan/src/toolkit/command/command_buffer.rs) connaît la disposition actuelle d'une image et calcule la bonne barrière. **La partie la plus difficile d'un render graph est déjà faite.**
+- [`transition_image_layout`](../../oxydoras-vulkan/src/toolkit/command/command_buffer.rs) connaît la disposition actuelle d'une image et calcule la bonne barrière. **La partie la plus difficile d'un render graph est déjà faite.**
 - Le trait `ImageResource` réunit les images ordinaires et celles du swapchain.
 - `begin_rendering` ne demande ni render pass ni framebuffer.
 
