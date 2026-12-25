@@ -74,7 +74,7 @@ fn draws_a_triangle_with_the_command_buffer() -> Result<(), VkError> {
     let instance = Instance::new(&vulkan, &instance_description)?;
 
     let physical_device = PhysicalDevice::enumerate(&instance)?.into_iter().next().expect("aucun pilote Vulkan trouvé");
-    let family = physical_device.raw_physical_device().queue_families().iter().position(|family| family.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
+    let family = physical_device.raw().queue_families().iter().position(|family| family.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
     let description = DeviceDescription {
         graphic_queue_family: family,
         transfer_queue_family: family,
@@ -156,7 +156,7 @@ fn draw(instance: &Instance, device: &Device, family: u32) -> Result<Vec<[u8; 4]
         image_extent: VkExtent3D::from(size),
         ..Default::default()
     };
-    copy_image_to_buffer(instance.raw_instance().vulkan(), &instance.raw_instance().handle(), &commands.handle(), image.handle(), readback.handle(), &region);
+    copy_image_to_buffer(instance.raw().vulkan(), &instance.raw().handle(), &commands.handle(), image.handle(), readback.handle(), &region);
     commands.buffer_barrier(&readback, COPY, (VkPipelineStageFlags::VK_PIPELINE_STAGE_HOST_BIT, VkAccessFlags::VK_ACCESS_HOST_READ_BIT));
 
     commands.end()?;

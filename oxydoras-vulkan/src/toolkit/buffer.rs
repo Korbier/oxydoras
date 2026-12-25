@@ -30,7 +30,7 @@ impl Buffer {
         self.raw_buffer.handle()
     }
 
-    pub fn raw_buffer(&self) -> &RawBuffer {
+    pub fn raw(&self) -> &RawBuffer {
         &self.raw_buffer
     }
 

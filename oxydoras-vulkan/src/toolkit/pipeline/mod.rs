@@ -84,10 +84,10 @@ impl Pipeline {
 
         // Vulkan n'a plus besoin des shaders une fois le pipeline créé : `Drop` les détruit au retour.
         let shader_modules = description.shaders.iter().map(|(source_path, stage)| ShaderModule::new(device, *stage, source_path)).collect::<Result<Vec<_>, _>>()?;
-        let raw_shader_modules: Vec<_> = shader_modules.iter().map(|shader_module| shader_module.raw_shader_module()).collect();
+        let raw_shader_modules: Vec<_> = shader_modules.iter().map(|shader_module| shader_module.raw()).collect();
 
         let raw_description = Pipeline::create_raw_description(description, &raw_shader_modules, color_blend_attachment_states);
-        let raw_pipeline = RawPipeline::new(device.raw(), layout.raw_pipeline_layout(), &raw_description)?;
+        let raw_pipeline = RawPipeline::new(device.raw(), layout.raw(), &raw_description)?;
 
         Ok(Self { raw_pipeline })
     }
@@ -96,7 +96,7 @@ impl Pipeline {
         self.raw_pipeline.handle()
     }
 
-    pub fn raw_pipeline(&self) -> &RawPipeline {
+    pub fn raw(&self) -> &RawPipeline {
         &self.raw_pipeline
     }
 }

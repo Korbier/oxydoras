@@ -286,7 +286,7 @@ impl<'a> Renderer<'a> {
                 image_extent: VkExtent3D::from(size),
                 ..Default::default()
             };
-            copy_image_to_buffer(self.context.instance.raw_instance().vulkan(), &self.context.instance.raw_instance().handle(), &commands.handle(), image.handle(), readback.handle(), &region);
+            copy_image_to_buffer(self.context.instance.raw().vulkan(), &self.context.instance.raw().handle(), &commands.handle(), image.handle(), readback.handle(), &region);
             before_submit()
         })?;
 

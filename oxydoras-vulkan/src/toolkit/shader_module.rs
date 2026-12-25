@@ -25,7 +25,7 @@ impl ShaderModule {
         self.raw_shader_module.handle()
     }
 
-    pub fn raw_shader_module(&self) -> &RawShaderModule {
+    pub fn raw(&self) -> &RawShaderModule {
         &self.raw_shader_module
     }
 }

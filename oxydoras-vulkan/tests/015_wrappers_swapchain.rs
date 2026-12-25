@@ -56,7 +56,7 @@ fn the_swapchain_keeps_its_parents_alive() -> Result<(), VkError> {
         debugger: Some(description),
     };
     let instance = Instance::new(&vulkan, &instance_description)?;
-    let raw_instance = instance.raw_instance();
+    let raw_instance = instance.raw();
     let debugger = RawDebugger::new(raw_instance, &description)?;
 
     // SAFETY: la surface vient d'être créée avec cette instance, et rien d'autre ne la détruit.
@@ -64,8 +64,8 @@ fn the_swapchain_keeps_its_parents_alive() -> Result<(), VkError> {
 
     // Ce que la surface accepte, avec ce GPU.
     let physical_device = PhysicalDevice::enumerate(&instance)?.into_iter().next().expect("aucun pilote Vulkan trouvé");
-    let handle = physical_device.raw_physical_device().handle();
-    let family = physical_device.raw_physical_device().queue_families().iter().position(|family| family.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
+    let handle = physical_device.raw().handle();
+    let family = physical_device.raw().queue_families().iter().position(|family| family.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
     let khr_surface = raw_instance.vulkan().khr_surface()?;
     let mut presentable = VkBool32::VK_FALSE;
     unsafe { khr_surface.vk_get_physical_device_surface_support_khr(&handle, family, surface.handle(), &mut presentable) }.into_result()?;

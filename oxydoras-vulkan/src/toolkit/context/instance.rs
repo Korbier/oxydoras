@@ -63,7 +63,7 @@ impl Instance {
         Ok(Self { raw_debugger, raw_instance })
     }
 
-    pub fn raw_instance(&self) -> &Arc<RawInstance> {
+    pub fn raw(&self) -> &Arc<RawInstance> {
         &self.raw_instance
     }
 

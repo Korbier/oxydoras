@@ -20,7 +20,7 @@ impl Sampler {
         self.raw_sampler.handle()
     }
 
-    pub fn raw_sampler(&self) -> &RawSampler {
+    pub fn raw(&self) -> &RawSampler {
         &self.raw_sampler
     }
 }

@@ -53,7 +53,7 @@ impl Queue {
         self.raw_queue.handle()
     }
 
-    pub fn raw_queue(&self) -> &RawQueue {
+    pub fn raw(&self) -> &RawQueue {
         &self.raw_queue
     }
 

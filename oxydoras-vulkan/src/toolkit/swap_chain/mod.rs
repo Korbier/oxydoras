@@ -44,7 +44,7 @@ pub struct SwapChain {
 impl SwapChain {
     /// Renvoie `VkError::SwapChainZeroExtent` tant que la fenêtre est réduite : attendre qu'elle soit rouverte.
     pub fn new(device: &Device, surface: &Surface, description: &SwapChainDescription) -> Result<Self, VkError> {
-        Self::with_raw_surface(device, surface.raw_surface(), description)
+        Self::with_raw_surface(device, surface.raw(), description)
     }
 
     /// `recreate` ne connaît que la surface gardée par l'ancien swapchain.
@@ -113,7 +113,7 @@ impl SwapChain {
         }
     }
 
-    pub fn raw_swap_chain(&self) -> &RawSwapChain {
+    pub fn raw(&self) -> &RawSwapChain {
         &self.raw_swap_chain
     }
 

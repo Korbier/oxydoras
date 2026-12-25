@@ -168,7 +168,7 @@ fn draw(context: &ToolkitContext, layout: &PipelineLayout, draws: &[Draw]) -> Re
             image_extent: VkExtent3D::from(size),
             ..Default::default()
         };
-        copy_image_to_buffer(context.instance.raw_instance().vulkan(), &context.instance.raw_instance().handle(), &commands.handle(), color.handle(), readback.handle(), &region);
+        copy_image_to_buffer(context.instance.raw().vulkan(), &context.instance.raw().handle(), &commands.handle(), color.handle(), readback.handle(), &region);
         Ok(())
     })?;
 

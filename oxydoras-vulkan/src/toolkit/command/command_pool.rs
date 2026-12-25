@@ -28,7 +28,7 @@ impl CommandPool {
         Ok(Self { raw_command_pool: Arc::new(raw_command_pool) })
     }
 
-    pub fn raw_command_pool(&self) -> &Arc<RawCommandPool> {
+    pub fn raw(&self) -> &Arc<RawCommandPool> {
         &self.raw_command_pool
     }
 }

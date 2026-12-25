@@ -56,7 +56,7 @@ impl ToolkitContext {
             debugger: Some(DebuggerDescription::default()),
         };
         let instance = Instance::new(vulkan, &description)?;
-        let raw_instance = instance.raw_instance();
+        let raw_instance = instance.raw();
         let messages = Messages::listen(raw_instance.vulkan(), &raw_instance.handle());
 
         // SAFETY: la surface vient d'être créée avec cette instance, et rien d'autre ne la détruit.
@@ -103,7 +103,7 @@ impl Deref for WatchedInstance {
 
 impl Drop for WatchedInstance {
     fn drop(&mut self) {
-        self.messages.stop(self.instance.raw_instance().vulkan(), &self.instance.raw_instance().handle());
+        self.messages.stop(self.instance.raw().vulkan(), &self.instance.raw().handle());
 
         // Paniquer pendant une panique arrêterait tout le programme, sans message.
         let messages = self.messages.take();

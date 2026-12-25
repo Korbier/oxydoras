@@ -84,7 +84,7 @@ fn creates_a_device_and_its_queues() -> Result<(), VkError> {
         }
 
         // Une seule famille pour les quatre queues, comme sur un GPU intégré.
-        let family = physical_device.raw_physical_device().queue_families().iter().position(|family| family.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
+        let family = physical_device.raw().queue_families().iter().position(|family| family.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
         let description = DeviceDescription {
             graphic_queue_family: family,
             transfer_queue_family: family,

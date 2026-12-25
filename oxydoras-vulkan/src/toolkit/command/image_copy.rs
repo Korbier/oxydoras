@@ -24,8 +24,8 @@ pub struct BufferImageRegion {
 
 /// La région qui remplit le premier niveau de mipmap, toutes couches comprises.
 pub(super) fn full_copy(from: &Buffer, to: &Image) -> Result<VkBufferImageCopy, VkError> {
-    let region = BufferImageRegion { row_count: to.raw_image().extent().height(), ..Default::default() };
-    checked_copy(from, to, &region, to.raw_image().layers())
+    let region = BufferImageRegion { row_count: to.raw().extent().height(), ..Default::default() };
+    checked_copy(from, to, &region, to.raw().layers())
 }
 
 /// La région demandée, ou une erreur si elle sort du buffer ou de l'image.
@@ -34,7 +34,7 @@ pub(super) fn region_copy(from: &Buffer, to: &Image, region: &BufferImageRegion)
 }
 
 fn checked_copy(from: &Buffer, to: &Image, region: &BufferImageRegion, layer_count: u32) -> Result<VkBufferImageCopy, VkError> {
-    let image = to.raw_image();
+    let image = to.raw();
 
     let layout = to.current_layout();
     if layout != VkImageLayout::VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL {

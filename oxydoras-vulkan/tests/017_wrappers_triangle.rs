@@ -75,7 +75,7 @@ fn draws_a_triangle_with_the_wrappers() -> Result<(), VkError> {
     let instance = Instance::new(&vulkan, &instance_description)?;
 
     let physical_device = PhysicalDevice::enumerate(&instance)?.into_iter().next().expect("aucun pilote Vulkan trouvé");
-    let family = physical_device.raw_physical_device().queue_families().iter().position(|family| family.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
+    let family = physical_device.raw().queue_families().iter().position(|family| family.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
     let description = DeviceDescription {
         graphic_queue_family: family,
         transfer_queue_family: family,
@@ -85,7 +85,7 @@ fn draws_a_triangle_with_the_wrappers() -> Result<(), VkError> {
     };
     let device = Device::new(physical_device, &description)?;
 
-    let pixels = draw(instance.raw_instance(), &device, family)?;
+    let pixels = draw(instance.raw(), &device, family)?;
 
     // Tout ce que `draw` a créé est déjà détruit. Un objet oublié serait signalé à la destruction du device.
     drop(device);
@@ -207,7 +207,7 @@ fn create_pipeline(device: &Device, layout: &RawPipelineLayout, size: VkExtent2D
 
     let description = RawPipelineDescription {
         extent: size,
-        shader_modules: &[vertex_shader.raw_shader_module(), fragment_shader.raw_shader_module()],
+        shader_modules: &[vertex_shader.raw(), fragment_shader.raw()],
         vertex_input_binding_description: &bindings,
         vertex_input_attribute_description: &attributes,
         color_blend_attachment_states: &[VkPipelineColorBlendAttachmentState::default()],

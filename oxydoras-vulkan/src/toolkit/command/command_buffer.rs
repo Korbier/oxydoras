@@ -47,7 +47,7 @@ impl CommandBuffer {
         self.raw_command_buffer.handle()
     }
 
-    pub fn raw_command_buffer(&self) -> &RawCommandBuffer {
+    pub fn raw(&self) -> &RawCommandBuffer {
         &self.raw_command_buffer
     }
 }

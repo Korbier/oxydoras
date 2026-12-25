@@ -4,7 +4,7 @@
 //! en posséder plusieurs, comme un buffer et sa mémoire, et fait les choix courants.
 //!
 //! Les autres crates n'ont besoin que de ce module : les types de Vulkan utiles sont dans [`vk`], et les wrappers sont privés. La
-//! feature `low-level` les rend publics, pour les tests d'`oxydoras-vulkan`. Une méthode `raw_...` donne le wrapper d'un objet :
+//! feature `low-level` les rend publics, pour les tests d'`oxydoras-vulkan`. La méthode `raw()` donne le wrapper d'un objet :
 //! ailleurs que dans ces tests, c'est le signe qu'il manque quelque chose à toolkit.
 //!
 //! # Par où commencer

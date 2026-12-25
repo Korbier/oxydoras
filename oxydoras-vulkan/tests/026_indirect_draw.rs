@@ -70,7 +70,7 @@ fn draws_two_triangles_with_one_command() -> Result<(), VkError> {
             image_extent: VkExtent3D::from(size),
             ..Default::default()
         };
-        copy_image_to_buffer(context.instance.raw_instance().vulkan(), &context.instance.raw_instance().handle(), &commands.handle(), image.handle(), readback.handle(), &region);
+        copy_image_to_buffer(context.instance.raw().vulkan(), &context.instance.raw().handle(), &commands.handle(), image.handle(), readback.handle(), &region);
         Ok(())
     })?;
 

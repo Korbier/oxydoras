@@ -61,7 +61,7 @@ fn creates_and_recreates_a_swapchain() -> Result<(), VkError> {
     let instance = Instance::new(&vulkan, &instance_description)?;
 
     // SAFETY: la surface vient d'être créée avec cette instance, et rien d'autre ne la détruit.
-    let surface = unsafe { Surface::from_handle(&instance, create_headless_surface(instance.raw_instance().vulkan(), &instance.raw_instance().handle())) }?;
+    let surface = unsafe { Surface::from_handle(&instance, create_headless_surface(instance.raw().vulkan(), &instance.raw().handle())) }?;
 
     let extensions = [VkName::new(KHR_SWAPCHAIN_EXTENSION_NAME)];
     // Tout ce que le moteur demande au GPU. Les familles de queues sont choisies par `select`.
@@ -71,7 +71,7 @@ fn creates_and_recreates_a_swapchain() -> Result<(), VkError> {
 
     let description = SwapChainDescription { width: 64, height: 64, vsync: true, frame_count: 2, old_swap_chain: None };
     let old = SwapChain::new(&device, &surface, &description)?;
-    assert_eq!(old.raw_swap_chain().present_mode(), VkPresentModeKHR::VK_PRESENT_MODE_FIFO_KHR);
+    assert_eq!(old.raw().present_mode(), VkPresentModeKHR::VK_PRESENT_MODE_FIFO_KHR);
 
     // Fenêtre réduite : pas de nouveau swapchain, et l'ancien reste valable.
     let minimized = SwapChain::new(&device, &surface, &SwapChainDescription { width: 0, height: 0, old_swap_chain: Some(&old), ..description });

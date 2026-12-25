@@ -17,10 +17,10 @@ pub struct PhysicalDevice {
 impl PhysicalDevice {
     /// Tous les GPU de la machine, dans l'ordre donné par Vulkan.
     pub fn enumerate(instance: &Instance) -> Result<Vec<Self>, VkError> {
-        Ok(RawPhysicalDevice::enumerate(instance.raw_instance())?.into_iter().map(|raw_physical_device| Self { raw_physical_device }).collect())
+        Ok(RawPhysicalDevice::enumerate(instance.raw())?.into_iter().map(|raw_physical_device| Self { raw_physical_device }).collect())
     }
 
-    pub fn raw_physical_device(&self) -> &RawPhysicalDevice {
+    pub fn raw(&self) -> &RawPhysicalDevice {
         &self.raw_physical_device
     }
 
@@ -51,7 +51,7 @@ impl PhysicalDevice {
 
         let mut supported = VkBool32::VK_FALSE;
         // SAFETY: les deux handles sont valides tant que `self` et `surface` existent, et la famille existe, vérifié au-dessus.
-        unsafe { surface.raw_surface().instance().vulkan().khr_surface()?.vk_get_physical_device_surface_support_khr(&self.raw_physical_device.handle(), queue_family_index, surface.handle(), &mut supported) }.into_result()?;
+        unsafe { surface.raw().instance().vulkan().khr_surface()?.vk_get_physical_device_surface_support_khr(&self.raw_physical_device.handle(), queue_family_index, surface.handle(), &mut supported) }.into_result()?;
         Ok(supported.as_bool())
     }
 

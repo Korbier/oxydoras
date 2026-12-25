@@ -27,7 +27,7 @@ impl Semaphore {
         self.raw_semaphore.handle()
     }
 
-    pub fn raw_semaphore(&self) -> &RawSemaphore {
+    pub fn raw(&self) -> &RawSemaphore {
         &self.raw_semaphore
     }
 }
