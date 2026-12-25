@@ -2,8 +2,8 @@ use crate::binding::vk_vulkan_1_0::vk_constants::{VkDescriptorType, VkImageLayou
 use crate::binding::vk_vulkan_1_0::vk_types::VkDeviceSize;
 use crate::errors::vk_error::VkError;
 use crate::toolkit::buffer::Buffer;
+use crate::toolkit::image::sampler::Sampler;
 use crate::toolkit::image::{Image, ImageView};
-use crate::toolkit::sampler::Sampler;
 
 /// Ce qu'un shader peut lire à travers un [`DescriptorSet`](crate::toolkit::descriptor_set::DescriptorSet).
 ///

@@ -2,7 +2,7 @@ use std::sync::Arc;
 use crate::binding::vk_vulkan_1_0::vk_constants::VkFormat;
 use crate::binding::vk_vulkan_1_0::vk_non_dispatchable_handle::VkNonDispatchableHandle;
 use crate::errors::vk_error::VkError;
-use crate::toolkit::image_resource::{ImageResource, TrackedLayout};
+use crate::toolkit::image::image_resource::{ImageResource, TrackedLayout};
 use crate::toolkit::sync::semaphore::Semaphore;
 use crate::wrappers::{RawSwapChain, RawSwapChainImage};
 

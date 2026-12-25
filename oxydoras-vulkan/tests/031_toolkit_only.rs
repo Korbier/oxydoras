@@ -20,9 +20,9 @@ use oxydoras_vulkan::toolkit::context::device_selector::DeviceSelector;
 use oxydoras_vulkan::toolkit::context::instance::{DebuggerDescription, Instance, InstanceDescription};
 use oxydoras_vulkan::toolkit::context::queue::SubmitDescription;
 use oxydoras_vulkan::toolkit::descriptor_set::descriptor_set_linkable::DescriptorResource;
+use oxydoras_vulkan::toolkit::image::sampler::{Sampler, SamplerDescription};
 use oxydoras_vulkan::toolkit::image::{Image, ImageDescription};
 use oxydoras_vulkan::toolkit::memory::MemoryAccess;
-use oxydoras_vulkan::toolkit::sampler::{Sampler, SamplerDescription};
 use oxydoras_vulkan::toolkit::sync::fence::{Fence, FenceDescription};
 use oxydoras_vulkan::toolkit::sync::semaphore::Semaphore;
 use oxydoras_vulkan::toolkit::vk::{

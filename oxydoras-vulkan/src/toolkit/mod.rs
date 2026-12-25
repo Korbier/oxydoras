@@ -13,8 +13,8 @@
 //!    [`Device`](context::device::Device). Pendant le développement, il active aussi les validation layers.
 //! 2. Sans fenêtre, faire ces étapes soi-même : [`Instance`](context::instance::Instance), puis
 //!    [`DeviceSelector::select`](context::device_selector::DeviceSelector::select) et `Device::new`.
-//! 3. Créer les ressources : [`Buffer`](buffer::Buffer), [`Image`](image::Image), [`ShaderModule`](shader_module::ShaderModule),
-//!    [`Sampler`](sampler::Sampler). Buffers et images se partagent de gros blocs de mémoire, gérés par
+//! 3. Créer les ressources : [`Buffer`](buffer::Buffer), [`Image`](image::Image), [`ShaderModule`](pipeline::shader_module::ShaderModule),
+//!    [`Sampler`](image::sampler::Sampler). Buffers et images se partagent de gros blocs de mémoire, gérés par
 //!    VMA. Il choisit la mémoire selon l'usage et [`MemoryAccess`](memory::MemoryAccess).
 //! 4. Pour une fenêtre, créer un [`SwapChain`](swap_chain::SwapChain). À chaque frame : `acquire`, `submit`, `present`. Quand la
 //!    fenêtre change, `recreate`.
@@ -50,11 +50,8 @@ pub mod command;
 pub mod context;
 pub mod descriptor_set;
 pub mod image;
-pub mod image_resource;
 pub mod memory;
 pub mod pipeline;
-pub mod sampler;
-pub mod shader_module;
 pub mod swap_chain;
 pub mod sync;
 pub mod vk;
