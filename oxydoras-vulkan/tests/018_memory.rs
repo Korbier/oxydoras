@@ -93,6 +93,17 @@ fn share_between_buffers(device: &Device) -> Result<(), VkError> {
     assert!(matches!(buffers[1].read(), Err(VkError::BufferNotMapped)));
     assert_eq!(buffers[2].read()?, [2; 100]);
 
+    // `map_and_write` rend le buffer de nouveau accessible, puis écrit. Sur un buffer déjà mappé, il ne fait qu'écrire.
+    buffers[1].map_and_write(&[7u8; 100])?;
+    assert_eq!(buffers[1].read()?, [7; 100]);
+    buffers[1].map_and_write(&[8u8; 50])?;
+    assert_eq!(buffers[1].read()?, [[8; 50], [7; 50]].concat());
+
+    // Une écriture qui déborde est refusée, sans rien écrire. Le buffer reste mappé.
+    buffers[1].unmap();
+    assert!(matches!(buffers[1].map_and_write(&[9u8; 101]), Err(VkError::BufferWriteOutOfBounds { offset: 0, write_size: 101, buffer_size: 100 })));
+    assert_eq!(buffers[1].read()?, [[8; 50], [7; 50]].concat());
+
     // Un gros buffer ne tient pas dans le premier bloc : VMA en réserve un autre.
     let large = create_buffer(device, 40 * 1024 * 1024)?;
     assert!(large.raw_allocation().device_memory() != memory);
