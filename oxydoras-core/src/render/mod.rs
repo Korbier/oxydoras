@@ -11,6 +11,7 @@ pub use presenter::{Presenter, PresenterDescription};
 
 use oxydoras_vulkan::toolkit::command::command_buffer::CommandBuffer;
 use oxydoras_vulkan::toolkit::context::device::Device;
+use oxydoras_vulkan::toolkit::image::Image;
 use oxydoras_vulkan::toolkit::swap_chain::swap_chain_image::SwapChainImage;
 use oxydoras_vulkan::toolkit::vk::{VkExtent2D, VkFormat};
 use crate::error::GameError;
@@ -36,6 +37,9 @@ pub struct RenderContext<'a> {
     /// Le format des images de la fenêtre, à donner aux pipelines qui dessinent dedans.
     pub format: VkFormat,
 
+    /// Le format de [`RenderFrame::depth`], à donner aux pipelines qui s'en servent.
+    pub depth_format: VkFormat,
+
     /// Ce que le CPU modifie à chaque frame, comme un descriptor set, doit exister en autant d'exemplaires : le GPU lit encore les
     /// précédents. Pour des données, [`FrameArena`] s'en occupe.
     pub frames_in_flight: usize,
@@ -52,6 +56,13 @@ pub struct RenderFrame<'a> {
     /// L'image de la fenêtre. La passer en `COLOR_ATTACHMENT_OPTIMAL` avant de dessiner : son ancien contenu est perdu. Le moteur la
     /// prépare ensuite pour la présentation.
     pub image: &'a SwapChainImage,
+
+    /// La profondeur de chaque pixel : ce qui est près cache ce qui est loin, quel que soit l'ordre des dessins. À la même taille que
+    /// `image`, et facultative.
+    ///
+    /// La passer en `DEPTH_STENCIL_ATTACHMENT_OPTIMAL` à chaque frame, même si elle y est déjà : toutes les frames partagent cette image, et
+    /// c'est ce qui les fait attendre leur tour. L'effacer aussi, ce que fait `VkRenderingAttachmentInfo::depth`.
+    pub depth: &'a Image,
 
     /// La taille de l'image. Elle change avec la fenêtre.
     pub size: VkExtent2D,

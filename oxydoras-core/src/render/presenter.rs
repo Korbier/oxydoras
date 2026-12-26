@@ -4,15 +4,20 @@ use oxydoras_vulkan::toolkit::command::command_pool::{CommandPool, CommandPoolDe
 use oxydoras_vulkan::toolkit::context::Context;
 use oxydoras_vulkan::toolkit::context::device::Device;
 use oxydoras_vulkan::toolkit::context::queue::{PresentStatus, SubmitDescription};
+use oxydoras_vulkan::toolkit::image::{Image, ImageDescription};
+use oxydoras_vulkan::toolkit::memory::MemoryAccess;
 use oxydoras_vulkan::toolkit::swap_chain::{SwapChain, SwapChainDescription};
 use oxydoras_vulkan::toolkit::sync::fence::{Fence, FenceDescription};
 use oxydoras_vulkan::toolkit::sync::semaphore::Semaphore;
-use oxydoras_vulkan::toolkit::vk::{VkCommandBufferLevel, VkImageLayout, VkPipelineStageFlags};
+use oxydoras_vulkan::toolkit::vk::{VkCommandBufferLevel, VkExtent2D, VkExtent3D, VkFormat, VkImageLayout, VkImageUsageFlags, VkPipelineStageFlags};
 use tracing::error;
 use crate::error::CoreError;
 use crate::render::frame_arena::{FrameArena, FrameStorage};
 use crate::render::{CreateRenderer, RenderContext, RenderFrame, Renderer};
 use crate::scene::SceneView;
+
+/// Un nombre de 32 bits par pixel, sans stencil. Tous les GPU de PC le proposent.
+const DEPTH_FORMAT: VkFormat = VkFormat::VK_FORMAT_D32_SFLOAT;
 
 #[derive(Debug, Clone, Copy)]
 pub struct PresenterDescription {
@@ -37,6 +42,8 @@ pub struct Presenter {
     next_frame: usize,
 
     swap_chain: SwapChain,
+    /// Toujours à la taille du swapchain. Une seule suffit : le GPU dessine les frames l'une après l'autre.
+    depth: Image,
     /// Le swapchain ne convient plus à la fenêtre : le recréer avant de dessiner.
     needs_recreation: bool,
 
@@ -55,13 +62,14 @@ impl Presenter {
             old_swap_chain: None,
         };
         let swap_chain = SwapChain::new(device, context.surface(), &swap_chain_description)?;
+        let depth = create_depth_image(device, swap_chain.extent2d())?;
 
         let command_pool = CommandPool::new(device, &CommandPoolDescription::new(device.graphic_queue().queue_family_index()))?;
         let frames = (0..description.frames_in_flight).map(|_| Frame::new(device, &command_pool)).collect::<Result<Vec<_>, _>>()?;
 
-        let renderer = create_renderer(&RenderContext { device, format: swap_chain.format(), frames_in_flight: frames.len() })?;
+        let renderer = create_renderer(&RenderContext { device, format: swap_chain.format(), depth_format: DEPTH_FORMAT, frames_in_flight: frames.len() })?;
 
-        Ok(Self { renderer, frames, next_frame: 0, swap_chain, needs_recreation: false, context })
+        Ok(Self { renderer, frames, next_frame: 0, swap_chain, depth, needs_recreation: false, context })
     }
 
     /// Le prochain dessin adaptera le swapchain. Windows envoie beaucoup de changements de taille d'affilée : rien n'est recréé ici.
@@ -84,7 +92,11 @@ impl Presenter {
         let device = self.context.device();
         if self.needs_recreation {
             match self.swap_chain.recreate(device, width, height) {
-                Ok(()) => self.needs_recreation = false,
+                // `recreate` a attendu le GPU : l'ancienne image de profondeur ne sert plus.
+                Ok(()) => {
+                    self.depth = create_depth_image(device, self.swap_chain.extent2d())?;
+                    self.needs_recreation = false;
+                }
                 Err(VkError::SwapChainZeroExtent) => return Ok(()),
                 Err(error) => return Err(error.into()),
             }
@@ -108,6 +120,7 @@ impl Presenter {
             view,
             commands: &frame.commands,
             image,
+            depth: &self.depth,
             size: self.swap_chain.extent2d(),
             arena: FrameArena { device, storage: &frame.storage },
             index: self.next_frame,
@@ -132,6 +145,16 @@ impl Presenter {
         self.next_frame = (self.next_frame + 1) % self.frames.len();
         Ok(())
     }
+}
+
+fn create_depth_image(device: &Device, size: VkExtent2D) -> Result<Image, VkError> {
+    let description = ImageDescription {
+        format: DEPTH_FORMAT,
+        extent: VkExtent3D::from(size),
+        usage: VkImageUsageFlags::VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
+        ..Default::default()
+    };
+    Image::new(device, &description, MemoryAccess::Gpu)
 }
 
 impl Drop for Presenter {

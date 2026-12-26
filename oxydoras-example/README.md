@@ -7,6 +7,7 @@ De petits programmes complets, pour apprendre à se servir du moteur. Chacun ouv
 | `000_triangle_binding` | binding | Un triangle avec les fonctions de Vulkan seules, pour voir tout ce que le moteur fait à ta place |
 | `001_triangle_toolkit` | toolkit | Un triangle avec `Context`, `SwapChain` et `Pipeline` : deux frames en vol, `acquire`, `submit`, `present`, changement de taille et fenêtre réduite |
 | `002_triangle_core` | core | Le même triangle avec `Application` : il reste à écrire un `GameState`, que la touche Échap ferme, et un `Renderer` |
+| `003_cubes` | core | Un monde en 3D : une caméra libre, sa matrice envoyée au shader à chaque frame, la profondeur, et 49 cubes en un seul appel |
 
 Les numéros vont du plus simple au plus évolué. Pour écrire ton propre programme, pars du dernier. La [documentation d'`oxydoras-vulkan`](../doc/oxydoras-vulkan/README.md) explique chaque objet.
 
@@ -15,10 +16,10 @@ Les numéros vont du plus simple au plus évolué. Pour écrire ton propre progr
 Il faut Windows, car le binding ne sait pas encore créer de surface ailleurs, et un pilote Vulkan 1.3.
 
 ```sh
-cargo run -p oxydoras-example --example 002_triangle_core
+cargo run -p oxydoras-example --example 003_cubes
 ```
 
-Les exemples activent les validation layers, fournies par le [SDK Vulkan](https://vulkan.lunarg.com/). Sans le SDK, ajoute `--release` : `001_triangle_toolkit` et `002_triangle_core` s'en passent alors. `000_triangle_binding` en a toujours besoin.
+Les exemples activent les validation layers, fournies par le [SDK Vulkan](https://vulkan.lunarg.com/). Sans le SDK, ajoute `--release` : tous s'en passent alors, sauf `000_triangle_binding`.
 
 ## Ajouter un exemple
 

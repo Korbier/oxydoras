@@ -42,7 +42,7 @@ Les tests demandent aussi les validation layers, fournies par le [SDK Vulkan](ht
 Sous Windows, cet exemple affiche un triangle dans une fenêtre. Les autres sont dans [`oxydoras-example`](oxydoras-example/README.md) :
 
 ```sh
-cargo run -p oxydoras-example --example 002_triangle_core
+cargo run -p oxydoras-example --example 003_cubes
 ```
 
 ## Avant de proposer une modification
