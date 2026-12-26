@@ -2,11 +2,12 @@
 name = "oxydoras-core"
 version = "0.1.0"
 edition = "2024"
-description = "Le moteur, bâti sur toolkit : fenêtre, boucle de jeu, entrées, états, caméra et formes de base pour l'instant, puis scène et ressources"
+description = "Le moteur, bâti sur toolkit : fenêtre, boucle de jeu, entrées, états, scène et formes de base pour l'instant, puis ressources"
 publish = false
 
 [dependencies]
 oxydoras-vulkan = { path = "../oxydoras-vulkan" }
+bevy_ecs.workspace = true
 bytemuck = { version = "1", features = ["derive"] }
 glam = { version = "0.34", features = ["bytemuck"] }
 serde = { version = "1", features = ["derive"] }
