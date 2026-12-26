@@ -71,7 +71,7 @@ impl PreviousTransform {
 }
 
 /// Où dessiner l'entité dans la frame en cours, parents et interpolation compris. Ajouté et calculé par le moteur, dans
-/// [`Scene::interpolate`](super::Scene::interpolate).
+/// [`Scene::build_view`](super::Scene::build_view).
 ///
 /// Ne sert qu'au rendu : sa valeur dépend du nombre d'images par seconde. Un système qui veut la place d'une entité dans le monde la
 /// demande à [`WorldTransforms`](super::WorldTransforms).

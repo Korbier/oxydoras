@@ -1,0 +1,33 @@
+#version 450
+
+struct Object {
+    mat4 world_from_object;
+    vec4 color;
+};
+
+layout(set = 0, binding = 0) uniform Camera {
+    mat4 clip_from_world;
+};
+
+// Tous les objets de la frame.
+layout(std430, set = 0, binding = 1) readonly buffer Objects {
+    Object objects[];
+};
+
+layout(location = 0) in vec3 position;
+layout(location = 1) in vec3 normal;
+
+layout(location = 0) out vec3 interpolated_color;
+
+void main() {
+    // Vulkan compte à partir du `first_instance` donné à `draw_indexed`.
+    Object object = objects[gl_InstanceIndex];
+    gl_Position = clip_from_world * object.world_from_object * vec4(position, 1.0);
+
+    // Suffit tant qu'un objet est agrandi autant dans toutes les directions. Sinon, il faudrait la transposée de l'inverse.
+    vec3 world_normal = normalize(mat3(object.world_from_object) * normal);
+
+    // La même lumière très simple que dans l'exemple 003.
+    float light = 0.6 + 0.4 * dot(world_normal, normalize(vec3(0.3, 0.8, 0.5)));
+    interpolated_color = object.color.rgb * light;
+}

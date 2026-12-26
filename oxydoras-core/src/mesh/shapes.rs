@@ -3,6 +3,29 @@ use std::f32::consts::{PI, TAU};
 use glam::{Vec2, Vec3};
 use crate::mesh::{Mesh, Vertex};
 
+/// Une des formes de base. Une entité la porte dans [`Appearance`](crate::scene::Appearance), en attendant de vrais modèles.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Shape {
+    Triangle,
+    Square,
+    Cube,
+    Sphere,
+}
+
+impl Shape {
+    /// Dans l'ordre de l'enum : `ALL[shape as usize]` est `shape`. Pour qu'un `Renderer` les prépare toutes.
+    pub const ALL: [Shape; 4] = [Shape::Triangle, Shape::Square, Shape::Cube, Shape::Sphere];
+
+    pub fn mesh(self) -> Mesh {
+        match self {
+            Shape::Triangle => Mesh::triangle(),
+            Shape::Square => Mesh::square(),
+            Shape::Cube => Mesh::cube(),
+            Shape::Sphere => Mesh::sphere(16),
+        }
+    }
+}
+
 impl Mesh {
     /// Un triangle d'un mètre de large et de haut, tourné vers +Z. Ses sommets, dans l'ordre : en haut, à gauche, à droite.
     pub fn triangle() -> Self {
