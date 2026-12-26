@@ -28,7 +28,6 @@ pub use gpu_textures::GpuTextures;
 pub use presenter::{Presenter, PresenterDescription};
 pub use staging::Staging;
 
-use std::cell::Cell;
 use oxydoras_vulkan::toolkit::command::command_buffer::CommandBuffer;
 use oxydoras_vulkan::toolkit::context::device::Device;
 use oxydoras_vulkan::toolkit::image::Image;
@@ -72,9 +71,6 @@ pub struct RenderContext<'a> {
     /// Ce que le CPU modifie à chaque frame, comme un descriptor set, doit exister en autant d'exemplaires : le GPU lit encore les
     /// précédents. Pour des données, [`FrameArena`] s'en occupe.
     pub frames_in_flight: usize,
-
-    /// Une [`GuiPass`](passes::GuiPass) prévient ici le moteur qu'il faut préparer l'interface.
-    wants_gui: &'a Cell<bool>,
 }
 
 /// La frame à dessiner.

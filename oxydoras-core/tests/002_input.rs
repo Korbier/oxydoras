@@ -127,3 +127,13 @@ fn adds_up_the_wheel() {
     assert_eq!(input.take_view().scroll_delta(), (0.0, 3.0));
     assert_eq!(input.take_view().scroll_delta(), (0.0, 0.0));
 }
+
+#[test]
+fn keeps_the_typed_text_of_the_frame() {
+    let mut input = Input::default();
+    for text in ["é", "à", "\r", "\u{8}"] {
+        input.text_typed(text);
+    }
+    assert_eq!(input.take_view().text(), "éà"); // Entrée et Effacer sont des touches
+    assert_eq!(input.take_view().text(), "");
+}

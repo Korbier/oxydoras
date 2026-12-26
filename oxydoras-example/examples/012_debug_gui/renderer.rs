@@ -1,3 +1,5 @@
+use std::sync::mpsc::Sender;
+
 use oxydoras_core::asset::AssetUpdates;
 use oxydoras_core::error::GameError;
 use oxydoras_core::render::graph::RenderGraph;
@@ -5,6 +7,7 @@ use oxydoras_core::render::passes::{FullScreenPass, GuiPass};
 use oxydoras_core::render::{GpuMaterials, GpuMeshes, GpuTextures, HDR_FORMAT, RenderContext, RenderFrame, Renderer};
 
 use crate::lit_scene_pass::{Lamp, LitScenePass};
+use crate::panels::{GalleryCommand, panels};
 
 /// Ce que les passes se partagent.
 pub struct Resources {
@@ -20,7 +23,7 @@ pub struct GuiRenderer {
 }
 
 impl GuiRenderer {
-    pub fn new(context: &RenderContext, updates: AssetUpdates, lamps: Vec<Lamp>) -> Result<Self, GameError> {
+    pub fn new(context: &RenderContext, updates: AssetUpdates, lamps: Vec<Lamp>, commands: Sender<GalleryCommand>) -> Result<Self, GameError> {
         let resources = Resources {
             meshes: GpuMeshes::new(context, updates.meshes)?,
             textures: GpuTextures::new(context, updates.textures)?,
@@ -36,7 +39,7 @@ impl GuiRenderer {
         graph.add_pass(LitScenePass::new(context, scene, depth, lamps)?)?;
         graph.add_pass(FullScreenPass::tone_mapping(context, scene, window)?)?;
         // En dernier : elle dessine par-dessus, avec les couleurs de l'écran.
-        graph.add_pass(GuiPass::new(context, window)?)?;
+        graph.add_pass(GuiPass::new(context, window, panels(commands))?)?;
         Ok(Self { resources, graph })
     }
 }

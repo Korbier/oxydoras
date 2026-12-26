@@ -497,19 +497,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "dear-imgui-winit"
-version = "0.24.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7a45d9fff6184eb3073efe8b0f82a5024f57786f22f4f1a0cd00e5d2841af074"
-dependencies = [
- "dear-imgui-rs",
- "thiserror 2.0.21",
- "web-sys",
- "web-time",
- "winit",
-]
-
-[[package]]
 name = "derive_more"
 version = "2.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1273,7 +1260,6 @@ dependencies = [
  "bevy_ecs",
  "bytemuck",
  "dear-imgui-rs",
- "dear-imgui-winit",
  "glam 0.34.4",
  "oxydoras-vulkan",
  "serde",

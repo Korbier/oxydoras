@@ -1,4 +1,3 @@
-use std::cell::Cell;
 use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::toolkit::command::command_buffer::CommandBuffer;
 use oxydoras_vulkan::toolkit::command::command_pool::{CommandPool, CommandPoolDescription};
@@ -37,7 +36,6 @@ pub struct PresenterDescription {
 /// `Application` s'en sert toute seule. Il ne connaît que la surface de son `Context`, pas la fenêtre : il se teste donc sans elle.
 pub struct Presenter {
     renderer: Box<dyn Renderer>,
-    wants_gui: bool,
 
     frames: Vec<Frame>,
     /// La frame à utiliser au prochain dessin.
@@ -69,30 +67,9 @@ impl Presenter {
         let command_pool = CommandPool::new(device, &CommandPoolDescription::new(device.graphic_queue().queue_family_index()))?;
         let frames = (0..description.frames_in_flight).map(|_| Frame::new(device, &command_pool)).collect::<Result<Vec<_>, _>>()?;
 
-        let wants_gui = Cell::new(false);
-        let renderer = create_renderer(&RenderContext {
-            device,
-            format: swap_chain.format(),
-            depth_format: DEPTH_FORMAT,
-            frames_in_flight: frames.len(),
-            wants_gui: &wants_gui,
-        })?;
+        let renderer = create_renderer(&RenderContext { device, format: swap_chain.format(), depth_format: DEPTH_FORMAT, frames_in_flight: frames.len() })?;
 
-        Ok(Self {
-            renderer,
-            wants_gui: wants_gui.get(),
-            frames,
-            next_frame: 0,
-            swap_chain,
-            depth,
-            needs_recreation: false,
-            context,
-        })
-    }
-
-    /// Le `Renderer` a une [`GuiPass`](crate::render::passes::GuiPass) : `SceneView::gui` est à remplir.
-    pub fn wants_gui(&self) -> bool {
-        self.wants_gui
+        Ok(Self { renderer, frames, next_frame: 0, swap_chain, depth, needs_recreation: false, context })
     }
 
     /// Le prochain dessin adaptera le swapchain. Windows envoie beaucoup de changements de taille d'affilée : rien n'est recréé ici.

@@ -106,14 +106,16 @@ Avancé avant J5 par Stéphane le 26 décembre 2026 : imgui devient une passe de
 
 | Morceau | Ce qu'on ajoute | Repris de l'ancien moteur | Ce qui change |
 | --- | --- | --- | --- |
-| **1. L'interface** (fait) | `gui::Gui`, `GameState::build_gui`, `GuiPass` et l'exemple `012_debug_gui` | La passe imgui, en dernier dans le graphe | Les panneaux sont écrits dans les états du jeu, et non donnés à la passe |
+| **1. L'interface** (fait) | `GuiPass`, `SceneView::frame`, le texte tapé dans `InputView`, et l'exemple `012_debug_gui` | `ImguiPass`, qui reçoit les panneaux et ne voit que la vue ; les commandes | Les commandes passent par un canal créé par le jeu, au lieu d'`execute_commands` |
 | **2. Les panneaux du moteur** | Mesures de temps, contenu de la scène, passes à couper | `stat_service`, les inspecteurs | |
 
 **La bibliothèque.** Décidé par Stéphane le 26 décembre 2026 : `dear-imgui-rs`, un Dear ImGui récent avec des panneaux ancrables. Sa version est fixée dans `oxydoras-core/Cargo.toml`.
 
-**Où s'écrivent les panneaux.** Dans l'ancien moteur, la passe recevait des fonctions, et le jeu leur passait ses données par `Resources`. Ici, chaque état a sa fonction `build_gui`, et y lit ses propres champs. La passe ne reçoit que des triangles : elle marche dans tous les projets.
+**Une passe comme une autre.** Décidé par Stéphane le 26 décembre 2026 : le moteur ne sait pas qu'imgui existe. Le jeu donne ses panneaux à `GuiPass::new`. Ils lisent la `SceneView`, où le moteur ajoute le temps écoulé et les entrées, que toute passe peut lire.
 
-**Le clavier et la souris.** L'interface les reçoit avant le jeu, qui ne voit ni les clics sur un panneau ni le texte tapé dans un champ.
+**Changer le jeu depuis un panneau.** Le panneau envoie une commande dans un canal, et l'état la lit au début de la frame suivante. Chaque jeu écrit son enum : `SceneCommand` était dans core, et une commande propre à un jeu obligeait à y toucher.
+
+**Le clavier et la souris.** Le jeu les reçoit aussi quand ils servent à un panneau, comme dans l'ancien moteur. Le panneau peut le dire à l'état, par le canal.
 
 ## Ensuite
 

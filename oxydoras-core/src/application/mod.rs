@@ -27,7 +27,6 @@
 //! L'exemple `002_triangle_core` d'`oxydoras-example` est un programme complet.
 
 mod engine;
-mod window_gui;
 
 use winit::application::ApplicationHandler;
 use winit::event::{DeviceEvent, DeviceId, WindowEvent};
@@ -126,16 +125,13 @@ impl ApplicationHandler for Application {
         };
         match event {
             WindowEvent::CloseRequested => event_loop.exit(),
+            WindowEvent::Resized(_) => engine.window_resized(),
             WindowEvent::RedrawRequested => match engine.run_frame() {
                 Ok(true) => {}
                 Ok(false) => event_loop.exit(),
                 Err(error) => self.stop(event_loop, error),
             },
-            event => {
-                if let Err(error) = engine.window_event(&event) {
-                    self.stop(event_loop, error);
-                }
-            }
+            event => engine.input.window_event(&event),
         }
     }
 

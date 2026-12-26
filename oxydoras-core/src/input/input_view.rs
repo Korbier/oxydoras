@@ -20,6 +20,7 @@ pub struct InputView {
     pub(super) mouse_position: Option<(f64, f64)>,
     pub(super) mouse_delta: (f64, f64),
     pub(super) scroll_delta: (f64, f64),
+    pub(super) text: String,
 }
 
 impl InputView {
@@ -66,12 +67,19 @@ impl InputView {
         self.scroll_delta
     }
 
+    /// Le texte tapé pendant la frame, selon le clavier du joueur : accents, majuscules et répétitions compris. Pour remplir un champ. Pour une
+    /// commande du jeu, lire plutôt les touches.
+    pub fn text(&self) -> &str {
+        &self.text
+    }
+
     /// Garde ce qui dure (touches tenues, position du curseur) et oublie ce qui vient d'arriver.
     pub(super) fn start_next_frame(&mut self) {
         self.keys.start_next_frame();
         self.mouse_buttons.start_next_frame();
         self.mouse_delta = (0.0, 0.0);
         self.scroll_delta = (0.0, 0.0);
+        self.text.clear();
     }
 
     /// Un bouton de plus que les cinq habituels donne un numéro hors du tableau, que `ButtonSet` ignore.

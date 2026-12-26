@@ -44,12 +44,11 @@ pub use game_state_manager::GameStateManager;
 
 use std::time::Duration;
 use crate::error::GameError;
-use crate::gui::Ui;
 use crate::input::InputView;
 use crate::scene::SceneView;
 
 /// Ce qu'un état sait de la frame en cours.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct FrameContext {
     /// Le numéro de la frame, à partir de 0.
     pub index: u64,
@@ -61,6 +60,15 @@ pub struct FrameContext {
     pub elapsed: Duration,
 
     pub input: InputView,
+
+    /// L'échelle de l'écran, réglée dans Windows : 1,5 pour 150 %. Pour agrandir une interface, pas la scène.
+    pub scale_factor: f32,
+}
+
+impl Default for FrameContext {
+    fn default() -> Self {
+        Self { index: 0, elapsed: Duration::ZERO, input: InputView::default(), scale_factor: 1.0 }
+    }
 }
 
 /// Une situation du jeu, avec ses propres règles. Toutes les fonctions sont facultatives.
@@ -83,14 +91,6 @@ pub trait GameState {
     /// Une fois par pas de simulation, donc zéro, une ou plusieurs fois par frame. Les entrées n'y sont pas : un appui serait raté, ou
     /// vu deux fois. Retenir dans `input` ce que le joueur demande, puis l'appliquer ici.
     fn update(&mut self, _step: Duration, _commands: &mut GameStateCommands) -> Result<(), GameError> {
-        Ok(())
-    }
-
-    /// Décrit les panneaux de l'interface de débogage, une fois par frame, juste avant `build_view` : un réglage changé ici se voit tout de
-    /// suite. Tous les états visibles sont appelés, du plus bas au plus haut. Voir [`gui`](crate::gui).
-    ///
-    /// Jamais appelée si le `Renderer` n'a pas de [`GuiPass`](crate::render::passes::GuiPass).
-    fn build_gui(&mut self, _ui: &Ui) -> Result<(), GameError> {
         Ok(())
     }
 

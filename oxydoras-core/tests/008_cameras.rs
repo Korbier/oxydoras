@@ -18,7 +18,7 @@ fn frame(keys: &[KeyCode]) -> FrameContext {
     for key in keys {
         input.key_event(*key, ElementState::Pressed);
     }
-    FrameContext { index: 0, elapsed: SECOND, input: input.take_view() }
+    FrameContext { elapsed: SECOND, input: input.take_view(), ..Default::default() }
 }
 
 /// Une course vue par le pilote et depuis un drone. Tab passe de l'un à l'autre, et les touches déplacent celui qu'on regarde.

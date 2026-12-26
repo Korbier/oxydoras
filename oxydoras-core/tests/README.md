@@ -26,7 +26,7 @@ Chaque test est aussi un exemple : il montre comment se servir d'une partie du m
 | `019_textures.rs` | Poser des textures sur des objets, et les remplacer pendant que le GPU dessine |
 | `020_render_graph.rs` | Dessiner en plusieurs passes, où l'une relit l'image d'une autre, et refuser un graphe impossible |
 | `021_tone_mapping.rs` | Dessiner une scène en HDR, puis choisir la courbe et l'exposition qui la ramènent à l'écran |
-| `022_debug_gui.rs` | Afficher une interface de débogage par-dessus le jeu, avec les bonnes couleurs et des lettres qui arrivent en cours de route |
+| `022_debug_gui.rs` | Afficher une interface de débogage par-dessus le jeu, avec les bonnes couleurs, et envoyer des commandes au jeu par un canal |
 
 Les numéros vont du plus simple au plus évolué. Un nouveau fichier prend le numéro suivant.
 

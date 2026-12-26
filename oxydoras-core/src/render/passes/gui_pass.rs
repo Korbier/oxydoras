@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 use std::mem::offset_of;
 use bytemuck::NoUninit;
-use dear_imgui_rs::render::{DrawCmdSnapshot, DrawDataSnapshot, DrawVert, SnapshotTextureId, TextureBinding, TextureFeedback, TextureOp, TextureRequest, TextureUploadRect};
-use dear_imgui_rs::{TextureFormat, TextureId};
+use dear_imgui_rs::render::{DetachedRendererConsumer, DrawCmdSnapshot, DrawDataSnapshot, DrawVert, FrameSnapshot, SnapshotTextureId, TextureBinding, TextureFeedback, TextureOp, TextureRequest, TextureUploadRect};
+use dear_imgui_rs::{BackendFlags, ConfigFlags, Context, TextureFormat, TextureId, Ui};
 use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::toolkit::command::BufferImageRegion;
 use oxydoras_vulkan::toolkit::descriptor_set::DescriptorSet;
@@ -20,11 +20,16 @@ use oxydoras_vulkan::toolkit::vk::{
 };
 use tracing::warn;
 use crate::error::GameError;
+use crate::gui::send_input;
 use crate::render::graph::{GraphImage, Pass, PassFrame};
 use crate::render::{RenderContext, RenderFrame};
+use crate::scene::SceneView;
 
 /// Dessine l'interface de débogage par-dessus une image, en général la fenêtre. La placer en dernier, après le tone mapping : ses couleurs sont
 /// déjà celles de l'écran.
+///
+/// Les panneaux sont décrits par une fonction du jeu, appelée à chaque frame. Elle ne voit que la [`SceneView`], et demande ses changements par
+/// un canal : voir [`gui`](crate::gui).
 ///
 /// ```no_run
 /// use oxydoras_core::error::GameError;
@@ -34,15 +39,23 @@ use crate::render::{RenderContext, RenderFrame};
 ///
 /// fn add_gui(context: &RenderContext, graph: &mut RenderGraph) -> Result<(), GameError> {
 ///     // ... après les autres passes
-///     graph.add_pass(GuiPass::new(context, graph.window())?)?;
+///     let panels = GuiPass::new(context, graph.window(), |ui, view| {
+///         ui.window("Scène").build(|| ui.text(format!("{} objets", view.objects.len())));
+///     })?;
+///     graph.add_pass(panels)?;
 ///     Ok(())
 /// }
 /// ```
 ///
-/// La créer suffit pour que le moteur appelle [`GameState::build_gui`](crate::game_state::GameState::build_gui). Sans elle, l'interface ne coûte
-/// rien.
-#[derive(Debug)]
+/// Dear ImGui n'accepte qu'un thread à la fois pour tout le programme.
 pub struct GuiPass {
+    build: Box<BuildGui>,
+    /// L'interface de la frame, avec ce que la passe a fait de chaque texture demandée. De `prepare` à `record`.
+    drawing: Option<(FrameSnapshot, Vec<TextureFeedback>)>,
+    // Détruit avant le contexte, dont il dépend.
+    consumer: DetachedRendererConsumer,
+    context: Context,
+
     target: GraphImage,
     textures: HashMap<SnapshotTextureId, GuiTexture>,
     /// Les textures enlevées que le GPU lit peut-être encore, par frame en vol. Voir `GpuMeshes::retired`.
@@ -56,6 +69,9 @@ pub struct GuiPass {
     layout: PipelineLayout,
     pipeline: Pipeline,
 }
+
+/// Décrit les panneaux d'une frame.
+type BuildGui = dyn FnMut(&Ui, &SceneView);
 
 /// Une texture que Dear ImGui a demandée. Il agrandit celle des lettres quand il en rencontre de nouvelles.
 #[derive(Debug)]
@@ -91,7 +107,15 @@ impl GuiPass {
     /// Bien plus que nécessaire : une seule sert aux lettres, et les autres viennent du jeu.
     const MAX_TEXTURES: u32 = 256;
 
-    pub fn new(context: &RenderContext, target: GraphImage) -> Result<Self, VkError> {
+    pub fn new(context: &RenderContext, target: GraphImage, build: impl FnMut(&Ui, &SceneView) + 'static) -> Result<Self, GameError> {
+        let mut gui = Context::create();
+        // Sinon, Dear ImGui écrirait la place des panneaux dans un fichier `imgui.ini`, là où le jeu est lancé.
+        gui.set_ini_filename(None::<String>)?;
+        let io = gui.io_mut();
+        io.set_config_flags(io.config_flags() | ConfigFlags::DOCKING_ENABLE);
+        // Ce que la passe sait faire : créer des textures en cours de route, et dépasser 65 536 sommets par liste.
+        io.set_backend_flags(io.backend_flags() | BackendFlags::RENDERER_HAS_TEXTURES | BackendFlags::RENDERER_HAS_VTX_OFFSET);
+
         let device = context.device;
         let descriptor_type = VkDescriptorType::VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
         let set_layout = DescriptorSetLayout::new(device, &[VkDescriptorSetLayoutBinding::new(0, descriptor_type, FRAGMENT)])?;
@@ -119,7 +143,11 @@ impl GuiPass {
         };
         let address_mode = VkSamplerAddressMode::VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
 
-        let pass = Self {
+        Ok(Self {
+            build: Box::new(build),
+            drawing: None,
+            consumer: gui.create_detached_renderer_consumer()?,
+            context: gui,
             target,
             textures: HashMap::new(),
             retired: (0..context.frames_in_flight).map(|_| Vec::new()).collect(),
@@ -129,9 +157,27 @@ impl GuiPass {
             sampler: Sampler::new(device, &SamplerDescription { address_mode_u: address_mode, address_mode_v: address_mode, ..Default::default() })?,
             pipeline: Pipeline::new(device, &layout, &description)?,
             layout,
-        };
-        context.wants_gui.set(true);
-        Ok(pass)
+        })
+    }
+
+    /// Pour changer le style ou la police, ou afficher une image du jeu dans un panneau.
+    pub fn context_mut(&mut self) -> &mut Context {
+        &mut self.context
+    }
+
+    /// Demande ses panneaux au jeu, et en fait des triangles.
+    fn build(&mut self, view: &SceneView, size: VkExtent2D) -> Result<FrameSnapshot, GameError> {
+        let scale = view.frame.scale_factor;
+        let io = self.context.io_mut();
+        io.set_display_size([size.width() as f32 / scale, size.height() as f32 / scale]);
+        io.set_display_framebuffer_scale([scale; 2]);
+        // Dear ImGui refuse une durée nulle.
+        io.set_delta_time(view.frame.elapsed.as_secs_f32().max(f32::EPSILON));
+        send_input(io, &view.frame);
+
+        let frame = self.context.begin_frame();
+        frame.with_ui(|ui| (self.build)(ui, view));
+        Ok(frame.render_snapshot(&self.consumer)?)
     }
 
     /// Fait ce que Dear ImGui demande, et prépare la réponse.
@@ -147,7 +193,7 @@ impl GuiPass {
                 self.textures.insert(id, texture);
             }
             TextureOp::Update { format, rects, .. } => {
-                // Le contexte a changé de `GuiPass` : il redemandera la texture entière.
+                // Texture inconnue : Dear ImGui la redemandera entière.
                 let Some(texture) = self.textures.get_mut(&id) else { return Ok(request.retry()) };
                 for TextureUploadRect { rect, row_pitch, data } in rects {
                     let (x, y, width, height) = (rect.x.into(), rect.y.into(), rect.w.into(), rect.h.into());
@@ -241,24 +287,24 @@ impl<S> Pass<S> for GuiPass {
         vec![self.target]
     }
 
-    /// Les copies de textures, interdites pendant le dessin.
+    /// L'interface est construite ici, car elle peut demander des copies de textures, interdites pendant le dessin.
     fn prepare(&mut self, frame: &RenderFrame, _shared: &S) -> Result<(), GameError> {
         let retired = std::mem::take(&mut self.retired[frame.index]);
         self.free_sets.extend(retired.into_iter().map(|texture| texture.set));
 
-        let Some(gui) = &frame.view.gui else { return Ok(()) };
+        let gui = self.build(frame.view, frame.size)?;
         let feedback = gui.texture_requests().iter().map(|request| self.update_texture(frame, request)).collect::<Result<_, _>>()?;
-        gui.answer(feedback);
+        self.drawing = Some((gui, feedback));
         Ok(())
     }
 
     fn record(&mut self, PassFrame { frame, .. }: &PassFrame, _shared: &S) -> Result<(), GameError> {
-        let Some(gui) = &frame.view.gui else { return Ok(()) };
+        let Some((gui, feedback)) = self.drawing.take() else { return Ok(()) };
         let data = gui.draw_data();
         let vertices: Vec<_> = data.draw_lists.iter().flat_map(|list| &list.vtx).map(|&DrawVert { pos, uv, col }| Vertex { position: pos, uv, color: col.to_le_bytes() }).collect();
         let indices: Vec<u16> = data.draw_lists.iter().flat_map(|list| &list.idx).copied().collect();
         if indices.is_empty() {
-            return Ok(());
+            return Ok(gui.commit(feedback)?);
         }
 
         let commands = frame.commands;
@@ -279,7 +325,7 @@ impl<S> Pass<S> for GuiPass {
                     continue;
                 };
                 let TextureBinding::Managed(texture) = texture else {
-                    warn!("interface : une image donnée par un numéro brut ne s'affiche pas, passer par `Context::register_texture`");
+                    warn!("interface : une image donnée par un numéro brut ne s'affiche pas, passer par `GuiPass::context_mut` et `register_texture`");
                     continue;
                 };
                 let (Some(texture), Some((offset, extent))) = (self.textures.get(texture), scissor(*clip_rect, data, frame.size)) else {
@@ -292,6 +338,7 @@ impl<S> Pass<S> for GuiPass {
             first_vertex += list.vtx.len();
             first_index += list.idx.len();
         }
-        Ok(())
+        // Les textures demandées sont prêtes. Sans cette réponse, Dear ImGui les redemanderait.
+        Ok(gui.commit(feedback)?)
     }
 }

@@ -1,7 +1,7 @@
 //! Exemple : afficher une interface de débogage par-dessus le jeu.
 //!
-//! Le jeu décrit ses panneaux à chaque frame, `Gui` les transforme en triangles, et une `GuiPass` les dessine. Dans un jeu, `Application` fait
-//! le lien entre les deux ; ici, le test s'en charge.
+//! Une `GuiPass` appelle à chaque frame la fonction qui décrit les panneaux. Cette fonction ne voit que la `SceneView`, et parle au jeu par un
+//! canal.
 
 mod common;
 #[path = "common/image_copy.rs"]
@@ -9,22 +9,24 @@ mod image_copy;
 #[path = "common/picture.rs"]
 mod picture;
 
-use std::cell::RefCell;
-use std::rc::Rc;
+use std::sync::mpsc::channel;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use image_copy::ImageCopy;
 use oxydoras_core::error::{CoreError, GameError};
-use oxydoras_core::game_state::{GameState, GameStateCommands, GameStateManager};
+use oxydoras_core::game_state::FrameContext;
 use oxydoras_core::gui::imgui::{Condition, WindowFlags};
-use oxydoras_core::gui::{Gui, Ui};
+use oxydoras_core::gui::Ui;
+use oxydoras_core::input::{ElementState, Input, KeyCode, MouseButton};
 use oxydoras_core::render::graph::{GraphImage, RenderGraph};
 use oxydoras_core::render::passes::{FullScreenPass, GuiPass};
 use oxydoras_core::render::{RenderContext, RenderFrame, Renderer};
 use oxydoras_core::scene::SceneView;
 use oxydoras_vulkan::toolkit::context::device::DeviceDescription;
 use picture::{FORMAT, Picture, draw_views};
+use winit::dpi::PhysicalPosition;
+use winit::event::{DeviceId, WindowEvent};
 
 const COPY: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/shaders/copy.frag.spv");
 const SIZE: (u32, u32) = (64, 32);
@@ -44,12 +46,12 @@ struct GuiRenderer {
 }
 
 impl GuiRenderer {
-    fn new(context: &RenderContext, picture: Picture) -> Result<Self, GameError> {
+    fn new(context: &RenderContext, picture: Picture, panels: impl FnMut(&Ui, &SceneView) + 'static) -> Result<Self, GameError> {
         let mut graph = RenderGraph::new(context);
         let window = graph.window();
         let result = graph.create_image("résultat", FORMAT);
         graph.set_background(result, [0.0, 0.0, 1.0, 1.0]);
-        graph.add_pass(GuiPass::new(context, result)?)?;
+        graph.add_pass(GuiPass::new(context, result, panels)?)?;
         graph.add_pass(FullScreenPass::new(context, "affichage", COPY.as_ref(), result, window)?)?;
         Ok(Self { graph, result, copy: ImageCopy::new(context, picture, COPY)? })
     }
@@ -62,28 +64,25 @@ impl Renderer for GuiRenderer {
     }
 }
 
-/// Dessine les panneaux de `build` pendant plusieurs frames, et renvoie la dernière. `build` reçoit le numéro de la frame.
-fn draw_gui(build: impl Fn(&Ui, u32)) -> Result<Option<Vec<[u8; 4]>>, CoreError> {
-    let create = |context: &RenderContext, _, picture| GuiRenderer::new(context, picture);
+/// Dessine les panneaux une fois par élément de `frames`, et renvoie la dernière image.
+fn draw_gui(frames: Vec<FrameContext>, panels: impl FnMut(&Ui, &SceneView) + 'static) -> Result<Option<Vec<[u8; 4]>>, CoreError> {
+    let create = |context: &RenderContext, _, picture| GuiRenderer::new(context, picture, panels);
     draw_views(DeviceDescription::default(), SIZE, create, |_, draw| {
-        let mut gui = Gui::new()?;
-        for index in 0..5 {
-            gui.set_screen(SIZE.0 as f32, SIZE.1 as f32, Duration::from_millis(16));
-            let frame = gui.build(|ui| {
-                build(ui, index);
-                Ok(())
-            })?;
-            // Une frame perdue, comme quand la fenêtre change de taille : ses demandes de textures reviennent à la suivante.
-            if index == 0 {
-                gui.finish(frame)?;
-                continue;
-            }
-            let view = SceneView { gui: Some(frame), ..Default::default() };
-            draw(&view)?;
-            gui.finish(view.gui.expect("donnée juste au-dessus"))?;
+        for (index, frame) in (0..).zip(frames) {
+            // Rempli par le moteur dans un jeu.
+            draw(&SceneView { frame: FrameContext { index, elapsed: Duration::from_millis(16), ..frame }, ..Default::default() })?;
         }
         Ok(())
     })
+}
+
+/// Des frames où le joueur ne touche à rien.
+fn idle(count: usize) -> Vec<FrameContext> {
+    vec![FrameContext::default(); count]
+}
+
+fn move_cursor(input: &mut Input, x: f64, y: f64) {
+    input.window_event(&WindowEvent::CursorMoved { device_id: DeviceId::dummy(), position: PhysicalPosition::new(x, y) });
 }
 
 fn pixel(pixels: &[[u8; 4]], x: u32, y: u32) -> [u8; 4] {
@@ -98,7 +97,7 @@ fn assert_close(pixel: [u8; 4], expected: [u8; 4]) {
 #[test]
 fn draws_over_the_game_with_the_right_colors() -> Result<(), CoreError> {
     let _guard = one_at_a_time();
-    let pixels = draw_gui(|ui, _| {
+    let pixels = draw_gui(idle(2), |ui, _| {
         let drawing = ui.get_background_draw_list();
         drawing.add_rect([-10.0, 0.0], [16.0, 16.0], [0.5, 1.0, 0.0, 1.0]).filled(true).build();
         // À moitié transparent, donc mélangé au bleu.
@@ -117,11 +116,11 @@ fn draws_over_the_game_with_the_right_colors() -> Result<(), CoreError> {
 fn draws_letters_as_they_come() -> Result<(), CoreError> {
     let _guard = one_at_a_time();
     let text = |letters: &'static str| {
-        draw_gui(move |ui, frame| {
+        draw_gui(idle(5), move |ui, view| {
             // Le panneau dépasse de l'écran à gauche et en haut.
             let flags = WindowFlags::NO_DECORATION | WindowFlags::NO_BACKGROUND;
             ui.window("texte").position([-6.0, -4.0], Condition::Always).size([100.0, 60.0], Condition::Always).flags(flags).build(|| {
-                ui.text(if frame < 3 { "Wm" } else { letters });
+                ui.text(if view.frame.index < 3 { "Wm" } else { letters });
             });
         })
     };
@@ -136,45 +135,79 @@ fn draws_letters_as_they_come() -> Result<(), CoreError> {
     Ok(())
 }
 
-/// Le moteur demande leurs panneaux aux états visibles, du plus bas au plus haut.
+/// Un panneau lit la vue, et demande ses changements par un canal. Il ne connaît pas le jeu.
 #[test]
-fn asks_every_visible_state() -> Result<(), CoreError> {
-    struct State {
-        name: &'static str,
-        hides_below: bool,
-        next: Option<Box<State>>,
-        calls: Rc<RefCell<Vec<&'static str>>>,
-    }
-
-    impl GameState for State {
-        fn update(&mut self, _step: Duration, commands: &mut GameStateCommands) -> Result<(), GameError> {
-            if let Some(next) = self.next.take() {
-                commands.push(next);
-            }
-            Ok(())
-        }
-
-        fn build_gui(&mut self, ui: &Ui) -> Result<(), GameError> {
-            ui.window(self.name).build(|| self.calls.borrow_mut().push(self.name));
-            Ok(())
-        }
-
-        fn blocks_render_below(&self) -> bool {
-            self.hides_below
-        }
+fn sends_commands_to_the_game() -> Result<(), CoreError> {
+    #[derive(Debug, PartialEq)]
+    enum Command {
+        Jump,
+        Rename(String),
+        /// La souris est sur un panneau : ce que le jeu fait d'un clic est à lui de le choisir.
+        MouseOnPanel,
     }
 
     let _guard = one_at_a_time();
-    let calls = Rc::new(RefCell::new(Vec::new()));
-    let state = |name, hides_below, next| Box::new(State { name, hides_below, next, calls: calls.clone() });
-    let mut states = GameStateManager::new(state("menu", false, Some(state("jeu", true, Some(state("pause", false, None))))))?;
-    let mut gui = Gui::new()?;
-    for expected in [&["menu"][..], &["jeu"], &["jeu", "pause"]] {
-        gui.set_screen(640.0, 480.0, Duration::from_millis(16));
-        let frame = gui.build(|ui| states.build_gui(ui))?;
-        gui.finish(frame)?;
-        assert_eq!(calls.take(), expected);
-        states.update(Duration::from_millis(16))?;
+    let (sender, receiver) = channel();
+    let mut name = String::new();
+    let panels = move |ui: &Ui, view: &SceneView| {
+        ui.window("jeu").position([0.0, 0.0], Condition::Always).size([64.0, 32.0], Condition::Always).flags(WindowFlags::NO_DECORATION).build(|| {
+            ui.set_cursor_pos([0.0, 0.0]);
+            if ui.button_with_size("saut", [32.0, 32.0]) {
+                sender.send(Command::Jump).unwrap();
+            }
+            ui.set_cursor_pos([34.0, 0.0]);
+            if ui.input_text("##nom", &mut name).build() {
+                sender.send(Command::Rename(name.clone())).unwrap();
+            }
+        });
+        if ui.io().want_capture_mouse() && view.frame.input.is_mouse_button_pressed(MouseButton::Left) {
+            sender.send(Command::MouseOnPanel).unwrap();
+        }
+    };
+
+    // Ce que la fenêtre envoie, frame par frame.
+    let mut input = Input::default();
+    let mut frames = Vec::new();
+    let mut play = |events: &dyn Fn(&mut Input), count| {
+        events(&mut input);
+        frames.extend((0..count).map(|_| FrameContext { input: input.take_view(), ..Default::default() }));
+    };
+    let click = |input: &mut Input| {
+        input.mouse_button_event(MouseButton::Left, ElementState::Pressed);
+        input.mouse_button_event(MouseButton::Left, ElementState::Released);
+    };
+    // Appuyé et relâché dans la même frame : le bouton doit le voir quand même.
+    play(&|input| move_cursor(input, 10.0, 10.0), 3);
+    play(&click, 4);
+    // Dans le champ : du texte, puis la touche qui efface.
+    play(&|input| move_cursor(input, 50.0, 8.0), 3);
+    play(&click, 4);
+    play(&|input| input.text_typed("éa\r"), 3);
+    play(&|input| input.key_event(KeyCode::Backspace, ElementState::Pressed), 2);
+
+    if draw_gui(frames, panels)?.is_none() {
+        return Ok(());
     }
+    let expected = [Command::MouseOnPanel, Command::Jump, Command::MouseOnPanel, Command::Rename("éa".into()), Command::Rename("é".into())];
+    assert_eq!(receiver.try_iter().collect::<Vec<_>>(), expected);
+    Ok(())
+}
+
+/// Sur un écran réglé à 200 %, tout est deux fois plus grand, et la souris vise toujours juste.
+#[test]
+fn follows_the_scale_of_the_screen() -> Result<(), CoreError> {
+    let _guard = one_at_a_time();
+    let (sender, receiver) = channel();
+    let mut input = Input::default();
+    move_cursor(&mut input, 30.0, 10.0);
+    let frame = FrameContext { input: input.take_view(), scale_factor: 2.0, ..Default::default() };
+    let pixels = draw_gui(vec![frame; 2], move |ui, _| {
+        ui.get_background_draw_list().add_rect([0.0, 0.0], [16.0, 16.0], [1.0, 0.0, 0.0, 1.0]).filled(true).build();
+        sender.send(ui.io().mouse_pos()).unwrap();
+    })?;
+    let Some(pixels) = pixels else { return Ok(()) };
+    assert_eq!(pixel(&pixels, 30, 30), [255, 0, 0, 255]);
+    assert_eq!(pixel(&pixels, 34, 30), BLUE);
+    assert_eq!(receiver.try_iter().last(), Some([15.0, 5.0]));
     Ok(())
 }
