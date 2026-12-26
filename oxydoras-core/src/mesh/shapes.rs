@@ -4,7 +4,7 @@ use glam::{Vec2, Vec3};
 use serde::Deserialize;
 use crate::mesh::{Mesh, Vertex};
 
-/// Une des formes de base. Une entité la porte dans [`Appearance`](crate::scene::Appearance), en attendant de vrais modèles.
+/// Une des formes de base. [`Meshes::shape`](crate::asset::Meshes::shape) en donne le handle, à mettre dans une entité.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Shape {
@@ -15,7 +15,7 @@ pub enum Shape {
 }
 
 impl Shape {
-    /// Dans l'ordre de l'enum : `ALL[shape as usize]` est `shape`. Pour qu'un `Renderer` les prépare toutes.
+    /// Dans l'ordre de l'enum : `ALL[shape as usize]` est `shape`.
     pub const ALL: [Shape; 4] = [Shape::Triangle, Shape::Square, Shape::Cube, Shape::Sphere];
 
     pub fn mesh(self) -> Mesh {

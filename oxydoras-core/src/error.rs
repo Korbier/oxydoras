@@ -32,6 +32,10 @@ pub enum CoreError {
         cause: toml::ser::Error,
     },
 
+    MeshInvalid {
+        reason: String,
+    },
+
     SceneFileError {
         path: PathBuf,
         cause: std::io::Error,
@@ -72,6 +76,7 @@ impl Display for CoreError {
             CoreError::ConfigInvalidToml { path, .. } => write!(f, "[Config] fichier invalide : {}", path.display()),
             CoreError::ConfigInvalidValue { field, reason } => write!(f, "[Config] {field} : {reason}"),
             CoreError::ConfigSerializeError { .. } => write!(f, "[Config] conversion en TOML impossible"),
+            CoreError::MeshInvalid { reason } => write!(f, "[Mesh] mesh refusé : {reason}"),
             CoreError::SceneFileError { path, .. } => write!(f, "[Scene] lecture impossible : {}", path.display()),
             CoreError::SceneInvalidToml { path, .. } | CoreError::SceneInvalidContent { path, .. } => write!(f, "[Scene] fichier invalide : {}", path.display()),
             CoreError::SceneUnknownEntity { name } => write!(f, "[Scene] aucune entité ne s'appelle « {name} »"),
@@ -117,7 +122,7 @@ impl Error for CoreError {
             CoreError::Game { cause } => Some(cause.as_ref()),
             CoreError::WindowEventLoopError { cause } => Some(cause),
             CoreError::WindowCreationError { cause } => Some(cause),
-            CoreError::ConfigInvalidValue { .. } | CoreError::SceneUnknownEntity { .. } | CoreError::WindowSystemNotSupported => None,
+            CoreError::ConfigInvalidValue { .. } | CoreError::MeshInvalid { .. } | CoreError::SceneUnknownEntity { .. } | CoreError::WindowSystemNotSupported => None,
         }
     }
 }

@@ -3,6 +3,7 @@
 //! Il s'écrit morceau par morceau. Pour l'instant :
 //!
 //! - [`application`] : la fenêtre et la boucle de jeu. C'est par là qu'on commence ;
+//! - [`asset`] : ce que le jeu envoie au GPU, désigné par des handles ;
 //! - [`config`] : les réglages, lus dans un fichier TOML ;
 //! - [`error`] : [`CoreError`](error::CoreError), l'erreur de toutes les fonctions du moteur ;
 //! - [`frame_clock`] : l'horloge, qui fait avancer le jeu à la même vitesse partout ;
@@ -15,6 +16,7 @@
 //! Les vecteurs et les matrices viennent de [`glam`], accessible par `oxydoras_core::glam` : un jeu a ainsi la même version que le moteur.
 
 pub mod application;
+pub mod asset;
 pub mod config;
 pub mod error;
 pub mod frame_clock;
