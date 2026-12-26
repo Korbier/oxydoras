@@ -93,7 +93,7 @@ Avancé avant J5 par Stéphane le 26 décembre 2026 : imgui devient une passe de
 
 | Morceau | Ce qu'on ajoute | Repris de l'ancien moteur | Ce qui change |
 | --- | --- | --- | --- |
-| **1. Le render graph** (fait) | `RenderGraph`, le trait `Pass`, les images temporaires, `FullScreenPass` et l'exemple `010_render_graph` | Passes en objets, lectures et écritures déclarées, `RenderGraphRegistry` | Pas de tri. Le graphe appelle lui-même `begin_rendering` |
+| **1. Le render graph** (fait) | `RenderGraph`, le trait `Pass`, les images temporaires, `FullScreenPass` avec ses effets `outline` et `old_photo`, et l'exemple `010_render_graph` | Passes en objets, lectures et écritures déclarées, `RenderGraphRegistry` | Pas de tri. Le graphe appelle lui-même `begin_rendering` |
 | **2. HDR et tone mapping** | Une scène en HDR, et la passe qui la ramène à l'écran | | |
 
 **La forme des passes.** Décidé par Stéphane le 26 décembre 2026 : des objets `Pass`, exécutés dans l'ordre où ils sont ajoutés. Le but est que core propose des passes réutilisables d'un projet à l'autre : interface de débogage, HDR, etc.

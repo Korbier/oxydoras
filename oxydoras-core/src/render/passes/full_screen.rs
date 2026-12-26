@@ -12,9 +12,10 @@ use crate::error::GameError;
 use crate::render::RenderContext;
 use crate::render::graph::{GraphImage, Pass, PassFrame};
 
-/// Un effet sur toute l'image : lit une image, et calcule chaque pixel d'une autre avec le fragment shader du jeu.
+/// Un effet sur toute l'image : lit une image, et calcule chaque pixel d'une autre avec un fragment shader.
 ///
-/// Le shader reçoit l'image et la place du pixel, (0, 0) en haut à gauche et (1, 1) en bas à droite :
+/// Certains sont déjà écrits, comme [`outline`](Self::outline) et [`old_photo`](Self::old_photo). Pour les autres, le jeu donne son shader à
+/// [`new`](Self::new). Il reçoit l'image et la place du pixel, (0, 0) en haut à gauche et (1, 1) en bas à droite :
 ///
 /// ```glsl
 /// #version 450
@@ -47,22 +48,31 @@ pub struct FullScreenPass {
 /// Un triangle deux fois plus grand que l'écran. Inclus dans le programme : le jeu n'a pas à fournir ce fichier.
 const VERTEX_SHADER: &[u8] = include_bytes!("shaders/full_screen.vert.spv");
 
+const VERTEX: VkShaderStageFlags = VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT;
+const FRAGMENT: VkShaderStageFlags = VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT;
+
 impl FullScreenPass {
-    /// `shader` : le chemin du fragment shader, en SPIR-V. `source` est l'image à lire, et `target` celle à écrire.
+    /// Un effet du jeu. `shader` : le chemin du fragment shader, en SPIR-V. `source` est l'image à lire, et `target` celle à écrire.
     pub fn new(context: &RenderContext, name: impl Into<String>, shader: &Path, source: GraphImage, target: GraphImage) -> Result<Self, VkError> {
+        let shaders = PipelineDescription { shaders: &[(shader, FRAGMENT)], embedded_shaders: &[(VERTEX_SHADER, VERTEX)], ..Default::default() };
+        Self::with_shaders(context, name.into(), &shaders, source, target)
+    }
+
+    /// Un effet du moteur, dont le shader est inclus dans le programme.
+    pub(super) fn embedded(context: &RenderContext, name: &str, shader: &[u8], source: GraphImage, target: GraphImage) -> Result<Self, VkError> {
+        let shaders = PipelineDescription { embedded_shaders: &[(VERTEX_SHADER, VERTEX), (shader, FRAGMENT)], ..Default::default() };
+        Self::with_shaders(context, name.to_string(), &shaders, source, target)
+    }
+
+    fn with_shaders(context: &RenderContext, name: String, shaders: &PipelineDescription, source: GraphImage, target: GraphImage) -> Result<Self, VkError> {
         let device = context.device;
         let descriptor_type = VkDescriptorType::VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-        let set_layout = DescriptorSetLayout::new(device, &[VkDescriptorSetLayoutBinding::new(0, descriptor_type, VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT)])?;
+        let set_layout = DescriptorSetLayout::new(device, &[VkDescriptorSetLayoutBinding::new(0, descriptor_type, FRAGMENT)])?;
         let set_count = context.frames_in_flight as u32;
         let pool_sizes = [VkDescriptorPoolSize { descriptor_type, descriptor_count: set_count }];
         let pool = DescriptorPool::new(device, &DescriptorPoolDescription { max_sets: set_count, pool_sizes: &pool_sizes, update_after_bind: false })?;
         let layout = PipelineLayout::new(device, &PipelineLayoutDescription { set_layouts: &[&set_layout], push_constant_ranges: &[] })?;
-        let description = PipelineDescription {
-            embedded_shaders: &[(VERTEX_SHADER, VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT)],
-            shaders: &[(shader, VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT)],
-            rendering_color_attachment_formats: &[target.format()],
-            ..Default::default()
-        };
+        let description = PipelineDescription { rendering_color_attachment_formats: &[target.format()], ..*shaders };
 
         // Un GPU n'est pas obligé de savoir mélanger deux profondeurs.
         let filter = if source.is_depth() { VkFilter::VK_FILTER_NEAREST } else { VkFilter::VK_FILTER_LINEAR };
@@ -77,7 +87,7 @@ impl FullScreenPass {
         };
 
         Ok(Self {
-            name: name.into(),
+            name,
             source,
             target,
             sampler: Sampler::new(device, &sampler)?,

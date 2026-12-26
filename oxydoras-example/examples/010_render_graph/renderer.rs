@@ -1,5 +1,3 @@
-use std::path::Path;
-
 use oxydoras_core::asset::AssetUpdates;
 use oxydoras_core::error::GameError;
 use oxydoras_core::render::graph::RenderGraph;
@@ -8,9 +6,6 @@ use oxydoras_core::render::{GpuMaterials, GpuMeshes, GpuTextures, RenderContext,
 use oxydoras_vulkan::toolkit::vk::VkFormat;
 
 use crate::scene_pass::ScenePass;
-
-const OUTLINE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/010_render_graph/shaders/outline.frag.spv");
-const OLD_PHOTO: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/010_render_graph/shaders/old_photo.frag.spv");
 
 /// Ce que les passes se partagent. Ici, seule `ScenePass` s'en sert ; une passe d'ombres aurait besoin des mêmes meshes.
 pub struct Resources {
@@ -41,8 +36,8 @@ impl GraphRenderer {
 
         // scène ──▶ contours ──▶ vieille photo ──▶ fenêtre
         graph.add_pass(ScenePass::new(context, &resources, scene, depth)?)?;
-        graph.add_pass(FullScreenPass::new(context, "contours", Path::new(OUTLINE), scene, drawing)?)?;
-        graph.add_pass(FullScreenPass::new(context, "vieille photo", Path::new(OLD_PHOTO), drawing, window)?)?;
+        graph.add_pass(FullScreenPass::outline(context, scene, drawing)?)?;
+        graph.add_pass(FullScreenPass::old_photo(context, drawing, window)?)?;
         Ok(Self { resources, graph })
     }
 }

@@ -14,7 +14,7 @@ De petits programmes complets, pour apprendre à se servir du moteur. Chacun ouv
 | `007_indirect_draw` | core | 5 000 rochers tous différents, dessinés avec une seule commande. Avec ` -- direct`, il en faut 5 000 : la console donne le temps d'une image. Son `Renderer` est celui de `004` |
 | `008_materials` | core | Une place où beaucoup d'objets partagent quelques matériaux : la touche Espace repeint tous les murs d'un coup. Son `Renderer` est celui de `004` |
 | `009_textures` | core | Une cour avec des pavés, des briques et du bois, dont le jeu calcule les textures : la touche Espace change les briques. Son `Renderer` est celui de `004` |
-| `010_render_graph` | core | Un village dessiné en trois passes : la scène, ses contours, puis un effet de vieille photo |
+| `010_render_graph` | core | Un village dessiné en trois passes : la scène, puis deux effets de core : ses contours et une vieille photo |
 
 Les numéros vont du plus simple au plus évolué. Pour écrire ton propre programme, pars du dernier. La [documentation d'`oxydoras-vulkan`](../doc/oxydoras-vulkan/README.md) explique chaque objet.
 

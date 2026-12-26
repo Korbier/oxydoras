@@ -7,7 +7,8 @@
 //!
 //! Le trajet d'une image :
 //! 1. `ScenePass`, écrite par le jeu, dessine les objets dans une image, au lieu de la fenêtre ;
-//! 2. deux `FullScreenPass`, fournies par le moteur, lisent l'image précédente et écrivent la suivante. Le jeu ne donne que leur shader ;
+//! 2. deux `FullScreenPass`, fournies par le moteur, lisent l'image précédente et écrivent la suivante. Pour un effet à toi,
+//!    `FullScreenPass::new` prend ton propre shader ;
 //! 3. la dernière écrit dans la fenêtre.
 //!
 //! `renderer.rs` décrit cet enchaînement en quelques lignes. Pour voir la scène sans effet, y donner `window` à `ScenePass` et enlever les deux

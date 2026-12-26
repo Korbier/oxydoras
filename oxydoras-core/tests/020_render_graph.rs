@@ -17,6 +17,7 @@ use oxydoras_core::render::graph::{GraphImage, Pass, PassFrame, RenderGraph};
 use oxydoras_core::render::passes::FullScreenPass;
 use oxydoras_core::render::{Presenter, PresenterDescription, RenderContext, RenderFrame, Renderer};
 use oxydoras_core::scene::SceneView;
+use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::toolkit::context::device::DeviceDescription;
 use oxydoras_vulkan::toolkit::descriptor_set::DescriptorSet;
 use oxydoras_vulkan::toolkit::descriptor_set::descriptor_pool::{DescriptorPool, DescriptorPoolDescription};
@@ -130,7 +131,8 @@ struct GraphRenderer {
 }
 
 impl GraphRenderer {
-    fn new(context: &RenderContext, picture: Picture) -> Result<Self, GameError> {
+    /// `effect` crée la passe qui lit la scène et écrit le résultat.
+    fn new(context: &RenderContext, picture: Picture, effect: impl FnOnce(&RenderContext, GraphImage, GraphImage) -> Result<FullScreenPass, VkError>) -> Result<Self, GameError> {
         let mut graph = RenderGraph::new(context);
         let (window, depth) = (graph.window(), graph.depth());
         let scene = graph.create_image("scène", VkFormat::VK_FORMAT_R16G16B16A16_SFLOAT);
@@ -140,7 +142,7 @@ impl GraphRenderer {
         // La seconde passe garde les couleurs et la profondeur de la première : son rectangle est plus grand, mais derrière.
         graph.add_pass(PaintPass::new(context, scene, depth, Paint { color: [0.0, 1.0, 0.0, 1.0], size: [0.25, 0.5], depth: 0.8 })?)?;
         graph.add_pass(PaintPass::new(context, scene, depth, Paint { color: [0.0, 0.0, 1.0, 1.0], size: [0.75, 1.0], depth: 0.3 })?)?;
-        graph.add_pass(FullScreenPass::new(context, "échange", Path::new(SWAP_COLORS), scene, result)?)?;
+        graph.add_pass(effect(context, scene, result)?)?;
         graph.add_pass(FullScreenPass::new(context, "affichage", Path::new(SWAP_COLORS), result, window)?)?;
 
         let set_layout = DescriptorSetLayout::new(context.device, &[VkDescriptorSetLayoutBinding::new(0, VkDescriptorType::VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, FRAGMENT)])?;
@@ -181,25 +183,40 @@ impl Renderer for GraphRenderer {
     }
 }
 
+const RED: [u8; 4] = [255, 0, 0, 255];
+const GREEN: [u8; 4] = [0, 255, 0, 255];
+const BLUE: [u8; 4] = [0, 0, 255, 255];
+const BLACK: [u8; 4] = [0, 0, 0, 255];
+
+/// La scène passée par `effect`, avec le rouge et le bleu échangés.
+fn draw_effect(effect: impl FnOnce(&RenderContext, GraphImage, GraphImage) -> Result<FullScreenPass, VkError> + 'static) -> Result<Option<Vec<[u8; 4]>>, CoreError> {
+    let create = |context: &RenderContext, _, picture| GraphRenderer::new(context, picture, effect);
+    // Le GPU dessine encore une frame quand la suivante reprend les mêmes images.
+    draw_picture(DeviceDescription::default(), (4, 2), create, |_, draw| (0..4).try_for_each(|_| draw(&[])))
+}
+
 #[test]
 fn each_pass_builds_on_the_previous_ones() -> Result<(), CoreError> {
-    let pixels = draw_picture(
-        DeviceDescription::default(),
-        (4, 2),
-        |context, _, picture| GraphRenderer::new(context, picture),
-        |_, draw| {
-            // Le GPU dessine encore une frame quand la suivante reprend les mêmes images.
-            (0..4).try_for_each(|_| draw(&[]))
-        },
-    )?;
-    let Some(pixels) = pixels else { return Ok(()) };
-
-    const RED: [u8; 4] = [255, 0, 0, 255];
-    const GREEN: [u8; 4] = [0, 255, 0, 255];
-    const BLUE: [u8; 4] = [0, 0, 255, 255];
+    let swap = |context: &RenderContext, source, target| FullScreenPass::new(context, "échange", Path::new(SWAP_COLORS), source, target);
+    let Some(pixels) = draw_effect(swap)? else { return Ok(()) };
     // Le rouge et le bleu échangés deux fois : la scène telle qu'elle est dessinée, dans le bon sens.
     assert_eq!(pixels[..4], [GREEN, BLUE, BLUE, RED]);
     assert_eq!(pixels[4..], [BLUE, BLUE, BLUE, RED]);
+    Ok(())
+}
+
+/// Les effets fournis par le moteur, sans aucun fichier du jeu.
+#[test]
+fn offers_ready_made_effects() -> Result<(), CoreError> {
+    let Some(pixels) = draw_effect(FullScreenPass::outline)? else { return Ok(()) };
+    assert_eq!(pixels[1], BLACK, "un bord, entre le vert et le bleu");
+    assert_eq!(pixels[5], RED, "rien ne change au milieu du bleu, échangé ici avec le rouge");
+
+    let Some(pixels) = draw_effect(FullScreenPass::old_photo)? else { return Ok(()) };
+    // Un bleu pur n'est pas très lumineux : un dixième du blanc, teinté en brun.
+    let brown = pixels[5];
+    assert!([18, 26, 33].iter().zip(brown).all(|(expected, value)| value.abs_diff(*expected) <= 1), "{brown:?}");
+    assert!(pixels[4][1] < brown[1], "les coins sont plus sombres");
     Ok(())
 }
 
