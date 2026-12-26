@@ -99,7 +99,7 @@ Avec la projection par défaut, de 0,1 m à 1 000 m.
 
 **Mineur (performance).** `render/frame_arena.rs:106`. Mesuré.
 
-- **Ce qui casse.** `FrameArena` grandit seule, mais ne rétrécit jamais. Après une seule image à 100 Mio, chaque frame en vol garde un buffer de 100 Mio pour toujours : 300 Mio avec le réglage par défaut, si le pic a duré trois frames.
+- **Ce qui casse.** `FrameArena` grandit seule, mais ne rétrécit jamais. Une frame en vol qui a envoyé 100 Mio une seule fois garde un buffer de 100 Mio pour toujours. Si le pic dure trois frames, les trois frames en vol du réglage par défaut en gardent 300.
 - **Pas touché.** Un usage régulier : la taille se stabilise, ce qui est voulu.
 - **Correction proposée.** Après une centaine de frames où moins d'un quart du buffer a servi, en recréer un plus petit.
 
