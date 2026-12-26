@@ -1,0 +1,146 @@
+//! Un anneau de 5 000 rochers, tous différents, dessinés avec une seule commande :
+//! `cargo run --release -p oxydoras-example --example 007_indirect_draw`
+//!
+//! Le CPU écrit les 5 000 dessins dans un buffer, et le GPU les lit lui-même. `GpuMeshes::draw`, dans le `Renderer`, s'occupe de tout. Pour
+//! comparer avec 5 000 commandes séparées, ajouter ` -- direct` à la fin de la ligne : l'image est la même, et seul le temps change. Il
+//! s'affiche chaque seconde dans la console.
+//!
+//! - ZQSD ou les flèches pour se déplacer, page précédente et page suivante pour monter et descendre ;
+//! - la souris, bouton droit tenu, pour regarder autour de soi ;
+//! - Échap pour quitter.
+//!
+//! Il a besoin de Windows, seul système dont le binding sait créer les surfaces.
+
+// Le `Renderer` de l'exemple 004 dessine n'importe quelle `SceneView` : il convient tel quel.
+#[path = "../004_solar_system/renderer.rs"]
+mod renderer;
+
+use std::env;
+use std::f32::consts::TAU;
+use std::time::{Duration, Instant};
+
+use oxydoras_core::application::Application;
+use oxydoras_core::asset::Meshes;
+use oxydoras_core::config::{EngineConfig, RendererConfig, WindowConfig};
+use oxydoras_core::error::{CoreError, ErrorReport, GameError};
+use oxydoras_core::game_state::{FrameContext, GameState, GameStateCommands};
+use oxydoras_core::glam::{Quat, Vec3};
+use oxydoras_core::input::KeyCode;
+use oxydoras_core::mesh::{Mesh, Shape};
+use oxydoras_core::scene::{Appearance, Camera, Cameras, FreeCameraController, Scene, SceneView, Transform};
+use tracing::info;
+
+use crate::renderer::ObjectsRenderer;
+
+const ROCKS: u32 = 5_000;
+
+struct Ring {
+    scene: Scene,
+    cameras: Cameras,
+    controller: FreeCameraController,
+    counter: FrameCounter,
+}
+
+impl Ring {
+    fn new(meshes: &Meshes) -> Result<Self, CoreError> {
+        let mut scene = Scene::new();
+        let world = scene.world_mut();
+        world.spawn((Appearance::new(meshes.shape(Shape::Sphere), Vec3::new(0.8, 0.5, 0.2)), Transform::default().with_scale(Vec3::splat(12.0))));
+        for index in 0..ROCKS {
+            let random = |salt| random(index * 8 + salt);
+            // Chacun a son propre mesh : c'est là que le dessin indirect aide. Avec le même mesh pour tous, un seul appel direct suffirait.
+            let mesh = meshes.add(rock(index))?;
+            let color = Vec3::new(0.35, 0.3, 0.27) * (0.6 + random(0));
+
+            let distance = 12.0 + 14.0 * random(1);
+            let direction = Quat::from_rotation_y(random(2) * TAU) * Vec3::X;
+            let transform = Transform::from_translation(direction * distance + Vec3::Y * (random(3) - 0.5)).with_scale(Vec3::splat(0.15 + 0.5 * random(4)));
+            world.spawn((Appearance::new(mesh, color), transform));
+        }
+
+        let mut camera = Camera::new(Vec3::new(0.0, 12.0, 32.0));
+        camera.look_at(Vec3::ZERO);
+        let cameras = Cameras::new(camera);
+        let controller = FreeCameraController::new(cameras.main_id());
+        Ok(Self { scene, cameras, controller, counter: FrameCounter::new() })
+    }
+}
+
+/// Une sphère bosselée. Chaque `index` en donne une autre.
+fn rock(index: u32) -> Mesh {
+    let phase = random(index) * 100.0;
+    let radius = |direction: Vec3| 0.5 + 0.1 * (direction.x * 4.0 + phase).sin() * (direction.y * 3.0 - phase).cos() + 0.08 * (direction.z * 5.0 + phase * 2.0).sin();
+    // Nul à la surface, positif dehors : la normale va dans le sens où il monte le plus vite.
+    let outside = |point: Vec3| point.length() - radius(point.normalize());
+
+    let mut mesh = Mesh::sphere(8);
+    for vertex in &mut mesh.vertices {
+        let direction = vertex.normal;
+        let position = direction * radius(direction);
+        let slope = |axis: Vec3| outside(position + axis * 0.01) - outside(position - axis * 0.01);
+        vertex.position = position;
+        vertex.normal = Vec3::new(slope(Vec3::X), slope(Vec3::Y), slope(Vec3::Z)).normalize();
+    }
+    mesh
+}
+
+/// Un nombre entre 0 et 1, toujours le même pour un même `seed`.
+fn random(seed: u32) -> f32 {
+    let mut bits = seed.wrapping_add(1).wrapping_mul(0x9E37_79B9);
+    bits = (bits ^ (bits >> 16)).wrapping_mul(0x85EB_CA6B);
+    bits = (bits ^ (bits >> 13)).wrapping_mul(0xC2B2_AE35);
+    (bits ^ (bits >> 16)) as f32 / u32::MAX as f32
+}
+
+/// Écrit chaque seconde le temps moyen d'une image.
+struct FrameCounter {
+    start: Instant,
+    frames: u32,
+}
+
+impl FrameCounter {
+    fn new() -> Self {
+        Self { start: Instant::now(), frames: 0 }
+    }
+
+    fn count(&mut self) {
+        self.frames += 1;
+        let elapsed = self.start.elapsed();
+        if elapsed >= Duration::from_secs(1) {
+            info!("{:.2} ms par image", elapsed.as_secs_f64() * 1000.0 / f64::from(self.frames));
+            *self = Self::new();
+        }
+    }
+}
+
+impl GameState for Ring {
+    fn input(&mut self, frame: &FrameContext, commands: &mut GameStateCommands) -> Result<(), GameError> {
+        if frame.input.is_key_pressed(KeyCode::Escape) {
+            commands.clear();
+        }
+        self.controller.update(&mut self.cameras, &frame.input, frame.elapsed);
+        self.counter.count();
+        Ok(())
+    }
+
+    fn build_view(&mut self, interpolation: f32, view: &mut SceneView) -> Result<(), GameError> {
+        view.cameras = self.cameras.clone();
+        self.scene.build_view(interpolation, view);
+        Ok(())
+    }
+}
+
+fn main() -> Result<(), ErrorReport> {
+    tracing_subscriber::fmt().init();
+
+    let enable_indirect_draw = env::args().nth(1).as_deref() != Some("direct");
+    info!("Dessin {}", if enable_indirect_draw { "indirect, si le GPU le permet" } else { "direct" });
+    let config = EngineConfig {
+        window: WindowConfig { title: "Oxydoras : dessin indirect".to_string(), width: 1280, height: 720, ..Default::default() },
+        // Sans attendre l'écran, pour voir le vrai temps d'une image.
+        renderer: RendererConfig { enable_indirect_draw, enable_vsync: false, ..Default::default() },
+    };
+    let (meshes, updates) = Meshes::new();
+    Application::new(config, Box::new(Ring::new(&meshes)?), |context| Ok(Box::new(ObjectsRenderer::new(context, updates)?))).run()?;
+    Ok(())
+}

@@ -130,7 +130,7 @@ fn create_context(window: &Window, config: &EngineConfig) -> Result<Context, Cor
         application_name: &application_name,
         application_version: 1,
         surface_extensions: &[VkName::new(KHR_WIN32_SURFACE_NAME)],
-        device: DeviceDescription::default(),
+        device: DeviceDescription { prefer_draw_indirect: config.renderer.enable_indirect_draw, ..Default::default() },
         debugger: create_debugger(&vulkan, config)?,
     };
     Ok(Context::new(&vulkan, &description, |instance| create_surface(instance, &handle))?)
