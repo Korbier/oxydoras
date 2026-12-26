@@ -51,7 +51,7 @@ L'ordre des fiches n'est pas celui du code. Chaque jalon ci-dessous donne quelqu
 | --- | --- | --- | --- | --- |
 | **J1. Le squelette** (fait) | Crate `oxydoras-core`, erreurs, fenêtre, boucle, `Renderer` repris de l'exemple `001` | 01, 02, 06 | Le triangle, mais en 30 lignes | M |
 | **J2. Un monde en 3D** (fait) | Profondeur, caméra, entrées, données par frame | 03, 06 | Un cube, une caméra libre | M |
-| **J3. Une scène** | bevy_ecs, hiérarchie, snapshot | 04, 05 | Un système solaire de cubes | M |
+| **J3. Une scène** (fait) | bevy_ecs, hiérarchie, snapshot | 04, 05 | Un système solaire de cubes | M |
 | **J4. Des objets** | Handles, géométrie partagée, matériaux, bindless | 07 | Plusieurs meshes texturés | L |
 | **J5. Un tableau de bord** | imgui, mesures de temps | 12, 15 | Des panneaux de réglage | M |
 | **J6. La lumière** | Blinn-Phong, plusieurs lumières | 10 | Une scène éclairée | S |
