@@ -8,7 +8,7 @@ Que le jeu demande « le joueur vient-il de sauter ? », sans connaître winit n
 
 ## Ce qu'on a déjà
 
-Rien dans le moteur. L'exemple `001` ignore les entrées.
+L'état brut existe depuis le 26 décembre 2026 : [`oxydoras-core/src/input`](../../oxydoras-core/src/input/mod.rs). Il suit l'ancien moteur plutôt que les extraits de cette fiche : une `InputView` figée par frame, lue par l'état de jeu dans `input`, et jamais dans la mise à jour à pas fixe. Le [problème du pas fixe](#le-problème-du-pas-fixe) ne se pose alors plus. Restent les actions et la capture par imgui.
 
 ## Deux niveaux
 
