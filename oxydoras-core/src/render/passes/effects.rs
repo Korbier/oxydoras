@@ -1,7 +1,15 @@
 use oxydoras_vulkan::errors::vk_error::VkError;
+use oxydoras_vulkan::toolkit::pipeline::PipelineDescription;
 use crate::render::RenderContext;
 use crate::render::graph::GraphImage;
 use crate::render::passes::FullScreenPass;
+use crate::render::passes::full_screen::{FRAGMENT, Settings, VERTEX, VERTEX_SHADER};
+use crate::scene::SceneView;
+
+/// Dans l'ordre de `ToneMapping`, dans `tone_mapping.frag`.
+fn tone_settings(view: &SceneView) -> Settings {
+    [view.tone_mapping.light_factor().to_bits(), view.tone_mapping.curve as u32]
+}
 
 /// Les effets prêts à l'emploi. Leurs shaders sont inclus dans le programme.
 ///
@@ -21,6 +29,33 @@ use crate::render::passes::FullScreenPass;
 /// }
 /// ```
 impl FullScreenPass {
+    /// Affiche une scène en HDR : la lumière, qui peut dépasser 1, revient entre 0 et 1. Le jeu choisit la courbe et l'exposition dans
+    /// [`SceneView::tone_mapping`](crate::scene::SceneView::tone_mapping).
+    ///
+    /// `source` a le format [`HDR_FORMAT`](crate::render::HDR_FORMAT). Se place après la scène, et avant ce qui dessine déjà avec les couleurs de
+    /// l'écran, comme une interface :
+    ///
+    /// ```no_run
+    /// use oxydoras_core::error::GameError;
+    /// use oxydoras_core::render::graph::{GraphImage, RenderGraph};
+    /// use oxydoras_core::render::passes::FullScreenPass;
+    /// use oxydoras_core::render::{HDR_FORMAT, RenderContext};
+    ///
+    /// fn build(context: &RenderContext, graph: &mut RenderGraph) -> Result<(), GameError> {
+    ///     let scene = graph.create_image("scène", HDR_FORMAT);
+    ///     // ... ici, la passe du jeu qui dessine dans `scene`
+    ///     graph.add_pass(FullScreenPass::tone_mapping(context, scene, graph.window())?)?;
+    ///     Ok(())
+    /// }
+    /// ```
+    pub fn tone_mapping(context: &RenderContext, source: GraphImage, target: GraphImage) -> Result<Self, VkError> {
+        let shaders = PipelineDescription {
+            embedded_shaders: &[(VERTEX_SHADER, VERTEX), (include_bytes!("shaders/tone_mapping.frag.spv"), FRAGMENT)],
+            ..Default::default()
+        };
+        Self::with_shaders(context, "tone mapping".to_string(), &shaders, Some(tone_settings), source, target)
+    }
+
     /// Un trait noir autour des objets, comme dans une bande dessinée. Il suit les changements de luminosité : deux objets aussi clairs l'un que
     /// l'autre ne sont pas séparés.
     pub fn outline(context: &RenderContext, source: GraphImage, target: GraphImage) -> Result<Self, VkError> {

@@ -64,12 +64,23 @@ impl Picture {
     }
 }
 
-/// Laisse `play` dessiner autant de frames qu'il veut, puis renvoie les pixels de la dernière, ligne par ligne. `None` sans surface de test.
+/// Comme [`draw_views`], pour un test qui ne change que les objets.
+#[allow(dead_code)]
 pub fn draw_picture<R: Renderer + 'static>(
+    device: DeviceDescription,
+    size: (u32, u32),
+    create: impl FnOnce(&RenderContext, AssetUpdates, Picture) -> Result<R, GameError> + 'static,
+    play: impl FnOnce(&Assets, &mut dyn FnMut(&[ObjectView]) -> Result<(), CoreError>) -> Result<(), CoreError>,
+) -> Result<Option<Vec<[u8; 4]>>, CoreError> {
+    draw_views(device, size, create, |assets, draw| play(assets, &mut |objects| draw(&SceneView { objects: objects.to_vec(), ..Default::default() })))
+}
+
+/// Laisse `play` dessiner autant de frames qu'il veut, puis renvoie les pixels de la dernière, ligne par ligne. `None` sans surface de test.
+pub fn draw_views<R: Renderer + 'static>(
     device: DeviceDescription,
     (width, height): (u32, u32),
     create: impl FnOnce(&RenderContext, AssetUpdates, Picture) -> Result<R, GameError> + 'static,
-    play: impl FnOnce(&Assets, &mut dyn FnMut(&[ObjectView]) -> Result<(), CoreError>) -> Result<(), CoreError>,
+    play: impl FnOnce(&Assets, &mut dyn FnMut(&SceneView) -> Result<(), CoreError>) -> Result<(), CoreError>,
 ) -> Result<Option<Vec<[u8; 4]>>, CoreError> {
     let Some(context) = create_context_with(device)? else { return Ok(None) };
     let instance = context.instance().raw().handle();
@@ -85,7 +96,7 @@ pub fn draw_picture<R: Renderer + 'static>(
         Ok(Box::new(create(context, updates, picture)?))
     };
     let mut presenter = Presenter::new(context, &description, Box::new(create))?;
-    play(&assets, &mut |objects| presenter.draw(width, height, &SceneView { objects: objects.to_vec(), ..Default::default() }))?;
+    play(&assets, &mut |view| presenter.draw(width, height, view))?;
     drop(presenter); // attend le GPU
     assert_no_validation_message();
     Ok(Some(result.read()?.as_chunks::<4>().0.to_vec()))

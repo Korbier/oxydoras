@@ -36,6 +36,12 @@ use oxydoras_vulkan::toolkit::vk::{VkExtent2D, VkFormat};
 use crate::error::GameError;
 use crate::scene::SceneView;
 
+/// Le format d'une image où la lumière peut dépasser 1. Tous les GPU savent dessiner dedans et la lire.
+///
+/// À donner à [`RenderGraph::create_image`](graph::RenderGraph::create_image). Elle ne s'affiche pas telle quelle : une passe
+/// [`tone_mapping`](passes::FullScreenPass::tone_mapping) la ramène entre 0 et 1.
+pub const HDR_FORMAT: VkFormat = VkFormat::VK_FORMAT_R16G16B16A16_SFLOAT;
+
 /// Ce que le jeu dessine.
 ///
 /// Ses objets Vulkan se créent avant lui, avec un [`RenderContext`], et se détruisent avec lui : pas de `setup` ni de `destroy`. Le

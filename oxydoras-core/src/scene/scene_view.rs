@@ -1,7 +1,7 @@
 use glam::Mat4;
 use crate::asset::{Handle, Material};
 use crate::mesh::Mesh;
-use crate::scene::Cameras;
+use crate::scene::{Cameras, ToneMapping};
 
 /// Une photo de la scène : tout ce que le [`Renderer`](crate::render::Renderer) sait du jeu pour dessiner une frame.
 ///
@@ -14,6 +14,9 @@ pub struct SceneView {
 
     /// Ce qu'il y a à dessiner, dans un ordre quelconque. Rempli par [`Scene::build_view`](crate::scene::Scene::build_view).
     pub objects: Vec<ObjectView>,
+
+    /// Comment afficher une scène en HDR.
+    pub tone_mapping: ToneMapping,
 }
 
 /// Un objet à dessiner.

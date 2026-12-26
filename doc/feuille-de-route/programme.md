@@ -14,7 +14,7 @@ J2 : un `GameState` remplit une `SceneView`, que le `Renderer` reçoit avec chaq
 
 J3 : les entités du jeu sont dans une `Scene`, avec bevy_ecs. Elles peuvent avoir un parent et le suivre, et se décrire dans un fichier TOML. Les exemples `004_solar_system` et `005_scene_file` le montrent.
 
-J4, des objets, est fini : voir [plus bas](#j4--des-objets-fait). La suite est J9, [plusieurs passes](#j9--plusieurs-passes-en-cours), avant J5 et son tableau de bord.
+J4, des objets, est fini : voir [plus bas](#j4--des-objets-fait). J9, [plusieurs passes](#j9--plusieurs-passes-fait), a été avancé et il est fini aussi. La suite est J5, le tableau de bord.
 
 ## J2 : un monde en 3D (fait)
 
@@ -87,24 +87,26 @@ Quatre morceaux, chacun dans sa PR, avec ses tests.
 
 **Libérer un mesh.** Décidé par Stéphane le 26 décembre 2026 : à la main, avec `Meshes::remove`, comme `unload_mesh` dans l'ancien moteur. Un handle reste ainsi un simple numéro, qui se copie.
 
-## J9 : plusieurs passes (en cours)
+## J9 : plusieurs passes (fait)
 
 Avancé avant J5 par Stéphane le 26 décembre 2026 : imgui devient une passe de plus, au lieu d'être branché à la main puis déplacé. Les jalons gardent leur numéro, seul l'ordre change.
 
 | Morceau | Ce qu'on ajoute | Repris de l'ancien moteur | Ce qui change |
 | --- | --- | --- | --- |
 | **1. Le render graph** (fait) | `RenderGraph`, le trait `Pass`, les images temporaires, `FullScreenPass` avec ses effets `outline` et `old_photo`, et l'exemple `010_render_graph` | Passes en objets, lectures et écritures déclarées, `RenderGraphRegistry` | Pas de tri. Le graphe appelle lui-même `begin_rendering` |
-| **2. HDR et tone mapping** | Une scène en HDR, et la passe qui la ramène à l'écran | | |
+| **2. HDR et tone mapping** (fait) | `HDR_FORMAT`, `FullScreenPass::tone_mapping`, `SceneView::tone_mapping` et l'exemple `011_hdr` | Rien : il n'avait pas de HDR | La lumière peut dépasser 1 sans être coupée |
 
 **La forme des passes.** Décidé par Stéphane le 26 décembre 2026 : des objets `Pass`, exécutés dans l'ordre où ils sont ajoutés. Le but est que core propose des passes réutilisables d'un projet à l'autre : interface de débogage, HDR, etc.
 
 **Ce que les passes se partagent.** L'ancien `PassContext` contenait tous les services, et chaque passe dépendait de tous. Ici, le jeu choisit un type `S`, avec ses meshes et ses textures, et chaque passe le reçoit. Une passe du moteur accepte n'importe quel `S` : elle ne peut rien supposer du jeu.
 
+**La courbe du tone mapping.** Décidé par Stéphane le 26 décembre 2026 : core propose les trois, Reinhard, ACES et Neutral, et chaque jeu choisit. Le choix et l'exposition sont dans la `SceneView`, pour que le jeu puisse les changer en cours de partie. Neutral sert quand le jeu ne choisit rien.
+
 ## Ensuite
 
 | Jalon | Ce que l'ancien moteur apporte | Ce qui est à écrire ou à revoir |
 | --- | --- | --- |
-| **J9. Plusieurs passes** (en cours) | Render graph, barrières calculées | HDR et tone mapping |
+| **J9. Plusieurs passes** (fait) | Render graph, barrières calculées | HDR et tone mapping |
 | **J5. Un tableau de bord** | Passe imgui, inspecteurs, mesures de temps | La capture des entrées, le texte tapé, le coût des statistiques |
 | **J6. La lumière** | Blinn-Phong, trois sortes de lumières, normal maps | Peu de chose |
 | **J7. De vrais modèles** | Lecture glTF, mipmaps sur le CPU | Les `.glb` et les images embarquées |

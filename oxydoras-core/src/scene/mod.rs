@@ -15,6 +15,7 @@ mod hierarchy;
 mod projection;
 mod scene_file;
 mod scene_view;
+mod tone_mapping;
 mod transform;
 
 pub use appearance::{Appearance, Hidden};
@@ -25,6 +26,7 @@ pub use hierarchy::WorldTransforms;
 pub use projection::Projection;
 pub use scene_file::{SceneFile, SceneProblem, SpawnedScene};
 pub use scene_view::{ObjectView, SceneView};
+pub use tone_mapping::{ToneCurve, ToneMapping};
 pub use transform::{PreviousTransform, RenderMatrix, Transform};
 
 use std::time::Duration;

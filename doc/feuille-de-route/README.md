@@ -53,7 +53,7 @@ L'ordre des fiches n'est pas celui du code. Chaque jalon ci-dessous donne quelqu
 | **J2. Un monde en 3D** (fait) | Profondeur, caméra, entrées, données par frame | 03, 06 | Un cube, une caméra libre | M |
 | **J3. Une scène** (fait) | bevy_ecs, hiérarchie, snapshot | 04, 05 | Un système solaire de cubes | M |
 | **J4. Des objets** (fait) | Handles, géométrie partagée, matériaux, bindless | 07 | Plusieurs meshes texturés | L |
-| **J9. Plusieurs passes** (en cours) | Render graph, HDR, tone mapping | 11 | Une image mieux exposée | L |
+| **J9. Plusieurs passes** (fait) | Render graph, HDR, tone mapping | 11 | Une image mieux exposée | L |
 | **J5. Un tableau de bord** | imgui, mesures de temps | 12, 15 | Des panneaux de réglage | M |
 | **J6. La lumière** | Blinn-Phong, plusieurs lumières | 10 | Une scène éclairée | S |
 | **J7. De vrais modèles** | glTF sans animation, chargement bloquant | 09 | Un modèle du dépôt Khronos | L |
@@ -73,9 +73,9 @@ Relevé dans le code de `main`. Rien ne bloque avant J4 : ces ajouts se font au 
 | Ajout | Où | Pour | Quand |
 | --- | --- | --- | --- |
 | Wrapper pour les *query pools* (le binding a déjà les fonctions) | wrappers, toolkit | Mesurer le temps du GPU : [fiche 15](15-ensuite.md) | J5 |
-| `vkCmdBeginDebugUtilsLabelEXT`, `vkSetDebugUtilsObjectNameEXT` | binding, toolkit | Lire une capture RenderDoc, situer une erreur de validation | J5 ou J9 |
+| `vkCmdBeginDebugUtilsLabelEXT`, `vkSetDebugUtilsObjectNameEXT` | binding, toolkit | Lire une capture RenderDoc, situer une erreur de validation | J5 |
 | `texture_compression_bc` dans `DeviceDescription` | toolkit | Textures BC7 : [fiche 08](08-streaming.md) | après J8 |
-| `vkGetPhysicalDeviceFormatProperties` | binding, `PhysicalDevice` | Savoir si un format convient à un usage | J9 |
+| `vkGetPhysicalDeviceFormatProperties` | binding, `PhysicalDevice` | Savoir si un format convient à un usage | Quand on voudra un format HDR plus léger |
 | Compute : `vkCreateComputePipelines`, `vkCmdDispatch`, étape compute dans `layout_usage` | les trois couches | Culling et skinning par le GPU | après J11 |
 | `vkCmdDrawIndexedIndirectCount` et son option | les trois couches | Le GPU choisit combien d'objets dessiner | après J11 |
 | Lignes et fil de fer (`topology`, `polygon_mode`) | `PipelineDescription` | Dessiner des repères de débogage | au besoin |
