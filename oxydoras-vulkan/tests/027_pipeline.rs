@@ -44,7 +44,7 @@ const PIXEL_ORANGE: [u8; 4] = [255, 51, 0, 255];
 const PIXEL_GREEN: [u8; 4] = [0, 255, 0, 255];
 const PIXEL_BACKGROUND: [u8; 4] = [0, 0, 255, 255];
 
-/// Un triangle à dessiner : son pipeline, son premier sommet, sa couleur et sa profondeur, de 0 (tout près) à 1 (au loin).
+/// Un triangle à dessiner : son pipeline, son premier sommet, sa couleur et sa profondeur, de 1 (tout près) à 0 (au loin).
 type Draw<'a> = (&'a Pipeline, u32, [f32; 3], f32);
 
 #[test]
@@ -54,15 +54,15 @@ fn the_nearest_hides_the_farthest() -> Result<(), VkError> {
     let opaque = create_pipeline(&context, &layout, &PipelineDescription::default())?;
     let no_depth_write = create_pipeline(&context, &layout, &PipelineDescription { depth_write_enable: false, ..Default::default() })?;
 
-    let center = draw(&context, &layout, &[(&opaque, FRONT, ORANGE, 0.25), (&opaque, FRONT, GREEN, 0.75)])?;
+    let center = draw(&context, &layout, &[(&opaque, FRONT, ORANGE, 0.75), (&opaque, FRONT, GREEN, 0.25)])?;
     assert_eq!(center, PIXEL_ORANGE, "le second triangle est derrière le premier");
 
     // Le premier triangle n'a pas laissé sa profondeur : rien n'arrête le second.
-    let center = draw(&context, &layout, &[(&no_depth_write, FRONT, ORANGE, 0.25), (&opaque, FRONT, GREEN, 0.75)])?;
+    let center = draw(&context, &layout, &[(&no_depth_write, FRONT, ORANGE, 0.75), (&opaque, FRONT, GREEN, 0.25)])?;
     assert_eq!(center, PIXEL_GREEN, "le premier triangle ne cache rien");
 
     // Mais il respecte celle des autres.
-    let center = draw(&context, &layout, &[(&opaque, FRONT, ORANGE, 0.25), (&no_depth_write, FRONT, GREEN, 0.75)])?;
+    let center = draw(&context, &layout, &[(&opaque, FRONT, ORANGE, 0.75), (&no_depth_write, FRONT, GREEN, 0.25)])?;
     assert_eq!(center, PIXEL_ORANGE, "le second triangle est derrière le premier");
     Ok(())
 }

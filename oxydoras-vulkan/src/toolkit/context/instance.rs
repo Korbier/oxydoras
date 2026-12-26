@@ -20,8 +20,8 @@ pub struct InstanceDescription<'a> {
     pub extensions: &'a [VkName<'a>],
 
     /// Pendant le développement, `Some(DebuggerDescription::default())` active les validation layers et envoie leurs messages à
-    /// `tracing`. Il leur faut le SDK Vulkan : laisser `None` dans un programme distribué, sinon il ne démarre que sur les PC
-    /// qui l'ont.
+    /// `tracing`. Il leur faut le SDK Vulkan : laisser `None` dans un programme distribué, ou vérifier avec
+    /// [`Instance::has_validation_layers`], sinon il ne démarre que sur les PC qui l'ont.
     pub debugger: Option<DebuggerDescription>,
 }
 
@@ -61,6 +61,11 @@ impl Instance {
         let raw_debugger = description.debugger.as_ref().map(|debugger| RawDebugger::new(&raw_instance, debugger)).transpose()?;
 
         Ok(Self { raw_debugger, raw_instance })
+    }
+
+    /// Les validation layers sont-elles installées ? Sinon, `new` échoue quand `debugger` est demandé.
+    pub fn has_validation_layers(vk_vulkan: &VkVulkan) -> Result<bool, VkError> {
+        Ok(vk_vulkan.v1_0().vk_enumerate_instance_layer_properties()?.iter().any(|layer| layer.name() == LAYER_KHRONOS_VALIDATION_NAME))
     }
 
     pub fn raw(&self) -> &Arc<RawInstance> {

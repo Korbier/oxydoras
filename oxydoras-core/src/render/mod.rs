@@ -21,6 +21,9 @@ use crate::scene::SceneView;
 ///
 /// Ses objets Vulkan se créent avant lui, avec un [`RenderContext`], et se détruisent avec lui : pas de `setup` ni de `destroy`. Le
 /// moteur attend que le GPU ait fini avant de le laisser partir.
+///
+/// Seulement à la fin, en revanche : un buffer ou une image remplacés en cours de jeu sont peut-être encore lus par les frames
+/// précédentes. Les garder jusqu'à ce que `frames_in_flight` nouvelles frames soient passées.
 pub trait Renderer {
     /// Enregistre les commandes d'une frame. Le command buffer est déjà ouvert, et le moteur le fermera.
     fn render(&mut self, frame: &RenderFrame) -> Result<(), GameError>;
@@ -62,6 +65,8 @@ pub struct RenderFrame<'a> {
     ///
     /// La passer en `DEPTH_STENCIL_ATTACHMENT_OPTIMAL` à chaque frame, même si elle y est déjà : toutes les frames partagent cette image, et
     /// c'est ce qui les fait attendre leur tour. L'effacer aussi, ce que fait `VkRenderingAttachmentInfo::depth`.
+    ///
+    /// Elle est inversée : 1 tout près, 0 au plus loin. Voir [`Projection::clip_from_view`](crate::scene::Projection::clip_from_view).
     pub depth: &'a Image,
 
     /// La taille de l'image. Elle change avec la fenêtre.

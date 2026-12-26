@@ -49,6 +49,7 @@ unsafe extern "system" fn receive(severity: VkDebugUtilsMessageSeverityFlagBitsE
 #[test]
 fn creates_a_device_and_its_queues() -> Result<(), VkError> {
     let vulkan = load_vulkan();
+    assert!(Instance::has_validation_layers(&vulkan)?, "tous ces tests en ont besoin");
     // SAFETY: `receive` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
     let debugger = unsafe { DebuggerDescription::new(receive) };
     let instance_description = InstanceDescription {

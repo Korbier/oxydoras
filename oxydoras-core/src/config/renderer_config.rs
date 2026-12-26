@@ -5,12 +5,12 @@ use crate::error::CoreError;
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct RendererConfig {
-    /// Active les validation layers, fournies par le SDK Vulkan. Par défaut, seulement dans un programme compilé sans `--release` :
-    /// un joueur n'a pas le SDK, et la création de l'instance échouerait. Un fichier créé pendant le développement contient donc `true` :
-    /// ne pas le livrer avec le jeu.
+    /// Active les validation layers, fournies par le SDK Vulkan. Par défaut, seulement dans un programme compilé sans `--release`.
+    /// Sans le SDK, le moteur l'écrit dans les journaux et continue sans elles.
     pub enable_debugging: bool,
 
-    /// Attend l'écran pour présenter une image. Sinon, le moteur en dessine autant qu'il peut.
+    /// Attend l'écran pour présenter une image. Sinon, le moteur en dessine autant qu'il peut, même devant un menu : utile pour mesurer,
+    /// mais le GPU chauffe pour des images que l'écran ne montre pas.
     pub enable_vsync: bool,
 
     /// Le nombre de frames préparées en même temps, de 1 à [`MAX_FRAMES_IN_FLIGHT`](Self::MAX_FRAMES_IN_FLIGHT). Chacune ajoute de
@@ -20,7 +20,7 @@ pub struct RendererConfig {
 
 impl Default for RendererConfig {
     fn default() -> Self {
-        Self { enable_debugging: cfg!(debug_assertions), enable_vsync: false, frames_in_flight: 3 }
+        Self { enable_debugging: cfg!(debug_assertions), enable_vsync: true, frames_in_flight: 3 }
     }
 }
 

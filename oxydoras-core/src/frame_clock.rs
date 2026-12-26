@@ -45,7 +45,7 @@ impl FrameClock {
 
     /// Le nombre de pas à simuler pour cette frame. `elapsed` est le temps écoulé depuis la précédente.
     pub fn advance(&mut self, elapsed: Duration) -> u32 {
-        let max_lag = self.step * Self::MAX_STEPS_PER_FRAME;
+        let max_lag = self.max_elapsed();
         self.accumulator += elapsed;
         if self.accumulator > max_lag {
             trace!("Frame trop longue ({elapsed:.2?}) : retard ramené de {:.2?} à {max_lag:.2?}", self.accumulator);
@@ -58,6 +58,11 @@ impl FrameClock {
             steps += 1;
         }
         steps
+    }
+
+    /// Le temps que la simulation accepte de rattraper en une frame. Au-delà, il est oublié.
+    pub fn max_elapsed(&self) -> Duration {
+        self.step * Self::MAX_STEPS_PER_FRAME
     }
 
     /// La durée d'un pas.

@@ -1,5 +1,5 @@
 use std::time::Duration;
-use crate::error::CoreError;
+use crate::error::{CoreError, keep_first};
 use crate::game_state::game_state_commands::GameStateCommand;
 use crate::game_state::{FrameContext, GameState, GameStateCommands};
 use crate::scene::SceneView;
@@ -59,11 +59,11 @@ impl GameStateManager {
 
     /// Enlève tous les états, du plus haut au plus bas. À appeler quand le jeu se ferme, même après une erreur.
     ///
-    /// Si l'un d'eux échoue, les autres sont enlevés quand même, et la première erreur est renvoyée.
+    /// Si l'un d'eux échoue, les autres sont enlevés quand même, et la première erreur est renvoyée. Les suivantes vont dans les journaux.
     pub fn clear(&mut self) -> Result<(), CoreError> {
         let mut result = Ok(());
         while self.is_running() {
-            result = result.and(self.pop());
+            result = keep_first(result, self.pop());
         }
         result
     }

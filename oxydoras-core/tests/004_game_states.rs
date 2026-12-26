@@ -4,6 +4,7 @@
 
 use std::cell::RefCell;
 use std::error::Error;
+use std::io::{self, Read};
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -210,6 +211,31 @@ fn exits_every_state_when_the_game_closes() {
     assert_eq!(error.source().unwrap().to_string(), "sauvegarde impossible");
     assert_eq!(journal.take(), ["pause exit", "level exit"]);
     assert!(!manager.is_running());
+}
+
+/// Une fonction ne renvoie qu'une erreur : les autres vont dans les journaux.
+#[test]
+fn logs_the_errors_it_cannot_return() {
+    let journal = Journal::default();
+    let level = TestState {
+        input: |journal, commands| {
+            commands.push(Box::new(TestState { on_exit: Err("réseau coupé"), ..TestState::new("pause", journal) }));
+            Ok(())
+        },
+        on_exit: Err("sauvegarde impossible"),
+        ..TestState::new("level", &journal)
+    };
+    let mut manager = GameStateManager::new(Box::new(level)).unwrap();
+    manager.input(&FrameContext::default()).unwrap();
+
+    let (mut reader, writer) = io::pipe().unwrap();
+    let subscriber = tracing_subscriber::fmt().with_writer(move || writer.try_clone().unwrap()).finish();
+    let error = tracing::subscriber::with_default(subscriber, || manager.clear()).unwrap_err();
+    let mut logs = String::new();
+    reader.read_to_string(&mut logs).unwrap();
+
+    assert_eq!(error.source().unwrap().to_string(), "réseau coupé");
+    assert!(logs.contains("ERROR") && logs.contains("sauvegarde impossible"), "{logs}");
 }
 
 #[test]

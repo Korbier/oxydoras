@@ -125,7 +125,7 @@ Vulkan a l'axe Y vers le bas et une profondeur de 0 à 1. Ce passage se fait à 
 ```rust
 /// Une caméra regarde vers -Z, comme dans glTF. `glam::camera::rh::proj::vulkan` vise la profondeur de 0 à 1 et l'axe Y vers le bas de Vulkan.
 pub fn clip_from_world(camera: &GlobalTransform, vertical_fov: f32, aspect_ratio: f32) -> Mat4 {
-    let clip_from_view = glam::camera::rh::proj::vulkan::perspective(vertical_fov, aspect_ratio, 0.1, 1000.0);
+    let clip_from_view = glam::camera::rh::proj::vulkan::perspective(vertical_fov, aspect_ratio, 1000.0, 0.1); // 1 tout près, 0 au loin
     clip_from_view * camera.0.inverse()
 }
 ```

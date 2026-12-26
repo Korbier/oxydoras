@@ -37,13 +37,15 @@ impl Default for VkRenderingAttachmentInfo {
 }
 
 impl VkRenderingAttachmentInfo {
+    /// Efface la profondeur à 0, le plus loin : elle est inversée dans tout le projet, 1 étant au plus près. Voir
+    /// `PipelineDescription::rendering_depth_attachment_format`.
     pub fn depth(view_handle: VkNonDispatchableHandle) -> VkRenderingAttachmentInfo {
         VkRenderingAttachmentInfo {
             image_view: view_handle,
             image_layout: VkImageLayout::VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
             load_op: VkAttachmentLoadOp::VK_ATTACHMENT_LOAD_OP_CLEAR,
             store_op: VkAttachmentStoreOp::VK_ATTACHMENT_STORE_OP_STORE,
-            clear_value: VkClearValue { depth_stencil: VkClearDepthStencilValue { depth: 1.0, stencil: 0 } },
+            clear_value: VkClearValue { depth_stencil: VkClearDepthStencilValue { depth: 0.0, stencil: 0 } },
             ..Default::default()
         }
     }

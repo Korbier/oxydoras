@@ -32,9 +32,9 @@ const SHADERS: [(&str, VkShaderStageFlags); 2] = [
 const TRIANGLE: [[f32; 2]; 3] = [[-1.0, -1.0], [0.0, 1.0], [1.0, -1.0]];
 const FORMAT: VkFormat = VkFormat::VK_FORMAT_R8G8B8A8_UNORM;
 
-/// Une couleur, puis une profondeur : 0 tout près, 1 au plus loin.
-const NEAR_RED: [f32; 4] = [1.0, 0.0, 0.0, 0.25];
-const FAR_GREEN: [f32; 4] = [0.0, 1.0, 0.0, 0.75];
+/// Une couleur, puis une profondeur : 1 tout près, 0 au plus loin.
+const NEAR_RED: [f32; 4] = [1.0, 0.0, 0.0, 0.75];
+const FAR_GREEN: [f32; 4] = [0.0, 1.0, 0.0, 0.25];
 
 /// La plus grande image de ces tests.
 const MAX_SIZE: u64 = 128 * 96 * 4;

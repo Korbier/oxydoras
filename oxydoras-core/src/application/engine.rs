@@ -1,4 +1,4 @@
-use std::ffi::c_void;
+use std::ffi::{CString, c_void};
 use std::time::{Duration, Instant};
 use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::toolkit::context::device::DeviceDescription;
@@ -6,6 +6,7 @@ use oxydoras_vulkan::toolkit::context::instance::{DebuggerDescription, Instance}
 use oxydoras_vulkan::toolkit::context::surface::Surface;
 use oxydoras_vulkan::toolkit::context::{Context, ContextDescription};
 use oxydoras_vulkan::toolkit::vk::{KHR_WIN32_SURFACE_NAME, VkLibrary, VkName, VkVulkan};
+use tracing::warn;
 use winit::dpi::PhysicalSize;
 use winit::event_loop::ActiveEventLoop;
 use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle, Win32WindowHandle};
@@ -34,8 +35,8 @@ pub(super) struct Engine {
 }
 
 impl Engine {
-    pub(super) fn new(event_loop: &ActiveEventLoop, config: &EngineConfig, initial_state: Box<dyn GameState>, create_renderer: CreateRenderer) -> Result<Self, CoreError> {
-        let window = create_window(event_loop, &config.window)?;
+    /// La fenêtre ne doit pas être réduite : Vulkan refuse de préparer des images sans surface.
+    pub(super) fn new(window: Window, config: &EngineConfig, initial_state: Box<dyn GameState>, create_renderer: CreateRenderer) -> Result<Self, CoreError> {
         let context = create_context(&window, config)?;
 
         let size = window.inner_size();
@@ -64,7 +65,7 @@ impl Engine {
     pub(super) fn run_frame(&mut self) -> Result<bool, CoreError> {
         // Fenêtre réduite : le jeu s'arrête aussi, et `window_resized` le relance.
         let size = self.window.inner_size();
-        if size.width == 0 || size.height == 0 {
+        if is_minimized(&self.window) {
             self.last_frame = None;
             return Ok(true);
         }
@@ -73,7 +74,9 @@ impl Engine {
         let elapsed = self.last_frame.map_or(Duration::ZERO, |last_frame| now - last_frame);
         self.last_frame = Some(now);
 
-        self.states.input(&FrameContext { index: self.frame_index, elapsed, input: self.input.take_view() })?;
+        // La simulation limite elle-même son retard. Ce qui avance à chaque image doit suivre la même règle.
+        let visible_elapsed = elapsed.min(self.clock.max_elapsed());
+        self.states.input(&FrameContext { index: self.frame_index, elapsed: visible_elapsed, input: self.input.take_view() })?;
         for _ in 0..self.clock.advance(elapsed) {
             self.states.update(self.clock.step())?;
         }
@@ -103,7 +106,13 @@ impl Engine {
     }
 }
 
-fn create_window(event_loop: &ActiveEventLoop, config: &WindowConfig) -> Result<Window, CoreError> {
+/// Sous Windows, une fenêtre réduite n'a plus de surface.
+pub(super) fn is_minimized(window: &Window) -> bool {
+    let size = window.inner_size();
+    size.width == 0 || size.height == 0
+}
+
+pub(super) fn create_window(event_loop: &ActiveEventLoop, config: &WindowConfig) -> Result<Window, CoreError> {
     let attributes = Window::default_attributes().with_title(&config.title).with_inner_size(PhysicalSize::new(config.width, config.height)).with_maximized(config.maximized).with_resizable(config.resizable);
     event_loop.create_window(attributes).map_err(|cause| CoreError::WindowCreationError { cause })
 }
@@ -114,15 +123,29 @@ fn create_context(window: &Window, config: &EngineConfig) -> Result<Context, Cor
         return Err(CoreError::WindowSystemNotSupported);
     };
 
+    // Un titre peut contenir un caractère nul, pas un texte de Vulkan.
+    let application_name = CString::new(config.window.title.replace('\0', "")).unwrap_or_default();
     let vulkan = VkVulkan::new(VkLibrary::system().map_err(VkError::from)?).map_err(VkError::from)?;
     let description = ContextDescription {
-        application_name: c"oxydoras",
+        application_name: &application_name,
         application_version: 1,
         surface_extensions: &[VkName::new(KHR_WIN32_SURFACE_NAME)],
         device: DeviceDescription::default(),
-        debugger: config.renderer.enable_debugging.then(DebuggerDescription::default),
+        debugger: create_debugger(&vulkan, config)?,
     };
     Ok(Context::new(&vulkan, &description, |instance| create_surface(instance, &handle))?)
+}
+
+/// Sans le SDK Vulkan, le jeu démarre quand même : un fichier de configuration écrit pendant le développement peut arriver chez un joueur.
+fn create_debugger(vulkan: &VkVulkan, config: &EngineConfig) -> Result<Option<DebuggerDescription>, VkError> {
+    if !config.renderer.enable_debugging {
+        return Ok(None);
+    }
+    if !Instance::has_validation_layers(vulkan)? {
+        warn!("`renderer.enable_debugging` est ignoré : les validation layers sont absentes. Elles viennent avec le SDK Vulkan.");
+        return Ok(None);
+    }
+    Ok(Some(DebuggerDescription::default()))
 }
 
 /// La surface relie Vulkan à la fenêtre Windows.

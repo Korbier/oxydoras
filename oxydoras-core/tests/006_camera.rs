@@ -15,7 +15,7 @@ fn assert_near(actual: Vec3, expected: Vec3) {
     assert!(actual.abs_diff_eq(expected, 1e-4), "{actual} au lieu de {expected}");
 }
 
-/// La place d'un point à l'écran, de -1 à 1 : x vers la droite, y vers le bas, puis la profondeur, de 0 à 1.
+/// La place d'un point à l'écran, de -1 à 1 : x vers la droite, y vers le bas, puis la profondeur, de 1 (tout près) à 0 (au loin).
 fn project(camera: &Camera, point: Vec3) -> Vec3 {
     camera.clip_from_world(ASPECT_RATIO).project_point3(point)
 }
@@ -31,9 +31,18 @@ fn projects_the_world_onto_the_screen() {
     // Y monte dans le monde, et descend dans Vulkan : le haut de l'image est à -1.
     assert_near(project(&camera, Vec3::new(0.0, 10.0, 0.0)).truncate().extend(0.0), Vec3::NEG_Y);
 
-    // La profondeur va de 0, au plus près, à 1, au plus loin.
-    assert_near(project(&camera, Vec3::new(0.0, 0.0, 9.0)), Vec3::ZERO);
-    assert_near(project(&camera, Vec3::new(0.0, 0.0, -90.0)), Vec3::Z);
+    // La profondeur est inversée : 1 au plus près, 0 au plus loin.
+    assert_near(project(&camera, Vec3::new(0.0, 0.0, 9.0)), Vec3::Z);
+    assert_near(project(&camera, Vec3::new(0.0, 0.0, -90.0)), Vec3::ZERO);
+}
+
+#[test]
+fn tells_apart_two_distant_surfaces() {
+    let camera = Camera::default();
+    for distance in [10.0, 100.0, 500.0, 900.0] {
+        let depth = |distance: f32| project(&camera, Vec3::NEG_Z * distance).z;
+        assert!(depth(distance) > depth(distance + 0.001), "à {distance} m, un millimètre suffit");
+    }
 }
 
 #[test]

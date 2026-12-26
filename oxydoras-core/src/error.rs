@@ -1,9 +1,11 @@
-use std::fmt::{Display, Formatter};
+use std::error::Error;
+use std::fmt::{Debug, Display, Formatter};
 use std::path::PathBuf;
 use oxydoras_vulkan::errors::vk_error::VkError;
+use tracing::error;
 
 /// L'erreur du code du jeu : états et rendu. Le jeu a ses propres erreurs, que le moteur ne connaît pas : `?` les accepte toutes.
-pub type GameError = Box<dyn std::error::Error>;
+pub type GameError = Box<dyn Error>;
 
 /// Ce qui peut mal tourner dans le moteur. Une variante par problème, avec de quoi le comprendre : pas de variante fourre-tout qui
 /// ne garderait qu'un texte.
@@ -79,8 +81,8 @@ impl From<GameError> for CoreError {
     }
 }
 
-impl std::error::Error for CoreError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl Error for CoreError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
             // Le message est déjà celui de `error` : on passe directement à sa propre cause.
             CoreError::Vulkan(error) => error.source(),
@@ -92,5 +94,62 @@ impl std::error::Error for CoreError {
             CoreError::WindowCreationError { cause } => Some(cause),
             CoreError::ConfigInvalidValue { .. } | CoreError::WindowSystemNotSupported => None,
         }
+    }
+}
+
+/// Une erreur à montrer à quelqu'un : son message, puis chacune de ses causes.
+///
+/// Quand `main` renvoie une erreur, Rust affiche sa forme `Debug`, prévue pour le développeur. Celle-ci donne le même texte dans les deux
+/// formes :
+///
+/// ```no_run
+/// use oxydoras_core::config::EngineConfig;
+/// use oxydoras_core::error::ErrorReport;
+///
+/// fn main() -> Result<(), ErrorReport> {
+///     let config = EngineConfig::load("config.toml")?; // `?` convertit l'erreur
+///     Ok(())
+/// }
+/// ```
+///
+/// ```text
+/// Error: [Config] lecture ou écriture impossible : config.toml
+///   cause : No such file or directory (os error 2)
+/// ```
+pub struct ErrorReport(CoreError);
+
+impl<E: Into<CoreError>> From<E> for ErrorReport {
+    fn from(error: E) -> Self {
+        Self(error.into())
+    }
+}
+
+impl Display for ErrorReport {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.0)?;
+        let mut cause = self.0.source();
+        while let Some(error) = cause {
+            write!(f, "\n  cause : {error}")?;
+            cause = error.source();
+        }
+        Ok(())
+    }
+}
+
+impl Debug for ErrorReport {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        Display::fmt(self, f)
+    }
+}
+
+/// Garde la première erreur, la plus utile : les suivantes en découlent souvent. Une fonction n'en renvoie qu'une, donc la seconde va dans
+/// les journaux.
+pub(crate) fn keep_first(first: Result<(), CoreError>, second: Result<(), CoreError>) -> Result<(), CoreError> {
+    match (first, second) {
+        (Err(first), Err(second)) => {
+            error!("une autre erreur a suivi : {}", ErrorReport(second));
+            Err(first)
+        }
+        (first, second) => first.and(second),
     }
 }

@@ -54,6 +54,9 @@ pub struct FrameContext {
     pub index: u64,
 
     /// Le temps écoulé depuis la frame précédente, pour ce qui avance à chaque image, comme une caméra.
+    ///
+    /// Après un long blocage, comme un chargement, il est ramené à ce que la simulation rattrape, soit 83 ms : une caméra ne traverse pas un
+    /// mur d'un seul coup.
     pub elapsed: Duration,
 
     pub input: InputView,

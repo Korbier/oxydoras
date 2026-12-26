@@ -30,6 +30,9 @@ fn gives_up_catching_up_after_a_long_freeze() {
     let mut clock = FrameClock::new(STEP);
     assert_eq!(clock.advance(Duration::from_secs(60)), FrameClock::MAX_STEPS_PER_FRAME);
 
+    // Ce qui avance à chaque image doit suivre la même limite : le moteur l'applique à `FrameContext::elapsed`.
+    assert_eq!(clock.max_elapsed(), STEP * FrameClock::MAX_STEPS_PER_FRAME);
+
     // Le retard est oublié, pas reporté sur la frame suivante.
     assert_eq!(clock.advance(STEP), 1);
 }

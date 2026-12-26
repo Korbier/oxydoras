@@ -49,8 +49,9 @@ fn creates_a_missing_file_once() {
 
     // Le fichier existe maintenant : il est lu, et plus jamais remplacé.
     let mut config = EngineConfig::load(&path).unwrap();
-    config.renderer.enable_vsync = true;
+    config.renderer.enable_vsync = false;
     config.save(&path).unwrap();
+    assert!(!path.with_extension("toml.tmp").exists(), "le fichier intermédiaire a pris la place de l'ancien");
     assert_eq!(EngineConfig::load_or_create(&path).unwrap(), config);
 }
 
@@ -88,6 +89,7 @@ fn rejects_unusable_values() {
     for (name, content, expected) in [
         ("width.toml", "[window]\nwidth = 0\n", "window.width"),
         ("height.toml", "[window]\nheight = 0\n", "window.height"),
+        ("huge.toml", "[window]\nwidth = 100000\n", "window.width"),
         ("no_frame.toml", "[renderer]\nframes_in_flight = 0\n", "renderer.frames_in_flight"),
         ("many_frames.toml", "[renderer]\nframes_in_flight = 5\n", "renderer.frames_in_flight"),
     ] {
@@ -104,4 +106,15 @@ fn does_not_save_unusable_values() {
 
     assert!(matches!(config.save(&path), Err(CoreError::ConfigInvalidValue { .. })));
     assert!(!path.exists());
+}
+
+#[test]
+fn keeps_the_old_file_when_saving_fails() {
+    // Un dossier porte déjà le nom du fichier intermédiaire : l'écriture échoue.
+    let path = temporary_path("unwritable.toml");
+    fs::write(&path, "[window]\nwidth = 800\n").unwrap();
+    fs::create_dir_all(path.with_extension("toml.tmp")).unwrap();
+
+    assert!(matches!(EngineConfig::default().save(&path), Err(CoreError::ConfigFileError { .. })));
+    assert_eq!(EngineConfig::load(&path).unwrap().window.width, 800);
 }
