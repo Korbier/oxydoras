@@ -6,8 +6,8 @@ De petits programmes complets, pour apprendre à se servir du moteur. Chacun ouv
 | --- | --- | --- |
 | `000_triangle_binding` | binding | Un triangle avec les fonctions de Vulkan seules, pour voir tout ce que le moteur fait à ta place |
 | `001_triangle_toolkit` | toolkit | Un triangle avec `Context`, `SwapChain` et `Pipeline` : deux frames en vol, `acquire`, `submit`, `present`, changement de taille et fenêtre réduite |
-| `002_triangle_core` | core | Le même triangle avec `Application` : il reste à écrire un `GameState`, que la touche Échap ferme, et un `Renderer` |
-| `003_cubes` | core | Un monde en 3D : une caméra libre, sa matrice envoyée au shader à chaque frame, la profondeur, et 49 cubes en un seul appel |
+| `002_triangle_core` | core | Le même triangle avec `Application` : il reste à écrire un `GameState`, que la touche Échap ferme, et un `Renderer`. La forme vient de `Mesh::triangle` |
+| `003_cubes` | core | Un monde en 3D : une caméra libre, sa matrice envoyée au shader à chaque frame, la profondeur, et 49 fois `Mesh::cube` en un seul appel |
 
 Les numéros vont du plus simple au plus évolué. Pour écrire ton propre programme, pars du dernier. La [documentation d'`oxydoras-vulkan`](../doc/oxydoras-vulkan/README.md) explique chaque objet.
 

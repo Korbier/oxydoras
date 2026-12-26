@@ -2,6 +2,7 @@ use std::mem::offset_of;
 use std::path::Path;
 
 use oxydoras_core::error::GameError;
+use oxydoras_core::mesh::{Mesh, Vertex};
 use oxydoras_core::render::{RenderContext, RenderFrame, Renderer};
 use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::toolkit::buffer::{Buffer, BufferDescription};
@@ -11,20 +12,7 @@ use oxydoras_vulkan::toolkit::pipeline::pipeline_layout::{PipelineLayout, Pipeli
 use oxydoras_vulkan::toolkit::pipeline::{Pipeline, PipelineDescription};
 use oxydoras_vulkan::toolkit::vk::{VkBufferUsageFlags, VkFormat, VkImageLayout, VkIndexType, VkRenderingAttachmentInfo, VkShaderStageFlags, VkVertexInputAttributeDescription, VkVertexInputBindingDescription, VkVertexInputRate};
 
-/// Même disposition que les entrées de `shaders/triangle.vert`.
-#[repr(C)]
-#[derive(Clone, Copy)]
-struct Vertex {
-    position: [f32; 2],
-    color: [f32; 3],
-}
-
 const BACKGROUND: [f32; 4] = [0.02, 0.02, 0.05, 1.0];
-
-// Dans Vulkan, y vaut -1 en haut et 1 en bas. Les sommets tournent dans le sens inverse des aiguilles d'une montre : c'est la face
-// avant, et `Pipeline` ne dessine pas l'autre.
-const VERTICES: [Vertex; 3] = [Vertex { position: [0.0, -0.5], color: [1.0, 0.0, 0.0] }, Vertex { position: [-0.5, 0.5], color: [0.0, 1.0, 0.0] }, Vertex { position: [0.5, 0.5], color: [0.0, 0.0, 1.0] }];
-const INDICES: [u16; 3] = [0, 1, 2];
 
 /// Lus au démarrage du programme, dans le dossier de l'exemple.
 const SHADERS: [(&str, VkShaderStageFlags); 2] = [
@@ -36,14 +24,17 @@ const SHADERS: [(&str, VkShaderStageFlags); 2] = [
 pub struct TriangleRenderer {
     vertices: Buffer,
     indices: Buffer,
+    index_count: u32,
     pipeline: Pipeline,
 }
 
 impl TriangleRenderer {
     pub fn new(context: &RenderContext) -> Result<Self, VkError> {
+        let mesh = Mesh::triangle();
         Ok(Self {
-            vertices: create_buffer(context.device, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, &VERTICES)?,
-            indices: create_buffer(context.device, VkBufferUsageFlags::VK_BUFFER_USAGE_INDEX_BUFFER_BIT, &INDICES)?,
+            vertices: create_buffer(context.device, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, &mesh.vertices)?,
+            indices: create_buffer(context.device, VkBufferUsageFlags::VK_BUFFER_USAGE_INDEX_BUFFER_BIT, &mesh.indices)?,
+            index_count: mesh.indices.len() as u32,
             pipeline: create_pipeline(context.device, context.format)?,
         })
     }
@@ -58,8 +49,8 @@ impl Renderer for TriangleRenderer {
         commands.bind_graphic_pipeline(&self.pipeline);
         commands.set_viewport_and_scissor(size);
         commands.bind_vertex_buffers(0, &[(&self.vertices, 0)]);
-        commands.bind_index_buffer(&self.indices, 0, VkIndexType::VK_INDEX_TYPE_UINT16);
-        commands.draw_indexed(INDICES.len() as u32, 1, 0, 0, 0);
+        commands.bind_index_buffer(&self.indices, 0, VkIndexType::VK_INDEX_TYPE_UINT32);
+        commands.draw_indexed(self.index_count, 1, 0, 0, 0);
         commands.end_rendering();
         Ok(())
     }
@@ -79,12 +70,9 @@ fn create_pipeline(device: &Device, format: VkFormat) -> Result<Pipeline, VkErro
 
     let description = PipelineDescription {
         shaders: &SHADERS.map(|(path, stage)| (Path::new(path), stage)),
-        // Comment lire un `Vertex` dans le vertex buffer.
+        // Comment lire un `Vertex` dans le vertex buffer. Le shader n'a besoin que de sa position.
         vertex_input_binding_description: &[VkVertexInputBindingDescription { binding: 0, stride: size_of::<Vertex>() as u32, input_rate: VkVertexInputRate::VK_VERTEX_INPUT_RATE_VERTEX }],
-        vertex_input_attribute_description: &[
-            VkVertexInputAttributeDescription::new(0, 0, VkFormat::VK_FORMAT_R32G32_SFLOAT, offset_of!(Vertex, position) as u32),
-            VkVertexInputAttributeDescription::new(0, 1, VkFormat::VK_FORMAT_R32G32B32_SFLOAT, offset_of!(Vertex, color) as u32),
-        ],
+        vertex_input_attribute_description: &[VkVertexInputAttributeDescription::new(0, 0, VkFormat::VK_FORMAT_R32G32B32_SFLOAT, offset_of!(Vertex, position) as u32)],
         rendering_color_attachment_formats: &[format],
         ..Default::default()
     };

@@ -71,6 +71,8 @@ pub fn read_primitive(primitive: &gltf::Primitive, buffers: &[gltf::buffer::Data
 }
 ```
 
+`oxydoras-core` a depuis sa propre structure, `mesh::Mesh`, avec les sommets entrelacés (`Vertex`). C'est elle que cette fonction doit remplir, à la place de `MeshData`.
+
 Le `reader` cache la grande variété des formats de stockage : entrelacés ou non, indices sur 8, 16 ou 32 bits, coordonnées compressées. C'est la principale raison d'utiliser ce crate.
 
 `compute_normals` reste à écrire. La spécification demande des normales **plates** quand elles manquent : il faut alors dupliquer les sommets, un par coin de triangle.
