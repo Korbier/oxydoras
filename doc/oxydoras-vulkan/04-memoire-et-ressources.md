@@ -32,7 +32,7 @@ Un buffer et sa mémoire. La description dit sa taille, en octets, et ses usages
 
 ### Remplir un buffer depuis le CPU
 
-`map` rend le buffer accessible, puis `write` y copie des données. Un seul `map` suffit pour toute la vie du buffer.
+`map` rend le buffer accessible, puis `write` y copie des données. `map_and_write` enchaîne les deux. Un seul `map` suffit pour toute la vie du buffer : pour les écritures suivantes, `write` suffit.
 
 ```rust
 use oxydoras_vulkan::errors::vk_error::VkError;
@@ -44,8 +44,7 @@ use oxydoras_vulkan::toolkit::vk::VkBufferUsageFlags;
 /// `T` est un type simple, en `#[repr(C)]` et sans octets de remplissage si un shader le lit.
 fn create_filled_buffer<T: Copy>(device: &Device, usage: VkBufferUsageFlags, content: &[T]) -> Result<Buffer, VkError> {
     let mut buffer = Buffer::new(device, &BufferDescription::new(size_of_val(content) as u64, usage), MemoryAccess::CpuWrite)?;
-    buffer.map()?;
-    buffer.write(content)?;
+    buffer.map_and_write(content)?;
     Ok(buffer)
 }
 ```

@@ -86,6 +86,13 @@ impl Buffer {
         Ok(())
     }
 
+    /// Enchaîne `map` et `write`, pour remplir un buffer qui vient d'être créé. Le buffer reste accessible ensuite, même si
+    /// l'écriture est refusée parce qu'elle déborde.
+    pub fn map_and_write<T: Copy>(&mut self, data: &[T]) -> Result<(), VkError> {
+        self.map()?;
+        self.write(data)
+    }
+
     /// Copie le contenu du buffer. Si le GPU y écrit, il doit avoir fini.
     ///
     /// Avec l'accès `CpuWrite`, la lecture peut être très lente : préférer `CpuRead`.
