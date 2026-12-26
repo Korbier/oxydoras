@@ -63,6 +63,11 @@ pub enum CoreError {
         name: String,
     },
 
+    /// L'interface de débogage a échoué. `source` donne l'erreur de Dear ImGui.
+    Gui {
+        cause: GameError,
+    },
+
     /// L'erreur vient du jeu. `source` la donne telle quelle.
     Game {
         cause: GameError,
@@ -91,6 +96,7 @@ impl Display for CoreError {
             CoreError::SceneFileError { path, .. } => write!(f, "[Scene] lecture impossible : {}", path.display()),
             CoreError::SceneInvalidToml { path, .. } | CoreError::SceneInvalidContent { path, .. } => write!(f, "[Scene] fichier invalide : {}", path.display()),
             CoreError::SceneUnknownEntity { name } => write!(f, "[Scene] aucune entité ne s'appelle « {name} »"),
+            CoreError::Gui { .. } => write!(f, "[Gui] l'interface de débogage a échoué"),
             CoreError::Game { .. } => write!(f, "[Game] le code du jeu a échoué"),
             CoreError::WindowEventLoopError { .. } => write!(f, "[Window] la boucle d'événements a échoué"),
             CoreError::WindowCreationError { .. } => write!(f, "[Window] création de la fenêtre impossible"),
@@ -130,7 +136,7 @@ impl Error for CoreError {
             CoreError::SceneFileError { cause, .. } => Some(cause),
             CoreError::SceneInvalidToml { cause, .. } => Some(cause.as_ref()),
             CoreError::SceneInvalidContent { cause, .. } => Some(cause),
-            CoreError::Game { cause } => Some(cause.as_ref()),
+            CoreError::Gui { cause } | CoreError::Game { cause } => Some(cause.as_ref()),
             CoreError::WindowEventLoopError { cause } => Some(cause),
             CoreError::WindowCreationError { cause } => Some(cause),
             CoreError::ConfigInvalidValue { .. } | CoreError::MeshInvalid { .. } | CoreError::TextureInvalid { .. } | CoreError::RenderGraphInvalid { .. } | CoreError::SceneUnknownEntity { .. } | CoreError::WindowSystemNotSupported => None,

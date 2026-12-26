@@ -1,5 +1,7 @@
+use std::sync::Arc;
 use glam::Mat4;
 use crate::asset::{Handle, Material};
+use crate::gui::GuiFrame;
 use crate::mesh::Mesh;
 use crate::scene::{Cameras, ToneMapping};
 
@@ -17,6 +19,9 @@ pub struct SceneView {
 
     /// Comment afficher une scène en HDR.
     pub tone_mapping: ToneMapping,
+
+    /// L'interface de débogage. Remplie par le moteur, et dessinée par une [`GuiPass`](crate::render::passes::GuiPass).
+    pub gui: Option<Arc<GuiFrame>>,
 }
 
 /// Un objet à dessiner.

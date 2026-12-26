@@ -2,6 +2,8 @@
 
 [Sommaire](README.md) · Précédent : [Render graph](11-render-graph.md) · Suivant : [Animation](13-animation.md)
 
+> Fait en partie le 26 décembre 2026 : voir [J5](programme.md#j5--un-tableau-de-bord-en-cours) et l'exemple `012_debug_gui`. Restent les panneaux du moteur.
+
 ## But
 
 Des panneaux pour observer et régler le moteur pendant qu'il tourne. C'est un outil de développement, pas l'interface du jeu.

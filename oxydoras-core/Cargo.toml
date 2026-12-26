@@ -9,6 +9,9 @@ publish = false
 oxydoras-vulkan = { path = "../oxydoras-vulkan" }
 bevy_ecs.workspace = true
 bytemuck = { version = "1", features = ["derive"] }
+# L'interface de débogage. Compile du C++, comme `oxydoras-ext-vma`. La version change souvent : fixée, et la même pour les deux.
+dear-imgui-rs = "=0.24.0"
+dear-imgui-winit = "=0.24.0"
 glam = { version = "0.34", features = ["bytemuck"] }
 serde = { version = "1", features = ["derive"] }
 toml = "1"

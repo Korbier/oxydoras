@@ -44,6 +44,7 @@ pub use game_state_manager::GameStateManager;
 
 use std::time::Duration;
 use crate::error::GameError;
+use crate::gui::Ui;
 use crate::input::InputView;
 use crate::scene::SceneView;
 
@@ -82,6 +83,14 @@ pub trait GameState {
     /// Une fois par pas de simulation, donc zéro, une ou plusieurs fois par frame. Les entrées n'y sont pas : un appui serait raté, ou
     /// vu deux fois. Retenir dans `input` ce que le joueur demande, puis l'appliquer ici.
     fn update(&mut self, _step: Duration, _commands: &mut GameStateCommands) -> Result<(), GameError> {
+        Ok(())
+    }
+
+    /// Décrit les panneaux de l'interface de débogage, une fois par frame, juste avant `build_view` : un réglage changé ici se voit tout de
+    /// suite. Tous les états visibles sont appelés, du plus bas au plus haut. Voir [`gui`](crate::gui).
+    ///
+    /// Jamais appelée si le `Renderer` n'a pas de [`GuiPass`](crate::render::passes::GuiPass).
+    fn build_gui(&mut self, _ui: &Ui) -> Result<(), GameError> {
         Ok(())
     }
 

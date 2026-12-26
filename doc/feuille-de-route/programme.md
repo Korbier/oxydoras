@@ -14,7 +14,7 @@ J2 : un `GameState` remplit une `SceneView`, que le `Renderer` reçoit avec chaq
 
 J3 : les entités du jeu sont dans une `Scene`, avec bevy_ecs. Elles peuvent avoir un parent et le suivre, et se décrire dans un fichier TOML. Les exemples `004_solar_system` et `005_scene_file` le montrent.
 
-J4, des objets, est fini : voir [plus bas](#j4--des-objets-fait). J9, [plusieurs passes](#j9--plusieurs-passes-fait), a été avancé et il est fini aussi. La suite est J5, le tableau de bord.
+J4, des objets, est fini : voir [plus bas](#j4--des-objets-fait). J9, [plusieurs passes](#j9--plusieurs-passes-fait), a été avancé et il est fini aussi. La suite est J5, [le tableau de bord](#j5--un-tableau-de-bord-en-cours).
 
 ## J2 : un monde en 3D (fait)
 
@@ -102,12 +102,25 @@ Avancé avant J5 par Stéphane le 26 décembre 2026 : imgui devient une passe de
 
 **La courbe du tone mapping.** Décidé par Stéphane le 26 décembre 2026 : core propose les trois, Reinhard, ACES et Neutral, et chaque jeu choisit. Le choix et l'exposition sont dans la `SceneView`, pour que le jeu puisse les changer en cours de partie. Neutral sert quand le jeu ne choisit rien.
 
+## J5 : un tableau de bord (en cours)
+
+| Morceau | Ce qu'on ajoute | Repris de l'ancien moteur | Ce qui change |
+| --- | --- | --- | --- |
+| **1. L'interface** (fait) | `gui::Gui`, `GameState::build_gui`, `GuiPass` et l'exemple `012_debug_gui` | La passe imgui, en dernier dans le graphe | Les panneaux sont écrits dans les états du jeu, et non donnés à la passe |
+| **2. Les panneaux du moteur** | Mesures de temps, contenu de la scène, passes à couper | `stat_service`, les inspecteurs | |
+
+**La bibliothèque.** Décidé par Stéphane le 26 décembre 2026 : `dear-imgui-rs`, un Dear ImGui récent avec des panneaux ancrables. Sa version est fixée dans `oxydoras-core/Cargo.toml`.
+
+**Où s'écrivent les panneaux.** Dans l'ancien moteur, la passe recevait des fonctions, et le jeu leur passait ses données par `Resources`. Ici, chaque état a sa fonction `build_gui`, et y lit ses propres champs. La passe ne reçoit que des triangles : elle marche dans tous les projets.
+
+**Le clavier et la souris.** L'interface les reçoit avant le jeu, qui ne voit ni les clics sur un panneau ni le texte tapé dans un champ.
+
 ## Ensuite
 
 | Jalon | Ce que l'ancien moteur apporte | Ce qui est à écrire ou à revoir |
 | --- | --- | --- |
 | **J9. Plusieurs passes** (fait) | Render graph, barrières calculées | HDR et tone mapping |
-| **J5. Un tableau de bord** | Passe imgui, inspecteurs, mesures de temps | La capture des entrées, le texte tapé, le coût des statistiques |
+| **J5. Un tableau de bord** (en cours) | Passe imgui, inspecteurs, mesures de temps | La capture des entrées, le texte tapé, le coût des statistiques |
 | **J6. La lumière** | Blinn-Phong, trois sortes de lumières, normal maps | Peu de chose |
 | **J7. De vrais modèles** | Lecture glTF, mipmaps sur le CPU | Les `.glb` et les images embarquées |
 | **J8. Sans accroc** | Thread de chargement, file d'envoi | Un budget en octets, au lieu d'un nombre de demandes |
@@ -142,4 +155,4 @@ Chaque question attend son jalon.
 
 | Avant | Question | Ancien moteur | Mon conseil |
 | --- | --- | --- | --- |
-| J5 | Quel crate imgui ? | `imgui` 0.12 | `dear-imgui-rs`, car `imgui` n'est presque plus entretenu |
+| J5 | Quel crate imgui ? | `imgui` 0.12 | `dear-imgui-rs`, car `imgui` n'est presque plus entretenu. Choisi par Stéphane le 26 décembre 2026 |

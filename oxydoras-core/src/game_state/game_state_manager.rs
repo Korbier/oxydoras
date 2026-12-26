@@ -2,6 +2,7 @@ use std::time::Duration;
 use crate::error::{CoreError, keep_first};
 use crate::game_state::game_state_commands::GameStateCommand;
 use crate::game_state::{FrameContext, GameState, GameStateCommands};
+use crate::gui::Ui;
 use crate::scene::SceneView;
 
 /// La pile d'états. Le dernier est celui du dessus.
@@ -43,13 +44,22 @@ impl GameStateManager {
         self.execute(commands)
     }
 
+    /// Les panneaux de débogage des états visibles. À appeler une fois par frame, avant `build_view`.
+    pub fn build_gui(&mut self, ui: &Ui) -> Result<(), CoreError> {
+        let first_visible = self.first_visible();
+        for state in &mut self.states[first_visible..] {
+            state.build_gui(ui)?;
+        }
+        Ok(())
+    }
+
     /// Ce que les états visibles montrent. À appeler une fois par frame, après les pas de simulation.
     ///
     /// `interpolation` vient de [`FrameClock::interpolation`](crate::frame_clock::FrameClock::interpolation).
     pub fn build_view(&mut self, interpolation: f32) -> Result<SceneView, CoreError> {
         let mut view = SceneView::default();
         let first_updated = self.first_updated();
-        let first_visible = self.states.iter().rposition(|state| state.blocks_render_below()).unwrap_or(0);
+        let first_visible = self.first_visible();
         for (index, state) in self.states.iter_mut().enumerate().skip(first_visible) {
             // L'horloge tourne encore pendant la pause : sans ce 1, un état arrêté tremblerait entre ses deux dernières positions.
             state.build_view(if index < first_updated { 1.0 } else { interpolation }, &mut view)?;
@@ -71,6 +81,11 @@ impl GameStateManager {
     /// L'état le plus bas qui avance encore.
     fn first_updated(&self) -> usize {
         self.states.iter().rposition(|state| state.blocks_update_below()).unwrap_or(0)
+    }
+
+    /// L'état le plus bas qui se voit encore.
+    fn first_visible(&self) -> usize {
+        self.states.iter().rposition(|state| state.blocks_render_below()).unwrap_or(0)
     }
 
     fn execute(&mut self, commands: GameStateCommands) -> Result<(), CoreError> {

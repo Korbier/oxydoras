@@ -5,8 +5,12 @@
 //!
 //! Des effets sont déjà écrits : [`FullScreenPass::tone_mapping`], [`FullScreenPass::outline`] et [`FullScreenPass::old_photo`]. Avec [`FullScreenPass::new`], le jeu ajoute les
 //! siens.
+//!
+//! [`GuiPass`] dessine l'interface de débogage.
 
 mod effects;
 mod full_screen;
+mod gui_pass;
 
 pub use full_screen::FullScreenPass;
+pub use gui_pass::GuiPass;

@@ -1,4 +1,5 @@
 use std::ffi::{CString, c_void};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::toolkit::context::device::DeviceDescription;
@@ -8,9 +9,11 @@ use oxydoras_vulkan::toolkit::context::{Context, ContextDescription};
 use oxydoras_vulkan::toolkit::vk::{KHR_WIN32_SURFACE_NAME, VkLibrary, VkName, VkVulkan};
 use tracing::warn;
 use winit::dpi::PhysicalSize;
+use winit::event::WindowEvent;
 use winit::event_loop::ActiveEventLoop;
 use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle, Win32WindowHandle};
 use winit::window::Window;
+use crate::application::window_gui::WindowGui;
 use crate::config::{EngineConfig, WindowConfig};
 use crate::error::CoreError;
 use crate::frame_clock::FrameClock;
@@ -23,7 +26,9 @@ use crate::render::{CreateRenderer, Presenter, PresenterDescription};
 /// Rust détruit les champs dans l'ordre où ils sont écrits : le rendu, puis la fenêtre dont il dépend.
 pub(super) struct Engine {
     presenter: Presenter,
-    window: Window,
+    /// `None` si le `Renderer` n'affiche pas l'interface de débogage.
+    gui: Option<WindowGui>,
+    window: Arc<Window>,
 
     pub(super) input: Input,
     states: GameStateManager,
@@ -47,11 +52,14 @@ impl Engine {
             frames_in_flight: config.renderer.frames_in_flight,
         };
         let presenter = Presenter::new(context, &description, create_renderer)?;
+        let window = Arc::new(window);
+        let gui = presenter.wants_gui().then(|| WindowGui::new(&window)).transpose()?;
         let states = GameStateManager::new(initial_state)?;
         window.request_redraw();
 
         Ok(Self {
             presenter,
+            gui,
             window,
             input: Input::default(),
             states,
@@ -63,7 +71,7 @@ impl Engine {
 
     /// `false` : la pile d'états est vide, le jeu est fini.
     pub(super) fn run_frame(&mut self) -> Result<bool, CoreError> {
-        // Fenêtre réduite : le jeu s'arrête aussi, et `window_resized` le relance.
+        // Fenêtre réduite : le jeu s'arrête aussi, et `Resized` le relance.
         let size = self.window.inner_size();
         if is_minimized(&self.window) {
             self.last_frame = None;
@@ -84,8 +92,13 @@ impl Engine {
             return Ok(false);
         }
 
-        let view = self.states.build_view(self.clock.interpolation())?;
+        let gui = self.gui.as_mut().map(|gui| gui.build(|ui| self.states.build_gui(ui))).transpose()?;
+        let mut view = self.states.build_view(self.clock.interpolation())?;
+        view.gui = gui;
         self.presenter.draw(size.width, size.height, &view)?;
+        if let (Some(gui), Some(frame)) = (&mut self.gui, view.gui) {
+            gui.finish(frame)?;
+        }
         self.frame_index += 1;
 
         // Attendre le GPU maintenant, et non au début de la frame suivante : winit transmet les événements entre les deux, et le jeu
@@ -95,9 +108,20 @@ impl Engine {
         Ok(true)
     }
 
-    pub(super) fn window_resized(&mut self) {
-        self.presenter.window_resized();
-        self.window.request_redraw();
+    /// L'interface de débogage passe avant le jeu : cliquer sur un panneau ne doit pas tirer dans le décor.
+    pub(super) fn window_event(&mut self, event: &WindowEvent) -> Result<(), CoreError> {
+        if let WindowEvent::Resized(_) = event {
+            self.presenter.window_resized();
+            self.window.request_redraw(); // relance la boucle, arrêtée si la fenêtre était réduite
+        }
+        let is_for_gui = match &mut self.gui {
+            Some(gui) => gui.window_event(event)?,
+            None => false,
+        };
+        if !is_for_gui {
+            self.input.window_event(event);
+        }
+        Ok(())
     }
 
     /// Prévient chaque état, puis détruit tout.

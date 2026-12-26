@@ -54,7 +54,7 @@ L'ordre des fiches n'est pas celui du code. Chaque jalon ci-dessous donne quelqu
 | **J3. Une scène** (fait) | bevy_ecs, hiérarchie, snapshot | 04, 05 | Un système solaire de cubes | M |
 | **J4. Des objets** (fait) | Handles, géométrie partagée, matériaux, bindless | 07 | Plusieurs meshes texturés | L |
 | **J9. Plusieurs passes** (fait) | Render graph, HDR, tone mapping | 11 | Une image mieux exposée | L |
-| **J5. Un tableau de bord** | imgui, mesures de temps | 12, 15 | Des panneaux de réglage | M |
+| **J5. Un tableau de bord** (en cours) | imgui, mesures de temps | 12, 15 | Des panneaux de réglage | M |
 | **J6. La lumière** | Blinn-Phong, plusieurs lumières | 10 | Une scène éclairée | S |
 | **J7. De vrais modèles** | glTF sans animation, chargement bloquant | 09 | Un modèle du dépôt Khronos | L |
 | **J8. Sans accroc** | Thread de chargement, envoi par morceaux | 08 | Une grosse scène arrive sans saccade | L |
