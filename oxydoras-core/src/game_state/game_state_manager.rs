@@ -1,0 +1,79 @@
+use std::time::Duration;
+use crate::error::CoreError;
+use crate::game_state::game_state_commands::GameStateCommand;
+use crate::game_state::{FrameContext, GameState, GameStateCommands};
+
+/// La pile d'états. Le dernier est celui du dessus.
+pub struct GameStateManager {
+    states: Vec<Box<dyn GameState>>,
+}
+
+impl GameStateManager {
+    pub fn new(initial_state: Box<dyn GameState>) -> Result<Self, CoreError> {
+        let mut manager = Self { states: Vec::new() };
+        manager.push(initial_state)?;
+        Ok(manager)
+    }
+
+    /// Faux quand la pile est vide : il n'y a plus rien à faire tourner.
+    pub fn is_running(&self) -> bool {
+        !self.states.is_empty()
+    }
+
+    /// À appeler une fois par frame.
+    pub fn input(&mut self, frame: &FrameContext) -> Result<(), CoreError> {
+        let mut commands = GameStateCommands::default();
+        if let Some(state) = self.states.last_mut() {
+            state.input(frame, &mut commands)?;
+        }
+        self.execute(commands)
+    }
+
+    /// À appeler une fois par pas de simulation. Les états avancent du plus bas au plus haut.
+    ///
+    /// Les commandes sont appliquées à chaque pas, sans attendre la fin de la frame : un état qui demande un écran de fin quand le
+    /// joueur meurt le demanderait sinon plusieurs fois, si la frame compte plusieurs pas.
+    pub fn update(&mut self, step: Duration) -> Result<(), CoreError> {
+        let mut commands = GameStateCommands::default();
+        let first = self.states.iter().rposition(|state| state.blocks_update_below()).unwrap_or(0);
+        for state in &mut self.states[first..] {
+            state.update(step, &mut commands)?;
+        }
+        self.execute(commands)
+    }
+
+    /// Enlève tous les états, du plus haut au plus bas. À appeler quand le jeu se ferme, même après une erreur.
+    ///
+    /// Si l'un d'eux échoue, les autres sont enlevés quand même, et la première erreur est renvoyée.
+    pub fn clear(&mut self) -> Result<(), CoreError> {
+        let mut result = Ok(());
+        while self.is_running() {
+            result = result.and(self.pop());
+        }
+        result
+    }
+
+    fn execute(&mut self, commands: GameStateCommands) -> Result<(), CoreError> {
+        for command in commands.commands {
+            match command {
+                GameStateCommand::Push(state) => self.push(state)?,
+                GameStateCommand::Pop => self.pop()?,
+                GameStateCommand::Clear => self.clear()?,
+            }
+        }
+        Ok(())
+    }
+
+    fn push(&mut self, mut state: Box<dyn GameState>) -> Result<(), CoreError> {
+        state.on_enter()?;
+        self.states.push(state);
+        Ok(())
+    }
+
+    fn pop(&mut self) -> Result<(), CoreError> {
+        if let Some(mut state) = self.states.pop() {
+            state.on_exit()?;
+        }
+        Ok(())
+    }
+}

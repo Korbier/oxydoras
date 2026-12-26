@@ -4,8 +4,12 @@
 //!
 //! - [`config`] : les réglages, lus dans un fichier TOML ;
 //! - [`error`] : [`CoreError`](error::CoreError), l'erreur de toutes les fonctions du moteur ;
+//! - [`frame_clock`] : l'horloge, qui fait avancer le jeu à la même vitesse partout ;
+//! - [`game_state`] : la pile d'états du jeu, comme la partie et le menu pause ;
 //! - [`input`] : le clavier et la souris, tels que le jeu les voit pendant une frame.
 
 pub mod config;
 pub mod error;
+pub mod frame_clock;
+pub mod game_state;
 pub mod input;

@@ -1,6 +1,7 @@
 use std::fmt::{Display, Formatter};
 use std::path::PathBuf;
 use oxydoras_vulkan::errors::vk_error::VkError;
+use crate::game_state::GameStateError;
 
 /// Ce qui peut mal tourner dans le moteur. Une variante par problème, avec de quoi le comprendre : pas de variante fourre-tout qui
 /// ne garderait qu'un texte.
@@ -10,10 +11,26 @@ use oxydoras_vulkan::errors::vk_error::VkError;
 pub enum CoreError {
     Vulkan(VkError),
 
-    ConfigFileError { path: PathBuf, cause: std::io::Error },
-    ConfigInvalidToml { path: PathBuf, cause: toml::de::Error },
-    ConfigInvalidValue { field: &'static str, reason: String },
-    ConfigSerializeError { cause: toml::ser::Error },
+    ConfigFileError {
+        path: PathBuf,
+        cause: std::io::Error,
+    },
+    ConfigInvalidToml {
+        path: PathBuf,
+        cause: toml::de::Error,
+    },
+    ConfigInvalidValue {
+        field: &'static str,
+        reason: String,
+    },
+    ConfigSerializeError {
+        cause: toml::ser::Error,
+    },
+
+    /// L'erreur vient du jeu. `source` la donne telle quelle.
+    GameState {
+        cause: GameStateError,
+    },
 }
 
 impl Display for CoreError {
@@ -24,6 +41,7 @@ impl Display for CoreError {
             CoreError::ConfigInvalidToml { path, .. } => write!(f, "[Config] fichier invalide : {}", path.display()),
             CoreError::ConfigInvalidValue { field, reason } => write!(f, "[Config] {field} : {reason}"),
             CoreError::ConfigSerializeError { .. } => write!(f, "[Config] conversion en TOML impossible"),
+            CoreError::GameState { .. } => write!(f, "[GameState] un état du jeu a échoué"),
         }
     }
 }
@@ -31,6 +49,16 @@ impl Display for CoreError {
 impl From<VkError> for CoreError {
     fn from(value: VkError) -> Self {
         CoreError::Vulkan(value)
+    }
+}
+
+impl From<GameStateError> for CoreError {
+    /// Un état transmet souvent une erreur du moteur : elle est rendue telle quelle, sans l'emballer une seconde fois.
+    fn from(value: GameStateError) -> Self {
+        match value.downcast::<CoreError>() {
+            Ok(error) => *error,
+            Err(cause) => CoreError::GameState { cause },
+        }
     }
 }
 
@@ -42,6 +70,7 @@ impl std::error::Error for CoreError {
             CoreError::ConfigFileError { cause, .. } => Some(cause),
             CoreError::ConfigInvalidToml { cause, .. } => Some(cause),
             CoreError::ConfigSerializeError { cause } => Some(cause),
+            CoreError::GameState { cause } => Some(cause.as_ref()),
             CoreError::ConfigInvalidValue { .. } => None,
         }
     }
