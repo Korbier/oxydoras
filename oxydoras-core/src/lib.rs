@@ -12,7 +12,8 @@
 //! - [`input`] : le clavier et la souris, tels que le jeu les voit pendant une frame ;
 //! - [`mesh`] : la forme des objets, dont les formes de base comme le cube et la sphère ;
 //! - [`render`] : ce que le jeu doit fournir pour dessiner ;
-//! - [`scene`] : ce que contient le jeu, et les caméras qui le montrent.
+//! - [`scene`] : ce que contient le jeu, et les caméras qui le montrent ;
+//! - [`stats`] : les mesures de temps, sur le CPU et sur le GPU.
 //!
 //! Les vecteurs et les matrices viennent de [`glam`], accessible par `oxydoras_core::glam` : un jeu a ainsi la même version que le moteur.
 
@@ -27,5 +28,6 @@ pub mod input;
 pub mod mesh;
 pub mod render;
 pub mod scene;
+pub mod stats;
 
 pub use glam;

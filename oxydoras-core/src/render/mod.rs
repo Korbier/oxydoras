@@ -35,6 +35,7 @@ use oxydoras_vulkan::toolkit::swap_chain::swap_chain_image::SwapChainImage;
 use oxydoras_vulkan::toolkit::vk::{VkExtent2D, VkFormat};
 use crate::error::GameError;
 use crate::scene::SceneView;
+use crate::stats::StatService;
 
 /// Le format d'une image où la lumière peut dépasser 1. Tous les GPU savent dessiner dedans et la lire.
 ///
@@ -102,6 +103,9 @@ pub struct RenderFrame<'a> {
 
     /// Où écrire ce qui doit être copié dans la mémoire du GPU, et y rester.
     pub staging: Staging<'a>,
+
+    /// Où ajouter des mesures de temps. Le render graph mesure déjà ses passes.
+    pub stats: &'a StatService,
 
     /// Quel exemplaire utiliser, de 0 à `frames_in_flight - 1`. Le GPU a fini de s'en servir.
     pub index: usize,

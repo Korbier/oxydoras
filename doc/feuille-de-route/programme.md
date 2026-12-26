@@ -107,7 +107,9 @@ Avancé avant J5 par Stéphane le 26 décembre 2026 : imgui devient une passe de
 | Morceau | Ce qu'on ajoute | Repris de l'ancien moteur | Ce qui change |
 | --- | --- | --- | --- |
 | **1. L'interface** (fait) | `GuiPass`, `SceneView::frame`, le texte tapé dans `InputView`, et l'exemple `012_debug_gui` | `ImguiPass`, qui reçoit les panneaux et ne voit que la vue ; les commandes | Les commandes passent par un canal créé par le jeu, au lieu d'`execute_commands` |
-| **2. Les panneaux du moteur** | Mesures de temps, contenu de la scène, passes à couper | `stat_service`, les inspecteurs | |
+| **2. Les mesures de temps** (fait) | `StatService`, `Stats`, le temps de chaque passe sur le GPU, `stats_window`, et l'exemple `013_stats` | `stat_service` et ses `scoped_timer`, le panneau des temps | Le temps du GPU, la pire image de la seconde. Une somme par mesure, au lieu de 60 secondes d'historique relues à chaque image |
+| **3. L'inspecteur de scène** | Le contenu de la scène dans un panneau | `SceneInspectorBuilder` | |
+| **4. Couper une passe** | Choisir les passes du render graph en cours de jeu | Rien | |
 
 **La bibliothèque.** Décidé par Stéphane le 26 décembre 2026 : `dear-imgui-rs`, un Dear ImGui récent avec des panneaux ancrables. Sa version est fixée dans `oxydoras-core/Cargo.toml`.
 
@@ -116,6 +118,8 @@ Avancé avant J5 par Stéphane le 26 décembre 2026 : imgui devient une passe de
 **Changer le jeu depuis un panneau.** Le panneau envoie une commande dans un canal, et l'état la lit au début de la frame suivante. Chaque jeu écrit son enum : `SceneCommand` était dans core, et une commande propre à un jeu obligeait à y toucher.
 
 **Le clavier et la souris.** Le jeu les reçoit aussi quand ils servent à un panneau, comme dans l'ancien moteur. Le panneau peut le dire à l'état, par le canal.
+
+**Mesurer le temps.** Décidé par Stéphane le 26 décembre 2026 : un `StatService` avec des chronomètres nommés, comme dans l'ancien moteur, plutôt que les `span` de `tracing`. Les résultats arrivent dans `SceneView::frame`, une fois par seconde. Les jauges et les compteurs de l'ancien service, comme la mémoire utilisée, attendent d'avoir quelque chose à compter.
 
 ## Ensuite
 

@@ -297,8 +297,35 @@ fn copy_all_mips(commands: &CommandBuffer, staging: &Buffer, image: &Image) -> R
 
 Les copies vérifient tout avant d'appeler Vulkan : taille du buffer, lignes, niveau, couche, alignement. Une erreur dit ce qui déborde.
 
+## Mesurer le temps du GPU
+
+Le CPU ne peut pas chronométrer le GPU : `submit` rend la main avant que le travail commence. C'est donc le GPU qui note l'heure, dans un `TimestampPool`, chaque fois qu'il arrive à un `write_timestamp`.
+
+```rust
+use std::time::Duration;
+use oxydoras_vulkan::errors::vk_error::VkError;
+use oxydoras_vulkan::toolkit::command::command_buffer::CommandBuffer;
+use oxydoras_vulkan::toolkit::timestamp_pool::TimestampPool;
+
+/// À chaque frame, une fois sa fence attendue. Le pool a été créé avec `TimestampPool::new(device, 2)`, un par frame en vol.
+fn record_measured(commands: &CommandBuffer, pool: &TimestampPool, draw: impl FnOnce(&CommandBuffer)) -> Result<Option<Duration>, VkError> {
+    // Ce que le GPU a noté la dernière fois. Rien à la première frame.
+    let previous = pool.read()?.and_then(|times| times.last().copied());
+
+    commands.reset_timestamps(pool);
+    commands.write_timestamp(pool)?;
+    draw(commands);
+    commands.write_timestamp(pool)?;
+    Ok(previous)
+}
+```
+
+- Un timestamp attend la fin de toutes les commandes précédentes. Les mesures qui se suivent s'additionnent donc sans se recouvrir.
+- `read` n'attend pas : `None` si le GPU n'a pas fini.
+- Un vieux GPU peut ne pas savoir mesurer : `TimestampPool::is_supported` le dit.
+
 ## Pour aller plus loin
 
-- Tests : [`022_toolkit_commands.rs`](../../oxydoras-vulkan/tests/022_toolkit_commands.rs), [`023_layouts.rs`](../../oxydoras-vulkan/tests/023_layouts.rs), [`024_copies.rs`](../../oxydoras-vulkan/tests/024_copies.rs), [`025_queue.rs`](../../oxydoras-vulkan/tests/025_queue.rs), [`030_buffer_rewrite.rs`](../../oxydoras-vulkan/tests/030_buffer_rewrite.rs)
+- Tests : [`022_toolkit_commands.rs`](../../oxydoras-vulkan/tests/022_toolkit_commands.rs), [`023_layouts.rs`](../../oxydoras-vulkan/tests/023_layouts.rs), [`024_copies.rs`](../../oxydoras-vulkan/tests/024_copies.rs), [`025_queue.rs`](../../oxydoras-vulkan/tests/025_queue.rs), [`030_buffer_rewrite.rs`](../../oxydoras-vulkan/tests/030_buffer_rewrite.rs), [`032_timestamps.rs`](../../oxydoras-vulkan/tests/032_timestamps.rs)
 - [Exemples de synchronisation](https://docs.vulkan.org/guide/latest/synchronization_examples.html), le guide à garder sous la main. Il utilise les noms de `synchronization2`, en `VK_ACCESS_2_…` : les idées sont les mêmes
 - Vulkan : [le chapitre sur la synchronisation](https://docs.vulkan.org/spec/latest/chapters/synchronization.html), [`VkImageLayout`](https://docs.vulkan.org/refpages/latest/refpages/source/VkImageLayout.html), [`vkQueueSubmit`](https://docs.vulkan.org/refpages/latest/refpages/source/vkQueueSubmit.html)

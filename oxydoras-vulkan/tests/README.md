@@ -36,6 +36,7 @@ Chaque test est aussi un exemple : il montre comment se servir du binding, puis 
 | `029_frames.rs` | Tout créer avec le `Context` de toolkit, puis enchaîner les frames : deux en vol, `acquire`, `submit`, `present`, changement de taille et fenêtre réduite |
 | `030_buffer_rewrite.rs` | Changer un vertex buffer déjà utilisé par la frame précédente, sans attendre le GPU : où mettre les barrières |
 | `031_toolkit_only.rs` | Se servir du moteur sans fenêtre avec toolkit seulement, comme un autre crate : `Instance`, `Semaphore`, `Fence`, limites du GPU et mémoire disponible |
+| `032_timestamps.rs` | Mesurer le temps du GPU avec un `TimestampPool`, et le réutiliser à chaque frame |
 
 Les numéros vont du plus simple au plus évolué : pour découvrir le binding, lis-les dans l'ordre.
 

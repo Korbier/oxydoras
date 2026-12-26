@@ -42,6 +42,7 @@ Pour utiliser le crate, les pages 02 à 09 suffisent. Les pages 10 et 11 servent
 | Envoyer des commandes au GPU | `Queue`, `SubmitDescription` | [05](05-commandes.md#queue) |
 | Attendre le GPU depuis le CPU | `Fence` | [05](05-commandes.md#fence) |
 | Faire attendre un envoi par un autre | `Semaphore` | [05](05-commandes.md#semaphore) |
+| Mesurer le temps du GPU | `TimestampPool` | [05](05-commandes.md#mesurer-le-temps-du-gpu) |
 | Changer la disposition d'une image | `transition_image_layout`, `ImageResource` | [05](05-commandes.md#disposition-des-images) |
 | Copier vers un buffer ou une image | `VkBufferCopy`, `BufferImageRegion` | [05](05-commandes.md#copies) |
 | Charger un shader | `ShaderModule` | [06](06-shaders-et-pipelines.md#shadermodule) |

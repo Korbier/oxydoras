@@ -3,6 +3,7 @@ use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::toolkit::image::Image;
 use oxydoras_vulkan::toolkit::vk::{VkAttachmentLoadOp, VkFormat, VkImageLayout, VkRenderingAttachmentInfo};
 use crate::error::{CoreError, GameError};
+use crate::render::graph::gpu_timers::GpuTimers;
 use crate::render::graph::images::Images;
 use crate::render::graph::{GraphImage, Pass, PassFrame};
 use crate::render::{RenderContext, RenderFrame};
@@ -55,11 +56,14 @@ pub struct RenderGraph<S = ()> {
     passes: Vec<PlannedPass<S>>,
     /// Les images qu'une passe écrit déjà.
     written: Vec<GraphImage>,
+    gpu_timers: GpuTimers,
 }
 
 /// Une passe, et ce qu'elle a déclaré quand elle a été ajoutée.
 struct PlannedPass<S> {
     pass: Box<dyn Pass<S>>,
+    /// Le nom de sa mesure de temps sur le CPU.
+    timer: String,
     reads: Vec<GraphImage>,
     colors: Vec<Write>,
     depth: Option<Write>,
@@ -74,7 +78,7 @@ struct Write {
 
 impl<S> RenderGraph<S> {
     pub fn new(context: &RenderContext) -> Self {
-        Self { images: Images::new(context), passes: Vec::new(), written: Vec::new() }
+        Self { images: Images::new(context), passes: Vec::new(), written: Vec::new(), gpu_timers: GpuTimers::new(context) }
     }
 
     /// L'image de la fenêtre. Au moins une passe doit l'écrire.
@@ -133,11 +137,12 @@ impl<S> RenderGraph<S> {
         let writes = writes.iter().map(|&image| Write { image, is_first: !self.written.contains(&image) });
         let (depth, colors): (Vec<_>, Vec<_>) = writes.partition(|write| write.image.is_depth());
         self.written.extend(colors.iter().chain(&depth).filter(|write| write.is_first).map(|write| write.image));
-        self.passes.push(PlannedPass { pass: Box::new(pass), reads, colors, depth: depth.first().copied() });
+        self.passes.push(PlannedPass { timer: format!("rendu::{}", pass.name()), pass: Box::new(pass), reads, colors, depth: depth.first().copied() });
         Ok(())
     }
 
-    /// Enregistre toutes les passes, dans l'ordre.
+    /// Enregistre toutes les passes, dans l'ordre, et mesure le temps de chacune : voir [`stats`](crate::stats). Sur le GPU, une mesure ne compte pas
+    /// les copies demandées dans [`Pass::prepare`].
     ///
     /// Avant, mettre à jour ce que `shared` contient, comme [`GpuMeshes`](crate::render::GpuMeshes) : les passes ne peuvent que le lire.
     pub fn execute(&mut self, frame: &RenderFrame, shared: &S) -> Result<(), GameError> {
@@ -146,12 +151,21 @@ impl<S> RenderGraph<S> {
         }
         self.images.prepare(frame)?;
         for planned in &mut self.passes {
+            let _timer = frame.stats.scoped_timer(&planned.timer);
             planned.pass.prepare(frame, shared)?;
         }
+
+        // Une passe ajoutée depuis n'a pas encore de mesure.
+        let gpu_times = self.gpu_timers.start(frame, self.passes.len())?;
+        for (planned, time) in self.passes.iter().zip(gpu_times) {
+            frame.stats.record_gpu(planned.pass.name(), time);
+        }
         for planned in &mut self.passes {
+            let _timer = frame.stats.scoped_timer(&planned.timer);
             planned.begin(frame, &self.images)?;
             planned.pass.record(&PassFrame { frame, images: &self.images, reads: &planned.reads }, shared)?;
             frame.commands.end_rendering();
+            self.gpu_timers.end_pass(frame)?;
         }
         Ok(())
     }

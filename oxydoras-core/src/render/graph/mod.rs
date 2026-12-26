@@ -12,6 +12,7 @@
 //!
 //! Les passes fournies par le moteur sont dans [`passes`](crate::render::passes).
 
+mod gpu_timers;
 mod images;
 mod pass;
 mod render_graph;
