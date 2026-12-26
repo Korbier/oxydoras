@@ -2,6 +2,7 @@ use std::time::Duration;
 use crate::error::CoreError;
 use crate::game_state::game_state_commands::GameStateCommand;
 use crate::game_state::{FrameContext, GameState, GameStateCommands};
+use crate::scene::SceneView;
 
 /// La pile d'états. Le dernier est celui du dessus.
 pub struct GameStateManager {
@@ -35,11 +36,25 @@ impl GameStateManager {
     /// joueur meurt le demanderait sinon plusieurs fois, si la frame compte plusieurs pas.
     pub fn update(&mut self, step: Duration) -> Result<(), CoreError> {
         let mut commands = GameStateCommands::default();
-        let first = self.states.iter().rposition(|state| state.blocks_update_below()).unwrap_or(0);
+        let first = self.first_updated();
         for state in &mut self.states[first..] {
             state.update(step, &mut commands)?;
         }
         self.execute(commands)
+    }
+
+    /// Ce que les états visibles montrent. À appeler une fois par frame, après les pas de simulation.
+    ///
+    /// `interpolation` vient de [`FrameClock::interpolation`](crate::frame_clock::FrameClock::interpolation).
+    pub fn build_view(&mut self, interpolation: f32) -> Result<SceneView, CoreError> {
+        let mut view = SceneView::default();
+        let first_updated = self.first_updated();
+        let first_visible = self.states.iter().rposition(|state| state.blocks_render_below()).unwrap_or(0);
+        for (index, state) in self.states.iter_mut().enumerate().skip(first_visible) {
+            // L'horloge tourne encore pendant la pause : sans ce 1, un état arrêté tremblerait entre ses deux dernières positions.
+            state.build_view(if index < first_updated { 1.0 } else { interpolation }, &mut view)?;
+        }
+        Ok(view)
     }
 
     /// Enlève tous les états, du plus haut au plus bas. À appeler quand le jeu se ferme, même après une erreur.
@@ -51,6 +66,11 @@ impl GameStateManager {
             result = result.and(self.pop());
         }
         result
+    }
+
+    /// L'état le plus bas qui avance encore.
+    fn first_updated(&self) -> usize {
+        self.states.iter().rposition(|state| state.blocks_update_below()).unwrap_or(0)
     }
 
     fn execute(&mut self, commands: GameStateCommands) -> Result<(), CoreError> {

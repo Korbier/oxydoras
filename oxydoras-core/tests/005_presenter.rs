@@ -13,7 +13,9 @@ use std::sync::Mutex;
 
 use common::{EXT_HEADLESS_SURFACE_NAME, create_headless_surface, extension_available, load_vulkan};
 use oxydoras_core::error::{CoreError, GameError};
+use oxydoras_core::glam::Vec3;
 use oxydoras_core::render::{Presenter, PresenterDescription, RenderFrame, Renderer};
+use oxydoras_core::scene::{Camera, SceneView};
 use oxydoras_vulkan::toolkit::context::device::DeviceDescription;
 use oxydoras_vulkan::toolkit::context::instance::DebuggerDescription;
 use oxydoras_vulkan::toolkit::context::surface::Surface;
@@ -60,6 +62,10 @@ fn create_context() -> Result<Option<Context>, CoreError> {
     Ok(Some(context))
 }
 
+fn camera() -> Camera {
+    Camera::new(Vec3::new(1.0, 2.0, 3.0))
+}
+
 /// Remplit l'image d'une couleur, et note la taille et le numéro de chaque frame.
 struct ClearRenderer {
     frames: Rc<RefCell<Vec<(u32, u32, usize)>>>,
@@ -68,6 +74,9 @@ struct ClearRenderer {
 impl Renderer for ClearRenderer {
     fn render(&mut self, frame: &RenderFrame) -> Result<(), GameError> {
         self.frames.borrow_mut().push((frame.size.width(), frame.size.height(), frame.index));
+        // La vue donnée à `draw` arrive jusqu'ici, et les tailles de ce test ont toutes la même forme.
+        assert_eq!(frame.view.camera, camera());
+        assert_eq!(frame.aspect_ratio(), 64.0 / 48.0);
 
         frame.commands.transition_image_layout(frame.image, VkImageLayout::VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
         frame.commands.begin_rendering(&frame.size, None, &[VkRenderingAttachmentInfo::color(frame.image.image_view_handle(), BACKGROUND)]);
@@ -79,6 +88,7 @@ impl Renderer for ClearRenderer {
 #[test]
 fn draws_frames_and_follows_the_window() -> Result<(), CoreError> {
     let Some(context) = create_context()? else { return Ok(()) };
+    let view = SceneView { camera: camera() };
     let frames = Rc::new(RefCell::new(Vec::new()));
     let renderer = ClearRenderer { frames: frames.clone() };
     let mut presenter = Presenter::new(
@@ -92,19 +102,19 @@ fn draws_frames_and_follows_the_window() -> Result<(), CoreError> {
 
     // Les deux frames en vol servent à tour de rôle.
     for _ in 0..3 {
-        presenter.draw(64, 48)?;
+        presenter.draw(64, 48, &view)?;
         presenter.wait_for_next_frame()?;
     }
     assert_eq!(frames.take(), [(64, 48, 0), (64, 48, 1), (64, 48, 0)]);
 
     // La fenêtre est réduite : rien n'est dessiné.
     presenter.window_resized();
-    presenter.draw(0, 0)?;
+    presenter.draw(0, 0, &view)?;
     assert_eq!(frames.take(), []);
 
     // Elle est rouverte, plus grande.
-    presenter.draw(128, 96)?;
-    presenter.draw(128, 96)?;
+    presenter.draw(128, 96, &view)?;
+    presenter.draw(128, 96, &view)?;
     assert_eq!(frames.take(), [(128, 96, 1), (128, 96, 0)]);
 
     // Pas de `wait_idle` ici : `Presenter` attend le GPU avant de détruire quoi que ce soit.
@@ -123,10 +133,12 @@ fn passes_on_the_errors_of_the_renderer() -> Result<(), CoreError> {
         }
     }
 
+    let view = SceneView::default();
+
     // Pendant le dessin. La destruction qui suit ne doit pas attendre une frame jamais envoyée.
     let Some(context) = create_context()? else { return Ok(()) };
     let mut presenter = Presenter::new(context, &DESCRIPTION, Box::new(|_| Ok(Box::new(BrokenRenderer))))?;
-    assert!(matches!(presenter.draw(64, 48), Err(CoreError::Game { cause }) if cause.to_string() == "texture introuvable"));
+    assert!(matches!(presenter.draw(64, 48, &view), Err(CoreError::Game { cause }) if cause.to_string() == "texture introuvable"));
     presenter.wait_for_next_frame()?;
     drop(presenter);
 

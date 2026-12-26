@@ -10,6 +10,8 @@ Chaque test est aussi un exemple : il montre comment se servir d'une partie du m
 | `003_frame_clock.rs` | Simuler le jeu à vitesse constante, quelle que soit la durée des frames |
 | `004_game_states.rs` | Empiler et remplacer des états, choisir qui avance, et transmettre les erreurs du jeu |
 | `005_presenter.rs` | Dessiner des frames avec un `Renderer`, suivre les changements de taille, et comprendre une erreur de rendu |
+| `006_camera.rs` | Placer une caméra, la déplacer au clavier et à la souris, et trouver où un point arrive à l'écran |
+| `007_scene_view.rs` | Montrer le jeu au rendu, entre deux pas de simulation ou derrière un menu pause |
 
 Les numéros vont du plus simple au plus évolué. Un nouveau fichier prend le numéro suivant.
 

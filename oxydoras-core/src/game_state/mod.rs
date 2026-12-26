@@ -45,6 +45,7 @@ pub use game_state_manager::GameStateManager;
 use std::time::Duration;
 use crate::error::GameError;
 use crate::input::InputView;
+use crate::scene::SceneView;
 
 /// Ce qu'un état sait de la frame en cours.
 #[derive(Debug, Clone, Default)]
@@ -81,9 +82,24 @@ pub trait GameState {
         Ok(())
     }
 
+    /// Montre l'état au rendu, une fois par frame, après les `update`. Les états passent du plus bas au plus haut et remplissent la même
+    /// vue : celui du dessus complète ou remplace ce que les autres y ont mis.
+    ///
+    /// `interpolation` va de 0 à 1 : où se trouve la frame entre les deux derniers pas de simulation. Sert à afficher ce qui bouge dans
+    /// `update` entre ses deux dernières positions. Vaut 1, la dernière position, pour un état que celui du dessus empêche d'avancer.
+    fn build_view(&mut self, _interpolation: f32, _view: &mut SceneView) -> Result<(), GameError> {
+        Ok(())
+    }
+
     /// Si `true`, les états en dessous n'avancent plus : c'est ce qu'on attend d'un menu pause. Avec `false`, ils continuent : c'est le
     /// cas d'un affichage posé sur le jeu, comme un score.
     fn blocks_update_below(&self) -> bool {
         true
+    }
+
+    /// Si `true`, les états en dessous ne sont plus dessinés : c'est le cas d'un écran qui cache tout. Avec `false`, ils restent visibles,
+    /// comme la partie derrière un menu pause.
+    fn blocks_render_below(&self) -> bool {
+        false
     }
 }

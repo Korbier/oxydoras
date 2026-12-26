@@ -12,6 +12,7 @@ use oxydoras_vulkan::toolkit::context::device::Device;
 use oxydoras_vulkan::toolkit::swap_chain::swap_chain_image::SwapChainImage;
 use oxydoras_vulkan::toolkit::vk::{VkExtent2D, VkFormat};
 use crate::error::GameError;
+use crate::scene::SceneView;
 
 /// Ce que le jeu dessine.
 ///
@@ -40,6 +41,9 @@ pub struct RenderContext<'a> {
 /// La frame à dessiner.
 #[derive(Debug, Clone, Copy)]
 pub struct RenderFrame<'a> {
+    /// Ce que les états du jeu montrent.
+    pub view: &'a SceneView,
+
     pub commands: &'a CommandBuffer,
 
     /// L'image de la fenêtre. La passer en `COLOR_ATTACHMENT_OPTIMAL` avant de dessiner : son ancien contenu est perdu. Le moteur la
@@ -51,4 +55,11 @@ pub struct RenderFrame<'a> {
 
     /// Quel exemplaire utiliser, de 0 à `frames_in_flight - 1`. Le GPU a fini de s'en servir.
     pub index: usize,
+}
+
+impl RenderFrame<'_> {
+    /// La largeur divisée par la hauteur, pour [`Camera::clip_from_world`](crate::scene::Camera::clip_from_world).
+    pub fn aspect_ratio(&self) -> f32 {
+        self.size.width() as f32 / self.size.height() as f32
+    }
 }

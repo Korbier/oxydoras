@@ -8,7 +8,10 @@
 //! - [`frame_clock`] : l'horloge, qui fait avancer le jeu à la même vitesse partout ;
 //! - [`game_state`] : la pile d'états du jeu, comme la partie et le menu pause ;
 //! - [`input`] : le clavier et la souris, tels que le jeu les voit pendant une frame ;
-//! - [`render`] : ce que le jeu doit fournir pour dessiner.
+//! - [`render`] : ce que le jeu doit fournir pour dessiner ;
+//! - [`scene`] : ce que le jeu montre, à travers une caméra.
+//!
+//! Les vecteurs et les matrices viennent de [`glam`], accessible par `oxydoras_core::glam` : un jeu a ainsi la même version que le moteur.
 
 pub mod application;
 pub mod config;
@@ -17,3 +20,6 @@ pub mod frame_clock;
 pub mod game_state;
 pub mod input;
 pub mod render;
+pub mod scene;
+
+pub use glam;

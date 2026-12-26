@@ -11,6 +11,7 @@ use oxydoras_vulkan::toolkit::vk::{VkCommandBufferLevel, VkImageLayout, VkPipeli
 use tracing::error;
 use crate::error::CoreError;
 use crate::render::{CreateRenderer, RenderContext, RenderFrame, Renderer};
+use crate::scene::SceneView;
 
 #[derive(Debug, Clone, Copy)]
 pub struct PresenterDescription {
@@ -75,10 +76,10 @@ impl Presenter {
         Ok(())
     }
 
-    /// Dessine et présente une image, à la taille actuelle de la fenêtre. Ne fait rien si la fenêtre est réduite.
+    /// Dessine `view` et présente l'image, à la taille actuelle de la fenêtre. Ne fait rien si la fenêtre est réduite.
     ///
     /// Une erreur est définitive : l'image demandée à la fenêtre n'a pas été rendue. Ne plus appeler `draw` ensuite.
-    pub fn draw(&mut self, width: u32, height: u32) -> Result<(), CoreError> {
+    pub fn draw(&mut self, width: u32, height: u32, view: &SceneView) -> Result<(), CoreError> {
         let device = self.context.device();
         if self.needs_recreation {
             match self.swap_chain.recreate(device, width, height) {
@@ -101,7 +102,7 @@ impl Presenter {
 
         // 3. Laisser le jeu dessiner.
         frame.commands.begin()?;
-        self.renderer.render(&RenderFrame { commands: &frame.commands, image, size: self.swap_chain.extent2d(), index: self.next_frame })?;
+        self.renderer.render(&RenderFrame { view, commands: &frame.commands, image, size: self.swap_chain.extent2d(), index: self.next_frame })?;
         frame.commands.transition_image_layout(image, VkImageLayout::VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
         frame.commands.end()?;
 

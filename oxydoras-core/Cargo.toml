@@ -2,11 +2,12 @@
 name = "oxydoras-core"
 version = "0.1.0"
 edition = "2024"
-description = "Le moteur, bâti sur toolkit : fenêtre, boucle de jeu, entrées et états pour l'instant, puis scène et ressources"
+description = "Le moteur, bâti sur toolkit : fenêtre, boucle de jeu, entrées, états et caméra pour l'instant, puis scène et ressources"
 publish = false
 
 [dependencies]
 oxydoras-vulkan = { path = "../oxydoras-vulkan" }
+glam = "0.34"
 serde = { version = "1", features = ["derive"] }
 toml = "1"
 
