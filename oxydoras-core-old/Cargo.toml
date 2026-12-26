@@ -1,0 +1,28 @@
+[package]
+name = "oxydoras-core"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+oxydoras-vulkan = { path = "../oxydoras-vulkan" }
+bevy_ecs = "0.19.0"
+gltf = "1.4.1"
+image = "0.25.10"
+serde = { version = "*", features = ["derive"] }
+toml = "*"
+crossterm = "0.29"
+imgui = {  version = "0.12", features = ["tables-api"] }
+bitflags = "2.13.1"
+
+[dependencies.glfw-sys]
+version = "7.0.0"
+default-features = false
+features = ["prebuilt-libs", "vulkan", "native-handles"]
+
+[dependencies.tracing]
+version = "0.1.43"
+features = ["attributes"]
+
+[dependencies.glam]
+version = "0.33.2"
+features = ["debug-glam-assert"]

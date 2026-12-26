@@ -1,0 +1,15 @@
+[camera]
+position = [0.0, 0.0, -1.0]
+target = [0.0, 0.0, 0.0]
+
+[projection]
+fov = 45.0
+near_plane = 0.5
+far_plane = 2000.0
+
+[[entities]]
+model_path = "oxydoras-example/resources/models/glTF-Sample-Assets-main/Models/Sponza/glTF"
+model_file = "Sponza.gltf"
+translation = [0.0, 0.0, 0.0]
+rotation = [0.0, 0.0, 0.0]
+scale = [0.1, 0.1, 0.1]

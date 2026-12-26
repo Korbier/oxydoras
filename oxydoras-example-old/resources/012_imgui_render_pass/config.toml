@@ -1,0 +1,14 @@
+enable_stat_dashboard = false
+
+[window]
+width = 1280
+height = 720
+title = "012 - ImGui Render Pass\u0000"
+maximized = false
+resizable = true
+
+[renderer]
+enable_debugging = true
+enable_vsync = false
+frames_in_flight = 3
+mips_level_limit = 1
