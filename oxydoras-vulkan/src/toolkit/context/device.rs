@@ -37,6 +37,10 @@ pub struct DeviceDescription<'a> {
     /// `PhysicalDevice::supports_draw_indirect_first_instance`.
     pub use_draw_indirect_first_instance: bool,
 
+    /// Active les deux options précédentes si le GPU les propose toutes les deux, et s'en passe sinon. `Device::can_draw_indirect` dit ce
+    /// qu'il en est.
+    pub prefer_draw_indirect: bool,
+
     /// Avec `VK_EXT_memory_budget`, `Device::memory_budgets` demande la mémoire disponible au pilote, au lieu de l'estimer.
     pub extensions: &'a [VkName<'a>],
 }
@@ -46,6 +50,7 @@ pub struct Device {
     raw_device: Arc<RawDevice>,
     physical_device: PhysicalDevice,
     raw_allocator: Arc<RawAllocator>,
+    can_draw_indirect: bool,
 
     graphic_queue: Queue,
     transfer_queue: Queue,
@@ -59,10 +64,14 @@ impl Device {
         // Vulkan refuserait aussi, mais sans dire ce qui manque.
         physical_device.check_support(device_description)?;
 
+        let prefer_draw_indirect = device_description.prefer_draw_indirect && physical_device.supports_multi_draw_indirect() && physical_device.supports_draw_indirect_first_instance();
+        let use_multi_draw_indirect = device_description.use_multi_draw_indirect || prefer_draw_indirect;
+        let use_draw_indirect_first_instance = device_description.use_draw_indirect_first_instance || prefer_draw_indirect;
+
         let enabled_features = VkPhysicalDeviceFeatures {
             sampler_anisotropy: VkBool32::from_bool(device_description.use_sampler_anisotropy),
-            multi_draw_indirect: VkBool32::from_bool(device_description.use_multi_draw_indirect),
-            draw_indirect_first_instance: VkBool32::from_bool(device_description.use_draw_indirect_first_instance),
+            multi_draw_indirect: VkBool32::from_bool(use_multi_draw_indirect),
+            draw_indirect_first_instance: VkBool32::from_bool(use_draw_indirect_first_instance),
             ..Default::default()
         };
 
@@ -87,6 +96,7 @@ impl Device {
             present_queue: Queue::new(&raw_device, device_description.present_queue_family)?,
             compute_queue: Queue::new(&raw_device, device_description.compute_queue_family)?,
             raw_allocator: Arc::new(RawAllocator::new(&raw_device, &raw_allocator_description)?),
+            can_draw_indirect: use_multi_draw_indirect && use_draw_indirect_first_instance,
             physical_device,
             raw_device,
         };
@@ -100,6 +110,12 @@ impl Device {
 
     pub fn physical_device(&self) -> &PhysicalDevice {
         &self.physical_device
+    }
+
+    /// `CommandBuffer::draw_indexed_indirect` peut-il lancer plusieurs dessins, avec un `first_instance` non nul ? Il faut l'avoir demandé
+    /// dans `DeviceDescription`.
+    pub fn can_draw_indirect(&self) -> bool {
+        self.can_draw_indirect
     }
 
     pub fn graphic_queue(&self) -> &Queue {

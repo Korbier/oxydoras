@@ -234,7 +234,7 @@ fn draw_all(commands: &CommandBuffer, draws: &Buffer, count: u32) {
 }
 ```
 
-Le device doit avoir été créé avec `use_multi_draw_indirect` pour plusieurs dessins à la fois, et avec `use_draw_indirect_first_instance` pour un `first_instance` non nul.
+Le device doit avoir été créé avec `use_multi_draw_indirect` pour plusieurs dessins à la fois, et avec `use_draw_indirect_first_instance` pour un `first_instance` non nul. Pour s'en passer sur un GPU qui ne les propose pas, demander `prefer_draw_indirect`, puis regarder `Device::can_draw_indirect`.
 
 ## Pour aller plus loin
 

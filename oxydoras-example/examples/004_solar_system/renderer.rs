@@ -71,7 +71,7 @@ impl Renderer for ObjectsRenderer {
         // Les meshes arrivés depuis la dernière frame. Vulkan interdit de les copier une fois le dessin commencé.
         self.meshes.update(frame)?;
 
-        // Les objets de même mesh se suivent : un seul appel les dessine tous.
+        // Les objets de même mesh se suivent : le GPU les dessine alors ensemble.
         let mut views: Vec<_> = frame.view.objects.iter().collect();
         views.sort_unstable_by_key(|object| object.mesh);
         let objects: Vec<_> = views.iter().map(|object| Object { world_from_object: object.world_from_object, color: object.color.extend(1.0) }).collect();
@@ -87,18 +87,8 @@ impl Renderer for ObjectsRenderer {
         commands.set_viewport_and_scissor(size);
         commands.bind_graphic_pipeline(&self.pipeline);
         commands.bind_graphic_descriptor_sets(&self.layout, 0, &[frame_set], &[]);
-        // Une seule fois : tous les meshes sont dans les mêmes buffers.
-        self.meshes.bind(commands);
-
-        let mut first_object = 0;
-        for group in views.chunk_by(|a, b| a.mesh == b.mesh) {
-            let count = group.len() as u32;
-            // Un mesh enlevé par le jeu n'a plus de place : ses objets ne sont pas dessinés.
-            if let Some(range) = self.meshes.range(group[0].mesh) {
-                commands.draw_indexed(range.index_count, count, range.first_index, range.vertex_offset, first_object);
-            }
-            first_object += count;
-        }
+        // Dans le même ordre que `objects` : le shader y lit l'objet qui porte le numéro du dessin.
+        self.meshes.draw(frame, 0, views.iter().map(|object| object.mesh))?;
         commands.end_rendering();
         Ok(())
     }

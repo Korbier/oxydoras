@@ -15,11 +15,12 @@ Chaque test est aussi un exemple : il montre comment se servir d'une partie du m
 | `008_cameras.rs` | Voir la même scène sous plusieurs angles, changer de caméra principale et donner à chacune son contrôleur |
 | `009_frame_arena.rs` | Envoyer au GPU des données qui changent à chaque frame, sans créer de buffer |
 | `010_depth.rs` | Dessiner avec la profondeur, pour que ce qui est près cache ce qui est loin |
-| `011_meshes.rs` | Créer les formes de base : triangle, carré, cube et sphère |
+| `011_meshes.rs` | Créer les formes de base (triangle, carré, cube et sphère) et un terrain |
 | `012_scene.rs` | Créer des entités qui se suivent, les faire avancer avec des systèmes, et les afficher entre deux pas de simulation |
 | `013_objects.rs` | Donner une forme et une couleur à une entité, la cacher avec ses enfants, et retrouver les objets dans la vue |
 | `014_scene_file.rs` | Décrire une scène dans un fichier TOML, retrouver ses entités par leur nom, et comprendre un refus |
 | `015_meshes.rs` | Envoyer des meshes au GPU, les désigner par des handles, et en changer pendant que le GPU dessine |
+| `016_indirect_draw.rs` | Dessiner des objets de formes différentes en un seul appel, avec ou sans dessin indirect |
 
 Les numéros vont du plus simple au plus évolué. Un nouveau fichier prend le numéro suivant.
 
@@ -27,6 +28,6 @@ Les numéros vont du plus simple au plus évolué. Un nouveau fichier prend le n
 cargo test -p oxydoras-core
 ```
 
-Aucun n'ouvre de fenêtre. Seuls `005`, `009`, `010` et `015` ont besoin d'un pilote Vulkan et des validation layers : voir le [mode d'emploi](../../oxydoras-vulkan/tests/README.md) d'`oxydoras-vulkan`. Ils sont ignorés si le pilote ne propose pas `VK_EXT_headless_surface`.
+Aucun n'ouvre de fenêtre. Seuls `005`, `009`, `010`, `015` et `016` ont besoin d'un pilote Vulkan et des validation layers : voir le [mode d'emploi](../../oxydoras-vulkan/tests/README.md) d'`oxydoras-vulkan`. Ils sont ignorés si le pilote ne propose pas `VK_EXT_headless_surface`.
 
-La fenêtre et la boucle, dans `application`, s'essaient avec les [exemples](../../oxydoras-example/README.md) `002_triangle_core`, `003_cubes`, `004_solar_system`, `005_scene_file` et `006_meshes`.
+La fenêtre et la boucle, dans `application`, s'essaient avec les [exemples](../../oxydoras-example/README.md) `002_triangle_core`, `003_cubes`, `004_solar_system`, `005_scene_file`, `006_meshes` et `007_indirect_draw`.

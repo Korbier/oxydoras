@@ -32,7 +32,13 @@ pub fn assert_no_validation_message() {
 }
 
 /// `None` si le pilote ne propose pas de surface sans fenêtre.
+#[allow(dead_code)] // chaque fichier de test compile ce module, et n'en utilise qu'une partie
 pub fn create_context() -> Result<Option<Context>, CoreError> {
+    create_context_with(DeviceDescription::default())
+}
+
+/// La même chose, en choisissant les options du GPU.
+pub fn create_context_with(device: DeviceDescription) -> Result<Option<Context>, CoreError> {
     let vulkan = load_vulkan();
     if !extension_available(&vulkan, EXT_HEADLESS_SURFACE_NAME) {
         return Ok(None);
@@ -42,7 +48,7 @@ pub fn create_context() -> Result<Option<Context>, CoreError> {
         application_name: c"tests de core",
         application_version: 1,
         surface_extensions: &[VkName::new(EXT_HEADLESS_SURFACE_NAME)],
-        device: DeviceDescription::default(),
+        device,
         // SAFETY: `receive` lit les paramètres pendant l'appel seulement, et n'appelle pas Vulkan.
         debugger: Some(unsafe { DebuggerDescription::new(receive) }),
     };

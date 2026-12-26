@@ -202,6 +202,7 @@ La connexion ouverte avec un GPU. Presque tous les `new` de toolkit la demandent
 | `use_sampler_anisotropy` | [`SamplerDescription::max_anisotropy`](04-memoire-et-ressources.md#sampler) |
 | `use_multi_draw_indirect` | Plusieurs dessins par [`draw_indexed_indirect`](06-shaders-et-pipelines.md#dessin-indirect) |
 | `use_draw_indirect_first_instance` | Un `first_instance` non nul dans ces dessins |
+| `prefer_draw_indirect` | Les deux options précédentes, seulement si le GPU les propose : `Device::can_draw_indirect` donne la réponse |
 | `extensions` | Les extensions de device, comme `EXT_MEMORY_BUDGET_NAME` |
 
 Le device donne ses quatre queues : `graphic_queue()`, `transfer_queue()`, `compute_queue()` et `present_queue()`. `DeviceSelector` les place dans la même famille quand c'est possible, et c'est alors la même queue sous quatre noms. Voir [`Queue`](05-commandes.md#queue).

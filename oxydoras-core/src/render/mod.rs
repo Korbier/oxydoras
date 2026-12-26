@@ -1,8 +1,10 @@
 //! Le rendu : le moteur enchaîne les frames, le jeu décide de ce qu'il dessine.
 //!
 //! Le jeu fournit un [`Renderer`]. Le [`Presenter`] s'occupe du reste : demander une image de la fenêtre, envoyer les commandes au
-//! GPU, présenter l'image et suivre les changements de taille. [`GpuMeshes`] range les meshes du jeu sur le GPU.
+//! GPU, présenter l'image et suivre les changements de taille. [`GpuMeshes`] range les meshes du jeu sur le GPU et dessine
+//! les objets qui s'en servent.
 
+mod draw_list;
 mod frame_arena;
 mod gpu_meshes;
 mod presenter;

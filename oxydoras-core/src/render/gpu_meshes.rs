@@ -9,6 +9,7 @@ use oxydoras_vulkan::toolkit::vk::{VkAccessFlags, VkBufferCopy, VkBufferUsageFla
 use tracing::trace;
 use crate::asset::{Handle, MeshUpdate, MeshUpdates};
 use crate::mesh::{Mesh, Vertex};
+use crate::render::draw_list::DrawList;
 use crate::render::range_allocator::RangeAllocator;
 use crate::render::{FrameSlice, RenderContext, RenderFrame};
 
@@ -36,12 +37,7 @@ use crate::render::{FrameSlice, RenderContext, RenderFrame};
 ///     fn render(&mut self, frame: &RenderFrame) -> Result<(), GameError> {
 ///         self.meshes.update(frame)?; // avant `begin_rendering`
 ///         // ... begin_rendering, pipeline, descriptor sets
-///         self.meshes.bind(frame.commands);
-///         for object in &frame.view.objects {
-///             if let Some(range) = self.meshes.range(object.mesh) {
-///                 frame.commands.draw_indexed(range.index_count, 1, range.first_index, range.vertex_offset, 0);
-///             }
-///         }
+///         self.meshes.draw(frame, 0, frame.view.objects.iter().map(|object| object.mesh))?;
 ///         Ok(())
 ///     }
 /// }
@@ -134,7 +130,26 @@ impl GpuMeshes {
         Ok(())
     }
 
-    /// Lie les deux buffers : les sommets au binding 0, les indices en `u32`.
+    /// Dessine un objet par mesh de la liste, dans cet ordre, avec le pipeline et les descriptor sets déjà liés.
+    ///
+    /// Le shader trouve le numéro de l'objet dans `gl_InstanceIndex` : `first_object` pour le premier, puis un de plus à chaque fois. Avec
+    /// plusieurs pipelines, un appel pour chacun, où `first_object` est le nombre d'objets déjà dessinés. Un objet dont le mesh a été enlevé
+    /// n'est pas dessiné, mais il garde son numéro.
+    ///
+    /// Une seule commande indirecte dessine le tout, si le GPU sait le faire. Sinon, il en faut une par mesh. Dans les deux cas, les objets
+    /// qui ont le même mesh coûtent moins cher quand ils se suivent : trier la liste par mesh, sauf si l'ordre compte.
+    pub fn draw(&self, frame: &RenderFrame, first_object: u32, meshes: impl IntoIterator<Item = Handle<Mesh>>) -> Result<(), VkError> {
+        let mut draws = DrawList::default();
+        for (object, mesh) in (first_object..).zip(meshes) {
+            if let Some(range) = self.range(mesh) {
+                draws.push(object, range);
+            }
+        }
+        self.bind(frame.commands);
+        draws.record(frame)
+    }
+
+    /// Lie les deux buffers : les sommets au binding 0, les indices en `u32`. [`draw`](Self::draw) le fait déjà.
     pub fn bind(&self, commands: &CommandBuffer) {
         commands.bind_vertex_buffers(0, &[(&self.vertices.buffer, 0)]);
         commands.bind_index_buffer(&self.indices.buffer, 0, VkIndexType::VK_INDEX_TYPE_UINT32);

@@ -4,28 +4,22 @@
 //! buffers. Le test relit une image pour vérifier que chaque handle dessine bien son mesh.
 
 mod common;
+#[path = "common/picture.rs"]
+mod picture;
 
 use std::path::Path;
-use std::rc::Rc;
 
-use common::vulkan::{copy_image_to_buffer, load_vulkan};
-use common::{assert_no_validation_message, create_context};
-use oxydoras_core::asset::{MeshUpdates, Meshes};
+use oxydoras_core::asset::{Handle, MeshUpdates, Meshes};
 use oxydoras_core::error::{CoreError, GameError};
 use oxydoras_core::glam::{Mat4, Vec2, Vec3};
 use oxydoras_core::mesh::{Mesh, Shape, Vertex};
-use oxydoras_core::render::{GpuMeshes, Presenter, PresenterDescription, RenderContext, RenderFrame, Renderer};
-use oxydoras_core::scene::{ObjectView, SceneView};
-use oxydoras_vulkan::errors::vk_error::VkError;
-use oxydoras_vulkan::toolkit::buffer::{Buffer, BufferDescription};
-use oxydoras_vulkan::toolkit::image::{Image, ImageDescription};
-use oxydoras_vulkan::toolkit::memory::MemoryAccess;
+use oxydoras_core::render::{GpuMeshes, RenderContext, RenderFrame, Renderer};
+use oxydoras_core::scene::ObjectView;
+use oxydoras_vulkan::toolkit::context::device::DeviceDescription;
 use oxydoras_vulkan::toolkit::pipeline::pipeline_layout::{PipelineLayout, PipelineLayoutDescription};
 use oxydoras_vulkan::toolkit::pipeline::{Pipeline, PipelineDescription};
-use oxydoras_vulkan::toolkit::vk::{
-    VkAccessFlags, VkBufferImageCopy, VkBufferUsageFlags, VkExtent2D, VkExtent3D, VkFormat, VkHandle, VkImageAspectFlags, VkImageLayout, VkImageSubresourceLayers, VkImageUsageFlags, VkPipelineStageFlags, VkPushConstantRange,
-    VkRenderingAttachmentInfo, VkShaderStageFlags, VkVertexInputAttributeDescription, VkVertexInputBindingDescription, VkVertexInputRate, VkVulkan,
-};
+use oxydoras_vulkan::toolkit::vk::{VkFormat, VkPushConstantRange, VkShaderStageFlags, VkVertexInputAttributeDescription, VkVertexInputBindingDescription, VkVertexInputRate};
+use picture::{FORMAT, Picture, draw_picture};
 
 #[test]
 fn refuses_a_mesh_the_gpu_cannot_draw() {
@@ -66,7 +60,6 @@ const SHADERS: [(&str, VkShaderStageFlags); 2] = [
     (concat!(env!("CARGO_MANIFEST_DIR"), "/../oxydoras-vulkan/tests/shaders/depth.vert.spv"), VERTEX),
     (concat!(env!("CARGO_MANIFEST_DIR"), "/../oxydoras-vulkan/tests/shaders/triangle.frag.spv"), VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT),
 ];
-const FORMAT: VkFormat = VkFormat::VK_FORMAT_R8G8B8A8_UNORM;
 const WIDTH: u32 = 40;
 const HEIGHT: u32 = 8;
 
@@ -86,19 +79,14 @@ fn column(index: u32, padding: usize) -> Mesh {
 }
 
 struct MeshRenderer {
-    // Pour relire l'image, avec une fonction que toolkit n'a pas.
-    vulkan: VkVulkan,
-    instance: VkHandle,
-
     meshes: GpuMeshes,
     layout: PipelineLayout,
     pipeline: Pipeline,
-    color: Image,
-    result: Rc<Buffer>,
+    picture: Picture,
 }
 
 impl MeshRenderer {
-    fn new(context: &RenderContext, updates: MeshUpdates, instance: VkHandle, result: Rc<Buffer>) -> Result<Self, VkError> {
+    fn new(context: &RenderContext, updates: MeshUpdates, picture: Picture) -> Result<Self, GameError> {
         let range = VkPushConstantRange { stage_flags: VERTEX, offset: 0, size: size_of::<[f32; 4]>() as u32 };
         let layout = PipelineLayout::new(context.device, &PipelineLayoutDescription { set_layouts: &[], push_constant_ranges: &[range] })?;
         let description = PipelineDescription {
@@ -110,20 +98,16 @@ impl MeshRenderer {
             ..Default::default()
         };
         let pipeline = Pipeline::new(context.device, &layout, &description)?;
-        let usage = VkImageUsageFlags::VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VkImageUsageFlags::VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
-        let color = Image::new(context.device, &ImageDescription { format: FORMAT, extent: VkExtent3D::from(VkExtent2D::new(WIDTH, HEIGHT)), usage, ..Default::default() }, MemoryAccess::Gpu)?;
-        Ok(Self { vulkan: load_vulkan(), instance, meshes: GpuMeshes::new(context, updates)?, layout, pipeline, color, result })
+        Ok(Self { meshes: GpuMeshes::new(context, updates)?, layout, pipeline, picture })
     }
 }
 
 impl Renderer for MeshRenderer {
     fn render(&mut self, frame: &RenderFrame) -> Result<(), GameError> {
-        let RenderFrame { commands, size, .. } = frame;
+        let commands = frame.commands;
         self.meshes.update(frame)?;
 
-        commands.transition_image_layout(&self.color, VkImageLayout::VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
-        commands.begin_rendering(size, None, &[VkRenderingAttachmentInfo::color(self.color.image_view()?.handle(), [0.0; 4])]);
-        commands.set_viewport_and_scissor(size);
+        self.picture.begin(frame)?;
         commands.bind_graphic_pipeline(&self.pipeline);
         // Une seule fois, pour tous les meshes.
         self.meshes.bind(commands);
@@ -133,47 +117,23 @@ impl Renderer for MeshRenderer {
                 commands.draw_indexed(range.index_count, 1, range.first_index, range.vertex_offset, 0);
             }
         }
-        commands.end_rendering();
-
-        commands.transition_image_layout(&self.color, VkImageLayout::VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
-        let region = VkBufferImageCopy {
-            image_subresource: VkImageSubresourceLayers { aspect_mask: VkImageAspectFlags::VK_IMAGE_ASPECT_COLOR_BIT, layer_count: 1, ..Default::default() },
-            image_extent: VkExtent3D::from(*size),
-            ..Default::default()
-        };
-        copy_image_to_buffer(&self.vulkan, &self.instance, &commands.handle(), self.color.handle(), self.result.handle(), &region);
-        let copied = (VkPipelineStageFlags::VK_PIPELINE_STAGE_TRANSFER_BIT, VkAccessFlags::VK_ACCESS_TRANSFER_WRITE_BIT);
-        let next = (copied.0 | VkPipelineStageFlags::VK_PIPELINE_STAGE_HOST_BIT, copied.1 | VkAccessFlags::VK_ACCESS_HOST_READ_BIT);
-        commands.buffer_barrier(&self.result, copied, next);
+        self.picture.end(frame);
         Ok(())
     }
 }
 
 /// Laisse `play` dessiner autant de frames qu'il veut, puis renvoie la couleur des quatre colonnes de la dernière.
 fn columns_after(play: impl FnOnce(&Meshes, &mut dyn FnMut(&[ObjectView]) -> Result<(), CoreError>) -> Result<(), CoreError>) -> Result<Option<[Vec3; 4]>, CoreError> {
-    let Some(context) = create_context()? else { return Ok(None) };
-    let instance = context.instance().raw().handle();
-    let mut result = Buffer::new(context.device(), &BufferDescription::new(u64::from(WIDTH * HEIGHT * 4), VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_DST_BIT), MemoryAccess::CpuRead)?;
-    result.map()?;
-    let result = Rc::new(result);
-    let destination = result.clone();
-
-    let (meshes, updates) = Meshes::new();
-    let description = PresenterDescription { width: WIDTH, height: HEIGHT, vsync: true, frames_in_flight: 2 };
-    let mut presenter = Presenter::new(context, &description, Box::new(move |context| Ok(Box::new(MeshRenderer::new(context, updates, instance, destination)?))))?;
-    play(&meshes, &mut |objects| presenter.draw(WIDTH, HEIGHT, &SceneView { objects: objects.to_vec(), ..Default::default() }))?;
-    drop(presenter); // attend le GPU
-    assert_no_validation_message();
-
-    let pixels = result.read()?;
-    let pixels = pixels.as_chunks::<4>().0;
+    let Some(pixels) = draw_picture(DeviceDescription::default(), (WIDTH, HEIGHT), MeshRenderer::new, play)? else {
+        return Ok(None);
+    };
     Ok(Some([0, 1, 2, 3].map(|column| {
         let [r, g, b, _] = pixels[(HEIGHT / 2 * WIDTH + column * WIDTH / 4 + WIDTH / 8) as usize];
         Vec3::new(r.into(), g.into(), b.into()) / 255.0
     })))
 }
 
-fn object(mesh: oxydoras_core::asset::Handle<Mesh>, color: Vec3) -> ObjectView {
+fn object(mesh: Handle<Mesh>, color: Vec3) -> ObjectView {
     ObjectView { world_from_object: Mat4::IDENTITY, mesh, color }
 }
 

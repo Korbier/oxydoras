@@ -68,6 +68,7 @@ fn creates_a_device_and_its_queues() -> Result<(), VkError> {
         DeviceDescription { use_sampler_anisotropy: true, ..Default::default() },
         DeviceDescription { use_multi_draw_indirect: true, ..Default::default() },
         DeviceDescription { use_draw_indirect_first_instance: true, ..Default::default() },
+        DeviceDescription { prefer_draw_indirect: true, ..Default::default() },
     ];
     for option in options {
         let physical_device = PhysicalDevice::enumerate(&instance)?.into_iter().next().expect("aucun pilote Vulkan trouvé");
@@ -84,6 +85,9 @@ fn creates_a_device_and_its_queues() -> Result<(), VkError> {
             continue;
         }
 
+        // Seul `prefer_draw_indirect` active les deux options nécessaires, et seulement si le GPU les propose.
+        let can_draw_indirect = option.prefer_draw_indirect && physical_device.supports_multi_draw_indirect() && physical_device.supports_draw_indirect_first_instance();
+
         // Une seule famille pour les quatre queues, comme sur un GPU intégré.
         let family = physical_device.raw().queue_families().iter().position(|family| family.properties.queue_flags.is_graphics()).expect("aucune queue graphique") as u32;
         let description = DeviceDescription {
@@ -95,6 +99,7 @@ fn creates_a_device_and_its_queues() -> Result<(), VkError> {
         };
 
         let device = Device::new(physical_device, &description)?;
+        assert_eq!(device.can_draw_indirect(), can_draw_indirect);
 
         for queue in [device.graphic_queue(), device.transfer_queue(), device.present_queue(), device.compute_queue()] {
             assert!(!queue.handle().is_null());
