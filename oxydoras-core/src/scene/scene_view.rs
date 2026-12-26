@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use bevy_ecs::prelude::Entity;
 use glam::Mat4;
 use crate::asset::{Handle, Material};
@@ -23,6 +24,10 @@ pub struct SceneView {
 
     /// Comment afficher une scène en HDR.
     pub tone_mapping: ToneMapping,
+
+    /// Les passes du render graph à couper, par leur nom : voir [`RenderGraph::execute`](crate::render::graph::RenderGraph::execute). Vide par
+    /// défaut.
+    pub disabled_passes: BTreeSet<String>,
 
     /// Le temps écoulé et les entrées, pour une passe qui en a besoin, comme l'interface de débogage. Rempli par le moteur, après les états.
     pub frame: FrameContext,

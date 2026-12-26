@@ -2,7 +2,7 @@
 
 [Sommaire](README.md) · Précédent : [Render graph](11-render-graph.md) · Suivant : [Animation](13-animation.md)
 
-> Fait en partie le 26 décembre 2026 : voir [J5](programme.md#j5--un-tableau-de-bord-en-cours) et les exemples `012_debug_gui`, `013_stats` et `014_scene_inspector`. Restent les panneaux de la mémoire et du rendu.
+> Fait en partie le 26 décembre 2026 : voir [J5](programme.md#j5--un-tableau-de-bord-fait) et les exemples `012_debug_gui` à `015_pass_switches`. Restent les panneaux de la mémoire, avec J8, et des lumières, avec J6.
 
 ## But
 

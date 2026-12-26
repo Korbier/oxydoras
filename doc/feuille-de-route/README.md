@@ -54,7 +54,7 @@ L'ordre des fiches n'est pas celui du code. Chaque jalon ci-dessous donne quelqu
 | **J3. Une scène** (fait) | bevy_ecs, hiérarchie, snapshot | 04, 05 | Un système solaire de cubes | M |
 | **J4. Des objets** (fait) | Handles, géométrie partagée, matériaux, bindless | 07 | Plusieurs meshes texturés | L |
 | **J9. Plusieurs passes** (fait) | Render graph, HDR, tone mapping | 11 | Une image mieux exposée | L |
-| **J5. Un tableau de bord** (en cours) | imgui, mesures de temps | 12, 15 | Des panneaux de réglage | M |
+| **J5. Un tableau de bord** (fait) | imgui, mesures de temps | 12, 15 | Des panneaux de réglage | M |
 | **J6. La lumière** | Blinn-Phong, plusieurs lumières | 10 | Une scène éclairée | S |
 | **J7. De vrais modèles** | glTF sans animation, chargement bloquant | 09 | Un modèle du dépôt Khronos | L |
 | **J8. Sans accroc** | Thread de chargement, envoi par morceaux | 08 | Une grosse scène arrive sans saccade | L |
@@ -73,7 +73,7 @@ Relevé dans le code de `main`. Rien ne bloque avant J4 : ces ajouts se font au 
 | Ajout | Où | Pour | Quand |
 | --- | --- | --- | --- |
 | `TimestampPool`, pour les *query pools* (**fait**) | wrappers, toolkit | Mesurer le temps du GPU : [fiche 15](15-ensuite.md) | J5 |
-| `vkCmdBeginDebugUtilsLabelEXT`, `vkSetDebugUtilsObjectNameEXT` | binding, toolkit | Lire une capture RenderDoc, situer une erreur de validation | J5 |
+| `vkCmdBeginDebugUtilsLabelEXT`, `vkSetDebugUtilsObjectNameEXT` | binding, toolkit | Lire une capture RenderDoc, situer une erreur de validation | Au premier défaut de rendu difficile à trouver |
 | `texture_compression_bc` dans `DeviceDescription` | toolkit | Textures BC7 : [fiche 08](08-streaming.md) | après J8 |
 | `vkGetPhysicalDeviceFormatProperties` | binding, `PhysicalDevice` | Savoir si un format convient à un usage | Quand on voudra un format HDR plus léger |
 | Compute : `vkCreateComputePipelines`, `vkCmdDispatch`, étape compute dans `layout_usage` | les trois couches | Culling et skinning par le GPU | après J11 |

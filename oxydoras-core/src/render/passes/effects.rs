@@ -56,6 +56,11 @@ impl FullScreenPass {
         Self::with_shaders(context, "tone mapping".to_string(), &shaders, Some(tone_settings), source, target)
     }
 
+    /// Recopie l'image telle quelle, pour remplacer une passe coupée.
+    pub(crate) fn copy(context: &RenderContext, source: GraphImage, target: GraphImage) -> Result<Self, VkError> {
+        Self::embedded(context, "copie", include_bytes!("shaders/copy.frag.spv"), source, target)
+    }
+
     /// Un trait noir autour des objets, comme dans une bande dessinée. Il suit les changements de luminosité : deux objets aussi clairs l'un que
     /// l'autre ne sont pas séparés.
     pub fn outline(context: &RenderContext, source: GraphImage, target: GraphImage) -> Result<Self, VkError> {
