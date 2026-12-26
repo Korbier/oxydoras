@@ -6,16 +6,20 @@
 
 mod draw_list;
 mod frame_arena;
+mod frame_storage;
 mod gpu_materials;
 mod gpu_meshes;
 mod presenter;
 mod range_allocator;
 mod shared_buffer;
+mod staging;
 
-pub use frame_arena::{FrameArena, FrameSlice};
+pub use frame_arena::FrameArena;
+pub use frame_storage::FrameSlice;
 pub use gpu_materials::GpuMaterials;
 pub use gpu_meshes::{GpuMeshes, MeshRange};
 pub use presenter::{Presenter, PresenterDescription};
+pub use staging::Staging;
 
 use oxydoras_vulkan::toolkit::command::command_buffer::CommandBuffer;
 use oxydoras_vulkan::toolkit::context::device::Device;
@@ -82,6 +86,9 @@ pub struct RenderFrame<'a> {
 
     /// Où écrire ce que le GPU lira pendant cette frame seulement : caméra, position des objets...
     pub arena: FrameArena<'a>,
+
+    /// Où écrire ce qui doit être copié dans la mémoire du GPU, et y rester.
+    pub staging: Staging<'a>,
 
     /// Quel exemplaire utiliser, de 0 à `frames_in_flight - 1`. Le GPU a fini de s'en servir.
     pub index: usize,

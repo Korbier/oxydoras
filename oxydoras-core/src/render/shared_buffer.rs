@@ -46,7 +46,7 @@ impl SharedBuffer {
         let commands = frame.commands;
         let needed = u64::from(self.allocator.capacity()) * self.stride;
         if needed > self.buffer.size() {
-            let larger = Buffer::new(frame.arena.device, &BufferDescription::new(needed, self.usage), MemoryAccess::Gpu)?;
+            let larger = Buffer::new(frame.staging.device, &BufferDescription::new(needed, self.usage), MemoryAccess::Gpu)?;
             trace!("Buffer partagé agrandi à {} Kio", needed / 1024);
             commands.buffer_barrier(&self.buffer, COPY_WRITE, COPY_READ);
             commands.transfer_buffer_to_buffer(&self.buffer, &larger, &VkBufferCopy { size: self.buffer.size(), ..Default::default() })?;
@@ -57,9 +57,9 @@ impl SharedBuffer {
         Ok(())
     }
 
-    /// Passe par l'arène de la frame : le CPU ne peut pas toujours écrire dans la mémoire du GPU.
+    /// Passe par le staging de la frame : le CPU ne peut pas toujours écrire dans la mémoire du GPU.
     pub(super) fn copy<T: NoUninit>(&self, frame: &RenderFrame, content: &[T], first: u32) -> Result<(), VkError> {
-        let FrameSlice { buffer, offset, size } = frame.arena.push(content)?;
+        let FrameSlice { buffer, offset, size } = frame.staging.push(content)?;
         frame.commands.transfer_buffer_to_buffer(buffer, &self.buffer, &VkBufferCopy { src_offset: offset, dst_offset: u64::from(first) * self.stride, size })
     }
 
