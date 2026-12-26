@@ -159,6 +159,7 @@ impl Device {
         VkPhysicalDeviceDescriptorIndexingFeatures::default()
             .runtime_descriptor_array(enabled)
             .descriptor_binding_partially_bound(enabled)
+            .descriptor_binding_update_unused_while_pending(enabled)
             .descriptor_binding_sampled_image_update_after_bind(enabled)
             .descriptor_binding_storage_buffer_update_after_bind(enabled)
             .shader_sampled_image_array_non_uniform_indexing(enabled)

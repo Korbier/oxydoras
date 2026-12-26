@@ -52,7 +52,7 @@ L'ordre des fiches n'est pas celui du code. Chaque jalon ci-dessous donne quelqu
 | **J1. Le squelette** (fait) | Crate `oxydoras-core`, erreurs, fenêtre, boucle, `Renderer` repris de l'exemple `001` | 01, 02, 06 | Le triangle, mais en 30 lignes | M |
 | **J2. Un monde en 3D** (fait) | Profondeur, caméra, entrées, données par frame | 03, 06 | Un cube, une caméra libre | M |
 | **J3. Une scène** (fait) | bevy_ecs, hiérarchie, snapshot | 04, 05 | Un système solaire de cubes | M |
-| **J4. Des objets** | Handles, géométrie partagée, matériaux, bindless | 07 | Plusieurs meshes texturés | L |
+| **J4. Des objets** (fait) | Handles, géométrie partagée, matériaux, bindless | 07 | Plusieurs meshes texturés | L |
 | **J5. Un tableau de bord** | imgui, mesures de temps | 12, 15 | Des panneaux de réglage | M |
 | **J6. La lumière** | Blinn-Phong, plusieurs lumières | 10 | Une scène éclairée | S |
 | **J7. De vrais modèles** | glTF sans animation, chargement bloquant | 09 | Un modèle du dépôt Khronos | L |
@@ -72,7 +72,6 @@ Relevé dans le code de `main`. Rien ne bloque avant J4 : ces ajouts se font au 
 
 | Ajout | Où | Pour | Quand |
 | --- | --- | --- | --- |
-| `UPDATE_UNUSED_WHILE_PENDING` et son option du GPU | `DescriptorSetLayout::bindless`, `Device`, `PhysicalDevice` | Ajouter une texture pendant que le GPU dessine : [fiche 07](07-ressources-et-materiaux.md) | J4 |
 | Wrapper pour les *query pools* (le binding a déjà les fonctions) | wrappers, toolkit | Mesurer le temps du GPU : [fiche 15](15-ensuite.md) | J5 |
 | `vkCmdBeginDebugUtilsLabelEXT`, `vkSetDebugUtilsObjectNameEXT` | binding, toolkit | Lire une capture RenderDoc, situer une erreur de validation | J5 ou J9 |
 | `texture_compression_bc` dans `DeviceDescription` | toolkit | Textures BC7 : [fiche 08](08-streaming.md) | après J8 |

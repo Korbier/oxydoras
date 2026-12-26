@@ -16,10 +16,12 @@ layout(std430, set = 0, binding = 1) readonly buffer Objects {
 
 layout(location = 0) in vec3 position;
 layout(location = 1) in vec3 normal;
+layout(location = 2) in vec2 uv;
 
 layout(location = 0) out float light;
 // `flat` : le même numéro sur tout le triangle, sans mélange entre ses sommets.
 layout(location = 1) flat out uint material;
+layout(location = 2) out vec2 texture_position;
 
 void main() {
     // Vulkan compte à partir du `first_object` donné à `GpuMeshes::draw`.
@@ -32,4 +34,5 @@ void main() {
     // La même lumière très simple que dans l'exemple 003.
     light = 0.6 + 0.4 * dot(world_normal, normalize(vec3(0.3, 0.8, 0.5)));
     material = object.material;
+    texture_position = uv;
 }

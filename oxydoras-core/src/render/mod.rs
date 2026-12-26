@@ -2,13 +2,14 @@
 //!
 //! Le jeu fournit un [`Renderer`]. Le [`Presenter`] s'occupe du reste : demander une image de la fenêtre, envoyer les commandes au
 //! GPU, présenter l'image et suivre les changements de taille. [`GpuMeshes`] range les meshes du jeu sur le GPU et dessine
-//! les objets qui s'en servent ; [`GpuMaterials`] fait de même avec les matériaux.
+//! les objets qui s'en servent ; [`GpuTextures`] et [`GpuMaterials`] rangent les textures et les matériaux.
 
 mod draw_list;
 mod frame_arena;
 mod frame_storage;
 mod gpu_materials;
 mod gpu_meshes;
+mod gpu_textures;
 mod presenter;
 mod range_allocator;
 mod shared_buffer;
@@ -18,6 +19,7 @@ pub use frame_arena::FrameArena;
 pub use frame_storage::FrameSlice;
 pub use gpu_materials::GpuMaterials;
 pub use gpu_meshes::{GpuMeshes, MeshRange};
+pub use gpu_textures::GpuTextures;
 pub use presenter::{Presenter, PresenterDescription};
 pub use staging::Staging;
 

@@ -1,4 +1,5 @@
 use glam::Vec3;
+use crate::asset::{Handle, Texture};
 
 /// L'aspect d'une surface. Le jeu le donne à [`Materials`](crate::asset::Materials), et met le handle reçu dans ses entités.
 ///
@@ -16,6 +17,9 @@ pub struct Material {
     /// Rouge, vert, bleu, de 0 à 1. Blanc par défaut.
     pub base_color: Vec3,
 
+    /// Une image, multipliée par `base_color`. Sans elle, la couleur est la même partout.
+    pub base_color_texture: Option<Handle<Texture>>,
+
     /// 0 pour du plastique, du bois ou de la pierre, 1 pour un métal. Sans effet tant que le shader ne calcule pas de reflets.
     pub metallic: f32,
 
@@ -28,7 +32,7 @@ pub struct Material {
 
 impl Default for Material {
     fn default() -> Self {
-        Self { base_color: Vec3::ONE, metallic: 0.0, roughness: 0.5, emissive: Vec3::ZERO }
+        Self { base_color: Vec3::ONE, base_color_texture: None, metallic: 0.0, roughness: 0.5, emissive: Vec3::ZERO }
     }
 }
 
@@ -36,5 +40,10 @@ impl Material {
     /// Une simple couleur.
     pub fn color(base_color: Vec3) -> Self {
         Self { base_color, ..Default::default() }
+    }
+
+    /// Une texture, avec ses propres couleurs.
+    pub fn textured(texture: Handle<Texture>) -> Self {
+        Self { base_color_texture: Some(texture), ..Default::default() }
     }
 }

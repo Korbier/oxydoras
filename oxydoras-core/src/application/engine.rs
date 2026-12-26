@@ -130,7 +130,12 @@ fn create_context(window: &Window, config: &EngineConfig) -> Result<Context, Cor
         application_name: &application_name,
         application_version: 1,
         surface_extensions: &[VkName::new(KHR_WIN32_SURFACE_NAME)],
-        device: DeviceDescription { prefer_draw_indirect: config.renderer.enable_indirect_draw, ..Default::default() },
+        // Le bindless range toutes les textures dans un seul tableau : voir `GpuTextures`. Les GPU en Vulkan 1.3 des PC le proposent.
+        device: DeviceDescription {
+            use_bindless_descriptor: true,
+            prefer_draw_indirect: config.renderer.enable_indirect_draw,
+            ..Default::default()
+        },
         debugger: create_debugger(&vulkan, config)?,
     };
     Ok(Context::new(&vulkan, &description, |instance| create_surface(instance, &handle))?)
