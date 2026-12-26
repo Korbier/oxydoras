@@ -9,7 +9,7 @@ Ouvrir une fenêtre, et faire avancer le jeu à la même vitesse sur toutes les 
 ## Ce qu'on a déjà
 
 - [`window.rs`](../../oxydoras-example/examples/001_triangle_toolkit/window.rs) de l'exemple `001` : winit 0.30, création dans `resumed`, `Resized`, fenêtre réduite, erreurs gardées pour `main`. À reprendre presque tel quel.
-- Depuis le 26 décembre 2026, [`FrameClock`](../../oxydoras-core/src/frame_clock.rs) et la pile d'états [`GameStateManager`](../../oxydoras-core/src/game_state/mod.rs), reprise de l'ancien moteur. Les états remplacent les étapes `FixedUpdate` et `Update` proposées plus bas. Restent la fenêtre et la boucle.
+- Depuis le 26 décembre 2026, [`FrameClock`](../../oxydoras-core/src/frame_clock.rs) et la pile d'états [`GameStateManager`](../../oxydoras-core/src/game_state/mod.rs), reprise de l'ancien moteur. Les états remplacent les étapes `FixedUpdate` et `Update` proposées plus bas. La fenêtre et la boucle sont dans [`application`](../../oxydoras-core/src/application/mod.rs), et les frames dans [`Presenter`](../../oxydoras-core/src/render/presenter.rs).
 - `SwapChain::recreate` et `VkError::SwapChainZeroExtent`, qui gèrent les changements de taille.
 
 ## Rester sur winit 0.30
@@ -100,6 +100,8 @@ impl Engine {
     }
 }
 ```
+
+**Corrigé en l'écrivant.** Avec winit, attendre au début de la frame ne sert à rien : les événements n'arrivent qu'entre deux appels de `window_event`. Dans core, l'attente est donc à la fin de la frame, juste avant de demander la suivante.
 
 **Pourquoi attendre le GPU en premier.** Dans l'exemple `001`, l'attente de la fence se fait dans `draw`. Si on lit les entrées avant, elles vieillissent pendant l'attente. En séparant `wait_for_frame` de `draw`, la caméra réagit plus vite, sans rien coûter.
 

@@ -1,0 +1,54 @@
+//! Le rendu : le moteur enchaîne les frames, le jeu décide de ce qu'il dessine.
+//!
+//! Le jeu fournit un [`Renderer`]. Le [`Presenter`] s'occupe du reste : demander une image de la fenêtre, envoyer les commandes au
+//! GPU, présenter l'image et suivre les changements de taille.
+
+mod presenter;
+
+pub use presenter::{Presenter, PresenterDescription};
+
+use oxydoras_vulkan::toolkit::command::command_buffer::CommandBuffer;
+use oxydoras_vulkan::toolkit::context::device::Device;
+use oxydoras_vulkan::toolkit::swap_chain::swap_chain_image::SwapChainImage;
+use oxydoras_vulkan::toolkit::vk::{VkExtent2D, VkFormat};
+use crate::error::GameError;
+
+/// Ce que le jeu dessine.
+///
+/// Ses objets Vulkan se créent avant lui, avec un [`RenderContext`], et se détruisent avec lui : pas de `setup` ni de `destroy`. Le
+/// moteur attend que le GPU ait fini avant de le laisser partir.
+pub trait Renderer {
+    /// Enregistre les commandes d'une frame. Le command buffer est déjà ouvert, et le moteur le fermera.
+    fn render(&mut self, frame: &RenderFrame) -> Result<(), GameError>;
+}
+
+/// Crée le [`Renderer`], une fois la fenêtre ouverte et le GPU choisi.
+pub type CreateRenderer = Box<dyn FnOnce(&RenderContext) -> Result<Box<dyn Renderer>, GameError>>;
+
+/// De quoi créer les objets du rendu.
+#[derive(Debug, Clone, Copy)]
+pub struct RenderContext<'a> {
+    pub device: &'a Device,
+
+    /// Le format des images de la fenêtre, à donner aux pipelines qui dessinent dedans.
+    pub format: VkFormat,
+
+    /// Ce que le CPU modifie à chaque frame doit exister en autant d'exemplaires : le GPU lit encore les précédents.
+    pub frames_in_flight: usize,
+}
+
+/// La frame à dessiner.
+#[derive(Debug, Clone, Copy)]
+pub struct RenderFrame<'a> {
+    pub commands: &'a CommandBuffer,
+
+    /// L'image de la fenêtre. La passer en `COLOR_ATTACHMENT_OPTIMAL` avant de dessiner : son ancien contenu est perdu. Le moteur la
+    /// prépare ensuite pour la présentation.
+    pub image: &'a SwapChainImage,
+
+    /// La taille de l'image. Elle change avec la fenêtre.
+    pub size: VkExtent2D,
+
+    /// Quel exemplaire utiliser, de 0 à `frames_in_flight - 1`. Le GPU a fini de s'en servir.
+    pub index: usize,
+}

@@ -823,6 +823,7 @@ dependencies = [
 name = "oxydoras-example"
 version = "0.1.0"
 dependencies = [
+ "oxydoras-core",
  "oxydoras-vulkan",
  "tracing-subscriber",
  "winit",
