@@ -1,7 +1,7 @@
 //! Ce que partagent les tests de core qui se servent du GPU.
 
 #[path = "../../../oxydoras-vulkan/tests/common/mod.rs"]
-mod vulkan;
+pub mod vulkan;
 
 use std::ffi::{CStr, c_void};
 use std::sync::Mutex;

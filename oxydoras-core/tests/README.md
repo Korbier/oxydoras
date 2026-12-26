@@ -14,6 +14,7 @@ Chaque test est aussi un exemple : il montre comment se servir d'une partie du m
 | `007_scene_view.rs` | Montrer le jeu au rendu, entre deux pas de simulation ou derrière un menu pause |
 | `008_cameras.rs` | Voir la même scène sous plusieurs angles, changer de caméra principale et donner à chacune son contrôleur |
 | `009_frame_arena.rs` | Envoyer au GPU des données qui changent à chaque frame, sans créer de buffer |
+| `010_depth.rs` | Dessiner avec la profondeur, pour que ce qui est près cache ce qui est loin |
 
 Les numéros vont du plus simple au plus évolué. Un nouveau fichier prend le numéro suivant.
 
@@ -21,6 +22,6 @@ Les numéros vont du plus simple au plus évolué. Un nouveau fichier prend le n
 cargo test -p oxydoras-core
 ```
 
-Aucun n'ouvre de fenêtre. Seuls `005` et `009` ont besoin d'un pilote Vulkan et des validation layers : voir le [mode d'emploi](../../oxydoras-vulkan/tests/README.md) d'`oxydoras-vulkan`. Ils sont ignorés si le pilote ne propose pas `VK_EXT_headless_surface`.
+Aucun n'ouvre de fenêtre. Seuls `005`, `009` et `010` ont besoin d'un pilote Vulkan et des validation layers : voir le [mode d'emploi](../../oxydoras-vulkan/tests/README.md) d'`oxydoras-vulkan`. Ils sont ignorés si le pilote ne propose pas `VK_EXT_headless_surface`.
 
-La fenêtre et la boucle, dans `application`, s'essaient avec l'exemple [`002_triangle_core`](../../oxydoras-example/README.md).
+La fenêtre et la boucle, dans `application`, s'essaient avec les [exemples](../../oxydoras-example/README.md) `002_triangle_core` et `003_cubes`.
