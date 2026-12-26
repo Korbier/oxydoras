@@ -162,6 +162,7 @@ fn create_opaque_pipeline(device: &Device, layout: &PipelineLayout, shaders: &Pa
 
 - `Pipeline::new` compile les shaders, et peut prendre plusieurs millisecondes. Crée les pipelines au chargement, pas pendant une frame.
 - **Les formats doivent être ceux des images où tu dessines**, profondeur comprise. Sans image de profondeur, laisse `rendering_depth_attachment_format` à sa valeur par défaut, et le test de profondeur est désactivé.
+- **La profondeur est inversée** : 1 tout près, 0 au plus loin, pour rester précise à grande distance. La matrice de projection doit suivre cette règle, et `VkRenderingAttachmentInfo::depth` efface donc à 0.
 - Les chemins sont lus au moment de l'appel. Un programme distribué doit donc venir avec ses fichiers `.spv`.
 - Le viewport et le scissor sont donnés par le command buffer, avec `set_viewport_and_scissor`. Le pipeline survit ainsi à un changement de taille de la fenêtre.
 

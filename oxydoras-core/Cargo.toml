@@ -23,6 +23,9 @@ version = "0.1.43"
 default-features = false
 features = ["std"]
 
+[dev-dependencies]
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt"] }
+
 # Comme dans `oxydoras-vulkan` : les objets Vulkan ne sortent pas du thread de rendu, même dans un `Arc`.
 [lints.clippy]
 arc_with_non_send_sync = "allow"

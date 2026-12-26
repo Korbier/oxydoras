@@ -25,7 +25,7 @@ Une seule cascade suffit à une petite scène. C'est la suite la plus visible ap
 
 ## Profondeur inversée
 
-Mettre 1 près de la caméra et 0 à l'infini répartit bien mieux la précision d'un format flottant. Trois changements : la projection (`perspective_infinite_reverse` dans glam), la valeur d'effacement à 0 et la comparaison `GREATER`. Cette dernière est fixée à `LESS` dans `Pipeline` : il faut l'exposer. À faire **avant** les ombres et la sélection, pour ne pas reprendre leurs shaders.
+**Fait** le 26 décembre 2026. La profondeur vaut 1 près de la caméra et 0 au plus loin, ce qui répartit bien mieux la précision d'un format flottant. Trois endroits suivent cette règle : `Projection`, la comparaison `GREATER` de `Pipeline` et la valeur d'effacement de `VkRenderingAttachmentInfo::depth`. Les ombres et la sélection doivent la suivre aussi.
 
 ## Anti-aliasing
 

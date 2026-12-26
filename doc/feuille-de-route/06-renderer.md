@@ -141,7 +141,7 @@ L'alternative est un sémaphore « timeline », qui compte les frames. Il est pl
 - **Format** : `VK_FORMAT_D32_SFLOAT`, sans stencil. Le binding n'a pas encore `vkGetPhysicalDeviceFormatProperties` pour le vérifier, mais les GPU de PC le proposent.
 - **Une seule image** pour toutes les frames, à la taille du swapchain, recréée avec lui. `recreate` attend déjà le GPU : l'ancienne peut partir aussitôt.
 - **Appeler `transition_image_layout` à chaque frame**, même si la disposition ne change pas. C'est cette barrière qui empêche deux frames d'écrire ensemble dans la même image.
-- **Plan proche à 0,1 m, pas à 0,001.** Presque toute la précision est perdue près de la caméra. La profondeur inversée règle ce problème : voir la [fiche 15](15-ensuite.md#profondeur-inversée).
+- **Profondeur inversée** : 1 tout près, 0 au plus loin. Elle garde sa précision à grande distance : voir la [fiche 15](15-ensuite.md#profondeur-inversée).
 
 ## Dessiner sans fenêtre
 

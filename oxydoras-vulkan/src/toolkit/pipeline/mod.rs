@@ -35,7 +35,8 @@ pub struct PipelineDescription<'a> {
 
     /// Les formats des images données à `CommandBuffer::begin_rendering`.
     pub rendering_color_attachment_formats: &'a [VkFormat],
-    /// Active le test de profondeur, sauf avec `VK_FORMAT_UNDEFINED` : le plus proche, donc la plus petite valeur, l'emporte.
+    /// Active le test de profondeur, sauf avec `VK_FORMAT_UNDEFINED` : le plus proche l'emporte. La profondeur est
+    /// **inversée** : 1 tout près, 0 au plus loin. `VkRenderingAttachmentInfo::depth` efface donc à 0.
     pub rendering_depth_attachment_format: VkFormat,
 
     /// À `false`, le pipeline respecte la profondeur sans la changer, par exemple pour des objets transparents.
@@ -119,7 +120,8 @@ impl Pipeline {
             rendering_stencil_attachment_format: VkFormat::VK_FORMAT_UNDEFINED,
             depth_test_enable: use_depth,
             depth_write_enable: use_depth && description.depth_write_enable,
-            depth_compare_op: VkCompareOp::VK_COMPARE_OP_LESS,
+            // Un `f32` est bien plus précis près de 0, et la perspective tasse justement là ce qui est loin.
+            depth_compare_op: VkCompareOp::VK_COMPARE_OP_GREATER,
             rasterization_culling: description.cull_mode,
         }
     }

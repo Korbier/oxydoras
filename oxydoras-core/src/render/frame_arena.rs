@@ -93,21 +93,51 @@ impl DescriptorSetLinkable for FrameSlice<'_> {
 #[derive(Debug)]
 pub(super) struct FrameStorage {
     first: Block,
+
+    /// Depuis combien de frames l'essentiel du buffer ne sert plus, et ce qu'elles ont utilisé au plus.
+    quiet_frames: u32,
+    quiet_peak: u64,
 }
 
 impl FrameStorage {
+    /// Après autant de frames avec un buffer trop grand, il est remplacé par un plus petit. Assez pour ne pas agrandir et réduire sans cesse.
+    const FRAMES_BEFORE_SHRINKING: u32 = 120;
+
     pub(super) fn new(device: &Device) -> Result<Self, VkError> {
-        Ok(Self { first: Block::new(device, FrameArena::INITIAL_SIZE)? })
+        Ok(Self { first: Block::new(device, FrameArena::INITIAL_SIZE)?, quiet_frames: 0, quiet_peak: 0 })
     }
 
     /// Reprend au début. Le GPU doit avoir fini de lire.
     ///
     /// S'il y a plusieurs buffers, seul le dernier, qui est le plus grand, est gardé : la taille se règle ainsi en quelques frames.
-    pub(super) fn reset(&mut self) {
+    /// Une frame exceptionnelle ne garde pas sa mémoire pour toujours : voir `shrink_if_oversized`.
+    pub(super) fn reset(&mut self, device: &Device) -> Result<(), VkError> {
+        let used = self.first.total_used();
         while let Some(next) = self.first.next.take() {
             self.first = *next;
         }
         self.first.used.set(0);
+        self.shrink_if_oversized(device, used)
+    }
+
+    /// `used` : ce que la dernière frame a utilisé.
+    fn shrink_if_oversized(&mut self, device: &Device, used: u64) -> Result<(), VkError> {
+        let size = self.first.buffer.size();
+        if size <= FrameArena::INITIAL_SIZE || used > size / 4 {
+            (self.quiet_frames, self.quiet_peak) = (0, 0);
+            return Ok(());
+        }
+
+        self.quiet_frames += 1;
+        self.quiet_peak = self.quiet_peak.max(used);
+        if self.quiet_frames >= Self::FRAMES_BEFORE_SHRINKING {
+            // Le double de ce qui a servi : la moitié de la taille actuelle au plus.
+            let size = (self.quiet_peak * 2).max(FrameArena::INITIAL_SIZE);
+            self.first = Block::new(device, size)?;
+            (self.quiet_frames, self.quiet_peak) = (0, 0);
+            trace!("Données de la frame : buffer ramené à {} Kio", size / 1024);
+        }
+        Ok(())
     }
 }
 
@@ -131,6 +161,11 @@ impl Block {
         let mut buffer = Buffer::new(device, &BufferDescription::new(size, usage), MemoryAccess::CpuWrite)?;
         buffer.map()?;
         Ok(Self { buffer, used: Cell::new(0), next: OnceCell::new() })
+    }
+
+    /// En octets, buffers suivants compris.
+    fn total_used(&self) -> u64 {
+        self.used.get() + self.next.get().map_or(0, |next| next.total_used())
     }
 
     /// `None` s'il ne reste pas assez de place.

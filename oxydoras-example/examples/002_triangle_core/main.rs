@@ -9,8 +9,8 @@
 mod renderer;
 
 use oxydoras_core::application::Application;
-use oxydoras_core::config::{EngineConfig, RendererConfig, WindowConfig};
-use oxydoras_core::error::{CoreError, GameError};
+use oxydoras_core::config::{EngineConfig, WindowConfig};
+use oxydoras_core::error::{ErrorReport, GameError};
 use oxydoras_core::game_state::{FrameContext, GameState, GameStateCommands};
 use oxydoras_core::input::KeyCode;
 
@@ -27,14 +27,15 @@ impl GameState for Triangle {
     }
 }
 
-fn main() -> Result<(), CoreError> {
+fn main() -> Result<(), ErrorReport> {
     // Le moteur et les validation layers parlent avec `tracing` : ceci affiche leurs messages dans la console.
     tracing_subscriber::fmt().init();
 
     // Un jeu lirait plutôt ces réglages dans un fichier, avec `EngineConfig::load_or_create`.
     let config = EngineConfig {
         window: WindowConfig { title: "Oxydoras : triangle avec core".to_string(), width: 800, height: 600, ..Default::default() },
-        renderer: RendererConfig { enable_vsync: true, ..Default::default() },
+        ..Default::default()
     };
-    Application::new(config, Box::new(Triangle), |context| Ok(Box::new(TriangleRenderer::new(context)?))).run()
+    Application::new(config, Box::new(Triangle), |context| Ok(Box::new(TriangleRenderer::new(context)?))).run()?;
+    Ok(())
 }

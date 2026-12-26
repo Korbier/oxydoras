@@ -58,7 +58,7 @@ fn react(error: &VkError) -> Reaction {
 | `Load(VkLoadError::Library)` | Vulkan n'est pas installé | Mettre à jour le pilote graphique |
 | `Load(VkLoadError::Symbol)` ou `Command` | Vulkan est trop ancien | Mettre à jour le pilote : il faut Vulkan 1.3 |
 | `Load(VkLoadError::Extension)` | Une extension utilisée n'est pas activée | L'ajouter à `extensions`, ou à `surface_extensions` |
-| `Vulkan(VK_ERROR_LAYER_NOT_PRESENT)` | Les validation layers sont absentes | Installer le [SDK Vulkan](https://vulkan.lunarg.com/), ou mettre `debugger: None` |
+| `Vulkan(VK_ERROR_LAYER_NOT_PRESENT)` | Les validation layers sont absentes | Installer le [SDK Vulkan](https://vulkan.lunarg.com/), ou mettre `debugger: None`. `Instance::has_validation_layers` permet de vérifier avant |
 | `Vulkan(VK_ERROR_EXTENSION_NOT_PRESENT)` | Le pilote n'a pas une extension d'instance | Vérifier son nom |
 | `DeviceNotFound` | Aucun GPU compatible | Vérifier le pilote |
 | `PhysicalDeviceVersionTooOld` | Le GPU s'arrête avant Vulkan 1.3 | Aucun remède, sauf une mise à jour du pilote |
@@ -131,7 +131,7 @@ L'outil Vulkan Configurator, fourni avec le SDK, fait la même chose avec des ca
 
 1. Change la couleur du fond. Si elle ne change pas à l'écran, le problème est dans la [boucle de frames](08-fenetre-et-frames.md#une-frame), pas dans le dessin.
 2. Mets `cull_mode: VkCullModeFlags::empty()`. Si l'objet apparaît, ses sommets tournent dans le mauvais sens.
-3. Vérifie que `y` pointe vers le bas, et que la profondeur est entre 0 et 1.
+3. Vérifie que `y` pointe vers le bas, et que la profondeur est entre 0 et 1, avec 1 tout près et 0 au plus loin.
 4. Vérifie que `set_viewport_and_scissor` est appelé.
 5. Capture une frame avec [RenderDoc](https://renderdoc.org/) : il montre les sommets avant et après le vertex shader.
 

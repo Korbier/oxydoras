@@ -14,8 +14,8 @@
 mod renderer;
 
 use oxydoras_core::application::Application;
-use oxydoras_core::config::{EngineConfig, RendererConfig, WindowConfig};
-use oxydoras_core::error::{CoreError, GameError};
+use oxydoras_core::config::{EngineConfig, WindowConfig};
+use oxydoras_core::error::{ErrorReport, GameError};
 use oxydoras_core::game_state::{FrameContext, GameState, GameStateCommands};
 use oxydoras_core::glam::Vec3;
 use oxydoras_core::input::KeyCode;
@@ -54,12 +54,13 @@ impl GameState for Visit {
     }
 }
 
-fn main() -> Result<(), CoreError> {
+fn main() -> Result<(), ErrorReport> {
     tracing_subscriber::fmt().init();
 
     let config = EngineConfig {
         window: WindowConfig { title: "Oxydoras : cubes".to_string(), width: 1280, height: 720, ..Default::default() },
-        renderer: RendererConfig { enable_vsync: true, ..Default::default() },
+        ..Default::default()
     };
-    Application::new(config, Box::new(Visit::new()), |context| Ok(Box::new(CubesRenderer::new(context)?))).run()
+    Application::new(config, Box::new(Visit::new()), |context| Ok(Box::new(CubesRenderer::new(context)?))).run()?;
+    Ok(())
 }

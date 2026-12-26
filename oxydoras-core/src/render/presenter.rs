@@ -114,7 +114,7 @@ impl Presenter {
         let image = self.swap_chain.image(image_index);
 
         // 3. Laisser le jeu dessiner.
-        frame.storage.reset();
+        frame.storage.reset(device)?;
         frame.commands.begin()?;
         self.renderer.render(&RenderFrame {
             view,

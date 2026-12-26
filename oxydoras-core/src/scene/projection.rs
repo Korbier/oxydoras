@@ -6,7 +6,7 @@ pub struct Projection {
     /// L'angle de vue de haut en bas, en radians. La largeur suit la forme de la fenêtre.
     pub vertical_fov: f32,
 
-    /// Plus près, rien n'est dessiné. Éviter les valeurs minuscules : la précision de la profondeur se concentre près de ce plan.
+    /// Plus près, rien n'est dessiné.
     pub near: f32,
 
     /// Plus loin, rien n'est dessiné.
@@ -20,8 +20,13 @@ impl Default for Projection {
 }
 
 impl Projection {
-    /// De la caméra vers l'écran de Vulkan : Y vers le bas, profondeur de 0 à 1. `aspect_ratio` est la largeur divisée par la hauteur.
+    /// De la caméra vers l'écran de Vulkan : Y vers le bas, profondeur de 1 au plus près à 0 au plus loin. `aspect_ratio` est la largeur divisée
+    /// par la hauteur.
+    ///
+    /// Cette profondeur inversée garde sa précision au loin : à 500 m, elle distingue deux surfaces séparées de moins d'un millimètre. Dans
+    /// l'autre sens, il leur faudrait 30 cm. `Pipeline` et `VkRenderingAttachmentInfo::depth` suivent la même règle.
     pub fn clip_from_view(&self, aspect_ratio: f32) -> Mat4 {
-        glam::camera::rh::proj::vulkan::perspective(self.vertical_fov, aspect_ratio, self.near, self.far)
+        // `near` et `far` sont échangés exprès : c'est ce qui inverse la profondeur.
+        glam::camera::rh::proj::vulkan::perspective(self.vertical_fov, aspect_ratio, self.far, self.near)
     }
 }

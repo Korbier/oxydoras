@@ -137,3 +137,25 @@ fn grows_when_a_frame_needs_more() -> Result<(), CoreError> {
         Ok(())
     })
 }
+
+#[test]
+fn shrinks_after_an_exceptional_frame() -> Result<(), CoreError> {
+    const PEAK: usize = 40 * FrameArena::INITIAL_SIZE as usize;
+    const FRAMES: usize = 300;
+
+    let Some(context) = create_context()? else { return Ok(()) };
+    draw_frames(context, FRAMES, |frame, number| {
+        if number < FRAMES_IN_FLIGHT {
+            frame.arena.push(&vec![0u8; PEAK])?;
+        }
+        let size = frame.arena.push(&[1u32])?.buffer.size();
+        // Un peu plus tard, la mémoire est toujours là : un autre pic ne coûterait rien.
+        if number == 2 * FRAMES_IN_FLIGHT {
+            assert!(size >= PEAK as u64);
+        }
+        if number >= FRAMES - FRAMES_IN_FLIGHT {
+            assert_eq!(size, FrameArena::INITIAL_SIZE);
+        }
+        Ok(())
+    })
+}

@@ -7,7 +7,7 @@
 //! height = 1080
 //!
 //! [renderer]
-//! enable_vsync = true
+//! frames_in_flight = 2
 //! ```
 //!
 //! Un réglage absent prend sa valeur par défaut : le fichier ne contient que ce qu'on veut changer, et un ancien fichier reste
@@ -19,8 +19,8 @@ mod window_config;
 pub use renderer_config::RendererConfig;
 pub use window_config::WindowConfig;
 
-use std::fs;
-use std::io::ErrorKind;
+use std::fs::{self, File};
+use std::io::{self, ErrorKind, Write};
 use std::path::Path;
 use serde::{Deserialize, Serialize};
 use tracing::info;
@@ -60,11 +60,14 @@ impl EngineConfig {
     }
 
     /// Écrit tous les réglages, en remplaçant le fichier. Ses commentaires sont perdus.
+    ///
+    /// Le nouveau fichier est écrit à côté, avec `.tmp` à la fin, puis prend la place de l'ancien : une coupure ne laisse jamais un fichier à
+    /// moitié écrit.
     pub fn save<P: AsRef<Path>>(&self, path: P) -> Result<(), CoreError> {
         let path = path.as_ref();
         self.validate()?;
         let content = toml::to_string_pretty(self).map_err(|cause| CoreError::ConfigSerializeError { cause })?;
-        fs::write(path, content).map_err(|cause| CoreError::ConfigFileError { path: path.to_path_buf(), cause })
+        replace_file(path, content.as_bytes()).map_err(|cause| CoreError::ConfigFileError { path: path.to_path_buf(), cause })
     }
 
     /// Refuse les valeurs que TOML accepte mais dont le moteur ne peut rien faire. `load` et `save` l'appellent : elle sert à une
@@ -73,4 +76,19 @@ impl EngineConfig {
         self.window.validate()?;
         self.renderer.validate()
     }
+}
+
+fn replace_file(path: &Path, content: &[u8]) -> io::Result<()> {
+    let mut temporary = path.as_os_str().to_owned();
+    temporary.push(".tmp");
+
+    let mut file = File::create(&temporary)?;
+    let written = file.write_all(content).and_then(|()| file.sync_all());
+    drop(file); // Windows ne renomme pas un fichier ouvert
+    let result = written.and_then(|()| fs::rename(&temporary, path));
+    if result.is_err() {
+        // Le vrai problème est déjà dans `result`.
+        let _ = fs::remove_file(&temporary);
+    }
+    result
 }

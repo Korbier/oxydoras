@@ -3,7 +3,7 @@
 //! ```no_run
 //! use oxydoras_core::application::Application;
 //! use oxydoras_core::config::EngineConfig;
-//! use oxydoras_core::error::{CoreError, GameError};
+//! use oxydoras_core::error::{ErrorReport, GameError};
 //! use oxydoras_core::game_state::GameState;
 //! use oxydoras_core::render::{RenderFrame, Renderer};
 //!
@@ -17,9 +17,10 @@
 //!     }
 //! }
 //!
-//! fn main() -> Result<(), CoreError> {
+//! fn main() -> Result<(), ErrorReport> {
 //!     let config = EngineConfig::load_or_create("config.toml")?;
-//!     Application::new(config, Box::new(Level), |_context| Ok(Box::new(LevelRenderer))).run()
+//!     Application::new(config, Box::new(Level), |_context| Ok(Box::new(LevelRenderer))).run()?;
+//!     Ok(())
 //! }
 //! ```
 //!
@@ -30,10 +31,10 @@ mod engine;
 use winit::application::ApplicationHandler;
 use winit::event::{DeviceEvent, DeviceId, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, EventLoop};
-use winit::window::WindowId;
-use crate::application::engine::Engine;
+use winit::window::{Window, WindowId};
+use crate::application::engine::{Engine, create_window, is_minimized};
 use crate::config::EngineConfig;
-use crate::error::{CoreError, GameError};
+use crate::error::{CoreError, GameError, keep_first};
 use crate::game_state::GameState;
 use crate::render::{CreateRenderer, RenderContext, Renderer};
 
@@ -43,9 +44,11 @@ use crate::render::{CreateRenderer, RenderContext, Renderer};
 /// frame commence à chaque `RedrawRequested`, et demande la suivante en finissant.
 pub struct Application {
     config: EngineConfig,
-    /// Ce que le jeu fournit, jusqu'à l'ouverture de la fenêtre.
+    /// Ce que le jeu fournit, jusqu'au démarrage du moteur.
     game: Option<(Box<dyn GameState>, CreateRenderer)>,
-    /// Créé avec la fenêtre.
+    /// La fenêtre, jusqu'à ce que le moteur la prenne.
+    window: Option<Window>,
+    /// Créé dès que la fenêtre est visible.
     engine: Option<Engine>,
     /// Ce qui a arrêté le jeu : winit ne laisse pas ses fonctions renvoyer une erreur.
     error: Option<CoreError>,
@@ -57,7 +60,7 @@ impl Application {
     where
         F: FnOnce(&RenderContext) -> Result<Box<dyn Renderer>, GameError> + 'static,
     {
-        Self { config, game: Some((initial_state, Box::new(create_renderer))), engine: None, error: None }
+        Self { config, game: Some((initial_state, Box::new(create_renderer))), window: None, engine: None, error: None }
     }
 
     /// Ouvre la fenêtre et fait tourner le jeu, jusqu'à ce qu'elle soit fermée ou que la pile d'états soit vide.
@@ -68,9 +71,20 @@ impl Application {
         let event_loop = EventLoop::new().map_err(|cause| CoreError::WindowEventLoopError { cause })?;
         let loop_result = event_loop.run_app(&mut self).map_err(|cause| CoreError::WindowEventLoopError { cause });
 
-        // Même après une erreur, chaque état est prévenu. La première erreur est la plus utile : les suivantes en découlent souvent.
+        // Même après une erreur, chaque état est prévenu.
         let close_result = self.engine.take().map_or(Ok(()), Engine::close);
-        self.error.map_or(Ok(()), Err).and(loop_result).and(close_result)
+        keep_first(keep_first(self.error.map_or(Ok(()), Err), loop_result), close_result)
+    }
+
+    /// Démarre le moteur, une seule fois. Attend si la fenêtre est réduite, ce que Windows peut faire dès l'ouverture : `Resized` rappellera
+    /// cette fonction.
+    fn start_when_visible(&mut self, event_loop: &ActiveEventLoop) {
+        let Some(window) = self.window.take_if(|window| !is_minimized(window)) else { return };
+        let Some((initial_state, create_renderer)) = self.game.take() else { return };
+        match Engine::new(window, &self.config, initial_state, create_renderer) {
+            Ok(engine) => self.engine = Some(engine),
+            Err(error) => self.stop(event_loop, error),
+        }
     }
 
     /// Garde l'erreur pour `run`, et ferme le jeu.
@@ -82,11 +96,16 @@ impl Application {
 
 impl ApplicationHandler for Application {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
-        if let Some((initial_state, create_renderer)) = self.game.take() {
-            match Engine::new(event_loop, &self.config, initial_state, create_renderer) {
-                Ok(engine) => self.engine = Some(engine),
-                Err(error) => self.stop(event_loop, error),
+        // winit peut rappeler cette fonction : la fenêtre ne s'ouvre qu'une fois.
+        if self.game.is_none() || self.window.is_some() {
+            return;
+        }
+        match create_window(event_loop, &self.config.window) {
+            Ok(window) => {
+                self.window = Some(window);
+                self.start_when_visible(event_loop);
             }
+            Err(error) => self.stop(event_loop, error),
         }
     }
 
@@ -95,7 +114,15 @@ impl ApplicationHandler for Application {
         if event_loop.exiting() {
             return;
         }
-        let Some(engine) = &mut self.engine else { return };
+        let Some(engine) = &mut self.engine else {
+            // La fenêtre était réduite à l'ouverture : elle peut encore être agrandie, ou fermée.
+            match event {
+                WindowEvent::Resized(_) => self.start_when_visible(event_loop),
+                WindowEvent::CloseRequested => event_loop.exit(),
+                _ => {}
+            }
+            return;
+        };
         match event {
             WindowEvent::CloseRequested => event_loop.exit(),
             WindowEvent::Resized(_) => engine.window_resized(),

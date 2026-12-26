@@ -7,7 +7,7 @@ use crate::error::CoreError;
 pub struct WindowConfig {
     pub title: String,
 
-    /// En pixels, sans la bordure.
+    /// En pixels, sans la bordure, de 1 à [`MAX_SIZE`](Self::MAX_SIZE).
     pub width: u32,
     pub height: u32,
 
@@ -22,10 +22,13 @@ impl Default for WindowConfig {
 }
 
 impl WindowConfig {
+    /// La plus grande image que les GPU de PC savent tous dessiner.
+    pub const MAX_SIZE: u32 = 16_384;
+
     pub(super) fn validate(&self) -> Result<(), CoreError> {
         for (field, value) in [("window.width", self.width), ("window.height", self.height)] {
-            if value == 0 {
-                return Err(CoreError::ConfigInvalidValue { field, reason: "doit valoir au moins 1".to_string() });
+            if !(1..=Self::MAX_SIZE).contains(&value) {
+                return Err(CoreError::ConfigInvalidValue { field, reason: format!("{value} n'est pas entre 1 et {}", Self::MAX_SIZE) });
             }
         }
         Ok(())
