@@ -10,7 +10,7 @@
 //! - [`input`] : le clavier et la souris, tels que le jeu les voit pendant une frame ;
 //! - [`mesh`] : la forme des objets, dont les formes de base comme le cube et la sphère ;
 //! - [`render`] : ce que le jeu doit fournir pour dessiner ;
-//! - [`scene`] : ce que le jeu montre, à travers une caméra.
+//! - [`scene`] : ce que contient le jeu, et les caméras qui le montrent.
 //!
 //! Les vecteurs et les matrices viennent de [`glam`], accessible par `oxydoras_core::glam` : un jeu a ainsi la même version que le moteur.
 

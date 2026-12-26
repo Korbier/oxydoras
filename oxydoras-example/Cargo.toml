@@ -10,7 +10,8 @@ oxydoras-core = { path = "../oxydoras-core" }
 oxydoras-vulkan = { path = "../oxydoras-vulkan" }
 
 # Affiche les messages du moteur et des validation layers.
-tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt"] }
+# `tracing-log` : les messages de bevy_ecs passent par le crate `log`, et seraient perdus sans cela.
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "tracing-log"] }
 
 # Ouvre les fenêtres.
 [target.'cfg(windows)'.dependencies]

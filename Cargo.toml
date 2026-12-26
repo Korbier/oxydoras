@@ -8,5 +8,13 @@ members = [
     "oxydoras-vulkan",
 ]
 
+# Les entités de la scène : `oxydoras-core` et les jeux doivent avoir la même version. Elle change souvent : lire le guide de migration de Bevy
+# avant d'en monter. Sans les options par défaut, il ne reste que l'ECS, sur un seul thread. `debug` garde le nom des systèmes et des composants,
+# sans quoi les messages d'erreur ne disent pas de qui ils parlent.
+[workspace.dependencies.bevy_ecs]
+version = "0.20.1"
+default-features = false
+features = ["debug", "std"]
+
 [profile.dev.package."*"]
 opt-level = 3

@@ -12,7 +12,7 @@ J1 : erreurs, configuration, entrées, horloge à pas fixe, pile d'états, fenê
 
 J2 : un `GameState` remplit une `SceneView`, que le `Renderer` reçoit avec chaque frame. La scène peut avoir plusieurs caméras, dont une principale. Le `Renderer` écrit ce qui change à chaque frame dans une `FrameArena`, et reçoit une image de profondeur. L'exemple `003_cubes` réunit le tout.
 
-La suite est J3, une scène : voir [plus bas](#ensuite).
+J3, une scène, est en cours : voir [plus bas](#j3--une-scène-en-cours).
 
 ## J2 : un monde en 3D (fait)
 
@@ -35,11 +35,33 @@ Les morceaux 1 et 2 se testent sans GPU, les 3 et 4 avec lavapipe.
 
 **Mis de côté** : la place de chaque caméra à l'écran, pour un écran partagé ou une petite vue dans un coin. On y reviendra avec le prototype de jeu qui en a besoin.
 
+## J3 : une scène (en cours)
+
+Trois morceaux, chacun dans sa PR, avec ses tests.
+
+| Morceau | Ce qu'on ajoute | Repris de l'ancien moteur | Ce qui change |
+| --- | --- | --- | --- |
+| **1. Entités et hiérarchie** (fait) | `Scene`, `Transform`, le lien `ChildOf` de bevy_ecs, `WorldTransforms` | `Scene`, `TransformComponent` et son interpolation | Une entité peut avoir un parent et le suit. Le moteur retient lui-même la place précédente. Le jeu ajoute ses systèmes à la scène |
+| **2. Des entités à l'écran** | La liste des objets dans `SceneView`, un composant pour cacher une entité et ses enfants, et l'exemple `004` : un système solaire | `ModelObject`, `VisibilityComponent` | Pas d'`Entity` dans la vue. Une entité cachée n'y est pas |
+| **3. Fichier de scène** | Lire une scène en TOML, parents compris | `SceneFile`, `SceneLoader` | Une entité peut citer son parent. Un nom inconnu est une erreur claire |
+
+Les morceaux 1 et 3 se testent sans GPU. L'exemple du morceau 2 a besoin de Windows.
+
+**Attendent leur jalon** : les lumières (J6), les modèles et leurs matériaux (J7), les animations (J10). Les commandes de l'inspecteur (J5) aussi : montrer, cacher, choisir une animation. D'ici là, une entité montre une des formes de base.
+
+**Corrigé au passage**, vu en lisant l'ancien code :
+
+- `Scene::update` retient la place précédente des entités, mais c'est au jeu de l'appeler avant de les déplacer. Dans l'autre ordre, les deux places sont égales et l'interpolation ne fait plus rien. `Scene::update` fait maintenant les deux, dans le bon ordre.
+- `VisibilityComponent::default()` cache l'entité, alors qu'une entité sans ce composant est visible.
+- Un modèle inconnu dans le fichier de scène arrête le programme avec `panic!`, et un matériau inconnu est ignoré sans rien dire.
+- `SceneCommandExecutor` applique les commandes de la dernière à la première : cacher puis montrer une entité la laisse cachée.
+
+Les deux premiers concernent les morceaux 1 et 2, le troisième le morceau 3, le dernier J5.
+
 ## Ensuite
 
 | Jalon | Ce que l'ancien moteur apporte | Ce qui est à écrire ou à revoir |
 | --- | --- | --- |
-| **J3. Une scène** | Composants bevy_ecs, interpolation des positions, fichier de scène en TOML | La hiérarchie entre entités |
 | **J4. Des objets** | Handles typés, bindless, destruction différée | `UPDATE_UNUSED_WHILE_PENDING` dans toolkit |
 | **J5. Un tableau de bord** | Passe imgui, inspecteurs, mesures de temps | La capture des entrées, le texte tapé, le coût des statistiques |
 | **J6. La lumière** | Blinn-Phong, trois sortes de lumières, normal maps | Peu de chose |
