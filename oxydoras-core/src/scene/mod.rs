@@ -39,14 +39,15 @@ pub struct SimulationStep(pub Duration);
 
 /// Les entités du jeu, et les systèmes qui les font avancer.
 ///
-/// Une entité n'est qu'un numéro. Ce qu'elle est vient de ses composants : un [`Transform`] lui donne une place, une [`Appearance`] une
-/// forme et une couleur, `ChildOf` un parent. Un système est une fonction, appelée à chaque pas de simulation, qui demande les composants dont
+/// Une entité n'est qu'un numéro. Ce qu'elle est vient de ses composants : un [`Transform`] lui donne une place, une [`Appearance`] un
+/// mesh et une couleur, `ChildOf` un parent. Un système est une fonction, appelée à chaque pas de simulation, qui demande les composants dont
 /// elle a besoin.
 ///
 /// ```
 /// use std::time::Duration;
 /// use bevy_ecs::prelude::*;
 /// use oxydoras_core::glam::{Quat, Vec3};
+/// use oxydoras_core::asset::Meshes;
 /// use oxydoras_core::mesh::Shape;
 /// use oxydoras_core::scene::{Appearance, Scene, SceneView, SimulationStep, Transform};
 ///
@@ -64,7 +65,8 @@ pub struct SimulationStep(pub Duration);
 /// scene.add_systems(spin);
 ///
 /// // La tourelle tourne sur le mech, et le suit partout.
-/// let cube = Appearance::new(Shape::Cube, Vec3::ONE);
+/// let (meshes, _updates) = Meshes::new(); // `_updates` va au `Renderer`
+/// let cube = Appearance::new(meshes.shape(Shape::Cube), Vec3::ONE);
 /// let mech = scene.world_mut().spawn((Transform::from_translation(Vec3::X), cube)).id();
 /// scene.world_mut().spawn((Transform::from_translation(Vec3::Y), cube, Spin(1.0), ChildOf(mech)));
 ///
@@ -168,10 +170,10 @@ impl Scene {
                 world_from_entity *= displayed.matrix();
                 matrix.0 = world_from_entity;
             }
-            if let Some(&Appearance { shape, color }) = appearance
+            if let Some(&Appearance { mesh, color }) = appearance
                 && !hidden
             {
-                view.objects.push(ObjectView { world_from_object: world_from_entity, shape, color });
+                view.objects.push(ObjectView { world_from_object: world_from_entity, mesh, color });
             }
             self.stack.extend(children.into_iter().flatten().map(|&entity| Pending { entity, world_from_parent: world_from_entity, hidden }));
         }

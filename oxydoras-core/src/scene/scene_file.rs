@@ -7,6 +7,7 @@ use std::path::Path;
 use bevy_ecs::prelude::{ChildOf, Entity, Name, World};
 use glam::{EulerRot, Quat, Vec3};
 use serde::Deserialize;
+use crate::asset::Meshes;
 use crate::error::CoreError;
 use crate::mesh::Shape;
 use crate::scene::{Appearance, Camera, Hidden, Projection, Transform};
@@ -48,11 +49,12 @@ use crate::scene::{Appearance, Camera, Hidden, Projection, Transform};
 /// Dans `[camera]`, `vertical_fov` (en degrés), `near` et `far` règlent la [`Projection`].
 ///
 /// ```no_run
+/// use oxydoras_core::asset::Meshes;
 /// use oxydoras_core::error::CoreError;
 /// use oxydoras_core::scene::{Scene, SceneFile};
 ///
-/// fn load_level(scene: &mut Scene) -> Result<(), CoreError> {
-///     let level = SceneFile::load("level.toml")?.spawn(scene.world_mut());
+/// fn load_level(scene: &mut Scene, meshes: &Meshes) -> Result<(), CoreError> {
+///     let level = SceneFile::load("level.toml")?.spawn(scene.world_mut(), meshes);
 ///
 ///     // Le fichier dit où sont les choses. Le jeu leur ajoute ses propres composants, comme ceux que lisent ses systèmes.
 ///     let turret = level.entity("turret")?;
@@ -74,7 +76,8 @@ struct EntityDescription {
     /// Sa place dans `SceneFile::entities`.
     parent: Option<usize>,
     transform: Transform,
-    appearance: Option<Appearance>,
+    /// Avec sa couleur.
+    shape: Option<(Shape, Vec3)>,
     hidden: bool,
 }
 
@@ -93,7 +96,7 @@ impl SceneFile {
     }
 
     /// Crée les entités. Un même fichier peut servir plusieurs fois : chaque appel crée les siennes.
-    pub fn spawn(&self, world: &mut World) -> SpawnedScene {
+    pub fn spawn(&self, world: &mut World, meshes: &Meshes) -> SpawnedScene {
         let root = world.spawn(Name::new("scene")).id();
         // D'abord toutes les entités : un parent peut venir après son enfant.
         let entities: Vec<_> = self.entities.iter().map(|_| world.spawn_empty().id()).collect();
@@ -103,8 +106,8 @@ impl SceneFile {
             let parent = description.parent.map_or(root, |parent| entities[parent]);
             let mut entity = world.entity_mut(entity);
             entity.insert((description.transform, ChildOf(parent)));
-            if let Some(appearance) = description.appearance {
-                entity.insert(appearance);
+            if let Some((shape, color)) = description.shape {
+                entity.insert(Appearance::new(meshes.shape(shape), color));
             }
             if description.hidden {
                 entity.insert(Hidden);
@@ -301,8 +304,8 @@ impl EntityToml {
             rotation: Quat::from_euler(EulerRot::XYZ, x, y, z),
             scale: self.scale.into(),
         };
-        let appearance = self.shape.map(|shape| Appearance::new(shape, self.color.map_or(Vec3::ONE, Vec3::from)));
-        Ok(EntityDescription { parent, transform, appearance, hidden: self.hidden, name: self.name })
+        let shape = self.shape.map(|shape| (shape, self.color.map_or(Vec3::ONE, Vec3::from)));
+        Ok(EntityDescription { parent, transform, shape, hidden: self.hidden, name: self.name })
     }
 }
 

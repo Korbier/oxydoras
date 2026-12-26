@@ -1,12 +1,15 @@
 //! Le rendu : le moteur enchaîne les frames, le jeu décide de ce qu'il dessine.
 //!
 //! Le jeu fournit un [`Renderer`]. Le [`Presenter`] s'occupe du reste : demander une image de la fenêtre, envoyer les commandes au
-//! GPU, présenter l'image et suivre les changements de taille.
+//! GPU, présenter l'image et suivre les changements de taille. [`GpuMeshes`] range les meshes du jeu sur le GPU.
 
 mod frame_arena;
+mod gpu_meshes;
 mod presenter;
+mod range_allocator;
 
 pub use frame_arena::{FrameArena, FrameSlice};
+pub use gpu_meshes::{GpuMeshes, MeshRange};
 pub use presenter::{Presenter, PresenterDescription};
 
 use oxydoras_vulkan::toolkit::command::command_buffer::CommandBuffer;

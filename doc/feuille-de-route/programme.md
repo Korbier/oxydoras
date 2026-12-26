@@ -14,7 +14,7 @@ J2 : un `GameState` remplit une `SceneView`, que le `Renderer` reçoit avec chaq
 
 J3 : les entités du jeu sont dans une `Scene`, avec bevy_ecs. Elles peuvent avoir un parent et le suivre, et se décrire dans un fichier TOML. Les exemples `004_solar_system` et `005_scene_file` le montrent.
 
-La suite est J4, des objets : voir [plus bas](#ensuite).
+J4, des objets, est en cours : voir [plus bas](#j4--des-objets-en-cours).
 
 ## J2 : un monde en 3D (fait)
 
@@ -60,18 +60,36 @@ Les morceaux 1 et 3 se testent sans GPU. Les exemples ont besoin de Windows.
 
 Les deux premiers concernent les morceaux 1 et 2, le troisième le morceau 3, le dernier J5.
 
+## J4 : des objets (en cours)
+
+Les choix de chaque morceau sont expliqués à Stéphane avant de l'écrire, et c'est lui qui décide.
+
+Quatre morceaux, chacun dans sa PR, avec ses tests.
+
+| Morceau | Ce qu'on ajoute | Repris de l'ancien moteur | Ce qui change |
+| --- | --- | --- | --- |
+| **1. Les meshes** (fait) | `Handle`, `Meshes` côté jeu, `GpuMeshes` côté rendu, et l'exemple `006_meshes` | Handles typés, numéros jamais réutilisés | Tous les meshes sont dans deux grands buffers, au lieu de deux par mesh |
+| **2. Le dessin indirect** | Une commande pour tous les objets, et le repli si le GPU ne sait pas le faire | `IndirectCommands`, `IndirectBatch`, la limite `maxDrawIndirectCount` | Avancé de J11, où restent les 10 000 objets et le culling |
+| **3. Les matériaux** | `Material`, dans un seul storage buffer que chaque objet cite par un numéro | `GpuMaterial` | Remplace la couleur d'`Appearance` |
+| **4. Les textures** | Un tableau bindless, et les images envoyées au GPU | `BindlessRegistry` | `UPDATE_UNUSED_WHILE_PENDING` dans toolkit |
+
+**Pourquoi avancer le dessin indirect** : une commande indirecte ne peut pas changer de buffer. Dans l'ancien moteur, chaque mesh avait les siens, donc il fallait presque un appel par mesh. Avec les buffers partagés, un seul suffit.
+
+**Le trajet d'un mesh.** Le jeu et le rendu ne partagent rien : le mesh part dans une file, que le `Renderer` vide au début de chaque frame. Un thread de chargement pourra remplir la même file (J8). Pour l'instant, tout ce qui arrive est copié dans la frame, quelle que soit sa taille : le budget par frame vient aussi en J8.
+
+**Libérer un mesh.** Décidé par Stéphane le 26 décembre 2026 : à la main, avec `Meshes::remove`, comme `unload_mesh` dans l'ancien moteur. Un handle reste ainsi un simple numéro, qui se copie.
+
 ## Ensuite
 
 | Jalon | Ce que l'ancien moteur apporte | Ce qui est à écrire ou à revoir |
 | --- | --- | --- |
-| **J4. Des objets** | Handles typés, bindless, destruction différée | `UPDATE_UNUSED_WHILE_PENDING` dans toolkit |
 | **J5. Un tableau de bord** | Passe imgui, inspecteurs, mesures de temps | La capture des entrées, le texte tapé, le coût des statistiques |
 | **J6. La lumière** | Blinn-Phong, trois sortes de lumières, normal maps | Peu de chose |
 | **J7. De vrais modèles** | Lecture glTF, mipmaps sur le CPU | Les `.glb` et les images embarquées |
 | **J8. Sans accroc** | Thread de chargement, file d'envoi | Un budget en octets, au lieu d'un nombre de demandes |
 | **J9. Plusieurs passes** | Render graph, barrières calculées | HDR et tone mapping |
 | **J10. Du mouvement** | Squelettes, animations, skinning | Peu de chose |
-| **J11. Beaucoup d'objets** | Dessin indirect | Le culling |
+| **J11. Beaucoup d'objets** | | Le culling |
 
 ## Où reviennent les modules de l'ancien moteur
 
@@ -95,10 +113,11 @@ Les services de l'ancien moteur faisaient chacun plusieurs métiers. Le programm
 
 ## À décider, et quand
 
+Décidé le 26 décembre 2026 : une géométrie partagée, pour le dessin indirect.
+
 Chaque question attend son jalon.
 
 | Avant | Question | Ancien moteur | Mon conseil |
 | --- | --- | --- | --- |
-| J4 | Où ranger les meshes ? | Un vertex et un index buffer par mesh | Une géométrie partagée : le dessin indirect en devient plus simple |
 | J5 | Quel crate imgui ? | `imgui` 0.12 | `dear-imgui-rs`, car `imgui` n'est presque plus entretenu |
 | J9 | Trier les passes automatiquement ? | Oui | Non, l'ordre d'écriture suffit avec une seule queue |

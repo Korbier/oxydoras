@@ -2,9 +2,11 @@
 //!
 //! La `Scene` remplit la liste d'objets de la `SceneView`. Le `Renderer` ne voit que cette liste, jamais les entités.
 
+use std::sync::LazyLock;
 use std::time::Duration;
 
 use bevy_ecs::prelude::*;
+use oxydoras_core::asset::{Handle, Meshes};
 use oxydoras_core::error::{CoreError, GameError};
 use oxydoras_core::game_state::{GameState, GameStateCommands, GameStateManager};
 use oxydoras_core::glam::{Mat4, Vec3};
@@ -13,6 +15,12 @@ use oxydoras_core::scene::{Appearance, Hidden, ObjectView, Scene, SceneView, Tra
 
 const RED: Vec3 = Vec3::X;
 const BLUE: Vec3 = Vec3::Z;
+
+/// Le handle d'une forme. Aucun `Renderer` ici : personne ne reçoit le mesh.
+fn handle(shape: Shape) -> Handle<Mesh> {
+    static MESHES: LazyLock<Meshes> = LazyLock::new(|| Meshes::new().0);
+    MESHES.shape(shape)
+}
 
 fn view_of(scene: &mut Scene) -> SceneView {
     let mut view = SceneView::default();
@@ -33,27 +41,27 @@ fn shows_the_entities_with_an_appearance() {
     let world = scene.world_mut();
     // Un point d'attache : il a une place, mais rien à dessiner.
     let mount = world.spawn(Transform::from_translation(Vec3::X * 2.0)).id();
-    world.spawn((Transform::from_translation(Vec3::Y).with_scale(Vec3::splat(3.0)), Appearance::new(Shape::Sphere, RED), ChildOf(mount)));
+    world.spawn((Transform::from_translation(Vec3::Y).with_scale(Vec3::splat(3.0)), Appearance::new(handle(Shape::Sphere), RED), ChildOf(mount)));
 
     let world_from_object = Mat4::from_translation(Vec3::new(2.0, 1.0, 0.0)) * Mat4::from_scale(Vec3::splat(3.0));
-    assert_eq!(view_of(&mut scene).objects, [ObjectView { world_from_object, shape: Shape::Sphere, color: RED }]);
+    assert_eq!(view_of(&mut scene).objects, [ObjectView { world_from_object, mesh: handle(Shape::Sphere), color: RED }]);
 }
 
 #[test]
 fn an_appearance_alone_is_at_the_origin() {
     let mut scene = Scene::new();
-    scene.world_mut().spawn(Appearance::new(Shape::Cube, RED));
-    assert_eq!(view_of(&mut scene).objects, [ObjectView { world_from_object: Mat4::IDENTITY, shape: Shape::Cube, color: RED }]);
+    scene.world_mut().spawn(Appearance::new(handle(Shape::Cube), RED));
+    assert_eq!(view_of(&mut scene).objects, [ObjectView { world_from_object: Mat4::IDENTITY, mesh: handle(Shape::Cube), color: RED }]);
 }
 
 #[test]
 fn hiding_an_entity_hides_its_descendants() {
     let mut scene = Scene::new();
     let world = scene.world_mut();
-    let mech = world.spawn(Appearance::new(Shape::Cube, RED)).id();
+    let mech = world.spawn(Appearance::new(handle(Shape::Cube), RED)).id();
     // Entre les deux, un simple groupe, sans place ni apparence.
     let group = world.spawn(ChildOf(mech)).id();
-    let turret = world.spawn((Appearance::new(Shape::Cube, BLUE), ChildOf(group))).id();
+    let turret = world.spawn((Appearance::new(handle(Shape::Cube), BLUE), ChildOf(group))).id();
     assert_eq!(colors(&mut scene), [BLUE.to_array(), RED.to_array()]);
 
     scene.world_mut().entity_mut(mech).insert(Hidden);
@@ -75,7 +83,7 @@ fn a_hidden_entity_keeps_moving() {
     }
     let mut scene = Scene::new();
     scene.add_systems(drive);
-    let mech = scene.world_mut().spawn((Appearance::new(Shape::Cube, RED), Hidden)).id();
+    let mech = scene.world_mut().spawn((Appearance::new(handle(Shape::Cube), RED), Hidden)).id();
     scene.update(Duration::from_millis(10));
     scene.update(Duration::from_millis(10));
 
@@ -94,7 +102,7 @@ fn every_visible_state_adds_its_objects() -> Result<(), CoreError> {
     impl Level {
         fn new(color: Vec3, above: Option<Box<dyn GameState>>) -> Self {
             let mut scene = Scene::new();
-            scene.world_mut().spawn(Appearance::new(Shape::Cube, color));
+            scene.world_mut().spawn(Appearance::new(handle(Shape::Cube), color));
             Self { scene, above }
         }
     }
@@ -119,13 +127,4 @@ fn every_visible_state_adds_its_objects() -> Result<(), CoreError> {
     let colors: Vec<_> = states.build_view(0.5)?.objects.iter().map(|object| object.color).collect();
     assert_eq!(colors, [RED, BLUE]); // l'état du dessous passe en premier
     Ok(())
-}
-
-/// Un `Renderer` peut ranger ses meshes dans un tableau, et y retrouver celui d'un objet.
-#[test]
-fn finds_the_mesh_of_a_shape() {
-    for shape in Shape::ALL {
-        assert_eq!(Shape::ALL[shape as usize], shape);
-    }
-    assert_eq!(Shape::Cube.mesh(), Mesh::cube());
 }

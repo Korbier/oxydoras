@@ -1,5 +1,6 @@
 use glam::{Mat4, Vec3};
-use crate::mesh::Shape;
+use crate::asset::Handle;
+use crate::mesh::Mesh;
 use crate::scene::Cameras;
 
 /// Une photo de la scène : tout ce que le [`Renderer`](crate::render::Renderer) sait du jeu pour dessiner une frame.
@@ -20,7 +21,7 @@ pub struct SceneView {
 pub struct ObjectView {
     /// Du repère du mesh vers le monde.
     pub world_from_object: Mat4,
-    pub shape: Shape,
+    pub mesh: Handle<Mesh>,
 
     /// Rouge, vert, bleu, de 0 à 1.
     pub color: Vec3,

@@ -3,7 +3,7 @@
 //! Les formes de base sont déjà écrites : [`Mesh::triangle`], [`Mesh::square`], [`Mesh::cube`] et [`Mesh::sphere`]. Elles tiennent toutes
 //! dans un cube d'un mètre de côté, centré sur l'origine : une matrice les place et leur donne leur taille. [`Shape`] en désigne une.
 //!
-//! Rien ici ne touche au GPU : c'est le `Renderer` qui copie le mesh dans ses buffers.
+//! Rien ici ne touche au GPU. Pour dessiner un mesh, le donner à [`Meshes`](crate::asset::Meshes).
 
 mod shapes;
 
@@ -11,6 +11,7 @@ pub use shapes::Shape;
 
 use bytemuck::{Pod, Zeroable};
 use glam::{Vec2, Vec3};
+use crate::error::CoreError;
 
 /// Une forme, dans le repère de [`scene`](crate::scene).
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -20,6 +21,23 @@ pub struct Mesh {
     /// Trois par triangle : chacun est la place d'un sommet dans `vertices`. Vus de devant, les trois sommets tournent dans le sens inverse
     /// des aiguilles d'une montre. Par défaut, un pipeline ne dessine que ce côté.
     pub indices: Vec<u32>,
+}
+
+impl Mesh {
+    /// Refuse un mesh que le GPU ne pourrait pas dessiner. [`Meshes::add`](crate::asset::Meshes::add) l'appelle.
+    pub fn validate(&self) -> Result<(), CoreError> {
+        let invalid = |reason: String| Err(CoreError::MeshInvalid { reason });
+        if self.indices.is_empty() {
+            return invalid("aucun triangle".to_string());
+        }
+        if !self.indices.len().is_multiple_of(3) {
+            return invalid(format!("{} indices : il en faut trois par triangle", self.indices.len()));
+        }
+        match self.indices.iter().find(|index| **index as usize >= self.vertices.len()) {
+            Some(index) => invalid(format!("l'indice {index} dépasse les {} sommets, numérotés à partir de 0", self.vertices.len())),
+            None => Ok(()),
+        }
+    }
 }
 
 /// Un sommet, tel que le GPU le lit : trois champs qui se suivent, sans trou.
