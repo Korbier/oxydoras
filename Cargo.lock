@@ -816,6 +816,7 @@ dependencies = [
  "serde",
  "toml",
  "tracing",
+ "winit",
 ]
 
 [[package]]

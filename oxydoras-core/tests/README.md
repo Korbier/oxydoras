@@ -6,6 +6,7 @@ Chaque test est aussi un exemple : il montre comment se servir d'une partie du m
 | --- | --- |
 | `000_config.rs` | Lire les réglages dans un fichier TOML, le créer s'il manque, et comprendre un refus |
 | `001_errors.rs` | Transmettre une erreur de Vulkan avec `?`, et retrouver la cause d'origine |
+| `002_input.rs` | Lire le clavier et la souris pendant une frame, sans perdre un appui bref ni garder une touche coincée |
 
 Les numéros vont du plus simple au plus évolué. Un nouveau fichier prend le numéro suivant.
 
