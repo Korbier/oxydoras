@@ -4,6 +4,8 @@
 //! Un graphe impossible est refusé dès sa construction.
 
 mod common;
+#[path = "common/image_copy.rs"]
+mod image_copy;
 #[path = "common/picture.rs"]
 mod picture;
 
@@ -19,14 +21,10 @@ use oxydoras_core::render::{Presenter, PresenterDescription, RenderContext, Rend
 use oxydoras_core::scene::SceneView;
 use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::toolkit::context::device::DeviceDescription;
-use oxydoras_vulkan::toolkit::descriptor_set::DescriptorSet;
-use oxydoras_vulkan::toolkit::descriptor_set::descriptor_pool::{DescriptorPool, DescriptorPoolDescription};
-use oxydoras_vulkan::toolkit::descriptor_set::descriptor_set_layout::DescriptorSetLayout;
-use oxydoras_vulkan::toolkit::descriptor_set::descriptor_set_linkable::DescriptorResource;
-use oxydoras_vulkan::toolkit::image::sampler::{Sampler, SamplerDescription};
 use oxydoras_vulkan::toolkit::pipeline::pipeline_layout::{PipelineLayout, PipelineLayoutDescription};
 use oxydoras_vulkan::toolkit::pipeline::{Pipeline, PipelineDescription};
-use oxydoras_vulkan::toolkit::vk::{VkDescriptorSetLayoutBinding, VkDescriptorType, VkFormat, VkPushConstantRange, VkShaderStageFlags};
+use oxydoras_vulkan::toolkit::vk::{VkFormat, VkPushConstantRange, VkShaderStageFlags};
+use image_copy::ImageCopy;
 use picture::{FORMAT, Picture, draw_picture};
 
 const VERTEX: VkShaderStageFlags = VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT;
@@ -34,7 +32,6 @@ const FRAGMENT: VkShaderStageFlags = VkShaderStageFlags::VK_SHADER_STAGE_FRAGMEN
 
 const PAINT_SHADERS: [(&str, VkShaderStageFlags); 2] = [(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/shaders/paint.vert.spv"), VERTEX), (concat!(env!("CARGO_MANIFEST_DIR"), "/tests/shaders/paint.frag.spv"), FRAGMENT)];
 const SWAP_COLORS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/shaders/swap_colors.frag.spv");
-const FULL_SCREEN: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/src/render/passes/shaders/full_screen.vert.spv");
 
 /// Une passe qui ne dessine rien, pour vérifier ce que le graphe accepte.
 struct EmptyPass {
@@ -123,11 +120,7 @@ struct GraphRenderer {
     graph: RenderGraph<Count>,
     result: GraphImage,
     count: Count,
-    picture: Picture,
-    sampler: Sampler,
-    frame_sets: Vec<DescriptorSet>,
-    layout: PipelineLayout,
-    pipeline: Pipeline,
+    copy: ImageCopy,
 }
 
 impl GraphRenderer {
@@ -145,24 +138,7 @@ impl GraphRenderer {
         graph.add_pass(effect(context, scene, result)?)?;
         graph.add_pass(FullScreenPass::new(context, "affichage", Path::new(SWAP_COLORS), result, window)?)?;
 
-        let set_layout = DescriptorSetLayout::new(context.device, &[VkDescriptorSetLayoutBinding::new(0, VkDescriptorType::VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, FRAGMENT)])?;
-        let pool = DescriptorPool::new(context.device, &DescriptorPoolDescription::default())?;
-        let layout = PipelineLayout::new(context.device, &PipelineLayoutDescription { set_layouts: &[&set_layout], push_constant_ranges: &[] })?;
-        let description = PipelineDescription {
-            shaders: &[(Path::new(FULL_SCREEN), VERTEX), (Path::new(SWAP_COLORS), FRAGMENT)],
-            rendering_color_attachment_formats: &[FORMAT],
-            ..Default::default()
-        };
-        Ok(Self {
-            graph,
-            result,
-            count: Count::default(),
-            picture,
-            sampler: Sampler::new(context.device, &SamplerDescription::default())?,
-            frame_sets: (0..context.frames_in_flight).map(|_| pool.allocate_descriptor_set(&set_layout)).collect::<Result<_, _>>()?,
-            pipeline: Pipeline::new(context.device, &layout, &description)?,
-            layout,
-        })
+        Ok(Self { graph, result, count: Count::default(), copy: ImageCopy::new(context, picture, SWAP_COLORS)? })
     }
 }
 
@@ -171,15 +147,7 @@ impl Renderer for GraphRenderer {
         self.graph.execute(frame, &self.count)?;
         assert_eq!(self.count.take(), 2, "chaque passe a reçu ce qu'elles partagent");
 
-        let result = self.graph.image(self.result).expect("créée par `execute`");
-        let frame_set = &self.frame_sets[frame.index];
-        frame_set.link(0, &DescriptorResource::texture(result, &self.sampler)?)?;
-        self.picture.begin(frame)?;
-        frame.commands.bind_graphic_pipeline(&self.pipeline);
-        frame.commands.bind_graphic_descriptor_sets(&self.layout, 0, &[frame_set], &[]);
-        frame.commands.draw(3, 1, 0, 0);
-        self.picture.end(frame);
-        Ok(())
+        self.copy.draw(frame, self.graph.image(self.result).expect("créée par `execute`"))
     }
 }
 

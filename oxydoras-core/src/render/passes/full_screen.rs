@@ -7,14 +7,15 @@ use oxydoras_vulkan::toolkit::descriptor_set::descriptor_set_linkable::Descripto
 use oxydoras_vulkan::toolkit::image::sampler::{Sampler, SamplerDescription};
 use oxydoras_vulkan::toolkit::pipeline::pipeline_layout::{PipelineLayout, PipelineLayoutDescription};
 use oxydoras_vulkan::toolkit::pipeline::{Pipeline, PipelineDescription};
-use oxydoras_vulkan::toolkit::vk::{VkDescriptorPoolSize, VkDescriptorSetLayoutBinding, VkDescriptorType, VkFilter, VkSamplerAddressMode, VkShaderStageFlags};
+use oxydoras_vulkan::toolkit::vk::{VkDescriptorPoolSize, VkDescriptorSetLayoutBinding, VkDescriptorType, VkFilter, VkPushConstantRange, VkSamplerAddressMode, VkShaderStageFlags};
 use crate::error::GameError;
 use crate::render::RenderContext;
 use crate::render::graph::{GraphImage, Pass, PassFrame};
+use crate::scene::SceneView;
 
 /// Un effet sur toute l'image : lit une image, et calcule chaque pixel d'une autre avec un fragment shader.
 ///
-/// Certains sont déjà écrits, comme [`outline`](Self::outline) et [`old_photo`](Self::old_photo). Pour les autres, le jeu donne son shader à
+/// Certains sont déjà écrits, comme [`tone_mapping`](Self::tone_mapping) et [`outline`](Self::outline). Pour les autres, le jeu donne son shader à
 /// [`new`](Self::new). Il reçoit l'image et la place du pixel, (0, 0) en haut à gauche et (1, 1) en bas à droite :
 ///
 /// ```glsl
@@ -43,35 +44,42 @@ pub struct FullScreenPass {
     frame_sets: Vec<DescriptorSet>,
     layout: PipelineLayout,
     pipeline: Pipeline,
+    /// Pour un effet que le jeu règle : ce que son shader reçoit à chaque frame.
+    read_settings: Option<fn(&SceneView) -> Settings>,
 }
 
-/// Un triangle deux fois plus grand que l'écran. Inclus dans le programme : le jeu n'a pas à fournir ce fichier.
-const VERTEX_SHADER: &[u8] = include_bytes!("shaders/full_screen.vert.spv");
+/// Deux nombres de 32 bits, entiers ou flottants, dans un bloc `push_constant`.
+pub(super) type Settings = [u32; 2];
 
-const VERTEX: VkShaderStageFlags = VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT;
-const FRAGMENT: VkShaderStageFlags = VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT;
+/// Un triangle deux fois plus grand que l'écran. Inclus dans le programme : le jeu n'a pas à fournir ce fichier.
+pub(super) const VERTEX_SHADER: &[u8] = include_bytes!("shaders/full_screen.vert.spv");
+
+pub(super) const VERTEX: VkShaderStageFlags = VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT;
+pub(super) const FRAGMENT: VkShaderStageFlags = VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT;
 
 impl FullScreenPass {
     /// Un effet du jeu. `shader` : le chemin du fragment shader, en SPIR-V. `source` est l'image à lire, et `target` celle à écrire.
     pub fn new(context: &RenderContext, name: impl Into<String>, shader: &Path, source: GraphImage, target: GraphImage) -> Result<Self, VkError> {
         let shaders = PipelineDescription { shaders: &[(shader, FRAGMENT)], embedded_shaders: &[(VERTEX_SHADER, VERTEX)], ..Default::default() };
-        Self::with_shaders(context, name.into(), &shaders, source, target)
+        Self::with_shaders(context, name.into(), &shaders, None, source, target)
     }
 
     /// Un effet du moteur, dont le shader est inclus dans le programme.
     pub(super) fn embedded(context: &RenderContext, name: &str, shader: &[u8], source: GraphImage, target: GraphImage) -> Result<Self, VkError> {
         let shaders = PipelineDescription { embedded_shaders: &[(VERTEX_SHADER, VERTEX), (shader, FRAGMENT)], ..Default::default() };
-        Self::with_shaders(context, name.to_string(), &shaders, source, target)
+        Self::with_shaders(context, name.to_string(), &shaders, None, source, target)
     }
 
-    fn with_shaders(context: &RenderContext, name: String, shaders: &PipelineDescription, source: GraphImage, target: GraphImage) -> Result<Self, VkError> {
+    pub(super) fn with_shaders(context: &RenderContext, name: String, shaders: &PipelineDescription, read_settings: Option<fn(&SceneView) -> Settings>, source: GraphImage, target: GraphImage) -> Result<Self, VkError> {
         let device = context.device;
         let descriptor_type = VkDescriptorType::VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
         let set_layout = DescriptorSetLayout::new(device, &[VkDescriptorSetLayoutBinding::new(0, descriptor_type, FRAGMENT)])?;
         let set_count = context.frames_in_flight as u32;
         let pool_sizes = [VkDescriptorPoolSize { descriptor_type, descriptor_count: set_count }];
         let pool = DescriptorPool::new(device, &DescriptorPoolDescription { max_sets: set_count, pool_sizes: &pool_sizes, update_after_bind: false })?;
-        let layout = PipelineLayout::new(device, &PipelineLayoutDescription { set_layouts: &[&set_layout], push_constant_ranges: &[] })?;
+        let settings = VkPushConstantRange { stage_flags: FRAGMENT, offset: 0, size: size_of::<Settings>() as u32 };
+        let push_constant_ranges: &[_] = if read_settings.is_some() { &[settings] } else { &[] };
+        let layout = PipelineLayout::new(device, &PipelineLayoutDescription { set_layouts: &[&set_layout], push_constant_ranges })?;
         let description = PipelineDescription { rendering_color_attachment_formats: &[target.format()], ..*shaders };
 
         // Un GPU n'est pas obligé de savoir mélanger deux profondeurs.
@@ -94,6 +102,7 @@ impl FullScreenPass {
             frame_sets: (0..context.frames_in_flight).map(|_| pool.allocate_descriptor_set(&set_layout)).collect::<Result<_, _>>()?,
             pipeline: Pipeline::new(device, &layout, &description)?,
             layout,
+            read_settings,
         })
     }
 }
@@ -117,6 +126,9 @@ impl<S> Pass<S> for FullScreenPass {
         frame_set.link(0, &DescriptorResource::texture(pass.image(self.source), &self.sampler)?)?;
         commands.bind_graphic_pipeline(&self.pipeline);
         commands.bind_graphic_descriptor_sets(&self.layout, 0, &[frame_set], &[]);
+        if let Some(read_settings) = self.read_settings {
+            commands.push_constants(&self.layout, FRAGMENT, 0, &read_settings(pass.frame.view));
+        }
         commands.draw(3, 1, 0, 0);
         Ok(())
     }

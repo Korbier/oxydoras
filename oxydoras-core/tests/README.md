@@ -25,6 +25,7 @@ Chaque test est aussi un exemple : il montre comment se servir d'une partie du m
 | `018_staging.rs` | Copier de grosses données dans la mémoire du GPU, sans faire grossir l'arène de la frame |
 | `019_textures.rs` | Poser des textures sur des objets, et les remplacer pendant que le GPU dessine |
 | `020_render_graph.rs` | Dessiner en plusieurs passes, où l'une relit l'image d'une autre, et refuser un graphe impossible |
+| `021_tone_mapping.rs` | Dessiner une scène en HDR, puis choisir la courbe et l'exposition qui la ramènent à l'écran |
 
 Les numéros vont du plus simple au plus évolué. Un nouveau fichier prend le numéro suivant.
 
@@ -32,6 +33,6 @@ Les numéros vont du plus simple au plus évolué. Un nouveau fichier prend le n
 cargo test -p oxydoras-core
 ```
 
-Aucun n'ouvre de fenêtre. Seuls `005`, `009`, `010`, `015`, `016`, `017`, `018`, `019` et `020` ont besoin d'un pilote Vulkan et des validation layers : voir le [mode d'emploi](../../oxydoras-vulkan/tests/README.md) d'`oxydoras-vulkan`. Ils sont ignorés si le pilote ne propose pas `VK_EXT_headless_surface`.
+Aucun n'ouvre de fenêtre. Seuls `005`, `009`, `010`, `015`, `016`, `017`, `018`, `019`, `020` et `021` ont besoin d'un pilote Vulkan et des validation layers : voir le [mode d'emploi](../../oxydoras-vulkan/tests/README.md) d'`oxydoras-vulkan`. Ils sont ignorés si le pilote ne propose pas `VK_EXT_headless_surface`.
 
 La fenêtre et la boucle, dans `application`, s'essaient avec les [exemples](../../oxydoras-example/README.md) `002_triangle_core`, `003_cubes`, `004_solar_system`, `005_scene_file`, `006_meshes`, `007_indirect_draw` et `008_materials`.
