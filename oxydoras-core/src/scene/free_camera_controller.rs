@@ -1,9 +1,18 @@
 use std::time::Duration;
 use glam::Vec3;
 use crate::input::{InputView, KeyCode, MouseButton};
-use crate::scene::Camera;
+use crate::scene::{CameraId, Cameras};
 
 /// Déplace une caméra librement, comme dans un éditeur.
+///
+/// Il est affecté à une caméra, principale ou non. Avec plusieurs contrôleurs, seuls bougent ceux dont `update` est appelée.
+///
+/// ```
+/// use oxydoras_core::scene::{Cameras, FreeCameraController};
+///
+/// let cameras = Cameras::default();
+/// let controller = FreeCameraController { speed: 10.0, ..FreeCameraController::new(cameras.main_id()) };
+/// ```
 ///
 /// | Commande | Effet |
 /// | --- | --- |
@@ -14,7 +23,10 @@ use crate::scene::Camera;
 /// À appeler dans [`GameState::input`](crate::game_state::GameState::input), donc à chaque image. La caméra est alors toujours à jour :
 /// ne pas l'interpoler entre deux pas de simulation, elle prendrait du retard.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct FreeCamera {
+pub struct FreeCameraController {
+    /// La caméra déplacée. Peut changer en cours de route.
+    pub camera: CameraId,
+
     /// En mètres par seconde.
     pub speed: f32,
 
@@ -25,15 +37,15 @@ pub struct FreeCamera {
     pub invert_y: bool,
 }
 
-impl Default for FreeCamera {
-    fn default() -> Self {
-        Self { speed: 5.0, sensitivity: 0.003, invert_y: false }
+impl FreeCameraController {
+    pub fn new(camera: CameraId) -> Self {
+        Self { camera, speed: 5.0, sensitivity: 0.003, invert_y: false }
     }
-}
 
-impl FreeCamera {
-    /// `elapsed` est le temps écoulé depuis la frame précédente.
-    pub fn update(&self, camera: &mut Camera, input: &InputView, elapsed: Duration) {
+    /// `elapsed` est le temps écoulé depuis la frame précédente. Sans effet si la caméra a été enlevée.
+    pub fn update(&self, cameras: &mut Cameras, input: &InputView, elapsed: Duration) {
+        let Some(camera) = cameras.get_mut(self.camera) else { return };
+
         // Tourner d'abord : le déplacement suit la nouvelle direction.
         if input.is_mouse_button_down(MouseButton::Right) {
             let (x, y) = input.mouse_delta();

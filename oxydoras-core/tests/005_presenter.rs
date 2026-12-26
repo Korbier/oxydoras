@@ -15,7 +15,7 @@ use common::{EXT_HEADLESS_SURFACE_NAME, create_headless_surface, extension_avail
 use oxydoras_core::error::{CoreError, GameError};
 use oxydoras_core::glam::Vec3;
 use oxydoras_core::render::{Presenter, PresenterDescription, RenderFrame, Renderer};
-use oxydoras_core::scene::{Camera, SceneView};
+use oxydoras_core::scene::{Camera, Cameras, SceneView};
 use oxydoras_vulkan::toolkit::context::device::DeviceDescription;
 use oxydoras_vulkan::toolkit::context::instance::DebuggerDescription;
 use oxydoras_vulkan::toolkit::context::surface::Surface;
@@ -75,7 +75,7 @@ impl Renderer for ClearRenderer {
     fn render(&mut self, frame: &RenderFrame) -> Result<(), GameError> {
         self.frames.borrow_mut().push((frame.size.width(), frame.size.height(), frame.index));
         // La vue donnée à `draw` arrive jusqu'ici, et les tailles de ce test ont toutes la même forme.
-        assert_eq!(frame.view.camera, camera());
+        assert_eq!(*frame.view.cameras.main(), camera());
         assert_eq!(frame.aspect_ratio(), 64.0 / 48.0);
 
         frame.commands.transition_image_layout(frame.image, VkImageLayout::VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
@@ -88,7 +88,7 @@ impl Renderer for ClearRenderer {
 #[test]
 fn draws_frames_and_follows_the_window() -> Result<(), CoreError> {
     let Some(context) = create_context()? else { return Ok(()) };
-    let view = SceneView { camera: camera() };
+    let view = SceneView { cameras: Cameras::new(camera()) };
     let frames = Rc::new(RefCell::new(Vec::new()));
     let renderer = ClearRenderer { frames: frames.clone() };
     let mut presenter = Presenter::new(

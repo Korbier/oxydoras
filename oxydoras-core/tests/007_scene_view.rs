@@ -7,7 +7,7 @@ use std::time::Duration;
 use oxydoras_core::error::{CoreError, GameError};
 use oxydoras_core::game_state::{FrameContext, GameState, GameStateCommands, GameStateManager};
 use oxydoras_core::glam::Vec3;
-use oxydoras_core::scene::{Camera, SceneView};
+use oxydoras_core::scene::{Cameras, SceneView};
 
 const STEP: Duration = Duration::from_millis(10);
 
@@ -35,7 +35,7 @@ impl GameState for Train {
     }
 
     fn build_view(&mut self, interpolation: f32, view: &mut SceneView) -> Result<(), GameError> {
-        view.camera = Camera::new(Vec3::X * (self.previous + (self.current - self.previous) * interpolation));
+        view.cameras.main_mut().position = Vec3::X * (self.previous + (self.current - self.previous) * interpolation);
         Ok(())
     }
 }
@@ -66,7 +66,7 @@ fn train_below(next: Box<dyn GameState>) -> Result<GameStateManager, CoreError> 
 }
 
 fn camera_x(states: &mut GameStateManager, interpolation: f32) -> Result<f32, CoreError> {
-    Ok(states.build_view(interpolation)?.camera.position.x)
+    Ok(states.build_view(interpolation)?.cameras.main().position.x)
 }
 
 #[test]
@@ -105,7 +105,7 @@ fn shows_the_game_below_a_score() -> Result<(), CoreError> {
 #[test]
 fn hides_what_is_below_a_full_screen() -> Result<(), CoreError> {
     let mut states = train_below(Box::new(Overlay { blocks_update_below: true, blocks_render_below: true }))?;
-    assert_eq!(states.build_view(0.5)?.camera, Camera::default());
+    assert_eq!(states.build_view(0.5)?.cameras, Cameras::default());
     Ok(())
 }
 
