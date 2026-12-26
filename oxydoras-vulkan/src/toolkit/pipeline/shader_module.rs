@@ -6,7 +6,7 @@ use crate::errors::vk_error::VkError;
 use crate::toolkit::context::device::Device;
 use crate::wrappers::{RawShaderModule, RawShaderModuleDescription};
 
-/// Un shader lu depuis un fichier SPIR-V.
+/// Un shader en SPIR-V, lu depuis un fichier ou déjà en mémoire.
 #[derive(Debug)]
 pub struct ShaderModule {
     raw_shader_module: RawShaderModule,
@@ -21,6 +21,14 @@ impl ShaderModule {
         Ok(Self { raw_shader_module })
     }
 
+    /// `source` : le contenu d'un fichier SPIR-V.
+    ///
+    /// Renvoie `VkError::ShaderModuleInvalidSpirv` si ce n'en est pas un.
+    pub fn from_bytes(device: &Device, stage: VkShaderStageFlags, source: &[u8]) -> Result<Self, VkError> {
+        let source = ShaderModule::to_words(source).ok_or(VkError::ShaderModuleInvalidSpirv)?;
+        Ok(Self { raw_shader_module: RawShaderModule::new(device.raw(), &RawShaderModuleDescription { stage, source: &source })? })
+    }
+
     pub fn handle(&self) -> VkNonDispatchableHandle {
         self.raw_shader_module.handle()
     }
@@ -31,15 +39,13 @@ impl ShaderModule {
 }
 
 impl ShaderModule {
-    /// Vulkan attend des mots de 32 bits, correctement alignés : un `Vec<u8>` ne le garantit pas.
     fn read_source(source_path: &Path) -> io::Result<Vec<u32>> {
-        let bytes = fs::read(source_path)?;
+        ShaderModule::to_words(&fs::read(source_path)?).ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "la taille d'un fichier SPIR-V doit être un multiple de 4"))
+    }
 
+    /// Vulkan attend des mots de 32 bits, correctement alignés : des octets ne le garantissent pas. `None` si le dernier mot est incomplet.
+    fn to_words(bytes: &[u8]) -> Option<Vec<u32>> {
         let (words, rest) = bytes.as_chunks::<4>();
-        if !rest.is_empty() {
-            return Err(io::Error::new(io::ErrorKind::InvalidData, "la taille d'un fichier SPIR-V doit être un multiple de 4"));
-        }
-
-        Ok(words.iter().map(|word| u32::from_ne_bytes(*word)).collect())
+        rest.is_empty().then(|| words.iter().map(|word| u32::from_ne_bytes(*word)).collect())
     }
 }

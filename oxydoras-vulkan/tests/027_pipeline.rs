@@ -108,6 +108,12 @@ fn rejects_an_inconsistent_description() -> Result<(), VkError> {
     let shaders = [(Path::new(SHADERS[0].0), SHADERS[0].1), (Path::new("missing.spv"), VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT)];
     let error = Pipeline::new(&context.device, &layout, &PipelineDescription { shaders: &shaders, ..Default::default() }).unwrap_err();
     assert!(matches!(&error, VkError::ShaderModuleFileError { path, .. } if path.ends_with("missing.spv")), "{error}");
+
+    // Un shader déjà en mémoire est vérifié aussi, même tronqué au milieu d'un mot.
+    for source in [&b"pas du SPIR-V..."[..], &[3, 2, 35]] {
+        let error = Pipeline::new(&context.device, &layout, &PipelineDescription { embedded_shaders: &[(source, VERTEX)], ..Default::default() }).unwrap_err();
+        assert!(matches!(error, VkError::ShaderModuleInvalidSpirv), "{error}");
+    }
     Ok(())
 }
 

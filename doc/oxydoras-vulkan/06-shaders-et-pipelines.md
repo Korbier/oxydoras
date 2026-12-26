@@ -46,7 +46,7 @@ Le point d'entrée s'appelle toujours `main`.
 
 ## ShaderModule
 
-Un shader chargé depuis un fichier SPIR-V. **Tu en as rarement besoin** : `Pipeline::new` prend directement les chemins des fichiers. Il sert par exemple à vérifier un fichier.
+Un shader chargé depuis un fichier SPIR-V. **Tu en as rarement besoin** : `Pipeline::new` prend directement les chemins des fichiers, ou le contenu de fichiers inclus dans le programme (`embedded_shaders`). Il sert par exemple à vérifier un fichier.
 
 ```rust
 use std::path::Path;

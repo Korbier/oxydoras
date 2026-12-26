@@ -22,6 +22,9 @@ pub struct PipelineDescription<'a> {
     /// Le chemin de chaque fichier SPIR-V, et l'étape à laquelle il sert.
     pub shaders: &'a [(&'a Path, VkShaderStageFlags)],
 
+    /// Des shaders de plus, déjà en mémoire : le contenu d'un fichier SPIR-V, par exemple inclus dans le programme avec `include_bytes!`.
+    pub embedded_shaders: &'a [(&'a [u8], VkShaderStageFlags)],
+
     pub vertex_input_binding_description: &'a [VkVertexInputBindingDescription],
     pub vertex_input_attribute_description: &'a [VkVertexInputAttributeDescription],
 
@@ -52,6 +55,7 @@ impl Default for PipelineDescription<'_> {
         PipelineDescription {
             extent: VkExtent2D::default(),
             shaders: &[],
+            embedded_shaders: &[],
             vertex_input_binding_description: &[],
             vertex_input_attribute_description: &[],
             color_blend_attachment_states: &[],
@@ -85,7 +89,10 @@ impl Pipeline {
         let color_blend_attachment_states = if blend_state_count == 0 { &opaque } else { description.color_blend_attachment_states };
 
         // Vulkan n'a plus besoin des shaders une fois le pipeline créé : `Drop` les détruit au retour.
-        let shader_modules = description.shaders.iter().map(|(source_path, stage)| ShaderModule::new(device, *stage, source_path)).collect::<Result<Vec<_>, _>>()?;
+        let mut shader_modules = description.shaders.iter().map(|(source_path, stage)| ShaderModule::new(device, *stage, source_path)).collect::<Result<Vec<_>, _>>()?;
+        for (source, stage) in description.embedded_shaders {
+            shader_modules.push(ShaderModule::from_bytes(device, *stage, source)?);
+        }
         let raw_shader_modules: Vec<_> = shader_modules.iter().map(|shader_module| shader_module.raw()).collect();
 
         let raw_description = Pipeline::create_raw_description(description, &raw_shader_modules, color_blend_attachment_states);

@@ -3,6 +3,9 @@
 //! Le jeu fournit un [`Renderer`]. Le [`Presenter`] s'occupe du reste : demander une image de la fenêtre, envoyer les commandes au
 //! GPU, présenter l'image et suivre les changements de taille. [`GpuMeshes`] range les meshes du jeu sur le GPU et dessine
 //! les objets qui s'en servent ; [`GpuTextures`] et [`GpuMaterials`] rangent les textures et les matériaux.
+//!
+//! Pour dessiner en plusieurs passes, un `Renderer` se sert d'un [`RenderGraph`](graph::RenderGraph). Les passes fournies par le moteur sont dans
+//! [`passes`].
 
 mod draw_list;
 mod frame_arena;
@@ -10,6 +13,8 @@ mod frame_storage;
 mod gpu_materials;
 mod gpu_meshes;
 mod gpu_textures;
+pub mod graph;
+pub mod passes;
 mod presenter;
 mod range_allocator;
 mod shared_buffer;

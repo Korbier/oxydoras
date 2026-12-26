@@ -40,6 +40,11 @@ pub enum CoreError {
         reason: String,
     },
 
+    /// Une passe refusée par le render graph, ou un graphe qui n'affiche rien.
+    RenderGraphInvalid {
+        reason: String,
+    },
+
     SceneFileError {
         path: PathBuf,
         cause: std::io::Error,
@@ -82,6 +87,7 @@ impl Display for CoreError {
             CoreError::ConfigSerializeError { .. } => write!(f, "[Config] conversion en TOML impossible"),
             CoreError::MeshInvalid { reason } => write!(f, "[Mesh] mesh refusé : {reason}"),
             CoreError::TextureInvalid { reason } => write!(f, "[Texture] texture refusée : {reason}"),
+            CoreError::RenderGraphInvalid { reason } => write!(f, "[RenderGraph] {reason}"),
             CoreError::SceneFileError { path, .. } => write!(f, "[Scene] lecture impossible : {}", path.display()),
             CoreError::SceneInvalidToml { path, .. } | CoreError::SceneInvalidContent { path, .. } => write!(f, "[Scene] fichier invalide : {}", path.display()),
             CoreError::SceneUnknownEntity { name } => write!(f, "[Scene] aucune entité ne s'appelle « {name} »"),
@@ -127,7 +133,7 @@ impl Error for CoreError {
             CoreError::Game { cause } => Some(cause.as_ref()),
             CoreError::WindowEventLoopError { cause } => Some(cause),
             CoreError::WindowCreationError { cause } => Some(cause),
-            CoreError::ConfigInvalidValue { .. } | CoreError::MeshInvalid { .. } | CoreError::TextureInvalid { .. } | CoreError::SceneUnknownEntity { .. } | CoreError::WindowSystemNotSupported => None,
+            CoreError::ConfigInvalidValue { .. } | CoreError::MeshInvalid { .. } | CoreError::TextureInvalid { .. } | CoreError::RenderGraphInvalid { .. } | CoreError::SceneUnknownEntity { .. } | CoreError::WindowSystemNotSupported => None,
         }
     }
 }

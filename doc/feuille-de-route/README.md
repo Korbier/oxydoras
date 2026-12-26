@@ -53,18 +53,18 @@ L'ordre des fiches n'est pas celui du code. Chaque jalon ci-dessous donne quelqu
 | **J2. Un monde en 3D** (fait) | Profondeur, caméra, entrées, données par frame | 03, 06 | Un cube, une caméra libre | M |
 | **J3. Une scène** (fait) | bevy_ecs, hiérarchie, snapshot | 04, 05 | Un système solaire de cubes | M |
 | **J4. Des objets** (fait) | Handles, géométrie partagée, matériaux, bindless | 07 | Plusieurs meshes texturés | L |
+| **J9. Plusieurs passes** (en cours) | Render graph, HDR, tone mapping | 11 | Une image mieux exposée | L |
 | **J5. Un tableau de bord** | imgui, mesures de temps | 12, 15 | Des panneaux de réglage | M |
 | **J6. La lumière** | Blinn-Phong, plusieurs lumières | 10 | Une scène éclairée | S |
 | **J7. De vrais modèles** | glTF sans animation, chargement bloquant | 09 | Un modèle du dépôt Khronos | L |
 | **J8. Sans accroc** | Thread de chargement, envoi par morceaux | 08 | Une grosse scène arrive sans saccade | L |
-| **J9. Plusieurs passes** | Render graph, HDR, tone mapping | 11 | Une image mieux exposée | L |
 | **J10. Du mouvement** | Animations, skinning | 13 | Un personnage qui marche | L |
 | **J11. Beaucoup d'objets** | Dessin indirect, culling | 14 | 10 000 objets | M |
 
 Deux choix d'ordre à noter :
 
 - **glTF bloquant avant le streaming.** J7 charge tout au démarrage, avec les mêmes fonctions de lecture que J8. On débogue ainsi le format et la synchronisation séparément.
-- **Render graph en J9.** Jusque-là, il n'y a que deux passes, la scène et imgui : les écrire à la main ne coûte rien.
+- **Le render graph avant imgui.** Décidé par Stéphane : J9 passe avant J5, et imgui devient une passe de plus. Les jalons gardent leur numéro.
 
 ## Ce qui manque dans `oxydoras-vulkan`
 
