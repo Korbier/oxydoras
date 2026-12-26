@@ -81,7 +81,8 @@ impl Engine {
             return Ok(false);
         }
 
-        self.presenter.draw(size.width, size.height)?;
+        let view = self.states.build_view(self.clock.interpolation())?;
+        self.presenter.draw(size.width, size.height, &view)?;
         self.frame_index += 1;
 
         // Attendre le GPU maintenant, et non au début de la frame suivante : winit transmet les événements entre les deux, et le jeu
