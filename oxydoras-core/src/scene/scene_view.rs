@@ -1,8 +1,9 @@
+use bevy_ecs::prelude::Entity;
 use glam::Mat4;
 use crate::asset::{Handle, Material};
 use crate::game_state::FrameContext;
 use crate::mesh::Mesh;
-use crate::scene::{Cameras, ToneMapping};
+use crate::scene::{Appearance, Cameras, ToneMapping, Transform};
 
 /// Une photo de la scène : tout ce que le [`Renderer`](crate::render::Renderer) sait du jeu pour dessiner une frame.
 ///
@@ -15,6 +16,10 @@ pub struct SceneView {
 
     /// Ce qu'il y a à dessiner, dans un ordre quelconque. Rempli par [`Scene::build_view`](crate::scene::Scene::build_view).
     pub objects: Vec<ObjectView>,
+
+    /// Les entités, pour l'[inspecteur](crate::gui::SceneInspector). `None` tant que le jeu n'appelle pas
+    /// [`Scene::list_entities`](crate::scene::Scene::list_entities).
+    pub entities: Option<Vec<EntityView>>,
 
     /// Comment afficher une scène en HDR.
     pub tone_mapping: ToneMapping,
@@ -30,4 +35,23 @@ pub struct ObjectView {
     pub world_from_object: Mat4,
     pub mesh: Handle<Mesh>,
     pub material: Handle<Material>,
+}
+
+/// Une entité, telle que l'inspecteur la montre. Le rendu, lui, se sert d'[`ObjectView`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct EntityView {
+    pub entity: Entity,
+
+    /// 0 en haut de la hiérarchie. Les descendants d'une entité sont juste après elle, avec un nombre plus grand.
+    pub depth: usize,
+
+    /// Le composant `Name` de bevy_ecs. Un [fichier de scène](crate::scene::SceneFile) le remplit.
+    pub name: Option<String>,
+
+    /// Par rapport au parent, au dernier pas de simulation.
+    pub transform: Option<Transform>,
+    pub appearance: Option<Appearance>,
+
+    /// Cachée elle-même. Elle peut aussi l'être par un de ses parents.
+    pub hidden: bool,
 }

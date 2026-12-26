@@ -49,7 +49,7 @@ Trois morceaux, chacun dans sa PR, avec ses tests.
 
 Les morceaux 1 et 3 se testent sans GPU. Les exemples ont besoin de Windows.
 
-**Attendent leur jalon** : les lumières (J6), les modèles et leurs matériaux (J7), les animations (J10). Les commandes de l'inspecteur (J5) aussi : montrer, cacher, choisir une animation. D'ici là, une entité montre une des formes de base.
+**Attendent leur jalon** : les lumières (J6), les modèles et leurs matériaux (J7), les animations (J10). Avec elles, l'inspecteur montrera les lumières et changera d'animation. D'ici là, une entité montre une des formes de base.
 
 **Corrigé au passage**, vu en lisant l'ancien code :
 
@@ -108,7 +108,7 @@ Avancé avant J5 par Stéphane le 26 décembre 2026 : imgui devient une passe de
 | --- | --- | --- | --- |
 | **1. L'interface** (fait) | `GuiPass`, `SceneView::frame`, le texte tapé dans `InputView`, et l'exemple `012_debug_gui` | `ImguiPass`, qui reçoit les panneaux et ne voit que la vue ; les commandes | Les commandes passent par un canal créé par le jeu, au lieu d'`execute_commands` |
 | **2. Les mesures de temps** (fait) | `StatService`, `Stats`, le temps de chaque passe sur le GPU, `stats_window`, et l'exemple `013_stats` | `stat_service` et ses `scoped_timer`, le panneau des temps | Le temps du GPU, la pire image de la seconde. Une somme par mesure, au lieu de 60 secondes d'historique relues à chaque image |
-| **3. L'inspecteur de scène** | Le contenu de la scène dans un panneau | `SceneInspectorBuilder` | |
+| **3. L'inspecteur de scène** (fait) | `SceneInspector`, `SceneView::entities`, `SceneEdit`, et l'exemple `014_scene_inspector` | `SceneInspectorBuilder`, ses cases pour cacher et sa liste de matériaux | Un arbre au lieu de tableaux. La place, la rotation et la taille se modifient aussi. La scène n'est décrite que si l'inspecteur est ouvert |
 | **4. Couper une passe** | Choisir les passes du render graph en cours de jeu | Rien | |
 
 **La bibliothèque.** Décidé par Stéphane le 26 décembre 2026 : `dear-imgui-rs`, un Dear ImGui récent avec des panneaux ancrables. Sa version est fixée dans `oxydoras-core/Cargo.toml`.
@@ -120,6 +120,8 @@ Avancé avant J5 par Stéphane le 26 décembre 2026 : imgui devient une passe de
 **Le clavier et la souris.** Le jeu les reçoit aussi quand ils servent à un panneau, comme dans l'ancien moteur. Le panneau peut le dire à l'état, par le canal.
 
 **Mesurer le temps.** Décidé par Stéphane le 26 décembre 2026 : un `StatService` avec des chronomètres nommés, comme dans l'ancien moteur, plutôt que les `span` de `tracing`. Les résultats arrivent dans `SceneView::frame`, une fois par seconde. Les jauges et les compteurs de l'ancien service, comme la mémoire utilisée, attendent d'avoir quelque chose à compter.
+
+**Ce que montre l'inspecteur.** Décidé par Stéphane le 26 décembre 2026 : l'arbre des entités, avec les composants du moteur. Ceux du jeu n'y sont pas, mais pourront s'ajouter. Le panneau renvoie un `SceneEdit`, que le jeu met dans son propre enum et donne à `Scene::apply` : le canal reste celui du jeu.
 
 ## Ensuite
 

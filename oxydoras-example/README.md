@@ -18,6 +18,7 @@ De petits programmes complets, pour apprendre à se servir du moteur. Chacun ouv
 | `011_hdr` | core | Quatre lampes de plus en plus fortes, dessinées en HDR : la touche Espace change la courbe qui ramène la lumière à l'écran, R et F changent l'exposition |
 | `012_debug_gui` | core | La galerie de `011`, avec un panneau Dear ImGui pour régler le rendu pendant que le jeu tourne |
 | `013_stats` | core | Une foule de boules, dont un curseur change le nombre, et la fenêtre du moteur qui montre où passe le temps d'une image, sur le CPU et le GPU |
+| `014_scene_inspector` | core | Le mech de `005`, avec la fenêtre du moteur qui montre l'arbre des entités et permet de les modifier pendant que le jeu tourne |
 
 Les numéros vont du plus simple au plus évolué. Pour écrire ton propre programme, pars du dernier. La [documentation d'`oxydoras-vulkan`](../doc/oxydoras-vulkan/README.md) explique chaque objet.
 
@@ -26,7 +27,7 @@ Les numéros vont du plus simple au plus évolué. Pour écrire ton propre progr
 Il faut Windows, car le binding ne sait pas encore créer de surface ailleurs, et un pilote Vulkan 1.3.
 
 ```sh
-cargo run -p oxydoras-example --example 013_stats
+cargo run -p oxydoras-example --example 014_scene_inspector
 ```
 
 Les exemples activent les validation layers, fournies par le [SDK Vulkan](https://vulkan.lunarg.com/). Sans le SDK, ajoute `--release` : tous s'en passent alors, sauf `000_triangle_binding`.

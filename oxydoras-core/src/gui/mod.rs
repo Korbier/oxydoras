@@ -62,11 +62,15 @@
 //!
 //! Le jeu reçoit aussi les clics faits sur un panneau, car le moteur ne sait pas qu'il y en a un. Un panneau peut le lui dire par le même
 //! canal, avec `ui.io().want_capture_mouse()` et `want_capture_keyboard()` : voir l'exemple `012_debug_gui` d'`oxydoras-example`.
+//!
+//! Deux fenêtres sont prêtes à l'emploi : [`stats_window`], pour les mesures de temps, et [`SceneInspector`], pour regarder et modifier la scène.
 
 mod gui_input;
+mod scene_inspector;
 mod stats_window;
 
 pub(crate) use gui_input::send_input;
+pub use scene_inspector::SceneInspector;
 pub use stats_window::stats_window;
 
 /// Tout Dear ImGui : les options des fenêtres, les tableaux, les couleurs... Le jeu a ainsi la même version que le moteur.
