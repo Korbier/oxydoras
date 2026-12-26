@@ -1,0 +1,20 @@
+[package]
+name = "oxydoras-core"
+version = "0.1.0"
+edition = "2024"
+description = "Le moteur, bâti sur toolkit : configuration et erreurs pour l'instant, puis entrées, boucle de jeu et rendu"
+publish = false
+
+[dependencies]
+oxydoras-vulkan = { path = "../oxydoras-vulkan" }
+serde = { version = "1", features = ["derive"] }
+toml = "1"
+
+[dependencies.tracing]
+version = "0.1.43"
+default-features = false
+features = ["std"]
+
+# Comme dans `oxydoras-vulkan` : les objets Vulkan ne sortent pas du thread de rendu, même dans un `Arc`.
+[lints.clippy]
+arc_with_non_send_sync = "allow"

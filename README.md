@@ -7,6 +7,7 @@ Un moteur de rendu 3D en Rust, sur Vulkan. Le projet est avant tout pédagogique
 | Dossier | Contenu |
 | --- | --- |
 | `oxydoras-vulkan` | L'accès à Vulkan, en trois couches (voir plus bas) |
+| `oxydoras-core` | Le moteur, bâti sur `oxydoras-vulkan`. En cours d'écriture : la configuration et les erreurs pour l'instant. Ses [tests](oxydoras-core/tests/README.md) servent d'exemples |
 | `oxydoras-ext-vma` | Le binding de [Vulkan Memory Allocator](https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator) (VMA), la bibliothèque C++ d'AMD qui gère la mémoire du GPU. Il ne dépend pas de `oxydoras-vulkan` |
 | `oxydoras-vulkan/tests` | Les tests : une fonctionnalité à la fois, sans fenêtre. À lire dans l'ordre : le binding d'abord, puis les wrappers et toolkit |
 | `oxydoras-example` | Les [exemples](oxydoras-example/README.md) : de petits programmes complets, pour apprendre à se servir du moteur |
@@ -49,7 +50,7 @@ cargo run -p oxydoras-example --example 001_triangle_toolkit
 ```sh
 cargo fmt --all
 cargo clippy --workspace --all-targets -- -D warnings
-cargo clippy -p oxydoras-vulkan -- -D warnings   # sans les tests, donc sans la feature low-level
+cargo clippy -p oxydoras-vulkan -p oxydoras-core -- -D warnings   # sans les tests, donc sans la feature low-level
 cargo test --workspace
 ```
 

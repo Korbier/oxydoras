@@ -28,6 +28,7 @@ Un seul crate `oxydoras-core` pour commencer, découpé en modules. Le couper en
 
 ```text
 oxydoras-core/src/
+  config/     réglages, lus dans un fichier TOML               (serde, toml)
   app/        fenêtre, game loop, Engine                       (winit)
   input/      état des entrées, actions                        (winit pour les noms de touches)
   scene/      composants, hiérarchie, caméra, lumières         (bevy_ecs)
