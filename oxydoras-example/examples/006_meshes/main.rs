@@ -1,4 +1,4 @@
-//! Un terrain dont le jeu calcule lui-même les sommets : `cargo run -p oxydoras-example --example 006_meshes`
+//! Un terrain dont le jeu choisit la hauteur en chaque point : `cargo run -p oxydoras-example --example 006_meshes`
 //!
 //! - Espace pour changer de terrain ;
 //! - ZQSD ou les flèches pour se déplacer, page précédente et page suivante pour monter et descendre ;
@@ -6,7 +6,7 @@
 //! - Échap pour quitter.
 //!
 //! La vie d'un mesh :
-//! 1. le jeu remplit un `Mesh`, ici dans `terrain` ;
+//! 1. le jeu crée un `Mesh`, ici avec `Mesh::terrain` ; il pourrait aussi en remplir les sommets lui-même ;
 //! 2. `Meshes::add` l'envoie au GPU et rend un handle, que l'entité garde dans son `Appearance` ;
 //! 3. `Meshes::remove` rend sa place, que le terrain suivant pourra prendre.
 //!
@@ -22,9 +22,9 @@ use oxydoras_core::asset::Meshes;
 use oxydoras_core::config::{EngineConfig, WindowConfig};
 use oxydoras_core::error::{CoreError, ErrorReport, GameError};
 use oxydoras_core::game_state::{FrameContext, GameState, GameStateCommands};
-use oxydoras_core::glam::{Vec2, Vec3};
+use oxydoras_core::glam::Vec3;
 use oxydoras_core::input::KeyCode;
-use oxydoras_core::mesh::{Mesh, Shape, Vertex};
+use oxydoras_core::mesh::{Mesh, Shape};
 use oxydoras_core::scene::{Appearance, Camera, Cameras, FreeCameraController, Scene, SceneView, Transform};
 
 use crate::renderer::ObjectsRenderer;
@@ -65,7 +65,7 @@ impl Hills {
 
     fn change_terrain(&mut self) -> Result<(), CoreError> {
         self.seed += 1;
-        let mesh = terrain(self.seed);
+        let mesh = Mesh::terrain(SIZE, CELLS, hills(self.seed));
         // Après `add`, le moteur garde le mesh pour lui : ce que le jeu veut en savoir, il le lit avant.
         let highest = mesh.vertices.iter().map(|vertex| vertex.position).max_by(|a, b| a.y.total_cmp(&b.y)).unwrap_or_default();
         let new = Appearance::new(self.meshes.add(mesh)?, GRASS);
@@ -81,36 +81,10 @@ impl Hills {
     }
 }
 
-/// Une grille de sommets, chacun à la hauteur de la colline à cet endroit.
-fn terrain(seed: u32) -> Mesh {
-    let height = |x: f32, z: f32| {
-        let shift = seed as f32 * 1.7;
-        1.2 * (x * 0.45 + shift).sin() * (z * 0.4 - shift * 0.6).cos() + 0.4 * (x * 1.1 - shift).cos() * (z * 0.9 + shift).sin()
-    };
-
-    let mut mesh = Mesh::default();
-    for row in 0..=CELLS {
-        for column in 0..=CELLS {
-            let uv = Vec2::new(column as f32, row as f32) / CELLS as f32;
-            let (x, z) = ((uv.x - 0.5) * SIZE, (uv.y - 0.5) * SIZE);
-            // La pente, mesurée juste à côté dans les deux directions, donne la normale.
-            let step = 0.01;
-            let slope_x = (height(x + step, z) - height(x - step, z)) / (2.0 * step);
-            let slope_z = (height(x, z + step) - height(x, z - step)) / (2.0 * step);
-            mesh.vertices.push(Vertex { position: Vec3::new(x, height(x, z), z), normal: Vec3::new(-slope_x, 1.0, -slope_z).normalize(), uv });
-        }
-    }
-
-    // Deux triangles par carré, vus d'en haut dans le sens inverse des aiguilles d'une montre.
-    let vertices_per_row = CELLS + 1;
-    for row in 0..CELLS {
-        for column in 0..CELLS {
-            let far = row * vertices_per_row + column;
-            let near = far + vertices_per_row;
-            mesh.indices.extend([far, near, near + 1, near + 1, far + 1, far]);
-        }
-    }
-    mesh
+/// La hauteur des collines. Chaque `seed` en donne d'autres.
+fn hills(seed: u32) -> impl Fn(f32, f32) -> f32 {
+    let shift = seed as f32 * 1.7;
+    move |x, z| 1.2 * (x * 0.45 + shift).sin() * (z * 0.4 - shift * 0.6).cos() + 0.4 * (x * 1.1 - shift).cos() * (z * 0.9 + shift).sin()
 }
 
 impl GameState for Hills {

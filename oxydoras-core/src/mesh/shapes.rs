@@ -88,6 +88,42 @@ impl Mesh {
         mesh
     }
 
+    /// Un terrain carré, posé à plat et centré sur l'origine. `size` est sa largeur en mètres, et `cells` le nombre de carrés qui le découpent
+    /// dans chaque sens, au moins 1. `height` donne la hauteur du sol à partir de x et z.
+    ///
+    /// La texture le couvre une seule fois. Vue d'en haut, son haut est vers -Z.
+    ///
+    /// ```
+    /// use oxydoras_core::mesh::Mesh;
+    ///
+    /// let hills = Mesh::terrain(20.0, 100, |x, z| (x * 0.5).sin() * (z * 0.4).cos());
+    /// ```
+    pub fn terrain(size: f32, cells: u32, height: impl Fn(f32, f32) -> f32) -> Self {
+        let cells = cells.max(1);
+        // La pente se mesure juste à côté du sommet, bien plus près que le sommet voisin.
+        let step = size / cells as f32 / 20.0;
+        let mut mesh = Self::default();
+
+        for row in 0..=cells {
+            for column in 0..=cells {
+                let uv = Vec2::new(column as f32, row as f32) / cells as f32;
+                let (x, z) = ((uv.x - 0.5) * size, (uv.y - 0.5) * size);
+                let slope_x = (height(x + step, z) - height(x - step, z)) / (2.0 * step);
+                let slope_z = (height(x, z + step) - height(x, z - step)) / (2.0 * step);
+                mesh.vertices.push(Vertex { position: Vec3::new(x, height(x, z), z), normal: Vec3::new(-slope_x, 1.0, -slope_z).normalize(), uv });
+            }
+        }
+
+        for row in 0..cells {
+            for column in 0..cells {
+                let far = row * (cells + 1) + column;
+                let near = far + cells + 1;
+                mesh.indices.extend([far, near, near + 1, near + 1, far + 1, far]);
+            }
+        }
+        mesh
+    }
+
     /// Ajoute un carré d'un mètre de côté. `up` est la direction du haut de la texture.
     fn push_square(&mut self, center: Vec3, normal: Vec3, up: Vec3) {
         let right = up.cross(normal);

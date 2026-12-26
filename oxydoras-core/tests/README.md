@@ -15,7 +15,7 @@ Chaque test est aussi un exemple : il montre comment se servir d'une partie du m
 | `008_cameras.rs` | Voir la même scène sous plusieurs angles, changer de caméra principale et donner à chacune son contrôleur |
 | `009_frame_arena.rs` | Envoyer au GPU des données qui changent à chaque frame, sans créer de buffer |
 | `010_depth.rs` | Dessiner avec la profondeur, pour que ce qui est près cache ce qui est loin |
-| `011_meshes.rs` | Créer les formes de base : triangle, carré, cube et sphère |
+| `011_meshes.rs` | Créer les formes de base (triangle, carré, cube et sphère) et un terrain |
 | `012_scene.rs` | Créer des entités qui se suivent, les faire avancer avec des systèmes, et les afficher entre deux pas de simulation |
 | `013_objects.rs` | Donner une forme et une couleur à une entité, la cacher avec ses enfants, et retrouver les objets dans la vue |
 | `014_scene_file.rs` | Décrire une scène dans un fichier TOML, retrouver ses entités par leur nom, et comprendre un refus |

@@ -1,4 +1,4 @@
-//! Exemple : créer les formes de base, et ce qu'un `Renderer` peut en attendre.
+//! Exemple : créer les formes de base et un terrain, et ce qu'un `Renderer` peut en attendre.
 
 use std::collections::HashSet;
 
@@ -81,6 +81,24 @@ fn keeps_the_textures_upright() {
     let sphere = Mesh::sphere(16);
     near(vertex_at(&sphere, Vec3::Z / 2.0, Vec3::Z).uv, Vec2::new(0.5, 0.5));
     near(vertex_at(&sphere, Vec3::X / 2.0, Vec3::X).uv, Vec2::new(0.75, 0.5));
+}
+
+#[test]
+fn follows_the_height_of_the_terrain() {
+    // Une pente régulière : on monte d'un mètre tous les deux mètres vers +X.
+    let slope = Mesh::terrain(8.0, 4, |x, _| x / 2.0);
+    assert_eq!((slope.vertices.len(), slope.indices.len() / 3), (25, 32));
+    let normal = Vec3::new(-0.5, 1.0, 0.0).normalize();
+    for [a, b, c] in triangles(&slope) {
+        assert!((b.position - a.position).cross(c.position - a.position).normalize().abs_diff_eq(normal, 1e-3), "chaque triangle se voit d'en haut");
+    }
+    // Du coin au loin à gauche au coin tout près à droite.
+    assert!(vertex_at(&slope, Vec3::new(-4.0, -2.0, -4.0), slope.vertices[0].normal).uv.abs_diff_eq(Vec2::ZERO, 1e-5));
+    assert!(slope.vertices[24].position.abs_diff_eq(Vec3::new(4.0, 2.0, 4.0), 1e-5) && slope.vertices[24].uv.abs_diff_eq(Vec2::ONE, 1e-5));
+    assert!(slope.vertices.iter().all(|vertex| vertex.normal.abs_diff_eq(normal, 1e-3)));
+
+    // Un terrain sans carré n'aurait rien à dessiner.
+    assert!(Mesh::terrain(1.0, 0, |_, _| 0.0).validate().is_ok());
 }
 
 #[test]

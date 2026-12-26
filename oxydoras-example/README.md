@@ -10,7 +10,7 @@ De petits programmes complets, pour apprendre à se servir du moteur. Chacun ouv
 | `003_cubes` | core | Un monde en 3D : une caméra libre, sa matrice envoyée au shader à chaque frame, la profondeur, et 49 fois `Mesh::cube` en un seul appel |
 | `004_solar_system` | core | Une `Scene` d'entités qui se suivent : un soleil, une planète et sa lune, que la touche H cache ensemble. Son `Renderer` dessine n'importe quelle `SceneView` |
 | `005_scene_file` | core | Un mech décrit dans un fichier TOML, que la touche R relit sans fermer le jeu. Son `Renderer` est celui de `004` |
-| `006_meshes` | core | Un terrain dont le jeu calcule les sommets, et que la touche Espace remplace. Son `Renderer` est celui de `004` |
+| `006_meshes` | core | Un terrain créé avec `Mesh::terrain`, dont le jeu choisit la hauteur, et que la touche Espace remplace. Son `Renderer` est celui de `004` |
 
 Les numéros vont du plus simple au plus évolué. Pour écrire ton propre programme, pars du dernier. La [documentation d'`oxydoras-vulkan`](../doc/oxydoras-vulkan/README.md) explique chaque objet.
 

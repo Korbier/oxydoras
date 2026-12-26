@@ -3,6 +3,8 @@
 //! Les formes de base sont déjà écrites : [`Mesh::triangle`], [`Mesh::square`], [`Mesh::cube`] et [`Mesh::sphere`]. Elles tiennent toutes
 //! dans un cube d'un mètre de côté, centré sur l'origine : une matrice les place et leur donne leur taille. [`Shape`] en désigne une.
 //!
+//! [`Mesh::terrain`] crée un sol à la taille voulue, à partir de la hauteur donnée par le jeu.
+//!
 //! Rien ici ne touche au GPU. Pour dessiner un mesh, le donner à [`Meshes`](crate::asset::Meshes).
 
 mod shapes;
