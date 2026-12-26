@@ -21,6 +21,7 @@ Chaque test est aussi un exemple : il montre comment se servir d'une partie du m
 | `014_scene_file.rs` | Décrire une scène dans un fichier TOML, retrouver ses entités par leur nom, et comprendre un refus |
 | `015_meshes.rs` | Envoyer des meshes au GPU, les désigner par des handles, et en changer pendant que le GPU dessine |
 | `016_indirect_draw.rs` | Dessiner des objets de formes différentes en un seul appel, avec ou sans dessin indirect |
+| `017_materials.rs` | Donner des matériaux au rendu, les partager entre des objets, et les changer pendant que le GPU dessine |
 
 Les numéros vont du plus simple au plus évolué. Un nouveau fichier prend le numéro suivant.
 
@@ -28,6 +29,6 @@ Les numéros vont du plus simple au plus évolué. Un nouveau fichier prend le n
 cargo test -p oxydoras-core
 ```
 
-Aucun n'ouvre de fenêtre. Seuls `005`, `009`, `010`, `015` et `016` ont besoin d'un pilote Vulkan et des validation layers : voir le [mode d'emploi](../../oxydoras-vulkan/tests/README.md) d'`oxydoras-vulkan`. Ils sont ignorés si le pilote ne propose pas `VK_EXT_headless_surface`.
+Aucun n'ouvre de fenêtre. Seuls `005`, `009`, `010`, `015`, `016` et `017` ont besoin d'un pilote Vulkan et des validation layers : voir le [mode d'emploi](../../oxydoras-vulkan/tests/README.md) d'`oxydoras-vulkan`. Ils sont ignorés si le pilote ne propose pas `VK_EXT_headless_surface`.
 
-La fenêtre et la boucle, dans `application`, s'essaient avec les [exemples](../../oxydoras-example/README.md) `002_triangle_core`, `003_cubes`, `004_solar_system`, `005_scene_file`, `006_meshes` et `007_indirect_draw`.
+La fenêtre et la boucle, dans `application`, s'essaient avec les [exemples](../../oxydoras-example/README.md) `002_triangle_core`, `003_cubes`, `004_solar_system`, `005_scene_file`, `006_meshes`, `007_indirect_draw` et `008_materials`.

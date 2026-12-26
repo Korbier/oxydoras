@@ -18,7 +18,7 @@ mod renderer;
 
 use bevy_ecs::prelude::*;
 use oxydoras_core::application::Application;
-use oxydoras_core::asset::Meshes;
+use oxydoras_core::asset::Assets;
 use oxydoras_core::config::{EngineConfig, WindowConfig};
 use oxydoras_core::error::{CoreError, ErrorReport, GameError};
 use oxydoras_core::game_state::{FrameContext, GameState, GameStateCommands};
@@ -38,7 +38,7 @@ const GRASS: Vec3 = Vec3::new(0.15, 0.4, 0.12);
 
 struct Hills {
     scene: Scene,
-    meshes: Meshes,
+    assets: Assets,
     ground: Entity,
     /// Repère la plus haute colline.
     ball: Entity,
@@ -48,17 +48,17 @@ struct Hills {
 }
 
 impl Hills {
-    fn new(meshes: Meshes) -> Result<Self, CoreError> {
+    fn new(assets: Assets) -> Result<Self, CoreError> {
         let mut scene = Scene::new();
         let ground = scene.world_mut().spawn_empty().id();
-        let ball = scene.world_mut().spawn(Appearance::new(meshes.shape(Shape::Sphere), Vec3::new(0.9, 0.2, 0.1))).id();
+        let ball = scene.world_mut().spawn(Appearance::new(assets.meshes.shape(Shape::Sphere), assets.materials.color(Vec3::new(0.9, 0.2, 0.1)))).id();
 
         let mut camera = Camera::new(Vec3::new(0.0, 11.0, 18.0));
         camera.look_at(Vec3::ZERO);
         let cameras = Cameras::new(camera);
         let controller = FreeCameraController::new(cameras.main_id());
 
-        let mut hills = Self { scene, meshes, ground, ball, seed: 0, cameras, controller };
+        let mut hills = Self { scene, assets, ground, ball, seed: 0, cameras, controller };
         hills.change_terrain()?;
         Ok(hills)
     }
@@ -68,14 +68,14 @@ impl Hills {
         let mesh = Mesh::terrain(SIZE, CELLS, hills(self.seed));
         // Après `add`, le moteur garde le mesh pour lui : ce que le jeu veut en savoir, il le lit avant.
         let highest = mesh.vertices.iter().map(|vertex| vertex.position).max_by(|a, b| a.y.total_cmp(&b.y)).unwrap_or_default();
-        let new = Appearance::new(self.meshes.add(mesh)?, GRASS);
+        let new = Appearance::new(self.assets.meshes.add(mesh)?, self.assets.materials.color(GRASS));
 
         let world = self.scene.world_mut();
         world.entity_mut(self.ball).insert(Transform::from_translation(highest + Vec3::Y * 0.5));
         let old = world.get::<Appearance>(self.ground).copied();
         world.entity_mut(self.ground).insert(new);
         if let Some(old) = old {
-            self.meshes.remove(old.mesh);
+            self.assets.meshes.remove(old.mesh);
         }
         Ok(())
     }
@@ -113,8 +113,8 @@ fn main() -> Result<(), ErrorReport> {
         window: WindowConfig { title: "Oxydoras : meshes".to_string(), width: 1280, height: 720, ..Default::default() },
         ..Default::default()
     };
-    // Le jeu remplit `meshes`, le `Renderer` vide `updates`.
-    let (meshes, updates) = Meshes::new();
-    Application::new(config, Box::new(Hills::new(meshes)?), |context| Ok(Box::new(ObjectsRenderer::new(context, updates)?))).run()?;
+    // Le jeu remplit `assets`, le `Renderer` vide `updates`.
+    let (assets, updates) = Assets::new();
+    Application::new(config, Box::new(Hills::new(assets)?), |context| Ok(Box::new(ObjectsRenderer::new(context, updates)?))).run()?;
     Ok(())
 }

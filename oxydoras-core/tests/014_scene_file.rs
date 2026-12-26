@@ -4,7 +4,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use bevy_ecs::prelude::*;
-use oxydoras_core::asset::Meshes;
+use oxydoras_core::asset::Assets;
 use oxydoras_core::error::{CoreError, ErrorReport};
 use oxydoras_core::glam::{Mat4, Vec3};
 use oxydoras_core::mesh::Shape;
@@ -57,18 +57,18 @@ hidden = true
 #[test]
 fn creates_entities_that_follow_each_other() -> Result<(), CoreError> {
     let mut scene = Scene::new();
-    let (meshes, _updates) = Meshes::new();
-    let mech = load_text("mech.toml", MECH)?.spawn(scene.world_mut(), &meshes);
+    let (assets, _updates) = Assets::new();
+    let mech = load_text("mech.toml", MECH)?.spawn(scene.world_mut(), &assets);
 
     let cannon = mech.entity("cannon")?;
     assert_near(scene.world_from_entity(cannon).unwrap().transform_point3(Vec3::ZERO), Vec3::new(9.0, 2.0, 0.0));
-    assert_eq!(scene.world().get::<Appearance>(cannon), Some(&Appearance::new(meshes.shape(Shape::Cube), Vec3::X)));
+    assert_eq!(scene.world().get::<Appearance>(cannon), Some(&Appearance::new(assets.meshes.shape(Shape::Cube), assets.materials.color(Vec3::X))));
     assert_eq!(scene.world().get::<ChildOf>(cannon), Some(&ChildOf(mech.entity("turret")?)));
     assert_eq!(scene.world().get::<Name>(cannon).map(Name::as_str), Some("cannon")); // pour un futur inspecteur
 
     // La sphère, sans nom ni couleur : blanche, à l'origine et cachée.
     let sphere = scene.world_mut().query_filtered::<&Appearance, With<Hidden>>().single(scene.world()).unwrap();
-    assert_eq!(*sphere, Appearance::new(meshes.shape(Shape::Sphere), Vec3::ONE));
+    assert_eq!(*sphere, Appearance::new(assets.meshes.shape(Shape::Sphere), assets.materials.color(Vec3::ONE)));
 
     let mut view = SceneView::default();
     scene.build_view(1.0, &mut view);
@@ -81,7 +81,7 @@ fn creates_entities_that_follow_each_other() -> Result<(), CoreError> {
 fn despawning_the_root_removes_the_whole_file() -> Result<(), CoreError> {
     let mut scene = Scene::new();
     let file = load_text("twice.toml", MECH)?;
-    let (first, second) = (file.spawn(scene.world_mut(), &Meshes::new().0), file.spawn(scene.world_mut(), &Meshes::new().0));
+    let (first, second) = (file.spawn(scene.world_mut(), &Assets::new().0), file.spawn(scene.world_mut(), &Assets::new().0));
     assert_ne!(first.entity("mech")?, second.entity("mech")?);
 
     let count = |scene: &mut Scene| scene.world_mut().query::<&oxydoras_core::scene::Transform>().iter(scene.world()).count();
@@ -105,7 +105,7 @@ fn reads_the_camera() -> Result<(), CoreError> {
 #[test]
 fn rotates_around_x_then_y_then_z() -> Result<(), CoreError> {
     let mut scene = Scene::new();
-    let spawned = load_text("rotation.toml", "[[entities]]\nname = \"a\"\nrotation = [90, 90, 90]\n")?.spawn(scene.world_mut(), &Meshes::new().0);
+    let spawned = load_text("rotation.toml", "[[entities]]\nname = \"a\"\nrotation = [90, 90, 90]\n")?.spawn(scene.world_mut(), &Assets::new().0);
     let quarter = 90_f32.to_radians();
     let expected = Mat4::from_rotation_x(quarter) * Mat4::from_rotation_y(quarter) * Mat4::from_rotation_z(quarter);
     let actual = scene.world_from_entity(spawned.entity("a")?).unwrap();
@@ -160,7 +160,7 @@ fn shows_where_a_misspelled_name_is() {
 fn reports_what_is_missing() -> Result<(), CoreError> {
     assert!(matches!(SceneFile::load("missing.toml"), Err(CoreError::SceneFileError { .. })));
 
-    let spawned = load_text("nobody.toml", "")?.spawn(Scene::new().world_mut(), &Meshes::new().0);
+    let spawned = load_text("nobody.toml", "")?.spawn(Scene::new().world_mut(), &Assets::new().0);
     assert!(matches!(spawned.entity("turret"), Err(CoreError::SceneUnknownEntity { name }) if name == "turret"));
     Ok(())
 }

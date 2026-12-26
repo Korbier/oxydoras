@@ -1,17 +1,13 @@
 use std::ops::Range;
-use bytemuck::NoUninit;
 use oxydoras_vulkan::errors::vk_error::VkError;
-use oxydoras_vulkan::toolkit::buffer::{Buffer, BufferDescription};
+use oxydoras_vulkan::toolkit::buffer::Buffer;
 use oxydoras_vulkan::toolkit::command::command_buffer::CommandBuffer;
-use oxydoras_vulkan::toolkit::context::device::Device;
-use oxydoras_vulkan::toolkit::memory::MemoryAccess;
-use oxydoras_vulkan::toolkit::vk::{VkAccessFlags, VkBufferCopy, VkBufferUsageFlags, VkIndexType, VkPipelineStageFlags};
-use tracing::trace;
+use oxydoras_vulkan::toolkit::vk::{VkAccessFlags, VkBufferUsageFlags, VkIndexType, VkPipelineStageFlags};
 use crate::asset::{Handle, MeshUpdate, MeshUpdates};
 use crate::mesh::{Mesh, Vertex};
 use crate::render::draw_list::DrawList;
-use crate::render::range_allocator::RangeAllocator;
-use crate::render::{FrameSlice, RenderContext, RenderFrame};
+use crate::render::shared_buffer::{Access, SharedBuffer};
+use crate::render::{RenderContext, RenderFrame};
 
 /// Tous les meshes, dans deux grands buffers sur le GPU : un pour les sommets, un pour les indices.
 ///
@@ -71,6 +67,9 @@ struct PlacedMesh {
     indices: Range<u32>,
 }
 
+/// Le dessin lit les sommets et les indices à la même étape.
+const DRAW_READ: Access = (VkPipelineStageFlags::VK_PIPELINE_STAGE_VERTEX_INPUT_BIT, VkAccessFlags::from_bits_retain(VkAccessFlags::VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT.bits() | VkAccessFlags::VK_ACCESS_INDEX_READ_BIT.bits()));
+
 impl GpuMeshes {
     /// Les deux buffers grandissent seuls. Au départ, de quoi ranger une centaine de formes simples.
     const INITIAL_VERTICES: u32 = 32 * 1024;
@@ -80,8 +79,8 @@ impl GpuMeshes {
         Ok(Self {
             updates,
             placed: Vec::new(),
-            vertices: SharedBuffer::new(context.device, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, size_of::<Vertex>(), Self::INITIAL_VERTICES)?,
-            indices: SharedBuffer::new(context.device, VkBufferUsageFlags::VK_BUFFER_USAGE_INDEX_BUFFER_BIT, size_of::<u32>(), Self::INITIAL_INDICES)?,
+            vertices: SharedBuffer::new(context.device, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, DRAW_READ, size_of::<Vertex>(), Self::INITIAL_VERTICES)?,
+            indices: SharedBuffer::new(context.device, VkBufferUsageFlags::VK_BUFFER_USAGE_INDEX_BUFFER_BIT, DRAW_READ, size_of::<u32>(), Self::INITIAL_INDICES)?,
             retired: (0..context.frames_in_flight).map(|_| Vec::new()).collect(),
         })
     }
@@ -175,62 +174,5 @@ impl GpuMeshes {
             self.placed.resize_with(handle.index() + 1, || None);
         }
         self.placed[handle.index()] = Some(placed);
-    }
-}
-
-type Access = (VkPipelineStageFlags, VkAccessFlags);
-
-/// Le dessin lit les sommets et les indices à la même étape.
-const DRAW_READ: Access = (VkPipelineStageFlags::VK_PIPELINE_STAGE_VERTEX_INPUT_BIT, VkAccessFlags::from_bits_retain(VkAccessFlags::VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT.bits() | VkAccessFlags::VK_ACCESS_INDEX_READ_BIT.bits()));
-const COPY_WRITE: Access = (VkPipelineStageFlags::VK_PIPELINE_STAGE_TRANSFER_BIT, VkAccessFlags::VK_ACCESS_TRANSFER_WRITE_BIT);
-const COPY_READ: Access = (VkPipelineStageFlags::VK_PIPELINE_STAGE_TRANSFER_BIT, VkAccessFlags::VK_ACCESS_TRANSFER_READ_BIT);
-
-/// Un des deux grands buffers. Les places se comptent en éléments : des sommets ou des indices.
-#[derive(Debug)]
-struct SharedBuffer {
-    buffer: Buffer,
-    usage: VkBufferUsageFlags,
-    /// La taille d'un élément, en octets.
-    stride: u64,
-    allocator: RangeAllocator,
-}
-
-impl SharedBuffer {
-    fn new(device: &Device, usage: VkBufferUsageFlags, stride: usize, capacity: u32) -> Result<Self, VkError> {
-        // `TRANSFER_SRC` : quand il est trop petit, son contenu est copié dans le suivant.
-        let usage = usage | VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_DST_BIT | VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
-        let stride = stride as u64;
-        Ok(Self {
-            buffer: Buffer::new(device, &BufferDescription::new(u64::from(capacity) * stride, usage), MemoryAccess::Gpu)?,
-            usage,
-            stride,
-            allocator: RangeAllocator::new(capacity),
-        })
-    }
-
-    /// Agrandit le buffer si les nouvelles places le demandent, puis attend que plus personne ne s'en serve.
-    fn begin_copies(&mut self, frame: &RenderFrame, retired: &mut Vec<Buffer>) -> Result<(), VkError> {
-        let commands = frame.commands;
-        let needed = u64::from(self.allocator.capacity()) * self.stride;
-        if needed > self.buffer.size() {
-            let larger = Buffer::new(frame.arena.device, &BufferDescription::new(needed, self.usage), MemoryAccess::Gpu)?;
-            trace!("Meshes : buffer agrandi à {} Kio", needed / 1024);
-            commands.buffer_barrier(&self.buffer, COPY_WRITE, COPY_READ);
-            commands.transfer_buffer_to_buffer(&self.buffer, &larger, &VkBufferCopy { size: self.buffer.size(), ..Default::default() })?;
-            retired.push(std::mem::replace(&mut self.buffer, larger));
-        }
-        // Les dessins des frames précédentes, et la copie juste au-dessus.
-        commands.buffer_barrier(&self.buffer, (DRAW_READ.0 | COPY_WRITE.0, DRAW_READ.1 | COPY_WRITE.1), COPY_WRITE);
-        Ok(())
-    }
-
-    /// Passe par l'arène de la frame : le CPU ne peut pas toujours écrire dans la mémoire du GPU.
-    fn copy<T: NoUninit>(&self, frame: &RenderFrame, content: &[T], first: u32) -> Result<(), VkError> {
-        let FrameSlice { buffer, offset, size } = frame.arena.push(content)?;
-        frame.commands.transfer_buffer_to_buffer(buffer, &self.buffer, &VkBufferCopy { src_offset: offset, dst_offset: u64::from(first) * self.stride, size })
-    }
-
-    fn end_copies(&self, commands: &CommandBuffer) {
-        commands.buffer_barrier(&self.buffer, COPY_WRITE, DRAW_READ);
     }
 }

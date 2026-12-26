@@ -70,7 +70,7 @@ Quatre morceaux, chacun dans sa PR, avec ses tests.
 | --- | --- | --- | --- |
 | **1. Les meshes** (fait) | `Handle`, `Meshes` côté jeu, `GpuMeshes` côté rendu, et l'exemple `006_meshes` | Handles typés, numéros jamais réutilisés | Tous les meshes sont dans deux grands buffers, au lieu de deux par mesh |
 | **2. Le dessin indirect** (fait) | `GpuMeshes::draw` : une commande pour tous les objets, et le repli si le GPU ne sait pas le faire. L'exemple `007_indirect_draw` | `IndirectCommands`, `IndirectBatch`, la limite `maxDrawIndirectCount` | Avancé de J11, où restent les 10 000 objets et le culling |
-| **3. Les matériaux** | `Material`, dans un seul storage buffer que chaque objet cite par un numéro | `GpuMaterial` | Remplace la couleur d'`Appearance` |
+| **3. Les matériaux** (fait) | `Material`, dans un seul storage buffer que chaque objet cite par un numéro. L'exemple `008_materials` | `GpuMaterial` | Remplace la couleur d'`Appearance` |
 | **4. Les textures** | Un tableau bindless, et les images envoyées au GPU | `BindlessRegistry` | `UPDATE_UNUSED_WHILE_PENDING` dans toolkit |
 
 **Pourquoi avancer le dessin indirect** : une commande indirecte ne peut pas changer de buffer. Dans l'ancien moteur, chaque mesh avait les siens, donc il fallait presque un appel par mesh. Avec les buffers partagés, un seul suffit.
@@ -78,6 +78,8 @@ Quatre morceaux, chacun dans sa PR, avec ses tests.
 **Le trajet d'un mesh.** Le jeu et le rendu ne partagent rien : le mesh part dans une file, que le `Renderer` vide au début de chaque frame. Un thread de chargement pourra remplir la même file (J8). Pour l'instant, tout ce qui arrive est copié dans la frame, quelle que soit sa taille : le budget par frame vient aussi en J8.
 
 **Où vit le dessin indirect.** Décidé par Stéphane le 26 décembre 2026 : dans core. Un `Renderer` donne la liste de ses meshes à `GpuMeshes::draw`, et core s'occupe des commandes, de `maxDrawIndirectCount` et du repli. `renderer.enable_indirect_draw = false`, dans la configuration, revient au dessin direct pour comparer.
+
+**Décrire un matériau.** Décidé par Stéphane le 26 décembre 2026 : une structure à champs fixes, au lieu de la liste de propriétés de l'ancien moteur. `metallic` et `roughness` sont envoyés au GPU, mais ne se verront qu'avec la lumière (J6).
 
 **Libérer un mesh.** Décidé par Stéphane le 26 décembre 2026 : à la main, avec `Meshes::remove`, comme `unload_mesh` dans l'ancien moteur. Un handle reste ainsi un simple numéro, qui se copie.
 

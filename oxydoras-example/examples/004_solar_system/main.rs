@@ -12,7 +12,7 @@
 //! 2. `build_view` lui demande la liste des objets à dessiner, dans la `SceneView` ;
 //! 3. dans `renderer.rs`, le `Renderer` envoie cette liste au shader. Il ne sait rien des entités.
 //!
-//! Les formes, elles, passent une seule fois : `Meshes` les envoie au `Renderer`, et les entités n'en gardent qu'un handle.
+//! Les formes et les matériaux, eux, passent une seule fois : `Assets` les envoie au `Renderer`, et les entités n'en gardent qu'un handle.
 //!
 //! Il a besoin de Windows, seul système dont le binding sait créer les surfaces.
 
@@ -22,7 +22,7 @@ use std::time::Duration;
 
 use bevy_ecs::prelude::*;
 use oxydoras_core::application::Application;
-use oxydoras_core::asset::Meshes;
+use oxydoras_core::asset::Assets;
 use oxydoras_core::config::{EngineConfig, WindowConfig};
 use oxydoras_core::error::{ErrorReport, GameError};
 use oxydoras_core::game_state::{FrameContext, GameState, GameStateCommands};
@@ -51,10 +51,10 @@ struct SolarSystem {
 }
 
 impl SolarSystem {
-    fn new(meshes: &Meshes) -> Self {
+    fn new(assets: &Assets) -> Self {
         let mut scene = Scene::new();
         scene.add_systems(spin);
-        let planet = spawn_solar_system(scene.world_mut(), meshes);
+        let planet = spawn_solar_system(scene.world_mut(), assets);
 
         let mut camera = Camera::new(Vec3::new(0.0, 6.0, 12.0));
         camera.look_at(Vec3::ZERO);
@@ -78,21 +78,22 @@ impl SolarSystem {
 ///
 /// Les orbites et la planète n'ont pas d'`Appearance` : ce sont des points d'attache, invisibles. Le globe est à part, sinon la lune
 /// tournerait aussi avec lui. Le soleil n'a pas d'enfants, car ils grandiraient avec lui.
-fn spawn_solar_system(world: &mut World, meshes: &Meshes) -> Entity {
-    let (sphere, cube) = (meshes.shape(Shape::Sphere), meshes.shape(Shape::Cube));
+fn spawn_solar_system(world: &mut World, assets: &Assets) -> Entity {
+    let (sphere, cube) = (assets.meshes.shape(Shape::Sphere), assets.meshes.shape(Shape::Cube));
+    let color = |r, g, b| assets.materials.color(Vec3::new(r, g, b));
     let at = |x, y, z| Transform::from_translation(Vec3::new(x, y, z));
 
-    world.spawn((Transform::default().with_scale(Vec3::splat(4.0)), Appearance::new(sphere, Vec3::new(1.0, 0.7, 0.2))));
+    world.spawn((Transform::default().with_scale(Vec3::splat(4.0)), Appearance::new(sphere, color(1.0, 0.7, 0.2))));
 
     let planet_orbit = world.spawn((Transform::default(), Spin(0.4))).id();
     let planet = world.spawn((at(6.0, 0.0, 0.0), ChildOf(planet_orbit))).id();
 
-    let globe = world.spawn((Transform::default().with_scale(Vec3::splat(1.5)), Spin(1.5), Appearance::new(sphere, Vec3::new(0.2, 0.5, 1.0)), ChildOf(planet))).id();
-    world.spawn((at(0.5, 0.0, 0.0).with_scale(Vec3::splat(0.2)), Appearance::new(cube, Vec3::new(0.9, 0.3, 0.3)), ChildOf(globe)));
+    let globe = world.spawn((Transform::default().with_scale(Vec3::splat(1.5)), Spin(1.5), Appearance::new(sphere, color(0.2, 0.5, 1.0)), ChildOf(planet))).id();
+    world.spawn((at(0.5, 0.0, 0.0).with_scale(Vec3::splat(0.2)), Appearance::new(cube, color(0.9, 0.3, 0.3)), ChildOf(globe)));
 
     // `Spin` tourne autour de l'axe de l'entité, penché avec elle.
     let moon_orbit = world.spawn((Transform::default().with_rotation(Quat::from_rotation_x(0.4)), Spin(2.0), ChildOf(planet))).id();
-    world.spawn((at(1.8, 0.0, 0.0).with_scale(Vec3::splat(0.4)), Appearance::new(sphere, Vec3::splat(0.7)), ChildOf(moon_orbit)));
+    world.spawn((at(1.8, 0.0, 0.0).with_scale(Vec3::splat(0.4)), Appearance::new(sphere, color(0.7, 0.7, 0.7)), ChildOf(moon_orbit)));
 
     planet
 }
@@ -133,8 +134,8 @@ fn main() -> Result<(), ErrorReport> {
         window: WindowConfig { title: "Oxydoras : système solaire".to_string(), width: 1280, height: 720, ..Default::default() },
         ..Default::default()
     };
-    // Le jeu remplit `meshes`, le `Renderer` vide `updates`.
-    let (meshes, updates) = Meshes::new();
-    Application::new(config, Box::new(SolarSystem::new(&meshes)), |context| Ok(Box::new(ObjectsRenderer::new(context, updates)?))).run()?;
+    // Le jeu remplit `assets`, le `Renderer` vide `updates`.
+    let (assets, updates) = Assets::new();
+    Application::new(config, Box::new(SolarSystem::new(&assets)), |context| Ok(Box::new(ObjectsRenderer::new(context, updates)?))).run()?;
     Ok(())
 }

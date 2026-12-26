@@ -2,7 +2,7 @@
 
 struct Object {
     mat4 world_from_object;
-    vec4 color;
+    uint material;
 };
 
 layout(set = 0, binding = 0) uniform Camera {
@@ -17,7 +17,9 @@ layout(std430, set = 0, binding = 1) readonly buffer Objects {
 layout(location = 0) in vec3 position;
 layout(location = 1) in vec3 normal;
 
-layout(location = 0) out vec3 interpolated_color;
+layout(location = 0) out float light;
+// `flat` : le même numéro sur tout le triangle, sans mélange entre ses sommets.
+layout(location = 1) flat out uint material;
 
 void main() {
     // Vulkan compte à partir du `first_object` donné à `GpuMeshes::draw`.
@@ -28,6 +30,6 @@ void main() {
     vec3 world_normal = normalize(mat3(object.world_from_object) * normal);
 
     // La même lumière très simple que dans l'exemple 003.
-    float light = 0.6 + 0.4 * dot(world_normal, normalize(vec3(0.3, 0.8, 0.5)));
-    interpolated_color = object.color.rgb * light;
+    light = 0.6 + 0.4 * dot(world_normal, normalize(vec3(0.3, 0.8, 0.5)));
+    material = object.material;
 }

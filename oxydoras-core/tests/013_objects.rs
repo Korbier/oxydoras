@@ -6,7 +6,7 @@ use std::sync::LazyLock;
 use std::time::Duration;
 
 use bevy_ecs::prelude::*;
-use oxydoras_core::asset::{Handle, Meshes};
+use oxydoras_core::asset::{Assets, Handle, Material};
 use oxydoras_core::error::{CoreError, GameError};
 use oxydoras_core::game_state::{GameState, GameStateCommands, GameStateManager};
 use oxydoras_core::glam::{Mat4, Vec3};
@@ -16,10 +16,19 @@ use oxydoras_core::scene::{Appearance, Hidden, ObjectView, Scene, SceneView, Tra
 const RED: Vec3 = Vec3::X;
 const BLUE: Vec3 = Vec3::Z;
 
-/// Le handle d'une forme. Aucun `Renderer` ici : personne ne reçoit le mesh.
-fn handle(shape: Shape) -> Handle<Mesh> {
-    static MESHES: LazyLock<Meshes> = LazyLock::new(|| Meshes::new().0);
-    MESHES.shape(shape)
+/// Aucun `Renderer` ici : personne ne reçoit les ressources.
+static ASSETS: LazyLock<Assets> = LazyLock::new(|| Assets::new().0);
+
+fn mesh(shape: Shape) -> Handle<Mesh> {
+    ASSETS.meshes.shape(shape)
+}
+
+fn material(color: Vec3) -> Handle<Material> {
+    ASSETS.materials.color(color)
+}
+
+fn appearance(shape: Shape, color: Vec3) -> Appearance {
+    Appearance::new(mesh(shape), material(color))
 }
 
 fn view_of(scene: &mut Scene) -> SceneView {
@@ -28,11 +37,15 @@ fn view_of(scene: &mut Scene) -> SceneView {
     view
 }
 
-/// Les couleurs à l'écran, triées : l'ordre des objets n'est pas garanti.
-fn colors(scene: &mut Scene) -> Vec<[f32; 3]> {
-    let mut colors: Vec<_> = view_of(scene).objects.iter().map(|object| object.color.to_array()).collect();
-    colors.sort_by(|a, b| a.partial_cmp(b).unwrap());
-    colors
+/// Les matériaux à l'écran, triés : l'ordre des objets n'est pas garanti.
+fn materials(scene: &mut Scene) -> Vec<Handle<Material>> {
+    sorted(view_of(scene).objects.iter().map(|object| object.material))
+}
+
+fn sorted(materials: impl IntoIterator<Item = Handle<Material>>) -> Vec<Handle<Material>> {
+    let mut materials: Vec<_> = materials.into_iter().collect();
+    materials.sort();
+    materials
 }
 
 #[test]
@@ -41,36 +54,36 @@ fn shows_the_entities_with_an_appearance() {
     let world = scene.world_mut();
     // Un point d'attache : il a une place, mais rien à dessiner.
     let mount = world.spawn(Transform::from_translation(Vec3::X * 2.0)).id();
-    world.spawn((Transform::from_translation(Vec3::Y).with_scale(Vec3::splat(3.0)), Appearance::new(handle(Shape::Sphere), RED), ChildOf(mount)));
+    world.spawn((Transform::from_translation(Vec3::Y).with_scale(Vec3::splat(3.0)), appearance(Shape::Sphere, RED), ChildOf(mount)));
 
     let world_from_object = Mat4::from_translation(Vec3::new(2.0, 1.0, 0.0)) * Mat4::from_scale(Vec3::splat(3.0));
-    assert_eq!(view_of(&mut scene).objects, [ObjectView { world_from_object, mesh: handle(Shape::Sphere), color: RED }]);
+    assert_eq!(view_of(&mut scene).objects, [ObjectView { world_from_object, mesh: mesh(Shape::Sphere), material: material(RED) }]);
 }
 
 #[test]
 fn an_appearance_alone_is_at_the_origin() {
     let mut scene = Scene::new();
-    scene.world_mut().spawn(Appearance::new(handle(Shape::Cube), RED));
-    assert_eq!(view_of(&mut scene).objects, [ObjectView { world_from_object: Mat4::IDENTITY, mesh: handle(Shape::Cube), color: RED }]);
+    scene.world_mut().spawn(appearance(Shape::Cube, RED));
+    assert_eq!(view_of(&mut scene).objects, [ObjectView { world_from_object: Mat4::IDENTITY, mesh: mesh(Shape::Cube), material: material(RED) }]);
 }
 
 #[test]
 fn hiding_an_entity_hides_its_descendants() {
     let mut scene = Scene::new();
     let world = scene.world_mut();
-    let mech = world.spawn(Appearance::new(handle(Shape::Cube), RED)).id();
+    let mech = world.spawn(appearance(Shape::Cube, RED)).id();
     // Entre les deux, un simple groupe, sans place ni apparence.
     let group = world.spawn(ChildOf(mech)).id();
-    let turret = world.spawn((Appearance::new(handle(Shape::Cube), BLUE), ChildOf(group))).id();
-    assert_eq!(colors(&mut scene), [BLUE.to_array(), RED.to_array()]);
+    let turret = world.spawn((appearance(Shape::Cube, BLUE), ChildOf(group))).id();
+    assert_eq!(materials(&mut scene), sorted([material(BLUE), material(RED)]));
 
     scene.world_mut().entity_mut(mech).insert(Hidden);
-    assert!(colors(&mut scene).is_empty());
+    assert!(materials(&mut scene).is_empty());
 
     // Montrer le parent ne montre pas un enfant caché pour lui-même.
     scene.world_mut().entity_mut(turret).insert(Hidden);
     scene.world_mut().entity_mut(mech).remove::<Hidden>();
-    assert_eq!(colors(&mut scene), [RED.to_array()]);
+    assert_eq!(materials(&mut scene), [material(RED)]);
 }
 
 /// Un objet caché avance quand même, et réapparaît à la bonne place.
@@ -83,7 +96,7 @@ fn a_hidden_entity_keeps_moving() {
     }
     let mut scene = Scene::new();
     scene.add_systems(drive);
-    let mech = scene.world_mut().spawn((Appearance::new(handle(Shape::Cube), RED), Hidden)).id();
+    let mech = scene.world_mut().spawn((appearance(Shape::Cube, RED), Hidden)).id();
     scene.update(Duration::from_millis(10));
     scene.update(Duration::from_millis(10));
 
@@ -102,7 +115,7 @@ fn every_visible_state_adds_its_objects() -> Result<(), CoreError> {
     impl Level {
         fn new(color: Vec3, above: Option<Box<dyn GameState>>) -> Self {
             let mut scene = Scene::new();
-            scene.world_mut().spawn(Appearance::new(handle(Shape::Cube), color));
+            scene.world_mut().spawn(appearance(Shape::Cube, color));
             Self { scene, above }
         }
     }
@@ -124,7 +137,7 @@ fn every_visible_state_adds_its_objects() -> Result<(), CoreError> {
 
     let mut states = GameStateManager::new(Box::new(Level::new(RED, Some(Box::new(Level::new(BLUE, None))))))?;
     states.update(Duration::from_millis(10))?;
-    let colors: Vec<_> = states.build_view(0.5)?.objects.iter().map(|object| object.color).collect();
-    assert_eq!(colors, [RED, BLUE]); // l'état du dessous passe en premier
+    let materials: Vec<_> = states.build_view(0.5)?.objects.iter().map(|object| object.material).collect();
+    assert_eq!(materials, [material(RED), material(BLUE)]); // l'état du dessous passe en premier
     Ok(())
 }
