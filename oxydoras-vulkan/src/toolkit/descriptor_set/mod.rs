@@ -46,7 +46,7 @@ impl DescriptorSet {
 impl DescriptorSet {
     /// Donne une ressource au shader. `binding` est le numéro écrit dans le shader, pas la position dans le layout.
     ///
-    /// Le GPU ne doit pas être en train de lire ce set. Et sauf pour un layout `bindless`, un command buffer où il est déjà lié
+    /// Le GPU ne doit pas être en train de lire ce set, ou cet élément pour un layout `bindless`. Et sauf pour un layout `bindless`, un command buffer où il est déjà lié
     /// doit être enregistré de nouveau.
     pub fn link(&self, binding: u32, linkable: &impl DescriptorSetLinkable) -> Result<(), VkError> {
         self.link_array(binding, 0, linkable)

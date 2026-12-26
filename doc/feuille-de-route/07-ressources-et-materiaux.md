@@ -166,9 +166,9 @@ void main() {
 
 **Les places réservées du tableau de textures.** Les premières servent de valeurs par défaut : 0 pour le blanc, 1 pour une normale plate, 2 pour le damier d'erreur. Le shader n'a ainsi aucun `if` : un matériau sans texture lit du blanc.
 
-### Un ajout à prévoir dans toolkit
+### Un ajout dans toolkit (fait en J4)
 
-`bindless` autorise les changements entre l'enregistrement et l'envoi (`UPDATE_AFTER_BIND`). Le streaming, lui, écrit une nouvelle place **pendant que le GPU exécute la frame précédente**, qui lit d'autres places du même set. Le drapeau prévu exactement pour cela est `VK_DESCRIPTOR_BINDING_UPDATE_UNUSED_WHILE_PENDING_BIT`. Il est dans le binding, avec son option du GPU `descriptor_binding_update_unused_while_pending`, mais ni `Device` ni `bindless` ne l'activent. L'ajouter en début de J4.
+`bindless` autorise les changements entre l'enregistrement et l'envoi (`UPDATE_AFTER_BIND`). Le streaming, lui, écrit une nouvelle place **pendant que le GPU exécute la frame précédente**, qui lit d'autres places du même set. Le drapeau prévu exactement pour cela est `VK_DESCRIPTOR_BINDING_UPDATE_UNUSED_WHILE_PENDING_BIT`. Il est dans le binding, avec son option du GPU `descriptor_binding_update_unused_while_pending`. `use_bindless_descriptor` et `bindless` l'activent maintenant.
 
 Même avec lui, une place **encore lue** ne doit pas être réécrite. Quand une texture part, sa place passe elle aussi par la file de destruction.
 

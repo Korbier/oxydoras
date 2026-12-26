@@ -4,7 +4,7 @@ use oxydoras_vulkan::toolkit::context::device::Device;
 use oxydoras_vulkan::toolkit::vk::VkBufferUsageFlags;
 use crate::render::frame_storage::{FrameSlice, FrameStorage};
 
-/// Le passage vers la mémoire du GPU, pour ce qui y reste : meshes, matériaux, puis textures. Le CPU ne peut pas toujours écrire directement
+/// Le passage vers la mémoire du GPU, pour ce qui y reste : meshes, textures et matériaux. Le CPU ne peut pas toujours écrire directement
 /// dans cette mémoire : il écrit ici, et une commande copie.
 ///
 /// À part de [`FrameArena`](crate::render::FrameArena), qui ne porte que les données d'une seule frame. Un chargement peut peser mille fois
@@ -13,7 +13,7 @@ use crate::render::frame_storage::{FrameSlice, FrameStorage};
 /// Comme pour l'arène, chaque frame en vol a le sien, le moteur le vide quand le GPU a fini, il grandit s'il le faut et rend sa mémoire après
 /// quelques secondes de calme. Rien ne limite encore ce qui passe dans une frame.
 ///
-/// [`GpuMeshes`](crate::render::GpuMeshes) et [`GpuMaterials`](crate::render::GpuMaterials) s'en servent tout seuls. Pour un autre buffer,
+/// [`GpuMeshes`](crate::render::GpuMeshes), [`GpuTextures`](crate::render::GpuTextures) et [`GpuMaterials`](crate::render::GpuMaterials) s'en servent tout seuls. Pour un autre buffer,
 /// créé avec `VK_BUFFER_USAGE_TRANSFER_DST_BIT` :
 ///
 /// ```no_run

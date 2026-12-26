@@ -6,7 +6,7 @@ use oxydoras_core::asset::AssetUpdates;
 use oxydoras_core::error::GameError;
 use oxydoras_core::glam::Mat4;
 use oxydoras_core::mesh::Vertex;
-use oxydoras_core::render::{GpuMaterials, GpuMeshes, RenderContext, RenderFrame, Renderer};
+use oxydoras_core::render::{GpuMaterials, GpuMeshes, GpuTextures, RenderContext, RenderFrame, Renderer};
 use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::toolkit::descriptor_set::DescriptorSet;
 use oxydoras_vulkan::toolkit::descriptor_set::descriptor_pool::{DescriptorPool, DescriptorPoolDescription};
@@ -41,6 +41,7 @@ const SHADERS: [(&str, VkShaderStageFlags); 2] = [
 /// Dessine les objets de la `SceneView`, quels qu'ils soient : rien ici ne parle de planètes.
 pub struct ObjectsRenderer {
     meshes: GpuMeshes,
+    textures: GpuTextures,
     materials: GpuMaterials,
     layout: PipelineLayout,
     pipeline: Pipeline,
@@ -63,10 +64,13 @@ impl ObjectsRenderer {
         )?;
         let pool = DescriptorPool::new(device, &DescriptorPoolDescription::default())?;
         let frame_sets = (0..context.frames_in_flight).map(|_| pool.allocate_descriptor_set(&set_layout)).collect::<Result<_, _>>()?;
-        let layout = PipelineLayout::new(device, &PipelineLayoutDescription { set_layouts: &[&set_layout], push_constant_ranges: &[] })?;
+        let textures = GpuTextures::new(context, updates.textures)?;
+        // Dans le shader, `frame_sets` est le set 0, et les textures le set 1.
+        let layout = PipelineLayout::new(device, &PipelineLayoutDescription { set_layouts: &[&set_layout, textures.set_layout()], push_constant_ranges: &[] })?;
 
         Ok(Self {
             meshes: GpuMeshes::new(context, updates.meshes)?,
+            textures,
             materials: GpuMaterials::new(context, updates.materials)?,
             pipeline: create_pipeline(context, &layout)?,
             layout,
@@ -81,7 +85,8 @@ impl Renderer for ObjectsRenderer {
 
         // Ce qui est arrivé ou a changé depuis la dernière frame. Vulkan interdit de le copier une fois le dessin commencé.
         self.meshes.update(frame)?;
-        self.materials.update(frame)?;
+        self.textures.update(frame)?;
+        self.materials.update(frame, &self.textures)?;
 
         // Les objets de même mesh se suivent : le GPU les dessine alors ensemble.
         let mut views: Vec<_> = frame.view.objects.iter().collect();
@@ -99,7 +104,7 @@ impl Renderer for ObjectsRenderer {
         commands.begin_rendering(size, Some(VkRenderingAttachmentInfo::depth(depth.image_view()?.handle())), &[VkRenderingAttachmentInfo::color(image.image_view_handle(), BACKGROUND)]);
         commands.set_viewport_and_scissor(size);
         commands.bind_graphic_pipeline(&self.pipeline);
-        commands.bind_graphic_descriptor_sets(&self.layout, 0, &[frame_set], &[]);
+        commands.bind_graphic_descriptor_sets(&self.layout, 0, &[frame_set, self.textures.set()], &[]);
         // Dans le même ordre que `objects` : le shader y lit l'objet qui porte le numéro du dessin.
         self.meshes.draw(frame, 0, views.iter().map(|object| object.mesh))?;
         commands.end_rendering();
@@ -108,12 +113,13 @@ impl Renderer for ObjectsRenderer {
 }
 
 fn create_pipeline(context: &RenderContext, layout: &PipelineLayout) -> Result<Pipeline, VkError> {
-    let vec3 = |location, offset| VkVertexInputAttributeDescription::new(0, location, VkFormat::VK_FORMAT_R32G32B32_SFLOAT, offset as u32);
+    let (vec2, vec3) = (VkFormat::VK_FORMAT_R32G32_SFLOAT, VkFormat::VK_FORMAT_R32G32B32_SFLOAT);
+    let attribute = |location, format, offset| VkVertexInputAttributeDescription::new(0, location, format, offset as u32);
 
     let description = PipelineDescription {
         shaders: &SHADERS.map(|(path, stage)| (Path::new(path), stage)),
         vertex_input_binding_description: &[VkVertexInputBindingDescription { binding: 0, stride: size_of::<Vertex>() as u32, input_rate: VkVertexInputRate::VK_VERTEX_INPUT_RATE_VERTEX }],
-        vertex_input_attribute_description: &[vec3(0, offset_of!(Vertex, position)), vec3(1, offset_of!(Vertex, normal))],
+        vertex_input_attribute_description: &[attribute(0, vec3, offset_of!(Vertex, position)), attribute(1, vec3, offset_of!(Vertex, normal)), attribute(2, vec2, offset_of!(Vertex, uv))],
         rendering_color_attachment_formats: &[context.format],
         rendering_depth_attachment_format: context.depth_format,
         ..Default::default()

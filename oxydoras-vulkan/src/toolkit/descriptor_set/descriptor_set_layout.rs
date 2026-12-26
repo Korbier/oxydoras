@@ -22,7 +22,8 @@ impl DescriptorSetLayout {
     }
 
     /// Tous les descriptors peuvent rester vides tant que le shader ne les lit pas. Les textures, les samplers et les
-    /// storage buffers peuvent aussi changer après le bind ; les autres types, comme les uniform buffers, non.
+    /// storage buffers peuvent aussi changer après le bind, et même pendant que le GPU dessine s'il ne lit pas l'élément changé ; les
+    /// autres types, comme les uniform buffers, non.
     ///
     /// Vulkan interdit les types `..._DYNAMIC` à côté d'un binding qui peut changer après le bind : les mettre dans un autre
     /// layout, créé avec `new`.
@@ -58,7 +59,7 @@ impl DescriptorSetLayout {
     fn bindless_flags(descriptor_type: VkDescriptorType) -> VkDescriptorBindingFlags {
         match descriptor_type {
             VkDescriptorType::VK_DESCRIPTOR_TYPE_SAMPLER | VkDescriptorType::VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER | VkDescriptorType::VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE | VkDescriptorType::VK_DESCRIPTOR_TYPE_STORAGE_BUFFER => {
-                VkDescriptorBindingFlags::VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT | VkDescriptorBindingFlags::VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT
+                VkDescriptorBindingFlags::VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT | VkDescriptorBindingFlags::VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT | VkDescriptorBindingFlags::VK_DESCRIPTOR_BINDING_UPDATE_UNUSED_WHILE_PENDING_BIT
             }
             _ => VkDescriptorBindingFlags::VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT,
         }

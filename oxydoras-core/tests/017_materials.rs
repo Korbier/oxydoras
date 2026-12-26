@@ -13,7 +13,7 @@ use oxydoras_core::asset::{AssetUpdates, Handle, Material, Materials};
 use oxydoras_core::error::{CoreError, GameError};
 use oxydoras_core::glam::{Mat4, Vec2, Vec3};
 use oxydoras_core::mesh::{Mesh, Vertex};
-use oxydoras_core::render::{GpuMaterials, GpuMeshes, RenderContext, RenderFrame, Renderer};
+use oxydoras_core::render::{GpuMaterials, GpuMeshes, GpuTextures, RenderContext, RenderFrame, Renderer};
 use oxydoras_core::scene::ObjectView;
 use oxydoras_vulkan::toolkit::context::device::DeviceDescription;
 use oxydoras_vulkan::toolkit::descriptor_set::DescriptorSet;
@@ -61,6 +61,7 @@ fn column(index: u32) -> Mesh {
 
 struct MaterialRenderer {
     meshes: GpuMeshes,
+    textures: GpuTextures,
     materials: GpuMaterials,
     frame_sets: Vec<DescriptorSet>,
     layout: PipelineLayout,
@@ -88,6 +89,7 @@ impl MaterialRenderer {
         let pipeline = Pipeline::new(context.device, &layout, &description)?;
         Ok(Self {
             meshes: GpuMeshes::new(context, updates.meshes)?,
+            textures: GpuTextures::new(context, updates.textures)?,
             materials: GpuMaterials::new(context, updates.materials)?,
             frame_sets,
             layout,
@@ -100,7 +102,8 @@ impl MaterialRenderer {
 impl Renderer for MaterialRenderer {
     fn render(&mut self, frame: &RenderFrame) -> Result<(), GameError> {
         self.meshes.update(frame)?;
-        self.materials.update(frame)?;
+        self.textures.update(frame)?;
+        self.materials.update(frame, &self.textures)?;
 
         let objects = &frame.view.objects;
         let numbers: Vec<u32> = objects.iter().map(|object| self.materials.index(object.material)).collect();
@@ -123,7 +126,7 @@ type Draw<'a> = &'a mut dyn FnMut([Handle<Material>; COLUMNS as usize]) -> Resul
 
 /// Laisse `play` dessiner autant de frames qu'il veut, puis renvoie les trois lignes de la dernière.
 fn rows_after(play: impl FnOnce(&Materials, Draw) -> Result<(), CoreError>) -> Result<Option<Vec<[u8; 4]>>, CoreError> {
-    draw_picture(DeviceDescription { prefer_draw_indirect: true, ..Default::default() }, (COLUMNS, ROWS), MaterialRenderer::new, |assets, draw| {
+    draw_picture(DeviceDescription { prefer_draw_indirect: true, use_bindless_descriptor: true, ..Default::default() }, (COLUMNS, ROWS), MaterialRenderer::new, |assets, draw| {
         let meshes = (0..COLUMNS).map(|index| assets.meshes.add(column(index))).collect::<Result<Vec<_>, _>>()?;
         play(&assets.materials, &mut |materials| {
             let objects: Vec<_> = meshes.iter().zip(materials).map(|(&mesh, material)| ObjectView { world_from_object: Mat4::IDENTITY, mesh, material }).collect();
@@ -141,7 +144,7 @@ const BLACK: [u8; 4] = [0, 0, 0, 255];
 #[test]
 fn the_shader_reads_every_field() -> Result<(), CoreError> {
     let Some(rows) = rows_after(|materials, draw| {
-        let lamp = materials.add(Material { base_color: Vec3::X, metallic: 0.2, roughness: 0.6, emissive: Vec3::Y });
+        let lamp = materials.add(Material { base_color: Vec3::X, metallic: 0.2, roughness: 0.6, emissive: Vec3::Y, ..Default::default() });
         let removed = materials.color(Vec3::ONE);
         materials.remove(removed);
         draw([lamp, materials.color(Vec3::Z), lamp, removed])

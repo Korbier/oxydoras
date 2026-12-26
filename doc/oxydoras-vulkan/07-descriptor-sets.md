@@ -172,7 +172,7 @@ Le layout déclare `VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC`, et la descriptio
 
 ## Bindless
 
-Un seul set contient toutes les textures du moteur, et chaque objet donne le numéro de la sienne. Plus besoin de changer de set entre deux objets. Des éléments peuvent rester vides, et les textures et storage buffers peuvent changer après avoir été liés.
+Un seul set contient toutes les textures du moteur, et chaque objet donne le numéro de la sienne. Plus besoin de changer de set entre deux objets. Des éléments peuvent rester vides, et les textures et storage buffers peuvent changer après avoir été liés, même pendant que le GPU dessine avec les autres éléments.
 
 ```rust
 use oxydoras_vulkan::errors::vk_error::VkError;
