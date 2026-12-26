@@ -1,0 +1,120 @@
+//! Exemple : envoyer de grosses données dans la mémoire du GPU, où elles restent.
+//!
+//! Elles passent par `RenderFrame::staging`. L'arène, elle, garde la taille d'une frame ordinaire, quel que soit le chargement.
+
+mod common;
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use common::{assert_no_validation_message, create_context};
+use oxydoras_core::asset::{AssetUpdates, Assets, Material};
+use oxydoras_core::error::{CoreError, GameError};
+use oxydoras_core::mesh::Mesh;
+use oxydoras_core::render::{FrameArena, GpuMaterials, GpuMeshes, Presenter, PresenterDescription, RenderContext, RenderFrame, Renderer};
+use oxydoras_core::scene::SceneView;
+use oxydoras_vulkan::toolkit::buffer::{Buffer, BufferDescription};
+use oxydoras_vulkan::toolkit::memory::MemoryAccess;
+use oxydoras_vulkan::toolkit::vk::{VkAccessFlags, VkBufferCopy, VkBufferUsageFlags, VkPipelineStageFlags};
+
+const DESCRIPTION: PresenterDescription = PresenterDescription { width: 64, height: 48, vsync: false, frames_in_flight: 2 };
+
+/// La taille des deux buffers de la frame, en octets.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Sizes {
+    arena: u64,
+    staging: u64,
+}
+
+/// Reçoit des ressources sans rien dessiner, et note la taille des buffers.
+struct LoadingRenderer {
+    meshes: GpuMeshes,
+    materials: GpuMaterials,
+    sizes: Rc<RefCell<Vec<Sizes>>>,
+}
+
+impl LoadingRenderer {
+    fn new(context: &RenderContext, updates: AssetUpdates, sizes: Rc<RefCell<Vec<Sizes>>>) -> Result<Self, GameError> {
+        Ok(Self {
+            meshes: GpuMeshes::new(context, updates.meshes)?,
+            materials: GpuMaterials::new(context, updates.materials)?,
+            sizes,
+        })
+    }
+}
+
+impl Renderer for LoadingRenderer {
+    fn render(&mut self, frame: &RenderFrame) -> Result<(), GameError> {
+        self.meshes.update(frame)?;
+        self.materials.update(frame)?;
+        self.sizes.borrow_mut().push(Sizes { arena: frame.arena.push(&[0u32])?.buffer.size(), staging: frame.staging.push(&[0u32])?.buffer.size() });
+        Ok(())
+    }
+}
+
+#[test]
+fn a_loading_does_not_touch_the_arena() -> Result<(), CoreError> {
+    const FRAMES: usize = 300;
+
+    let Some(context) = create_context()? else { return Ok(()) };
+    let (assets, updates) = Assets::new();
+    let sizes = Rc::new(RefCell::new(Vec::new()));
+    let seen = sizes.clone();
+    let mut presenter = Presenter::new(context, &DESCRIPTION, Box::new(move |context| Ok(Box::new(LoadingRenderer::new(context, updates, sizes)?))))?;
+
+    let terrain = Mesh::terrain(100.0, 400, |x, z| x.sin() * z.cos());
+    let weight = size_of_val(&terrain.vertices[..]) as u64;
+    assets.meshes.add(terrain)?;
+    for _ in 0..5_000 {
+        assets.materials.add(Material::default());
+    }
+    for _ in 0..FRAMES {
+        presenter.draw(64, 48, &SceneView::default())?;
+    }
+    drop(presenter);
+    assert_no_validation_message();
+
+    let seen = seen.borrow();
+    // Pendant le chargement, de plus grands buffers s'ajoutent au premier. Au tour suivant de la même frame en vol, seul le plus grand reste.
+    let after = seen[DESCRIPTION.frames_in_flight as usize];
+    assert!(after.staging >= weight, "{after:?}");
+    assert!(seen.iter().all(|sizes| sizes.arena == FrameArena::INITIAL_SIZE), "l'arène ne sert pas au chargement");
+    // La mémoire est rendue après un moment de calme.
+    assert!(seen[FRAMES - 1].staging < weight / 10, "{:?}", seen[FRAMES - 1]);
+    Ok(())
+}
+
+/// Le `Renderer` peut aussi remplir ses propres buffers.
+#[test]
+fn copies_data_that_stays_on_the_gpu() -> Result<(), CoreError> {
+    struct CopyRenderer(Rc<Buffer>);
+
+    impl Renderer for CopyRenderer {
+        fn render(&mut self, frame: &RenderFrame) -> Result<(), GameError> {
+            for (index, content) in [[1u32, 2], [3, 4]].iter().enumerate() {
+                let slice = frame.staging.push(content)?;
+                let region = VkBufferCopy { src_offset: slice.offset, dst_offset: index as u64 * slice.size, size: slice.size };
+                frame.commands.transfer_buffer_to_buffer(slice.buffer, &self.0, &region)?;
+            }
+            // Rend la copie visible au CPU.
+            frame.commands.buffer_barrier(
+                &self.0,
+                (VkPipelineStageFlags::VK_PIPELINE_STAGE_TRANSFER_BIT, VkAccessFlags::VK_ACCESS_TRANSFER_WRITE_BIT),
+                (VkPipelineStageFlags::VK_PIPELINE_STAGE_HOST_BIT, VkAccessFlags::VK_ACCESS_HOST_READ_BIT),
+            );
+            Ok(())
+        }
+    }
+
+    let Some(context) = create_context()? else { return Ok(()) };
+    let mut result = Buffer::new(context.device(), &BufferDescription::new(16, VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_DST_BIT), MemoryAccess::CpuRead)?;
+    result.map()?;
+    let result = Rc::new(result);
+    let destination = result.clone();
+    let mut presenter = Presenter::new(context, &DESCRIPTION, Box::new(|_| Ok(Box::new(CopyRenderer(destination)))))?;
+    presenter.draw(64, 48, &SceneView::default())?;
+    drop(presenter);
+    assert_no_validation_message();
+    assert_eq!(result.read()?, [1u32, 2, 3, 4].map(u32::to_ne_bytes).concat());
+    Ok(())
+}

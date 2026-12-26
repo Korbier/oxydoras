@@ -88,6 +88,8 @@ Commencer par la première, puis passer à la seconde pour les vraies scènes. *
 
 ## De la RAM au GPU
 
+**Déjà dans core.** [`Staging`](../../oxydoras-core/src/render/staging.rs), dans `RenderFrame::staging` : un par frame en vol, séparé de l'arène. Il grandit encore selon les besoins. Il reste à fixer sa taille et à couper les gros envois, comme ci-dessous.
+
 Un buffer de passage par frame en vol, de taille fixe. **Sa taille est le budget de la frame** : quand il est plein, on s'arrête et on reprend à la suivante.
 
 ```rust

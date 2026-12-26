@@ -79,6 +79,8 @@ Quatre morceaux, chacun dans sa PR, avec ses tests.
 
 **Où vit le dessin indirect.** Décidé par Stéphane le 26 décembre 2026 : dans core. Un `Renderer` donne la liste de ses meshes à `GpuMeshes::draw`, et core s'occupe des commandes, de `maxDrawIndirectCount` et du repli. `renderer.enable_indirect_draw = false`, dans la configuration, revient au dessin direct pour comparer.
 
+**Le staging.** Décidé par Stéphane le 26 décembre 2026 : séparé de `FrameArena` avant les textures, sans attendre J8. L'arène garde ainsi la taille d'une frame ordinaire. Pour l'instant, `RenderFrame::staging` grandit selon les besoins, puis rend sa mémoire. J8 lui donnera une taille fixe, qui sera le budget de la frame.
+
 **Décrire un matériau.** Décidé par Stéphane le 26 décembre 2026 : une structure à champs fixes, au lieu de la liste de propriétés de l'ancien moteur. `metallic` et `roughness` sont envoyés au GPU, mais ne se verront qu'avec la lumière (J6).
 
 **Libérer un mesh.** Décidé par Stéphane le 26 décembre 2026 : à la main, avec `Meshes::remove`, comme `unload_mesh` dans l'ancien moteur. Un handle reste ainsi un simple numéro, qui se copie.
