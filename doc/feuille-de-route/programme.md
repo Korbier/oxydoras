@@ -91,6 +91,26 @@ Quatre morceaux, chacun dans sa PR, avec ses tests.
 | **J10. Du mouvement** | Squelettes, animations, skinning | Peu de chose |
 | **J11. Beaucoup d'objets** | | Le culling |
 
+## Où reviennent les modules de l'ancien moteur
+
+Les services de l'ancien moteur faisaient chacun plusieurs métiers. Le programme les sépare : un ancien module revient donc souvent en plusieurs fois, sous d'autres noms. Les noms des jalons à venir sont ceux des fiches et peuvent encore changer.
+
+| Ancien module | Son métier | Dans le nouveau moteur | Quand |
+| --- | --- | --- | --- |
+| `window_service` | Fenêtre et boucle | `application` | J1 (fait) |
+| `input_service` | Clavier et souris | `input::{Input, InputView}` | J1 (fait) |
+| `config_service` | Configuration | `config::EngineConfig` | J1 (fait) |
+| `frame_in_flight_manager`, `uniforms` | Données de chaque frame | `render::{Presenter, FrameArena}` | J1 et J2 (fait) |
+| `asset_service` : `HandleProvider` | Désigner une ressource par un numéro | `Handle` | J4 |
+| `gpu_resource_manager` : meshes et matériaux | Les ranger sur le GPU et les retrouver | De grands buffers partagés, `MeshRange`, `MaterialData` | J4 |
+| `gpu_resource_manager` : `BindlessRegistry` | Toutes les textures dans un tableau | `DescriptorSetLayout::bindless` de toolkit, et sa table dans core | J4 |
+| `gpu_resource_manager` : destruction différée | Attendre le GPU avant de détruire | `DeletionQueue` | J4 |
+| `stat_service`, `imgui_pass` | Mesures et inspecteurs | Le tableau de bord | J5 |
+| `asset_service` : `AssetLoader`, `AssetCacheByPath` | Lire le glTF et les textures, sans relire deux fois un fichier | `asset`, avec un chargement bloquant | J7 |
+| `asset_service` : le thread | Fichier vers RAM sans bloquer le jeu | `LoadRequest` et `Loaded`, dans un thread de chargement | J8 |
+| `gpu_resource_manager` : `UploadContext` et sa file | RAM vers GPU, quelques morceaux par frame | `Staging` et `TextureUpload` | J8 |
+| `render_graph` | Enchaîner les passes | `RenderGraph` | J9 |
+
 ## À décider, et quand
 
 Décidé le 26 décembre 2026 : une géométrie partagée, pour le dessin indirect.
