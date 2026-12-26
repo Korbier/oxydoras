@@ -14,7 +14,7 @@ J2 : un `GameState` remplit une `SceneView`, que le `Renderer` reçoit avec chaq
 
 J3 : les entités du jeu sont dans une `Scene`, avec bevy_ecs. Elles peuvent avoir un parent et le suivre, et se décrire dans un fichier TOML. Les exemples `004_solar_system` et `005_scene_file` le montrent.
 
-J4, des objets, est en pause : voir [plus bas](#j4--des-objets-en-pause).
+J4, des objets, est en cours : voir [plus bas](#j4--des-objets-en-cours).
 
 ## J2 : un monde en 3D (fait)
 
@@ -60,15 +60,15 @@ Les morceaux 1 et 3 se testent sans GPU. Les exemples ont besoin de Windows.
 
 Les deux premiers concernent les morceaux 1 et 2, le troisième le morceau 3, le dernier J5.
 
-## J4 : des objets (en pause)
+## J4 : des objets (en cours)
 
-En pause depuis le 26 décembre 2026, à la demande de Stéphane. Le premier morceau est écrit, mais pas encore relu ; les trois autres sont une proposition.
+Les choix de chaque morceau sont expliqués à Stéphane avant de l'écrire, et c'est lui qui décide.
 
 Quatre morceaux, chacun dans sa PR, avec ses tests.
 
 | Morceau | Ce qu'on ajoute | Repris de l'ancien moteur | Ce qui change |
 | --- | --- | --- | --- |
-| **1. Les meshes** (écrit, à relire) | `Handle`, `Meshes` côté jeu, `GpuMeshes` côté rendu, et l'exemple `006_meshes` | Handles typés, numéros jamais réutilisés | Tous les meshes sont dans deux grands buffers, au lieu de deux par mesh |
+| **1. Les meshes** (fait) | `Handle`, `Meshes` côté jeu, `GpuMeshes` côté rendu, et l'exemple `006_meshes` | Handles typés, numéros jamais réutilisés | Tous les meshes sont dans deux grands buffers, au lieu de deux par mesh |
 | **2. Le dessin indirect** | Une commande pour tous les objets, et le repli si le GPU ne sait pas le faire | `IndirectCommands`, `IndirectBatch`, la limite `maxDrawIndirectCount` | Avancé de J11, où restent les 10 000 objets et le culling |
 | **3. Les matériaux** | `Material`, dans un seul storage buffer que chaque objet cite par un numéro | `GpuMaterial` | Remplace la couleur d'`Appearance` |
 | **4. Les textures** | Un tableau bindless, et les images envoyées au GPU | `BindlessRegistry` | `UPDATE_UNUSED_WHILE_PENDING` dans toolkit |
@@ -76,6 +76,8 @@ Quatre morceaux, chacun dans sa PR, avec ses tests.
 **Pourquoi avancer le dessin indirect** : une commande indirecte ne peut pas changer de buffer. Dans l'ancien moteur, chaque mesh avait les siens, donc il fallait presque un appel par mesh. Avec les buffers partagés, un seul suffit.
 
 **Le trajet d'un mesh.** Le jeu et le rendu ne partagent rien : le mesh part dans une file, que le `Renderer` vide au début de chaque frame. Un thread de chargement pourra remplir la même file (J8). Pour l'instant, tout ce qui arrive est copié dans la frame, quelle que soit sa taille : le budget par frame vient aussi en J8.
+
+**Libérer un mesh.** Décidé par Stéphane le 26 décembre 2026 : à la main, avec `Meshes::remove`, comme `unload_mesh` dans l'ancien moteur. Un handle reste ainsi un simple numéro, qui se copie.
 
 ## Ensuite
 
