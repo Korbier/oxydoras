@@ -2,6 +2,8 @@
 
 Ce qu'il reste à construire au-dessus d'`oxydoras-vulkan`, dans quel ordre, et comment je m'y prendrais. C'est une phase de découverte : rien ici n'est décidé, et chaque fiche se discute avant d'être codée.
 
+**Où on en est, et la suite : voir le [programme](programme.md).** Il tient compte de l'ancien moteur, que ces fiches ne connaissaient pas.
+
 | Date | Commit de départ | Hypothèse |
 | --- | --- | --- |
 | 2026-12-24 | [`9df6f8d`](https://github.com/Korbier/oxydoras/commit/9df6f8d) | Rien n'existe en dehors de `main` |
@@ -47,7 +49,7 @@ L'ordre des fiches n'est pas celui du code. Chaque jalon ci-dessous donne quelqu
 
 | Jalon | Contenu | Fiches | À l'écran | Taille |
 | --- | --- | --- | --- | --- |
-| **J1. Le squelette** | Crate `oxydoras-core`, erreurs, fenêtre, boucle, `Renderer` repris de l'exemple `001` | 01, 02, 06 | Le triangle, mais en 30 lignes | M |
+| **J1. Le squelette** (fait) | Crate `oxydoras-core`, erreurs, fenêtre, boucle, `Renderer` repris de l'exemple `001` | 01, 02, 06 | Le triangle, mais en 30 lignes | M |
 | **J2. Un monde en 3D** | Profondeur, caméra, entrées, données par frame | 03, 06 | Un cube, une caméra libre | M |
 | **J3. Une scène** | bevy_ecs, hiérarchie, snapshot | 04, 05 | Un système solaire de cubes | M |
 | **J4. Des objets** | Handles, géométrie partagée, matériaux, bindless | 07 | Plusieurs meshes texturés | L |
