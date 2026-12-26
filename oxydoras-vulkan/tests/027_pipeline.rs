@@ -140,8 +140,7 @@ fn draw(context: &ToolkitContext, layout: &PipelineLayout, draws: &[Draw]) -> Re
     let size = VkExtent2D::new(SIDE, SIDE);
 
     let mut vertices = Buffer::new(device, &BufferDescription::new(size_of_val(&VERTICES) as u64, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT), MemoryAccess::CpuWrite)?;
-    vertices.map()?;
-    vertices.write(&VERTICES)?;
+    vertices.map_and_write(&VERTICES)?;
 
     let create_image = |format, usage| Image::new(device, &ImageDescription { format, extent: VkExtent3D::from(size), usage, ..Default::default() }, MemoryAccess::Gpu);
     let color = create_image(FORMAT, VkImageUsageFlags::VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VkImageUsageFlags::VK_IMAGE_USAGE_TRANSFER_SRC_BIT)?;

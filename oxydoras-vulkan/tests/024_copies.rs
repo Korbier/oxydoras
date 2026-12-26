@@ -21,8 +21,7 @@ const CPU: (VkPipelineStageFlags, VkAccessFlags) = (VkPipelineStageFlags::VK_PIP
 /// Un buffer rempli par le CPU, que le GPU ne fait que lire.
 fn staging_buffer(context: &ToolkitContext, bytes: &[u8]) -> Result<Buffer, VkError> {
     let mut buffer = Buffer::new(&context.device, &BufferDescription::new(bytes.len() as u64, VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_SRC_BIT), MemoryAccess::CpuWrite)?;
-    buffer.map()?;
-    buffer.write(bytes)?;
+    buffer.map_and_write(bytes)?;
     Ok(buffer)
 }
 

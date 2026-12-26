@@ -198,8 +198,7 @@ fn bindings(tint_type: VkDescriptorType) -> [VkDescriptorSetLayoutBinding<'stati
 
 fn create_uniform(context: &ToolkitContext, tints: &[[f32; 4]]) -> Result<Buffer, VkError> {
     let mut buffer = Buffer::new(&context.device, &BufferDescription::new(size_of_val(tints) as u64, VkBufferUsageFlags::VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT), MemoryAccess::CpuWrite)?;
-    buffer.map()?;
-    buffer.write(tints)?;
+    buffer.map_and_write(tints)?;
     Ok(buffer)
 }
 
@@ -211,8 +210,7 @@ fn create_image(context: &ToolkitContext, usage: VkImageUsageFlags) -> Result<Im
 fn create_texture(context: &ToolkitContext, color: [u8; 4]) -> Result<Texture, VkError> {
     let pixels = [color; (SIDE * SIDE) as usize];
     let mut source = Buffer::new(&context.device, &BufferDescription::new(size_of_val(&pixels) as u64, VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_SRC_BIT), MemoryAccess::CpuWrite)?;
-    source.map()?;
-    source.write(&pixels)?;
+    source.map_and_write(&pixels)?;
 
     let image = create_image(context, VkImageUsageFlags::VK_IMAGE_USAGE_SAMPLED_BIT | VkImageUsageFlags::VK_IMAGE_USAGE_TRANSFER_DST_BIT)?;
     context.execute(|commands| {
@@ -253,8 +251,7 @@ impl<'a> Renderer<'a> {
         let pipeline = Pipeline::new(&context.device, &layout, &description)?;
 
         let mut vertices = Buffer::new(&context.device, &BufferDescription::new(size_of_val(&triangle) as u64, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT), MemoryAccess::CpuWrite)?;
-        vertices.map()?;
-        vertices.write(&triangle)?;
+        vertices.map_and_write(&triangle)?;
         Ok(Self { context, layout, pipeline, vertices })
     }
 

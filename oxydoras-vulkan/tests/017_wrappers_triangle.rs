@@ -188,8 +188,7 @@ fn draw(instance: &RawInstance, device: &Device, family: u32) -> Result<Vec<[u8;
 
 fn create_buffer<T: Copy>(device: &Device, usage: VkBufferUsageFlags, values: &[T]) -> Result<Buffer, VkError> {
     let mut buffer = Buffer::new(device, &RawBufferDescription::new(size_of_val(values) as u64, usage), MemoryAccess::CpuWrite)?;
-    buffer.map()?;
-    buffer.write(values)?;
+    buffer.map_and_write(values)?;
     Ok(buffer)
 }
 

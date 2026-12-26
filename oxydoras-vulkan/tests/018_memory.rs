@@ -62,8 +62,7 @@ fn shares_the_memory() -> Result<(), VkError> {
     // Un buffer peut survivre au device de toolkit.
     let mut buffer = create_buffer(&device, 100)?;
     drop(device);
-    buffer.map()?;
-    buffer.write(&[1u8; 100])?;
+    buffer.map_and_write(&[1u8; 100])?;
     assert_eq!(buffer.read()?, [1; 100]);
 
     drop(buffer);
@@ -81,8 +80,7 @@ fn share_between_buffers(device: &Device) -> Result<(), VkError> {
 
     // Tous mappés en même temps, et chacun écrit chez lui.
     for (value, buffer) in (0u8..).zip(&mut buffers) {
-        buffer.map()?;
-        buffer.write(&[value; 100])?;
+        buffer.map_and_write(&[value; 100])?;
     }
     for (value, buffer) in (0u8..).zip(&buffers) {
         assert_eq!(buffer.read()?, [value; 100]);
