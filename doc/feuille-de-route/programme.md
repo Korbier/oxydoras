@@ -14,7 +14,7 @@ J2 : un `GameState` remplit une `SceneView`, que le `Renderer` reçoit avec chaq
 
 J3 : les entités du jeu sont dans une `Scene`, avec bevy_ecs. Elles peuvent avoir un parent et le suivre, et se décrire dans un fichier TOML. Les exemples `004_solar_system` et `005_scene_file` le montrent.
 
-J4, des objets, est fini : voir [plus bas](#j4--des-objets-fait). La suite est J5, un tableau de bord.
+J4, des objets, est fini : voir [plus bas](#j4--des-objets-fait). La suite est J9, [plusieurs passes](#j9--plusieurs-passes-en-cours), avant J5 et son tableau de bord.
 
 ## J2 : un monde en 3D (fait)
 
@@ -87,15 +87,28 @@ Quatre morceaux, chacun dans sa PR, avec ses tests.
 
 **Libérer un mesh.** Décidé par Stéphane le 26 décembre 2026 : à la main, avec `Meshes::remove`, comme `unload_mesh` dans l'ancien moteur. Un handle reste ainsi un simple numéro, qui se copie.
 
+## J9 : plusieurs passes (en cours)
+
+Avancé avant J5 par Stéphane le 26 décembre 2026 : imgui devient une passe de plus, au lieu d'être branché à la main puis déplacé. Les jalons gardent leur numéro, seul l'ordre change.
+
+| Morceau | Ce qu'on ajoute | Repris de l'ancien moteur | Ce qui change |
+| --- | --- | --- | --- |
+| **1. Le render graph** (fait) | `RenderGraph`, le trait `Pass`, les images temporaires, `FullScreenPass` et l'exemple `010_render_graph` | Passes en objets, lectures et écritures déclarées, `RenderGraphRegistry` | Pas de tri. Le graphe appelle lui-même `begin_rendering` |
+| **2. HDR et tone mapping** | Une scène en HDR, et la passe qui la ramène à l'écran | | |
+
+**La forme des passes.** Décidé par Stéphane le 26 décembre 2026 : des objets `Pass`, exécutés dans l'ordre où ils sont ajoutés. Le but est que core propose des passes réutilisables d'un projet à l'autre : interface de débogage, HDR, etc.
+
+**Ce que les passes se partagent.** L'ancien `PassContext` contenait tous les services, et chaque passe dépendait de tous. Ici, le jeu choisit un type `S`, avec ses meshes et ses textures, et chaque passe le reçoit. Une passe du moteur accepte n'importe quel `S` : elle ne peut rien supposer du jeu.
+
 ## Ensuite
 
 | Jalon | Ce que l'ancien moteur apporte | Ce qui est à écrire ou à revoir |
 | --- | --- | --- |
+| **J9. Plusieurs passes** (en cours) | Render graph, barrières calculées | HDR et tone mapping |
 | **J5. Un tableau de bord** | Passe imgui, inspecteurs, mesures de temps | La capture des entrées, le texte tapé, le coût des statistiques |
 | **J6. La lumière** | Blinn-Phong, trois sortes de lumières, normal maps | Peu de chose |
 | **J7. De vrais modèles** | Lecture glTF, mipmaps sur le CPU | Les `.glb` et les images embarquées |
 | **J8. Sans accroc** | Thread de chargement, file d'envoi | Un budget en octets, au lieu d'un nombre de demandes |
-| **J9. Plusieurs passes** | Render graph, barrières calculées | HDR et tone mapping |
 | **J10. Du mouvement** | Squelettes, animations, skinning | Peu de chose |
 | **J11. Beaucoup d'objets** | | Le culling |
 
@@ -121,11 +134,10 @@ Les services de l'ancien moteur faisaient chacun plusieurs métiers. Le programm
 
 ## À décider, et quand
 
-Décidé le 26 décembre 2026 : une géométrie partagée, pour le dessin indirect.
+Décidé le 26 décembre 2026 : une géométrie partagée, pour le dessin indirect, et pas de tri des passes du render graph.
 
 Chaque question attend son jalon.
 
 | Avant | Question | Ancien moteur | Mon conseil |
 | --- | --- | --- | --- |
 | J5 | Quel crate imgui ? | `imgui` 0.12 | `dear-imgui-rs`, car `imgui` n'est presque plus entretenu |
-| J9 | Trier les passes automatiquement ? | Oui | Non, l'ordre d'écriture suffit avec une seule queue |

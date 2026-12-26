@@ -16,6 +16,8 @@ Plus qu'il n'y paraît :
 
 Il reste à organiser les passes, et à savoir quelle disposition demander.
 
+> **Écrit le 26 décembre 2026**, dans [`render/graph`](../../oxydoras-core/src/render/graph/mod.rs), un peu autrement que ci-dessous : les passes sont des objets `Pass`, ajoutés une fois au démarrage, et non des closures à chaque frame. Le [programme](programme.md#j9--plusieurs-passes-en-cours) dit pourquoi. Il n'y a pas encore de retrait des passes inutiles.
+
 ## Quand l'écrire
 
 Quand il y a **trois passes réelles** : la scène en HDR, le tone mapping et imgui. Avant, on devinerait l'interface. Après une dizaine, le portage serait pénible.

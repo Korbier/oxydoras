@@ -1,0 +1,199 @@
+use std::fmt::{Debug, Formatter};
+use oxydoras_vulkan::errors::vk_error::VkError;
+use oxydoras_vulkan::toolkit::image::Image;
+use oxydoras_vulkan::toolkit::vk::{VkAttachmentLoadOp, VkFormat, VkImageLayout, VkRenderingAttachmentInfo};
+use crate::error::{CoreError, GameError};
+use crate::render::graph::images::Images;
+use crate::render::graph::{GraphImage, Pass, PassFrame};
+use crate::render::{RenderContext, RenderFrame};
+
+/// Les passes d'un [`Renderer`](crate::render::Renderer), dans l'ordre où elles s'exécutent, et les images qu'elles se transmettent.
+///
+/// Se construit une fois, au démarrage, puis s'exécute à chaque frame :
+///
+/// ```no_run
+/// use std::path::Path;
+/// use oxydoras_core::error::GameError;
+/// use oxydoras_core::render::graph::{Pass, RenderGraph};
+/// use oxydoras_core::render::passes::FullScreenPass;
+/// use oxydoras_core::render::{RenderContext, RenderFrame, Renderer};
+/// use oxydoras_vulkan::toolkit::vk::VkFormat;
+/// # use oxydoras_core::render::graph::{GraphImage, PassFrame};
+/// # struct ScenePass(GraphImage);
+/// # impl ScenePass { fn new(_: &RenderContext, color: GraphImage) -> Result<Self, GameError> { Ok(Self(color)) } }
+/// # impl Pass for ScenePass {
+/// #     fn name(&self) -> &str { "scène" }
+/// #     fn writes(&self) -> Vec<GraphImage> { vec![self.0] }
+/// #     fn record(&mut self, _: &PassFrame, _: &()) -> Result<(), GameError> { Ok(()) }
+/// # }
+///
+/// struct GameRenderer {
+///     graph: RenderGraph,
+/// }
+///
+/// impl GameRenderer {
+///     fn new(context: &RenderContext) -> Result<Self, GameError> {
+///         let mut graph = RenderGraph::new(context);
+///         let window = graph.window();
+///         let color = graph.create_image("scène", VkFormat::VK_FORMAT_R8G8B8A8_SRGB);
+///         graph.add_pass(ScenePass::new(context, color)?)?;
+///         graph.add_pass(FullScreenPass::new(context, "sépia", Path::new("shaders/sepia.frag.spv"), color, window)?)?;
+///         Ok(Self { graph })
+///     }
+/// }
+///
+/// impl Renderer for GameRenderer {
+///     fn render(&mut self, frame: &RenderFrame) -> Result<(), GameError> {
+///         self.graph.execute(frame, &())
+///     }
+/// }
+/// ```
+///
+/// `S` est ce que les passes se partagent : voir [`Pass`].
+pub struct RenderGraph<S = ()> {
+    images: Images,
+    passes: Vec<PlannedPass<S>>,
+    /// Les images qu'une passe écrit déjà.
+    written: Vec<GraphImage>,
+}
+
+/// Une passe, et ce qu'elle a déclaré quand elle a été ajoutée.
+struct PlannedPass<S> {
+    pass: Box<dyn Pass<S>>,
+    reads: Vec<GraphImage>,
+    colors: Vec<Write>,
+    depth: Option<Write>,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct Write {
+    image: GraphImage,
+    /// La première passe qui écrit une image l'efface. Les suivantes dessinent par-dessus.
+    is_first: bool,
+}
+
+impl<S> RenderGraph<S> {
+    pub fn new(context: &RenderContext) -> Self {
+        Self { images: Images::new(context), passes: Vec::new(), written: Vec::new() }
+    }
+
+    /// L'image de la fenêtre. Au moins une passe doit l'écrire.
+    pub fn window(&self) -> GraphImage {
+        self.images.window()
+    }
+
+    /// La profondeur fournie par le moteur, [`RenderFrame::depth`]. Elle ne se lit pas dans un shader : pour cela, créer la sienne avec
+    /// [`create_image`](Self::create_image) et le format [`RenderContext::depth_format`].
+    pub fn depth(&self) -> GraphImage {
+        self.images.depth()
+    }
+
+    /// Une image à la taille de la fenêtre, qu'une passe écrit et qu'une autre lit. Avec un format de profondeur, elle sert au test de
+    /// profondeur.
+    ///
+    /// Son contenu ne dure qu'une frame : la première passe qui l'écrit l'efface.
+    pub fn create_image(&mut self, name: &'static str, format: VkFormat) -> GraphImage {
+        self.images.add(name, format)
+    }
+
+    /// La couleur d'une image avant que la première passe y dessine. Noir par défaut. Sans effet sur une profondeur.
+    pub fn set_background(&mut self, image: GraphImage, color: [f32; 4]) {
+        self.images.set_background(image, color);
+    }
+
+    /// Ajoute une passe après les autres.
+    ///
+    /// Renvoie `CoreError::RenderGraphInvalid` si elle lit une image qu'aucune passe précédente n'écrit, ou si ses images ne vont pas ensemble.
+    pub fn add_pass(&mut self, pass: impl Pass<S> + 'static) -> Result<(), CoreError> {
+        let (reads, writes) = (pass.reads(), pass.writes());
+        let refuse = |reason: String| Err(CoreError::RenderGraphInvalid { reason: format!("passe « {} » : {reason}", pass.name()) });
+
+        if writes.is_empty() {
+            return refuse("elle n'écrit aucune image".to_string());
+        }
+        for image in &reads {
+            let name = self.images.name(*image);
+            if !self.images.can_be_read(*image) {
+                return refuse(format!("l'image « {name} » du moteur ne peut pas être lue, il faut dessiner dans une image créée par `create_image`"));
+            }
+            if writes.contains(image) {
+                return refuse(format!("elle lit et écrit l'image « {name} » à la fois"));
+            }
+            if !self.written.contains(image) {
+                return refuse(format!("elle lit l'image « {name} », qu'aucune passe précédente n'écrit"));
+            }
+        }
+        if (1..writes.len()).any(|index| writes[..index].contains(&writes[index])) {
+            return refuse("elle écrit deux fois la même image".to_string());
+        }
+        if writes.iter().filter(|image| image.is_depth()).count() > 1 {
+            return refuse("elle écrit plusieurs profondeurs".to_string());
+        }
+
+        let writes = writes.iter().map(|&image| Write { image, is_first: !self.written.contains(&image) });
+        let (depth, colors): (Vec<_>, Vec<_>) = writes.partition(|write| write.image.is_depth());
+        self.written.extend(colors.iter().chain(&depth).filter(|write| write.is_first).map(|write| write.image));
+        self.passes.push(PlannedPass { pass: Box::new(pass), reads, colors, depth: depth.first().copied() });
+        Ok(())
+    }
+
+    /// Enregistre toutes les passes, dans l'ordre.
+    ///
+    /// Avant, mettre à jour ce que `shared` contient, comme [`GpuMeshes`](crate::render::GpuMeshes) : les passes ne peuvent que le lire.
+    pub fn execute(&mut self, frame: &RenderFrame, shared: &S) -> Result<(), GameError> {
+        if !self.written.contains(&self.window()) {
+            return Err(CoreError::RenderGraphInvalid { reason: "aucune passe n'écrit dans la fenêtre".to_string() }.into());
+        }
+        self.images.prepare(frame)?;
+        for planned in &mut self.passes {
+            planned.pass.prepare(frame, shared)?;
+        }
+        for planned in &mut self.passes {
+            planned.begin(frame, &self.images)?;
+            planned.pass.record(&PassFrame { frame, images: &self.images, reads: &planned.reads }, shared)?;
+            frame.commands.end_rendering();
+        }
+        Ok(())
+    }
+
+    /// Une image créée par ce graphe, telle que la dernière frame l'a laissée. `None` avant la première frame, et pour les images du moteur.
+    ///
+    /// Une passe n'en a pas besoin : elle a [`PassFrame::image`].
+    pub fn image(&self, id: GraphImage) -> Option<&Image> {
+        self.images.get(id)
+    }
+}
+
+impl<S> PlannedPass<S> {
+    /// Attend les passes précédentes, puis commence à dessiner.
+    fn begin(&self, frame: &RenderFrame, images: &Images) -> Result<(), VkError> {
+        let commands = frame.commands;
+        for image in &self.reads {
+            commands.transition_image_layout(images.resolve(frame, *image)?.0, VkImageLayout::VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+        }
+
+        // `transition_image_layout` pose une barrière même si la disposition ne change pas : deux passes qui écrivent la même image s'attendent.
+        let attach = |write: &Write| {
+            let (image, view) = images.resolve(frame, write.image)?;
+            let (layout, attachment) = if write.image.is_depth() {
+                (VkImageLayout::VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, VkRenderingAttachmentInfo::depth(view))
+            } else {
+                (VkImageLayout::VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VkRenderingAttachmentInfo::color(view, images.background(write.image)))
+            };
+            commands.transition_image_layout(image, layout);
+            Ok(if write.is_first { attachment } else { attachment.load_op(VkAttachmentLoadOp::VK_ATTACHMENT_LOAD_OP_LOAD) })
+        };
+        let colors = self.colors.iter().map(attach).collect::<Result<Vec<_>, VkError>>()?;
+        let depth = self.depth.as_ref().map(attach).transpose()?;
+
+        commands.begin_rendering(&frame.size, depth, &colors);
+        commands.set_viewport_and_scissor(&frame.size);
+        Ok(())
+    }
+}
+
+impl<S> Debug for RenderGraph<S> {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RenderGraph").field("passes", &self.passes.iter().map(|planned| planned.pass.name()).collect::<Vec<_>>()).field("images", &self.images).finish()
+    }
+}
