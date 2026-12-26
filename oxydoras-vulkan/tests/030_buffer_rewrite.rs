@@ -51,8 +51,7 @@ fn changes_the_vertices_between_two_frames() -> Result<(), VkError> {
     // Les sommets des trois frames attendent dans un buffer rempli par le CPU. Le GPU les copie, l'un après l'autre, dans `vertices`.
     let colors = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
     let mut source = Buffer::new(device, &BufferDescription::new(3 * TRIANGLE_SIZE, VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_SRC_BIT), MemoryAccess::CpuWrite)?;
-    source.map()?;
-    source.write(&colors.map(triangle))?;
+    source.map_and_write(&colors.map(triangle))?;
     let usage = VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_DST_BIT | VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT;
     let vertices = Buffer::new(device, &BufferDescription::new(TRIANGLE_SIZE, usage), MemoryAccess::Gpu)?;
 

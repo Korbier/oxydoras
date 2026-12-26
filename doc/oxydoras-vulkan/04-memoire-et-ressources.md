@@ -94,8 +94,7 @@ fn upload_vertices<T: Copy>(device: &Device, commands: &CommandBuffer, vertices:
     let size = size_of_val(vertices) as u64;
 
     let mut staging = Buffer::new(device, &BufferDescription::new(size, VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_SRC_BIT), MemoryAccess::CpuWrite)?;
-    staging.map()?;
-    staging.write(vertices)?;
+    staging.map_and_write(vertices)?;
 
     let usage = VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_DST_BIT;
     let buffer = Buffer::new(device, &BufferDescription::new(size, usage), MemoryAccess::Gpu)?;
@@ -160,8 +159,7 @@ use oxydoras_vulkan::toolkit::vk::{VkBufferUsageFlags, VkExtent3D, VkFormat, VkI
 /// `pixels` : 4 octets par pixel, ligne par ligne depuis le haut. Garder le buffer renvoyé jusqu'à la fin de la copie.
 fn upload_texture(device: &Device, commands: &CommandBuffer, width: u32, height: u32, pixels: &[u8]) -> Result<(Image, Buffer), VkError> {
     let mut staging = Buffer::new(device, &BufferDescription::new(pixels.len() as u64, VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_SRC_BIT), MemoryAccess::CpuWrite)?;
-    staging.map()?;
-    staging.write(pixels)?;
+    staging.map_and_write(pixels)?;
 
     let description = ImageDescription {
         format: VkFormat::VK_FORMAT_R8G8B8A8_SRGB,

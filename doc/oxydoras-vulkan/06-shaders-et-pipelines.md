@@ -223,8 +223,7 @@ fn create_draws(device: &Device, meshes: &[Mesh]) -> Result<Buffer, VkError> {
         .collect();
 
     let mut buffer = Buffer::new(device, &BufferDescription::new(size_of_val(&draws[..]) as u64, VkBufferUsageFlags::VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT), MemoryAccess::CpuWrite)?;
-    buffer.map()?;
-    buffer.write(&draws)?;
+    buffer.map_and_write(&draws)?;
     Ok(buffer)
 }
 

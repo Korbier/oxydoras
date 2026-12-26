@@ -32,8 +32,7 @@ impl Relay {
     fn new(context: &ToolkitContext) -> Result<Self, VkError> {
         let create = |usage, access| Buffer::new(&context.device, &BufferDescription::new(DATA.len() as u64, usage), access);
         let mut source = create(VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_SRC_BIT, MemoryAccess::CpuWrite)?;
-        source.map()?;
-        source.write(&DATA)?;
+        source.map_and_write(&DATA)?;
         let middle = create(VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_DST_BIT | VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_SRC_BIT, MemoryAccess::Gpu)?;
         let mut destination = create(VkBufferUsageFlags::VK_BUFFER_USAGE_TRANSFER_DST_BIT, MemoryAccess::CpuRead)?;
         destination.map()?;

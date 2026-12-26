@@ -213,8 +213,7 @@ fn create_surface(instance: &Instance, window: &Window) -> Result<Surface, VkErr
 /// Un buffer que le CPU remplit directement. Pour de gros objets, mieux vaut une mémoire réservée au GPU et une copie.
 fn create_buffer<T: Copy>(device: &Device, usage: VkBufferUsageFlags, content: &[T]) -> Result<Buffer, VkError> {
     let mut buffer = Buffer::new(device, &BufferDescription::new(size_of_val(content) as u64, usage), MemoryAccess::CpuWrite)?;
-    buffer.map()?;
-    buffer.write(content)?;
+    buffer.map_and_write(content)?;
     Ok(buffer)
 }
 
