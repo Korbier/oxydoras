@@ -32,7 +32,7 @@ jobs:
       # À part : avec les tests, la feature `low-level` serait active pour tout le monde, et les wrappers visibles partout.
       # Ajouter ici chaque nouveau crate qui utilise oxydoras-vulkan, avec un `-p` de plus.
       - name: Vérifier sans l'accès aux wrappers
-        run: cargo +1.100.0 clippy --locked -p oxydoras-vulkan -p oxydoras-core -- -D warnings
+        run: cargo +1.100.0 clippy --locked -p oxydoras-vulkan -p oxydoras-core -p oxydoras-alpha -- -D warnings
 
       - name: Installer lavapipe et les validation layers
         run: |
@@ -47,10 +47,11 @@ jobs:
       - name: Lancer les tests
         run: cargo test --locked --workspace
 
-      # Les exemples ouvrent une fenêtre Windows : ici, on vérifie seulement qu'ils compilent.
+      # Le jeu et les exemples ouvrent une fenêtre Windows : ici, on vérifie seulement qu'ils compilent.
       # VMA est en C++ : il lui faut aussi un compilateur C++ pour Windows.
-      - name: Compiler les exemples pour Windows
+      - name: Compiler le jeu et les exemples pour Windows
         run: |
           sudo apt-get install --yes --no-install-recommends g++-mingw-w64-x86-64
           rustup target add x86_64-pc-windows-gnu
           cargo check --locked -p oxydoras-example --target x86_64-pc-windows-gnu --examples
+          cargo check --locked -p oxydoras-alpha --target x86_64-pc-windows-gnu

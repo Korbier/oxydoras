@@ -1254,6 +1254,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "oxydoras-alpha"
+version = "0.1.0"
+dependencies = [
+ "bevy_ecs",
+ "bytemuck",
+ "oxydoras-core",
+ "oxydoras-vulkan",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
 name = "oxydoras-core"
 version = "0.1.0"
 dependencies = [
