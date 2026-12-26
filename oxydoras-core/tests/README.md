@@ -9,6 +9,7 @@ Chaque test est aussi un exemple : il montre comment se servir d'une partie du m
 | `002_input.rs` | Lire le clavier et la souris pendant une frame, sans perdre un appui bref ni garder une touche coincée |
 | `003_frame_clock.rs` | Simuler le jeu à vitesse constante, quelle que soit la durée des frames |
 | `004_game_states.rs` | Empiler et remplacer des états, choisir qui avance, et transmettre les erreurs du jeu |
+| `005_presenter.rs` | Dessiner des frames avec un `Renderer`, suivre les changements de taille, et comprendre une erreur de rendu |
 
 Les numéros vont du plus simple au plus évolué. Un nouveau fichier prend le numéro suivant.
 
@@ -16,4 +17,6 @@ Les numéros vont du plus simple au plus évolué. Un nouveau fichier prend le n
 cargo test -p oxydoras-core
 ```
 
-Ces tests n'ont besoin ni de fenêtre, ni de pilote Vulkan.
+Aucun n'ouvre de fenêtre. Seul `005` a besoin d'un pilote Vulkan et des validation layers : voir le [mode d'emploi](../../oxydoras-vulkan/tests/README.md) d'`oxydoras-vulkan`. Il est ignoré si le pilote ne propose pas `VK_EXT_headless_surface`.
+
+La fenêtre et la boucle, dans `application`, s'essaient avec l'exemple [`002_triangle_core`](../../oxydoras-example/README.md).

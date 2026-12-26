@@ -5,28 +5,29 @@
 //!
 //! ```
 //! use std::time::Duration;
-//! use oxydoras_core::game_state::{FrameContext, GameState, GameStateCommands, GameStateError};
+//! use oxydoras_core::error::GameError;
+//! use oxydoras_core::game_state::{FrameContext, GameState, GameStateCommands};
 //! use oxydoras_core::input::KeyCode;
 //!
 //! struct Level;
 //! struct Pause;
 //!
 //! impl GameState for Level {
-//!     fn input(&mut self, frame: &FrameContext, commands: &mut GameStateCommands) -> Result<(), GameStateError> {
+//!     fn input(&mut self, frame: &FrameContext, commands: &mut GameStateCommands) -> Result<(), GameError> {
 //!         if frame.input.is_key_pressed(KeyCode::Escape) {
 //!             commands.push(Box::new(Pause));
 //!         }
 //!         Ok(())
 //!     }
 //!
-//!     fn update(&mut self, step: Duration, commands: &mut GameStateCommands) -> Result<(), GameStateError> {
+//!     fn update(&mut self, step: Duration, commands: &mut GameStateCommands) -> Result<(), GameError> {
 //!         // Faire avancer le jeu d'une durée `step`. Rien n'arrive ici pendant la pause.
 //!         Ok(())
 //!     }
 //! }
 //!
 //! impl GameState for Pause {
-//!     fn input(&mut self, frame: &FrameContext, commands: &mut GameStateCommands) -> Result<(), GameStateError> {
+//!     fn input(&mut self, frame: &FrameContext, commands: &mut GameStateCommands) -> Result<(), GameError> {
 //!         if frame.input.is_key_pressed(KeyCode::Escape) {
 //!             commands.pop();
 //!         }
@@ -42,10 +43,8 @@ pub use game_state_commands::GameStateCommands;
 pub use game_state_manager::GameStateManager;
 
 use std::time::Duration;
+use crate::error::GameError;
 use crate::input::InputView;
-
-/// L'erreur d'un état. Le jeu a ses propres erreurs, que le moteur ne connaît pas : `?` les accepte toutes.
-pub type GameStateError = Box<dyn std::error::Error>;
 
 /// Ce qu'un état sait de la frame en cours.
 #[derive(Debug, Clone, Default)]
@@ -62,23 +61,23 @@ pub struct FrameContext {
 /// Une situation du jeu, avec ses propres règles. Toutes les fonctions sont facultatives.
 pub trait GameState {
     /// L'état arrive sur la pile. S'il échoue, il n'y est pas ajouté, et `on_exit` n'est pas appelé.
-    fn on_enter(&mut self) -> Result<(), GameStateError> {
+    fn on_enter(&mut self) -> Result<(), GameError> {
         Ok(())
     }
 
     /// L'état quitte la pile, y compris quand le jeu se ferme.
-    fn on_exit(&mut self) -> Result<(), GameStateError> {
+    fn on_exit(&mut self) -> Result<(), GameError> {
         Ok(())
     }
 
     /// Une fois par frame, seulement pour l'état du dessus.
-    fn input(&mut self, _frame: &FrameContext, _commands: &mut GameStateCommands) -> Result<(), GameStateError> {
+    fn input(&mut self, _frame: &FrameContext, _commands: &mut GameStateCommands) -> Result<(), GameError> {
         Ok(())
     }
 
     /// Une fois par pas de simulation, donc zéro, une ou plusieurs fois par frame. Les entrées n'y sont pas : un appui serait raté, ou
     /// vu deux fois. Retenir dans `input` ce que le joueur demande, puis l'appliquer ici.
-    fn update(&mut self, _step: Duration, _commands: &mut GameStateCommands) -> Result<(), GameStateError> {
+    fn update(&mut self, _step: Duration, _commands: &mut GameStateCommands) -> Result<(), GameError> {
         Ok(())
     }
 

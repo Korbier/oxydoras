@@ -7,8 +7,8 @@ use std::error::Error;
 use std::rc::Rc;
 use std::time::Duration;
 
-use oxydoras_core::error::CoreError;
-use oxydoras_core::game_state::{FrameContext, GameState, GameStateCommands, GameStateError, GameStateManager};
+use oxydoras_core::error::{CoreError, GameError};
+use oxydoras_core::game_state::{FrameContext, GameState, GameStateCommands, GameStateManager};
 use oxydoras_core::input::{ElementState, Input, KeyCode};
 use oxydoras_vulkan::errors::vk_error::VkError;
 
@@ -29,7 +29,7 @@ impl Journal {
     }
 }
 
-type Action = fn(&Journal, &mut GameStateCommands) -> Result<(), GameStateError>;
+type Action = fn(&Journal, &mut GameStateCommands) -> Result<(), GameError>;
 
 /// Un état qui note tout, et dont chaque test choisit le comportement.
 struct TestState {
@@ -61,22 +61,22 @@ impl TestState {
 }
 
 impl GameState for TestState {
-    fn on_enter(&mut self) -> Result<(), GameStateError> {
+    fn on_enter(&mut self) -> Result<(), GameError> {
         self.journal.write(self.name, "enter");
         Ok(self.on_enter?)
     }
 
-    fn on_exit(&mut self) -> Result<(), GameStateError> {
+    fn on_exit(&mut self) -> Result<(), GameError> {
         self.journal.write(self.name, "exit");
         Ok(self.on_exit?)
     }
 
-    fn input(&mut self, _: &FrameContext, commands: &mut GameStateCommands) -> Result<(), GameStateError> {
+    fn input(&mut self, _: &FrameContext, commands: &mut GameStateCommands) -> Result<(), GameError> {
         self.journal.write(self.name, "input");
         (self.input)(&self.journal, commands)
     }
 
-    fn update(&mut self, _: Duration, commands: &mut GameStateCommands) -> Result<(), GameStateError> {
+    fn update(&mut self, _: Duration, commands: &mut GameStateCommands) -> Result<(), GameError> {
         self.journal.write(self.name, "update");
         (self.update)(&self.journal, commands)
     }
@@ -92,7 +92,7 @@ fn pauses_and_resumes_a_level() {
     struct Pause;
 
     impl GameState for Level {
-        fn input(&mut self, frame: &FrameContext, commands: &mut GameStateCommands) -> Result<(), GameStateError> {
+        fn input(&mut self, frame: &FrameContext, commands: &mut GameStateCommands) -> Result<(), GameError> {
             if frame.input.is_key_pressed(KeyCode::Escape) {
                 commands.push(Box::new(Pause));
             }
@@ -104,7 +104,7 @@ fn pauses_and_resumes_a_level() {
     }
 
     impl GameState for Pause {
-        fn input(&mut self, frame: &FrameContext, commands: &mut GameStateCommands) -> Result<(), GameStateError> {
+        fn input(&mut self, frame: &FrameContext, commands: &mut GameStateCommands) -> Result<(), GameError> {
             if frame.input.is_key_pressed(KeyCode::Escape) {
                 commands.pop();
             }
@@ -239,10 +239,11 @@ fn passes_on_the_errors_of_the_game() {
 
     // Une erreur que le moteur ne connaît pas : `source` la rend telle quelle.
     let error = fail_with(|_, _| Ok("douze".parse::<u32>().map(drop)?));
-    assert!(matches!(&error, CoreError::GameState { .. }));
+    assert!(matches!(&error, CoreError::Game { .. }));
     assert!(error.source().is_some_and(|cause| cause.is::<std::num::ParseIntError>()));
 
-    // Une erreur du moteur traverse l'état sans changer.
+    // Une erreur du moteur ou de Vulkan traverse l'état sans changer.
+    assert!(matches!(fail_with(|_, _| Err(VkError::DeviceNotFound)?), CoreError::Vulkan(VkError::DeviceNotFound)));
     let error = fail_with(|_, _| Err(CoreError::from(VkError::DeviceNotFound).into()));
     assert!(matches!(error, CoreError::Vulkan(VkError::DeviceNotFound)));
 }
