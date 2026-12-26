@@ -1,0 +1,318 @@
+use std::collections::HashMap;
+use std::error::Error;
+use std::f32::consts::PI;
+use std::fmt::{Display, Formatter};
+use std::fs;
+use std::path::Path;
+use bevy_ecs::prelude::{ChildOf, Entity, Name, World};
+use glam::{EulerRot, Quat, Vec3};
+use serde::Deserialize;
+use crate::error::CoreError;
+use crate::mesh::Shape;
+use crate::scene::{Appearance, Camera, Hidden, Projection, Transform};
+
+/// Une scène lue dans un fichier TOML : une caméra de départ et des entités.
+///
+/// ```toml
+/// [camera]
+/// position = [0, 6, 12]
+/// target = [0, 0, 0]      # le point qu'elle regarde
+///
+/// [[entities]]
+/// name = "mech"
+/// translation = [2, 0, 0]
+///
+/// [[entities]]
+/// name = "turret"
+/// parent = "mech"         # le suit partout
+/// translation = [0, 1.5, 0]
+/// rotation = [0, 90, 0]   # en degrés
+/// shape = "cube"
+/// color = [0.8, 0.2, 0.2]
+/// ```
+///
+/// Tout est facultatif, sauf `position` et `target` dans `[camera]`. Un nom inconnu est refusé, comme dans la
+/// [configuration](crate::config).
+///
+/// | Dans `[[entities]]` | Sens | Si absent |
+/// | --- | --- | --- |
+/// | `name` | Unique dans le fichier. Sert à `parent`, et au jeu pour retrouver l'entité | Sans nom |
+/// | `parent` | Le nom d'une autre entité, placée avant ou après | Aucun |
+/// | `translation` | En mètres, par rapport au parent | `[0, 0, 0]` |
+/// | `rotation` | En degrés, autour des axes X, Y et Z de l'entité, l'un après l'autre | `[0, 0, 0]` |
+/// | `scale` | Une taille par axe | `[1, 1, 1]` |
+/// | `shape` | `triangle`, `square`, `cube` ou `sphere` | Rien à dessiner |
+/// | `color` | Rouge, vert, bleu, de 0 à 1 | Blanc |
+/// | `hidden` | Cache l'entité et ses enfants | `false` |
+///
+/// Dans `[camera]`, `vertical_fov` (en degrés), `near` et `far` règlent la [`Projection`].
+///
+/// ```no_run
+/// use oxydoras_core::error::CoreError;
+/// use oxydoras_core::scene::{Scene, SceneFile};
+///
+/// fn load_level(scene: &mut Scene) -> Result<(), CoreError> {
+///     let level = SceneFile::load("level.toml")?.spawn(scene.world_mut());
+///
+///     // Le fichier dit où sont les choses. Le jeu leur ajoute ses propres composants, comme ceux que lisent ses systèmes.
+///     let turret = level.entity("turret")?;
+///
+///     scene.world_mut().despawn(level.root()); // quitter le niveau : tout part d'un coup
+///     Ok(())
+/// }
+/// ```
+#[derive(Debug, Clone, PartialEq)]
+pub struct SceneFile {
+    camera: Option<Camera>,
+    entities: Vec<EntityDescription>,
+}
+
+/// Une entité vérifiée, prête à être créée.
+#[derive(Debug, Clone, PartialEq)]
+struct EntityDescription {
+    name: Option<String>,
+    /// Sa place dans `SceneFile::entities`.
+    parent: Option<usize>,
+    transform: Transform,
+    appearance: Option<Appearance>,
+    hidden: bool,
+}
+
+impl SceneFile {
+    /// Lit et vérifie le fichier. Rien n'est encore créé : une erreur laisse la scène en cours intacte.
+    pub fn load<P: AsRef<Path>>(path: P) -> Result<Self, CoreError> {
+        let path = path.as_ref();
+        let content = fs::read_to_string(path).map_err(|cause| CoreError::SceneFileError { path: path.to_path_buf(), cause })?;
+        let toml: SceneToml = toml::from_str(&content).map_err(|cause| CoreError::SceneInvalidToml { path: path.to_path_buf(), cause: Box::new(cause) })?;
+        Self::check(toml).map_err(|cause| CoreError::SceneInvalidContent { path: path.to_path_buf(), cause })
+    }
+
+    /// `None` si le fichier n'en décrit pas. Les caméras restent au jeu : voir [`Cameras`](crate::scene::Cameras).
+    pub fn camera(&self) -> Option<Camera> {
+        self.camera
+    }
+
+    /// Crée les entités. Un même fichier peut servir plusieurs fois : chaque appel crée les siennes.
+    pub fn spawn(&self, world: &mut World) -> SpawnedScene {
+        let root = world.spawn(Name::new("scene")).id();
+        // D'abord toutes les entités : un parent peut venir après son enfant.
+        let entities: Vec<_> = self.entities.iter().map(|_| world.spawn_empty().id()).collect();
+
+        let mut names = HashMap::new();
+        for (description, &entity) in self.entities.iter().zip(&entities) {
+            let parent = description.parent.map_or(root, |parent| entities[parent]);
+            let mut entity = world.entity_mut(entity);
+            entity.insert((description.transform, ChildOf(parent)));
+            if let Some(appearance) = description.appearance {
+                entity.insert(appearance);
+            }
+            if description.hidden {
+                entity.insert(Hidden);
+            }
+            if let Some(name) = &description.name {
+                entity.insert(Name::new(name.clone()));
+                names.insert(name.clone(), entity.id());
+            }
+        }
+        SpawnedScene { root, names }
+    }
+
+    fn check(toml: SceneToml) -> Result<Self, SceneProblem> {
+        let mut names = HashMap::new();
+        for (index, entity) in toml.entities.iter().enumerate() {
+            if let Some(name) = &entity.name
+                && names.insert(name.clone(), index).is_some()
+            {
+                return Err(SceneProblem::DuplicateName { name: name.clone() });
+            }
+        }
+
+        let camera = toml.camera.map(CameraToml::check).transpose()?;
+        let entities = toml.entities.into_iter().enumerate().map(|(index, entity)| entity.check(index, &names)).collect::<Result<Vec<_>, _>>()?;
+        refuse_loops(&entities)?;
+        Ok(Self { camera, entities })
+    }
+}
+
+/// Une entité qui descend d'elle-même n'aurait de place nulle part.
+fn refuse_loops(entities: &[EntityDescription]) -> Result<(), SceneProblem> {
+    // Pour chaque entité, d'où partait la remontée qui l'a vue. Aucune n'est parcourue deux fois.
+    let mut seen_from = vec![None; entities.len()];
+    for start in 0..entities.len() {
+        let mut current = start;
+        while seen_from[current].is_none() {
+            seen_from[current] = Some(start);
+            let Some(parent) = entities[current].parent else { break };
+            if seen_from[parent] == Some(start) {
+                return Err(SceneProblem::ParentLoop { entity: label(entities[parent].name.as_deref(), parent) });
+            }
+            current = parent;
+        }
+    }
+    Ok(())
+}
+
+/// Les entités créées par [`SceneFile::spawn`].
+#[derive(Debug, Clone)]
+pub struct SpawnedScene {
+    root: Entity,
+    names: HashMap<String, Entity>,
+}
+
+impl SpawnedScene {
+    /// Le parent de toutes les entités du fichier. La détruire les détruit toutes ; lui donner un [`Transform`] les déplace toutes.
+    pub fn root(&self) -> Entity {
+        self.root
+    }
+
+    /// L'entité qui porte ce nom dans le fichier. Le jeu a pu la détruire depuis.
+    pub fn entity(&self, name: &str) -> Result<Entity, CoreError> {
+        self.names.get(name).copied().ok_or_else(|| CoreError::SceneUnknownEntity { name: name.to_string() })
+    }
+}
+
+/// Ce qui ne va pas dans un fichier de scène, alors que son TOML est correct.
+#[derive(Debug, Clone, PartialEq)]
+pub enum SceneProblem {
+    DuplicateName {
+        name: String,
+    },
+    UnknownParent {
+        entity: String,
+        parent: String,
+    },
+    /// L'entité descend d'elle-même.
+    ParentLoop {
+        entity: String,
+    },
+    InvalidValue {
+        /// L'entité, ou la caméra.
+        owner: String,
+        field: &'static str,
+        reason: &'static str,
+    },
+}
+
+impl Display for SceneProblem {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        match self {
+            SceneProblem::DuplicateName { name } => write!(f, "deux entités s'appellent « {name} »"),
+            SceneProblem::UnknownParent { entity, parent } => write!(f, "{entity} : son parent « {parent} » n'existe pas"),
+            SceneProblem::ParentLoop { entity } => write!(f, "{entity} descend d'elle-même : ses parents forment une boucle"),
+            SceneProblem::InvalidValue { owner, field, reason } => write!(f, "{owner}, {field} : {reason}"),
+        }
+    }
+}
+
+impl Error for SceneProblem {}
+
+/// De quoi retrouver l'entité dans le fichier, même sans nom.
+fn label(name: Option<&str>, index: usize) -> String {
+    match name {
+        Some(name) => format!("entité « {name} »"),
+        None => format!("entité n° {} du fichier", index + 1),
+    }
+}
+
+/// Le fichier, tel qu'il est écrit.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SceneToml {
+    camera: Option<CameraToml>,
+    #[serde(default)]
+    entities: Vec<EntityToml>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CameraToml {
+    position: [f32; 3],
+    target: [f32; 3],
+    /// En degrés.
+    vertical_fov: Option<f32>,
+    near: Option<f32>,
+    far: Option<f32>,
+}
+
+impl CameraToml {
+    fn check(self) -> Result<Camera, SceneProblem> {
+        let require = |valid, field, reason| require(valid, || "caméra".to_string(), field, reason);
+        require(is_finite(self.position), "position", NOT_FINITE)?;
+        require(is_finite(self.target), "target", NOT_FINITE)?;
+        require(self.position != self.target, "target", "doit être ailleurs que la caméra")?;
+
+        let default = Projection::default();
+        let projection = Projection {
+            vertical_fov: self.vertical_fov.map_or(default.vertical_fov, f32::to_radians),
+            near: self.near.unwrap_or(default.near),
+            far: self.far.unwrap_or(default.far),
+        };
+        require(projection.vertical_fov > 0.0 && projection.vertical_fov < PI, "vertical_fov", "doit être entre 0 et 180 degrés")?;
+        require(projection.near > 0.0, "near", "doit être plus grand que 0")?;
+        require(projection.far > projection.near && projection.far.is_finite(), "far", "doit être plus grand que near")?;
+
+        let mut camera = Camera { projection, ..Camera::new(self.position.into()) };
+        camera.look_at(self.target.into());
+        Ok(camera)
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct EntityToml {
+    name: Option<String>,
+    parent: Option<String>,
+    #[serde(default)]
+    translation: [f32; 3],
+    /// En degrés.
+    #[serde(default)]
+    rotation: [f32; 3],
+    #[serde(default = "unit_scale")]
+    scale: [f32; 3],
+    shape: Option<Shape>,
+    color: Option<[f32; 3]>,
+    #[serde(default)]
+    hidden: bool,
+}
+
+fn unit_scale() -> [f32; 3] {
+    [1.0; 3]
+}
+
+impl EntityToml {
+    fn check(self, index: usize, names: &HashMap<String, usize>) -> Result<EntityDescription, SceneProblem> {
+        let owner = || label(self.name.as_deref(), index);
+        let require = |valid, field, reason| require(valid, owner, field, reason);
+        require(is_finite(self.translation), "translation", NOT_FINITE)?;
+        require(is_finite(self.rotation), "rotation", NOT_FINITE)?;
+        require(is_finite(self.scale), "scale", NOT_FINITE)?;
+        if let Some(color) = self.color {
+            require(color.iter().all(|value| (0.0..=1.0).contains(value)), "color", "chaque valeur va de 0 à 1, et non de 0 à 255")?;
+            require(self.shape.is_some(), "color", "ne sert à rien sans shape")?;
+        }
+
+        let parent = match &self.parent {
+            Some(parent) => Some(*names.get(parent).ok_or_else(|| SceneProblem::UnknownParent { entity: owner(), parent: parent.clone() })?),
+            None => None,
+        };
+        let [x, y, z] = self.rotation.map(f32::to_radians);
+        let transform = Transform {
+            translation: self.translation.into(),
+            rotation: Quat::from_euler(EulerRot::XYZ, x, y, z),
+            scale: self.scale.into(),
+        };
+        let appearance = self.shape.map(|shape| Appearance::new(shape, self.color.map_or(Vec3::ONE, Vec3::from)));
+        Ok(EntityDescription { parent, transform, appearance, hidden: self.hidden, name: self.name })
+    }
+}
+
+/// TOML accepte `nan` et `inf`.
+const NOT_FINITE: &str = "doit être faite de vrais nombres";
+
+fn is_finite(values: [f32; 3]) -> bool {
+    values.iter().all(|value| value.is_finite())
+}
+
+fn require(valid: bool, owner: impl Fn() -> String, field: &'static str, reason: &'static str) -> Result<(), SceneProblem> {
+    if valid { Ok(()) } else { Err(SceneProblem::InvalidValue { owner: owner(), field, reason }) }
+}

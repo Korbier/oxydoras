@@ -9,6 +9,7 @@ De petits programmes complets, pour apprendre à se servir du moteur. Chacun ouv
 | `002_triangle_core` | core | Le même triangle avec `Application` : il reste à écrire un `GameState`, que la touche Échap ferme, et un `Renderer`. La forme vient de `Mesh::triangle` |
 | `003_cubes` | core | Un monde en 3D : une caméra libre, sa matrice envoyée au shader à chaque frame, la profondeur, et 49 fois `Mesh::cube` en un seul appel |
 | `004_solar_system` | core | Une `Scene` d'entités qui se suivent : un soleil, une planète et sa lune, que la touche H cache ensemble. Son `Renderer` dessine n'importe quelle `SceneView` |
+| `005_scene_file` | core | Un mech décrit dans un fichier TOML, que la touche R relit sans fermer le jeu. Son `Renderer` est celui de `004` |
 
 Les numéros vont du plus simple au plus évolué. Pour écrire ton propre programme, pars du dernier. La [documentation d'`oxydoras-vulkan`](../doc/oxydoras-vulkan/README.md) explique chaque objet.
 
@@ -17,7 +18,7 @@ Les numéros vont du plus simple au plus évolué. Pour écrire ton propre progr
 Il faut Windows, car le binding ne sait pas encore créer de surface ailleurs, et un pilote Vulkan 1.3.
 
 ```sh
-cargo run -p oxydoras-example --example 004_solar_system
+cargo run -p oxydoras-example --example 005_scene_file
 ```
 
 Les exemples activent les validation layers, fournies par le [SDK Vulkan](https://vulkan.lunarg.com/). Sans le SDK, ajoute `--release` : tous s'en passent alors, sauf `000_triangle_binding`.
@@ -27,7 +28,7 @@ Les exemples activent les validation layers, fournies par le [SDK Vulkan](https:
 Règle du projet : une nouvelle fonctionnalité du moteur, un nouvel exemple. Le code est en anglais, les commentaires et la documentation en français.
 
 1. Crée un dossier avec le numéro suivant, comme `examples/002_my_topic/main.rs` : cargo le trouve tout seul. Les exemples existants gardent leur numéro.
-2. Mets ses shaders dans le même dossier, `.spv` compris, pour qu'il se lise sans chercher ailleurs.
+2. Mets ses shaders dans le même dossier, `.spv` compris, pour qu'il se lise sans chercher ailleurs. Seule exception : si le `Renderer` d'un autre exemple convient sans rien changer, comme dans `005_scene_file`.
 3. Ajoute une ligne au tableau ci-dessus.
 
 Après une modification des shaders, régénère les `.spv` (SDK Vulkan, ou paquet `glslang-tools`) :

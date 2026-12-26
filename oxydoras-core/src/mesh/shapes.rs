@@ -1,10 +1,12 @@
 use std::f32::consts::{PI, TAU};
 
 use glam::{Vec2, Vec3};
+use serde::Deserialize;
 use crate::mesh::{Mesh, Vertex};
 
 /// Une des formes de base. Une entité la porte dans [`Appearance`](crate::scene::Appearance), en attendant de vrais modèles.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Shape {
     Triangle,
     Square,

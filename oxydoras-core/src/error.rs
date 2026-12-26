@@ -3,6 +3,7 @@ use std::fmt::{Debug, Display, Formatter};
 use std::path::PathBuf;
 use oxydoras_vulkan::errors::vk_error::VkError;
 use tracing::error;
+use crate::scene::SceneProblem;
 
 /// L'erreur du code du jeu : états et rendu. Le jeu a ses propres erreurs, que le moteur ne connaît pas : `?` les accepte toutes.
 pub type GameError = Box<dyn Error>;
@@ -31,6 +32,24 @@ pub enum CoreError {
         cause: toml::ser::Error,
     },
 
+    SceneFileError {
+        path: PathBuf,
+        cause: std::io::Error,
+    },
+    SceneInvalidToml {
+        path: PathBuf,
+        /// Dans une `Box`, car elle est grande : chaque `Result` du moteur réserve la place de la plus grande erreur.
+        cause: Box<toml::de::Error>,
+    },
+    SceneInvalidContent {
+        path: PathBuf,
+        cause: SceneProblem,
+    },
+    /// Le jeu demande une entité que le fichier de scène ne décrit pas.
+    SceneUnknownEntity {
+        name: String,
+    },
+
     /// L'erreur vient du jeu. `source` la donne telle quelle.
     Game {
         cause: GameError,
@@ -53,6 +72,9 @@ impl Display for CoreError {
             CoreError::ConfigInvalidToml { path, .. } => write!(f, "[Config] fichier invalide : {}", path.display()),
             CoreError::ConfigInvalidValue { field, reason } => write!(f, "[Config] {field} : {reason}"),
             CoreError::ConfigSerializeError { .. } => write!(f, "[Config] conversion en TOML impossible"),
+            CoreError::SceneFileError { path, .. } => write!(f, "[Scene] lecture impossible : {}", path.display()),
+            CoreError::SceneInvalidToml { path, .. } | CoreError::SceneInvalidContent { path, .. } => write!(f, "[Scene] fichier invalide : {}", path.display()),
+            CoreError::SceneUnknownEntity { name } => write!(f, "[Scene] aucune entité ne s'appelle « {name} »"),
             CoreError::Game { .. } => write!(f, "[Game] le code du jeu a échoué"),
             CoreError::WindowEventLoopError { .. } => write!(f, "[Window] la boucle d'événements a échoué"),
             CoreError::WindowCreationError { .. } => write!(f, "[Window] création de la fenêtre impossible"),
@@ -89,10 +111,13 @@ impl Error for CoreError {
             CoreError::ConfigFileError { cause, .. } => Some(cause),
             CoreError::ConfigInvalidToml { cause, .. } => Some(cause),
             CoreError::ConfigSerializeError { cause } => Some(cause),
+            CoreError::SceneFileError { cause, .. } => Some(cause),
+            CoreError::SceneInvalidToml { cause, .. } => Some(cause.as_ref()),
+            CoreError::SceneInvalidContent { cause, .. } => Some(cause),
             CoreError::Game { cause } => Some(cause.as_ref()),
             CoreError::WindowEventLoopError { cause } => Some(cause),
             CoreError::WindowCreationError { cause } => Some(cause),
-            CoreError::ConfigInvalidValue { .. } | CoreError::WindowSystemNotSupported => None,
+            CoreError::ConfigInvalidValue { .. } | CoreError::SceneUnknownEntity { .. } | CoreError::WindowSystemNotSupported => None,
         }
     }
 }

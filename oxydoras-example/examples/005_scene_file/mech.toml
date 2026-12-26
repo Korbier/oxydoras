@@ -1,0 +1,69 @@
+# La scène de l'exemple 005. Modifie ce fichier pendant que l'exemple tourne, puis appuie sur R.
+#
+# Les tailles sont dans des entités sans enfants : un enfant hérite de la taille de son parent.
+
+[camera]
+position = [6, 5, 9]
+target = [0, 1, 0]
+
+[[entities]]
+name = "ground"
+rotation = [-90, 0, 0] # un carré est debout : le coucher
+scale = [14, 14, 1]
+shape = "square"
+color = [0.15, 0.25, 0.15]
+
+# Le centre du cercle que suit le mech. Le jeu le fait tourner.
+[[entities]]
+name = "patrol"
+
+# Un point d'attache, au sol. Tout le mech le suit.
+[[entities]]
+name = "mech"
+parent = "patrol"
+translation = [3.5, 0, 0]
+
+[[entities]]
+name = "left_leg"
+parent = "mech"
+translation = [-0.4, 0.5, 0]
+scale = [0.3, 1, 0.4]
+shape = "cube"
+color = [0.25, 0.25, 0.3]
+
+[[entities]]
+name = "right_leg"
+parent = "mech"
+translation = [0.4, 0.5, 0]
+scale = [0.3, 1, 0.4]
+shape = "cube"
+color = [0.25, 0.25, 0.3]
+
+[[entities]]
+name = "torso"
+parent = "mech"
+translation = [0, 1.4, 0]
+scale = [1.2, 0.8, 0.8]
+shape = "cube"
+color = [0.7, 0.35, 0.1]
+
+# Le jeu la fait tourner aussi : elle balaie l'horizon pendant que le mech avance.
+[[entities]]
+name = "turret"
+parent = "mech"
+translation = [0, 2, 0]
+
+[[entities]]
+name = "dome"
+parent = "turret"
+scale = [0.8, 0.8, 0.8]
+shape = "sphere"
+color = [0.6, 0.6, 0.65]
+
+[[entities]]
+name = "cannon"
+parent = "turret"
+translation = [0, 0.1, -0.8]
+scale = [0.15, 0.15, 1.2]
+shape = "cube"
+color = [0.8, 0.1, 0.1]

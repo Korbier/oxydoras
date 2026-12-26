@@ -18,6 +18,7 @@ Chaque test est aussi un exemple : il montre comment se servir d'une partie du m
 | `011_meshes.rs` | Créer les formes de base : triangle, carré, cube et sphère |
 | `012_scene.rs` | Créer des entités qui se suivent, les faire avancer avec des systèmes, et les afficher entre deux pas de simulation |
 | `013_objects.rs` | Donner une forme et une couleur à une entité, la cacher avec ses enfants, et retrouver les objets dans la vue |
+| `014_scene_file.rs` | Décrire une scène dans un fichier TOML, retrouver ses entités par leur nom, et comprendre un refus |
 
 Les numéros vont du plus simple au plus évolué. Un nouveau fichier prend le numéro suivant.
 
@@ -27,4 +28,4 @@ cargo test -p oxydoras-core
 
 Aucun n'ouvre de fenêtre. Seuls `005`, `009` et `010` ont besoin d'un pilote Vulkan et des validation layers : voir le [mode d'emploi](../../oxydoras-vulkan/tests/README.md) d'`oxydoras-vulkan`. Ils sont ignorés si le pilote ne propose pas `VK_EXT_headless_surface`.
 
-La fenêtre et la boucle, dans `application`, s'essaient avec les [exemples](../../oxydoras-example/README.md) `002_triangle_core`, `003_cubes` et `004_solar_system`.
+La fenêtre et la boucle, dans `application`, s'essaient avec les [exemples](../../oxydoras-example/README.md) `002_triangle_core`, `003_cubes`, `004_solar_system` et `005_scene_file`.

@@ -13,6 +13,7 @@ mod cameras;
 mod free_camera_controller;
 mod hierarchy;
 mod projection;
+mod scene_file;
 mod scene_view;
 mod transform;
 
@@ -22,6 +23,7 @@ pub use cameras::{CameraId, Cameras};
 pub use free_camera_controller::FreeCameraController;
 pub use hierarchy::WorldTransforms;
 pub use projection::Projection;
+pub use scene_file::{SceneFile, SceneProblem, SpawnedScene};
 pub use scene_view::{ObjectView, SceneView};
 pub use transform::{PreviousTransform, RenderMatrix, Transform};
 
@@ -73,6 +75,8 @@ pub struct SimulationStep(pub Duration);
 ///
 /// scene.world_mut().despawn(mech); // la tourelle part avec lui
 /// ```
+///
+/// Pour décrire les entités dans un fichier plutôt que dans le code : [`SceneFile`].
 ///
 /// Une entité s'affiche entre ses deux dernières places. Déplacer les entités dans des systèmes, et non dans `GameState::input` : appelé à
 /// chaque image, il donnerait un mouvement saccadé.

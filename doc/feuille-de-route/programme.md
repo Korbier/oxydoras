@@ -6,13 +6,15 @@ Ce qu'on fait ensuite, dans l'ordre, et ce qu'on reprend de l'ancien moteur (bra
 
 ## Où on en est
 
-Les jalons J1 et J2 sont finis.
+Les jalons J1, J2 et J3 sont finis.
 
 J1 : erreurs, configuration, entrées, horloge à pas fixe, pile d'états, fenêtre, boucle et présentation, avec l'exemple `002_triangle_core`.
 
 J2 : un `GameState` remplit une `SceneView`, que le `Renderer` reçoit avec chaque frame. La scène peut avoir plusieurs caméras, dont une principale. Le `Renderer` écrit ce qui change à chaque frame dans une `FrameArena`, et reçoit une image de profondeur. L'exemple `003_cubes` réunit le tout.
 
-J3, une scène, est en cours : voir [plus bas](#j3--une-scène-en-cours).
+J3 : les entités du jeu sont dans une `Scene`, avec bevy_ecs. Elles peuvent avoir un parent et le suivre, et se décrire dans un fichier TOML. Les exemples `004_solar_system` et `005_scene_file` le montrent.
+
+La suite est J4, des objets : voir [plus bas](#ensuite).
 
 ## J2 : un monde en 3D (fait)
 
@@ -35,7 +37,7 @@ Les morceaux 1 et 2 se testent sans GPU, les 3 et 4 avec lavapipe.
 
 **Mis de côté** : la place de chaque caméra à l'écran, pour un écran partagé ou une petite vue dans un coin. On y reviendra avec le prototype de jeu qui en a besoin.
 
-## J3 : une scène (en cours)
+## J3 : une scène (fait)
 
 Trois morceaux, chacun dans sa PR, avec ses tests.
 
@@ -43,9 +45,9 @@ Trois morceaux, chacun dans sa PR, avec ses tests.
 | --- | --- | --- | --- |
 | **1. Entités et hiérarchie** (fait) | `Scene`, `Transform`, le lien `ChildOf` de bevy_ecs, `WorldTransforms` | `Scene`, `TransformComponent` et son interpolation | Une entité peut avoir un parent et le suit. Le moteur retient lui-même la place précédente. Le jeu ajoute ses systèmes à la scène |
 | **2. Des entités à l'écran** (fait) | `Appearance`, une forme et une couleur ; la liste des objets dans `SceneView` ; `Hidden`, qui cache une entité et ses enfants ; l'exemple `004_solar_system` | `ModelObject`, `VisibilityComponent` | Pas d'`Entity` dans la vue. Une entité cachée n'y est pas |
-| **3. Fichier de scène** | Lire une scène en TOML, parents compris | `SceneFile`, `SceneLoader` | Une entité peut citer son parent. Un nom inconnu est une erreur claire |
+| **3. Fichier de scène** (fait) | `SceneFile`, qui lit une scène en TOML, et l'exemple `005_scene_file` : un mech | `SceneFile`, `SceneLoader` | Une entité peut avoir un nom et citer son parent. Toutes partent d'une racine : la détruire quitte la scène. Une erreur dit quoi corriger, et où |
 
-Les morceaux 1 et 3 se testent sans GPU. L'exemple du morceau 2 a besoin de Windows.
+Les morceaux 1 et 3 se testent sans GPU. Les exemples ont besoin de Windows.
 
 **Attendent leur jalon** : les lumières (J6), les modèles et leurs matériaux (J7), les animations (J10). Les commandes de l'inspecteur (J5) aussi : montrer, cacher, choisir une animation. D'ici là, une entité montre une des formes de base.
 
@@ -73,7 +75,7 @@ Les deux premiers concernent les morceaux 1 et 2, le troisième le morceau 3, le
 
 ## À décider, et quand
 
-Rien ne bloque J2 ni J3. Chaque question attend son jalon.
+Chaque question attend son jalon.
 
 | Avant | Question | Ancien moteur | Mon conseil |
 | --- | --- | --- | --- |
