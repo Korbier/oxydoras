@@ -2,7 +2,7 @@
 name = "oxydoras-core"
 version = "0.1.0"
 edition = "2024"
-description = "Le moteur, bâti sur toolkit : fenêtre, boucle de jeu, entrées, états et caméra pour l'instant, puis scène et ressources"
+description = "Le moteur, bâti sur toolkit : fenêtre, boucle de jeu, entrées, états, caméra et formes de base pour l'instant, puis scène et ressources"
 publish = false
 
 [dependencies]
