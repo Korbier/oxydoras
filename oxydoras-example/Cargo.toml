@@ -6,6 +6,8 @@ description = "Les exemples du moteur : un par fonctionnalité, du plus simple a
 publish = false
 
 [dependencies]
+bevy_ecs.workspace = true
+bytemuck = { version = "1", features = ["derive"] }
 oxydoras-core = { path = "../oxydoras-core" }
 oxydoras-vulkan = { path = "../oxydoras-vulkan" }
 

@@ -44,7 +44,7 @@ impl Renderer for ClearRenderer {
 #[test]
 fn draws_frames_and_follows_the_window() -> Result<(), CoreError> {
     let Some(context) = create_context()? else { return Ok(()) };
-    let view = SceneView { cameras: Cameras::new(camera()) };
+    let view = SceneView { cameras: Cameras::new(camera()), ..Default::default() };
     let frames = Rc::new(RefCell::new(Vec::new()));
     let renderer = ClearRenderer { frames: frames.clone() };
     let mut presenter = Presenter::new(

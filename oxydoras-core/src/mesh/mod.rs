@@ -1,11 +1,13 @@
 //! La forme des objets : des sommets, et des triangles qui les relient.
 //!
 //! Les formes de base sont déjà écrites : [`Mesh::triangle`], [`Mesh::square`], [`Mesh::cube`] et [`Mesh::sphere`]. Elles tiennent toutes
-//! dans un cube d'un mètre de côté, centré sur l'origine : une matrice les place et leur donne leur taille.
+//! dans un cube d'un mètre de côté, centré sur l'origine : une matrice les place et leur donne leur taille. [`Shape`] en désigne une.
 //!
 //! Rien ici ne touche au GPU : c'est le `Renderer` qui copie le mesh dans ses buffers.
 
 mod shapes;
+
+pub use shapes::Shape;
 
 use bytemuck::{Pod, Zeroable};
 use glam::{Vec2, Vec3};

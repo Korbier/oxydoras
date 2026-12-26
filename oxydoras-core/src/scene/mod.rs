@@ -7,6 +7,7 @@
 //! **Les entités** viennent de `bevy_ecs`, que le jeu utilise directement. Il l'ajoute à ses dépendances avec `bevy_ecs.workspace = true`,
 //! pour avoir la même version que le moteur. `#[derive(Component)]` ne marche pas sans cela.
 
+mod appearance;
 mod camera;
 mod cameras;
 mod free_camera_controller;
@@ -15,16 +16,17 @@ mod projection;
 mod scene_view;
 mod transform;
 
+pub use appearance::{Appearance, Hidden};
 pub use camera::Camera;
 pub use cameras::{CameraId, Cameras};
 pub use free_camera_controller::FreeCameraController;
 pub use hierarchy::WorldTransforms;
 pub use projection::Projection;
-pub use scene_view::SceneView;
+pub use scene_view::{ObjectView, SceneView};
 pub use transform::{PreviousTransform, RenderMatrix, Transform};
 
 use std::time::Duration;
-use bevy_ecs::prelude::{ChildOf, Children, Entity, IntoScheduleConfigs, Or, QueryState, Resource, Schedule, With, Without, World};
+use bevy_ecs::prelude::{ChildOf, Children, Entity, Has, IntoScheduleConfigs, Or, QueryState, Resource, Schedule, With, Without, World};
 use bevy_ecs::schedule::{LogLevel, ScheduleBuildSettings};
 use bevy_ecs::system::ScheduleSystem;
 use glam::Mat4;
@@ -35,14 +37,16 @@ pub struct SimulationStep(pub Duration);
 
 /// Les entités du jeu, et les systèmes qui les font avancer.
 ///
-/// Une entité n'est qu'un numéro. Ce qu'elle est vient de ses composants : un [`Transform`] lui donne une place, `ChildOf` un parent. Un
-/// système est une fonction, appelée à chaque pas de simulation, qui demande les composants dont elle a besoin.
+/// Une entité n'est qu'un numéro. Ce qu'elle est vient de ses composants : un [`Transform`] lui donne une place, une [`Appearance`] une
+/// forme et une couleur, `ChildOf` un parent. Un système est une fonction, appelée à chaque pas de simulation, qui demande les composants dont
+/// elle a besoin.
 ///
 /// ```
 /// use std::time::Duration;
 /// use bevy_ecs::prelude::*;
 /// use oxydoras_core::glam::{Quat, Vec3};
-/// use oxydoras_core::scene::{Scene, SimulationStep, Transform};
+/// use oxydoras_core::mesh::Shape;
+/// use oxydoras_core::scene::{Appearance, Scene, SceneView, SimulationStep, Transform};
 ///
 /// /// En radians par seconde.
 /// #[derive(Component)]
@@ -58,11 +62,14 @@ pub struct SimulationStep(pub Duration);
 /// scene.add_systems(spin);
 ///
 /// // La tourelle tourne sur le mech, et le suit partout.
-/// let mech = scene.world_mut().spawn(Transform::from_translation(Vec3::X)).id();
-/// scene.world_mut().spawn((Transform::from_translation(Vec3::Y), Spin(1.0), ChildOf(mech)));
+/// let cube = Appearance::new(Shape::Cube, Vec3::ONE);
+/// let mech = scene.world_mut().spawn((Transform::from_translation(Vec3::X), cube)).id();
+/// scene.world_mut().spawn((Transform::from_translation(Vec3::Y), cube, Spin(1.0), ChildOf(mech)));
 ///
 /// scene.update(Duration::from_millis(16)); // dans `GameState::update`
-/// scene.interpolate(0.5); // dans `GameState::build_view`
+/// let mut view = SceneView::default(); // reçue par `GameState::build_view`, avec l'interpolation
+/// scene.build_view(0.5, &mut view);
+/// assert_eq!(view.objects.len(), 2);
 ///
 /// scene.world_mut().despawn(mech); // la tourelle part avec lui
 /// ```
@@ -78,13 +85,20 @@ pub struct Scene {
     roots: QueryState<Entity, RootFilter>,
     nodes: QueryState<Node>,
 
-    /// Ce qu'il reste à parcourir dans `interpolate`. Vide entre deux appels, mais garde sa mémoire.
-    stack: Vec<(Entity, Mat4)>,
+    /// Ce qu'il reste à parcourir dans `build_view`. Vide entre deux appels, mais garde sa mémoire.
+    stack: Vec<Pending>,
 }
 
 /// Le haut de chaque hiérarchie. Il peut n'être qu'un groupe, sans `Transform`.
 type RootFilter = (Without<ChildOf>, Or<(With<Transform>, With<Children>)>);
-type Node = (Option<(&'static Transform, &'static PreviousTransform, &'static mut RenderMatrix)>, Option<&'static Children>);
+type Node = (Option<(&'static Transform, &'static PreviousTransform, &'static mut RenderMatrix)>, Option<&'static Appearance>, Has<Hidden>, Option<&'static Children>);
+
+/// Une entité à parcourir, avec ce qu'elle tient de son parent.
+struct Pending {
+    entity: Entity,
+    world_from_parent: Mat4,
+    hidden: bool,
+}
 
 impl Default for Scene {
     fn default() -> Self {
@@ -131,26 +145,31 @@ impl Scene {
         self.systems.run(&mut self.world);
     }
 
-    /// Calcule la [`RenderMatrix`] de chaque entité, une fois par frame. `interpolation` est celui de
-    /// [`GameState::build_view`](crate::game_state::GameState::build_view).
-    pub fn interpolate(&mut self, interpolation: f32) {
+    /// Ajoute à la vue ce qu'il y a à dessiner, et calcule la [`RenderMatrix`] de chaque entité. À appeler une fois par frame, dans
+    /// [`GameState::build_view`](crate::game_state::GameState::build_view), qui donne les deux paramètres. Les caméras restent au jeu.
+    pub fn build_view(&mut self, interpolation: f32, view: &mut SceneView) {
         self.world.flush();
-        self.stack.extend(self.roots.iter(&self.world).map(|root| (root, Mat4::IDENTITY)));
+        self.stack.extend(self.roots.iter(&self.world).map(|entity| Pending { entity, world_from_parent: Mat4::IDENTITY, hidden: false }));
 
         // Du parent vers les enfants. Chacun est interpolé par rapport à son parent : une lune reste ainsi sur son orbite entre deux pas, au
         // lieu de couper tout droit.
         let mut nodes = self.nodes.query_mut(&mut self.world);
-        while let Some((entity, world_from_parent)) = self.stack.pop() {
-            let Ok((place, children)) = nodes.get_mut(entity) else { continue };
-            let world_from_entity = match place {
-                Some((transform, previous, mut matrix)) => {
-                    let displayed = previous.0.unwrap_or(*transform).interpolate(transform, interpolation);
-                    matrix.0 = world_from_parent * displayed.matrix();
-                    matrix.0
-                }
-                None => world_from_parent,
-            };
-            self.stack.extend(children.into_iter().flatten().map(|child| (*child, world_from_entity)));
+        while let Some(Pending { entity, world_from_parent, hidden }) = self.stack.pop() {
+            let Ok((place, appearance, hidden_itself, children)) = nodes.get_mut(entity) else { continue };
+            let hidden = hidden || hidden_itself;
+
+            let mut world_from_entity = world_from_parent;
+            if let Some((transform, previous, mut matrix)) = place {
+                let displayed = previous.0.unwrap_or(*transform).interpolate(transform, interpolation);
+                world_from_entity *= displayed.matrix();
+                matrix.0 = world_from_entity;
+            }
+            if let Some(&Appearance { shape, color }) = appearance
+                && !hidden
+            {
+                view.objects.push(ObjectView { world_from_object: world_from_entity, shape, color });
+            }
+            self.stack.extend(children.into_iter().flatten().map(|&entity| Pending { entity, world_from_parent: world_from_entity, hidden }));
         }
     }
 

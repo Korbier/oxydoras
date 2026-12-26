@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use bevy_ecs::prelude::*;
 use oxydoras_core::glam::{Mat4, Quat, Vec3};
-use oxydoras_core::scene::{PreviousTransform, RenderMatrix, Scene, SimulationStep, Transform, WorldTransforms};
+use oxydoras_core::scene::{PreviousTransform, RenderMatrix, Scene, SceneView, SimulationStep, Transform, WorldTransforms};
 
 const STEP: Duration = Duration::from_millis(500);
 
@@ -59,11 +59,11 @@ fn a_child_follows_its_parent() {
     let turret = scene.world_mut().spawn((at(0.0, 2.0, 0.0), Spin(FRAC_PI_2 * 2.0), ChildOf(mech))).id();
     let cannon = scene.world_mut().spawn((at(0.0, 0.0, -1.0), ChildOf(turret))).id();
 
-    scene.interpolate(1.0);
+    scene.build_view(1.0, &mut SceneView::default());
     assert_near(drawn_at(&scene, cannon), Vec3::new(10.0, 2.0, -1.0));
 
     scene.update(STEP);
-    scene.interpolate(1.0);
+    scene.build_view(1.0, &mut SceneView::default());
     assert_near(drawn_at(&scene, turret), Vec3::new(11.0, 2.0, 0.0));
     assert_near(drawn_at(&scene, cannon), Vec3::new(10.0, 2.0, 0.0)); // tourné vers la gauche, donc vers -X
 }
@@ -78,7 +78,7 @@ fn between_two_steps_a_child_stays_on_its_orbit() {
     scene.update(STEP);
 
     // À mi-chemin d'un quart de tour, la lune est à 45°, toujours à un mètre. En ligne droite, elle passerait à 0,7 mètre.
-    scene.interpolate(0.5);
+    scene.build_view(0.5, &mut SceneView::default());
     assert_near(drawn_at(&scene, moon), Vec3::new(FRAC_1_SQRT_2, 0.0, -FRAC_1_SQRT_2));
 
     // La simulation, elle, ne connaît que la fin du pas.
@@ -91,7 +91,7 @@ fn a_parent_without_transform_only_groups_its_children() {
     let group = scene.world_mut().spawn_empty().id();
     let child = scene.world_mut().spawn((at(1.0, 2.0, 3.0), ChildOf(group))).id();
 
-    scene.interpolate(1.0);
+    scene.build_view(1.0, &mut SceneView::default());
     assert_near(drawn_at(&scene, child), Vec3::new(1.0, 2.0, 3.0));
     assert_eq!(scene.world_from_entity(group), None);
 }
@@ -111,7 +111,7 @@ fn despawning_a_parent_despawns_its_children() {
 fn a_new_or_teleported_entity_does_not_slide() {
     let mut scene = Scene::new();
     let entity = scene.world_mut().spawn(at(5.0, 0.0, 0.0)).id();
-    scene.interpolate(0.0);
+    scene.build_view(0.0, &mut SceneView::default());
     assert_near(drawn_at(&scene, entity), Vec3::X * 5.0);
 
     fn teleport(mut entities: Query<(&mut Transform, &mut PreviousTransform)>) {
@@ -122,7 +122,7 @@ fn a_new_or_teleported_entity_does_not_slide() {
     }
     scene.add_systems(teleport);
     scene.update(STEP);
-    scene.interpolate(0.0);
+    scene.build_view(0.0, &mut SceneView::default());
     assert_near(drawn_at(&scene, entity), Vec3::X * 100.0);
 }
 
@@ -153,7 +153,7 @@ fn changing_parent_does_not_slide() {
             scene.add_systems(grab);
         }
         scene.update(STEP);
-        scene.interpolate(0.0);
+        scene.build_view(0.0, &mut SceneView::default());
         assert_near(drawn_at(&scene, object), expected);
     }
 }
@@ -195,7 +195,7 @@ fn an_entity_cannot_be_its_own_ancestor() {
     world.entity_mut(grandparent).insert(ChildOf(child));
     assert!(world.get::<ChildOf>(grandparent).is_none());
 
-    scene.interpolate(1.0);
+    scene.build_view(1.0, &mut SceneView::default());
     assert_near(drawn_at(&scene, child), Vec3::X * 3.0);
 
     // Plusieurs liens d'un seul coup, dont deux qui se mordent la queue : il ne reste pas de boucle.

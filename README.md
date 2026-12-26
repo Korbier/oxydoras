@@ -39,10 +39,10 @@ cargo test --workspace
 
 Les tests demandent aussi les validation layers, fournies par le [SDK Vulkan](https://vulkan.lunarg.com/). Leur [mode d'emploi](oxydoras-vulkan/tests/README.md) détaille l'installation, y compris sans GPU.
 
-Sous Windows, cet exemple affiche un triangle dans une fenêtre. Les autres sont dans [`oxydoras-example`](oxydoras-example/README.md) :
+Sous Windows, cet exemple affiche un petit système solaire dans une fenêtre. Les autres sont dans [`oxydoras-example`](oxydoras-example/README.md) :
 
 ```sh
-cargo run -p oxydoras-example --example 003_cubes
+cargo run -p oxydoras-example --example 004_solar_system
 ```
 
 ## Avant de proposer une modification

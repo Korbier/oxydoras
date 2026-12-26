@@ -42,7 +42,7 @@ Trois morceaux, chacun dans sa PR, avec ses tests.
 | Morceau | Ce qu'on ajoute | Repris de l'ancien moteur | Ce qui change |
 | --- | --- | --- | --- |
 | **1. Entités et hiérarchie** (fait) | `Scene`, `Transform`, le lien `ChildOf` de bevy_ecs, `WorldTransforms` | `Scene`, `TransformComponent` et son interpolation | Une entité peut avoir un parent et le suit. Le moteur retient lui-même la place précédente. Le jeu ajoute ses systèmes à la scène |
-| **2. Des entités à l'écran** | La liste des objets dans `SceneView`, un composant pour cacher une entité et ses enfants, et l'exemple `004` : un système solaire | `ModelObject`, `VisibilityComponent` | Pas d'`Entity` dans la vue. Une entité cachée n'y est pas |
+| **2. Des entités à l'écran** (fait) | `Appearance`, une forme et une couleur ; la liste des objets dans `SceneView` ; `Hidden`, qui cache une entité et ses enfants ; l'exemple `004_solar_system` | `ModelObject`, `VisibilityComponent` | Pas d'`Entity` dans la vue. Une entité cachée n'y est pas |
 | **3. Fichier de scène** | Lire une scène en TOML, parents compris | `SceneFile`, `SceneLoader` | Une entité peut citer son parent. Un nom inconnu est une erreur claire |
 
 Les morceaux 1 et 3 se testent sans GPU. L'exemple du morceau 2 a besoin de Windows.

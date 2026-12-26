@@ -1215,6 +1215,8 @@ dependencies = [
 name = "oxydoras-example"
 version = "0.1.0"
 dependencies = [
+ "bevy_ecs",
+ "bytemuck",
  "oxydoras-core",
  "oxydoras-vulkan",
  "tracing-subscriber",
