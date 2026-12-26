@@ -1,5 +1,5 @@
-use glam::{Mat4, Vec3};
-use crate::asset::Handle;
+use glam::Mat4;
+use crate::asset::{Handle, Material};
 use crate::mesh::Mesh;
 use crate::scene::Cameras;
 
@@ -22,7 +22,5 @@ pub struct ObjectView {
     /// Du repère du mesh vers le monde.
     pub world_from_object: Mat4,
     pub mesh: Handle<Mesh>,
-
-    /// Rouge, vert, bleu, de 0 à 1.
-    pub color: Vec3,
+    pub material: Handle<Material>,
 }

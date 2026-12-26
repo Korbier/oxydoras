@@ -1,7 +1,6 @@
 use bevy_ecs::prelude::Component;
-use glam::Vec3;
 
-use crate::asset::Handle;
+use crate::asset::{Handle, Material};
 use crate::mesh::Mesh;
 use crate::scene::Transform;
 
@@ -12,13 +11,13 @@ pub struct Appearance {
     /// Donné par [`Meshes`](crate::asset::Meshes).
     pub mesh: Handle<Mesh>,
 
-    /// Rouge, vert, bleu, de 0 à 1.
-    pub color: Vec3,
+    /// Donné par [`Materials`](crate::asset::Materials). Le changer là-bas change toutes les entités qui le portent.
+    pub material: Handle<Material>,
 }
 
 impl Appearance {
-    pub fn new(mesh: Handle<Mesh>, color: Vec3) -> Self {
-        Self { mesh, color }
+    pub fn new(mesh: Handle<Mesh>, material: Handle<Material>) -> Self {
+        Self { mesh, material }
     }
 }
 

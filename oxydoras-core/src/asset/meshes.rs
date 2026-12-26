@@ -11,17 +11,15 @@ use crate::mesh::{Mesh, Shape};
 /// ```
 /// use oxydoras_core::asset::Meshes;
 /// use oxydoras_core::error::CoreError;
-/// use oxydoras_core::glam::Vec3;
 /// use oxydoras_core::mesh::{Mesh, Shape};
-/// use oxydoras_core::scene::Appearance;
 ///
 /// # fn main() -> Result<(), CoreError> {
 /// // `updates` est pour le `Renderer`, qui le donne à `GpuMeshes`.
 /// let (meshes, updates) = Meshes::new();
 ///
-/// let cube = Appearance::new(meshes.shape(Shape::Cube), Vec3::X);
+/// let cube = meshes.shape(Shape::Cube);
 /// let mountain = Mesh::sphere(64); // ou des sommets calculés par le jeu
-/// let mountain = Appearance::new(meshes.add(mountain)?, Vec3::Y);
+/// let mountain = meshes.add(mountain)?;
 /// # Ok(())
 /// # }
 /// ```

@@ -7,7 +7,7 @@ use std::path::Path;
 use bevy_ecs::prelude::{ChildOf, Entity, Name, World};
 use glam::{EulerRot, Quat, Vec3};
 use serde::Deserialize;
-use crate::asset::Meshes;
+use crate::asset::Assets;
 use crate::error::CoreError;
 use crate::mesh::Shape;
 use crate::scene::{Appearance, Camera, Hidden, Projection, Transform};
@@ -49,12 +49,12 @@ use crate::scene::{Appearance, Camera, Hidden, Projection, Transform};
 /// Dans `[camera]`, `vertical_fov` (en degrés), `near` et `far` règlent la [`Projection`].
 ///
 /// ```no_run
-/// use oxydoras_core::asset::Meshes;
+/// use oxydoras_core::asset::Assets;
 /// use oxydoras_core::error::CoreError;
 /// use oxydoras_core::scene::{Scene, SceneFile};
 ///
-/// fn load_level(scene: &mut Scene, meshes: &Meshes) -> Result<(), CoreError> {
-///     let level = SceneFile::load("level.toml")?.spawn(scene.world_mut(), meshes);
+/// fn load_level(scene: &mut Scene, assets: &Assets) -> Result<(), CoreError> {
+///     let level = SceneFile::load("level.toml")?.spawn(scene.world_mut(), assets);
 ///
 ///     // Le fichier dit où sont les choses. Le jeu leur ajoute ses propres composants, comme ceux que lisent ses systèmes.
 ///     let turret = level.entity("turret")?;
@@ -95,8 +95,8 @@ impl SceneFile {
         self.camera
     }
 
-    /// Crée les entités. Un même fichier peut servir plusieurs fois : chaque appel crée les siennes.
-    pub fn spawn(&self, world: &mut World, meshes: &Meshes) -> SpawnedScene {
+    /// Crée les entités. Celles de même couleur partagent un matériau. Un même fichier peut servir plusieurs fois : chaque appel crée les siennes.
+    pub fn spawn(&self, world: &mut World, assets: &Assets) -> SpawnedScene {
         let root = world.spawn(Name::new("scene")).id();
         // D'abord toutes les entités : un parent peut venir après son enfant.
         let entities: Vec<_> = self.entities.iter().map(|_| world.spawn_empty().id()).collect();
@@ -107,7 +107,7 @@ impl SceneFile {
             let mut entity = world.entity_mut(entity);
             entity.insert((description.transform, ChildOf(parent)));
             if let Some((shape, color)) = description.shape {
-                entity.insert(Appearance::new(meshes.shape(shape), color));
+                entity.insert(Appearance::new(assets.meshes.shape(shape), assets.materials.color(color)));
             }
             if description.hidden {
                 entity.insert(Hidden);

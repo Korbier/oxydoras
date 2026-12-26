@@ -17,7 +17,7 @@ use std::time::Duration;
 
 use bevy_ecs::prelude::*;
 use oxydoras_core::application::Application;
-use oxydoras_core::asset::Meshes;
+use oxydoras_core::asset::Assets;
 use oxydoras_core::config::{EngineConfig, WindowConfig};
 use oxydoras_core::error::{CoreError, ErrorReport, GameError};
 use oxydoras_core::game_state::{FrameContext, GameState, GameStateCommands};
@@ -41,27 +41,27 @@ fn spin(step: Res<SimulationStep>, mut spinning: Query<(&Spin, &mut Transform)>)
 
 struct Level {
     scene: Scene,
-    meshes: Meshes,
+    assets: Assets,
     spawned: SpawnedScene,
     cameras: Cameras,
     controller: FreeCameraController,
 }
 
 impl Level {
-    fn new(meshes: Meshes) -> Result<Self, CoreError> {
+    fn new(assets: Assets) -> Result<Self, CoreError> {
         let mut scene = Scene::new();
         scene.add_systems(spin);
 
         let file = SceneFile::load(LEVEL)?;
-        let spawned = spawn(&file, &mut scene, &meshes)?;
+        let spawned = spawn(&file, &mut scene, &assets)?;
         let cameras = Cameras::new(file.camera().unwrap_or_default());
         let controller = FreeCameraController::new(cameras.main_id());
-        Ok(Self { scene, meshes, spawned, cameras, controller })
+        Ok(Self { scene, assets, spawned, cameras, controller })
     }
 
     /// La caméra reste où le joueur l'a mise.
     fn reload(&mut self) -> Result<(), CoreError> {
-        let spawned = spawn(&SceneFile::load(LEVEL)?, &mut self.scene, &self.meshes)?;
+        let spawned = spawn(&SceneFile::load(LEVEL)?, &mut self.scene, &self.assets)?;
         // L'ancien niveau ne part que si le nouveau est prêt.
         let old = std::mem::replace(&mut self.spawned, spawned);
         self.scene.world_mut().despawn(old.root());
@@ -70,9 +70,9 @@ impl Level {
 }
 
 /// Crée les entités du fichier, puis ajoute à certaines le composant du jeu qui les fait tourner.
-fn spawn(file: &SceneFile, scene: &mut Scene, meshes: &Meshes) -> Result<SpawnedScene, CoreError> {
+fn spawn(file: &SceneFile, scene: &mut Scene, assets: &Assets) -> Result<SpawnedScene, CoreError> {
     let world = scene.world_mut();
-    let spawned = file.spawn(world, meshes);
+    let spawned = file.spawn(world, assets);
     for (name, speed) in [("patrol", 0.5), ("turret", -1.2)] {
         match spawned.entity(name) {
             Ok(entity) => _ = world.entity_mut(entity).insert(Spin(speed)),
@@ -120,7 +120,7 @@ fn main() -> Result<(), ErrorReport> {
         window: WindowConfig { title: "Oxydoras : scène dans un fichier".to_string(), width: 1280, height: 720, ..Default::default() },
         ..Default::default()
     };
-    let (meshes, updates) = Meshes::new();
-    Application::new(config, Box::new(Level::new(meshes)?), |context| Ok(Box::new(ObjectsRenderer::new(context, updates)?))).run()?;
+    let (assets, updates) = Assets::new();
+    Application::new(config, Box::new(Level::new(assets)?), |context| Ok(Box::new(ObjectsRenderer::new(context, updates)?))).run()?;
     Ok(())
 }

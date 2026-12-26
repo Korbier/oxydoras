@@ -47,7 +47,7 @@ pub struct SimulationStep(pub Duration);
 /// use std::time::Duration;
 /// use bevy_ecs::prelude::*;
 /// use oxydoras_core::glam::{Quat, Vec3};
-/// use oxydoras_core::asset::Meshes;
+/// use oxydoras_core::asset::Assets;
 /// use oxydoras_core::mesh::Shape;
 /// use oxydoras_core::scene::{Appearance, Scene, SceneView, SimulationStep, Transform};
 ///
@@ -65,8 +65,8 @@ pub struct SimulationStep(pub Duration);
 /// scene.add_systems(spin);
 ///
 /// // La tourelle tourne sur le mech, et le suit partout.
-/// let (meshes, _updates) = Meshes::new(); // `_updates` va au `Renderer`
-/// let cube = Appearance::new(meshes.shape(Shape::Cube), Vec3::ONE);
+/// let (assets, _updates) = Assets::new(); // `_updates` va au `Renderer`
+/// let cube = Appearance::new(assets.meshes.shape(Shape::Cube), assets.materials.color(Vec3::ONE));
 /// let mech = scene.world_mut().spawn((Transform::from_translation(Vec3::X), cube)).id();
 /// scene.world_mut().spawn((Transform::from_translation(Vec3::Y), cube, Spin(1.0), ChildOf(mech)));
 ///
@@ -170,10 +170,10 @@ impl Scene {
                 world_from_entity *= displayed.matrix();
                 matrix.0 = world_from_entity;
             }
-            if let Some(&Appearance { mesh, color }) = appearance
+            if let Some(&Appearance { mesh, material }) = appearance
                 && !hidden
             {
-                view.objects.push(ObjectView { world_from_object: world_from_entity, mesh, color });
+                view.objects.push(ObjectView { world_from_object: world_from_entity, mesh, material });
             }
             self.stack.extend(children.into_iter().flatten().map(|&entity| Pending { entity, world_from_parent: world_from_entity, hidden }));
         }

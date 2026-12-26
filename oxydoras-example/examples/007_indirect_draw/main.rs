@@ -20,7 +20,7 @@ use std::f32::consts::TAU;
 use std::time::{Duration, Instant};
 
 use oxydoras_core::application::Application;
-use oxydoras_core::asset::Meshes;
+use oxydoras_core::asset::Assets;
 use oxydoras_core::config::{EngineConfig, RendererConfig, WindowConfig};
 use oxydoras_core::error::{CoreError, ErrorReport, GameError};
 use oxydoras_core::game_state::{FrameContext, GameState, GameStateCommands};
@@ -42,20 +42,20 @@ struct Ring {
 }
 
 impl Ring {
-    fn new(meshes: &Meshes) -> Result<Self, CoreError> {
+    fn new(assets: &Assets) -> Result<Self, CoreError> {
         let mut scene = Scene::new();
         let world = scene.world_mut();
-        world.spawn((Appearance::new(meshes.shape(Shape::Sphere), Vec3::new(0.8, 0.5, 0.2)), Transform::default().with_scale(Vec3::splat(12.0))));
+        world.spawn((Appearance::new(assets.meshes.shape(Shape::Sphere), assets.materials.color(Vec3::new(0.8, 0.5, 0.2))), Transform::default().with_scale(Vec3::splat(12.0))));
         for index in 0..ROCKS {
             let random = |salt| random(index * 8 + salt);
             // Chacun a son propre mesh : c'est là que le dessin indirect aide. Avec le même mesh pour tous, un seul appel direct suffirait.
-            let mesh = meshes.add(rock(index))?;
-            let color = Vec3::new(0.35, 0.3, 0.27) * (0.6 + random(0));
+            let mesh = assets.meshes.add(rock(index))?;
+            let material = assets.materials.color(Vec3::new(0.35, 0.3, 0.27) * (0.6 + random(0)));
 
             let distance = 12.0 + 14.0 * random(1);
             let direction = Quat::from_rotation_y(random(2) * TAU) * Vec3::X;
             let transform = Transform::from_translation(direction * distance + Vec3::Y * (random(3) - 0.5)).with_scale(Vec3::splat(0.15 + 0.5 * random(4)));
-            world.spawn((Appearance::new(mesh, color), transform));
+            world.spawn((Appearance::new(mesh, material), transform));
         }
 
         let mut camera = Camera::new(Vec3::new(0.0, 12.0, 32.0));
@@ -140,7 +140,7 @@ fn main() -> Result<(), ErrorReport> {
         // Sans attendre l'écran, pour voir le vrai temps d'une image.
         renderer: RendererConfig { enable_indirect_draw, enable_vsync: false, ..Default::default() },
     };
-    let (meshes, updates) = Meshes::new();
-    Application::new(config, Box::new(Ring::new(&meshes)?), |context| Ok(Box::new(ObjectsRenderer::new(context, updates)?))).run()?;
+    let (assets, updates) = Assets::new();
+    Application::new(config, Box::new(Ring::new(&assets)?), |context| Ok(Box::new(ObjectsRenderer::new(context, updates)?))).run()?;
     Ok(())
 }

@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use oxydoras_core::asset::{MeshUpdates, Meshes};
+use oxydoras_core::asset::{AssetUpdates, Assets};
 use oxydoras_core::error::{CoreError, GameError};
 use oxydoras_core::render::{Presenter, PresenterDescription, RenderContext, RenderFrame, Renderer};
 use oxydoras_core::scene::{ObjectView, SceneView};
@@ -68,8 +68,8 @@ impl Picture {
 pub fn draw_picture<R: Renderer + 'static>(
     device: DeviceDescription,
     (width, height): (u32, u32),
-    create: impl FnOnce(&RenderContext, MeshUpdates, Picture) -> Result<R, GameError> + 'static,
-    play: impl FnOnce(&Meshes, &mut dyn FnMut(&[ObjectView]) -> Result<(), CoreError>) -> Result<(), CoreError>,
+    create: impl FnOnce(&RenderContext, AssetUpdates, Picture) -> Result<R, GameError> + 'static,
+    play: impl FnOnce(&Assets, &mut dyn FnMut(&[ObjectView]) -> Result<(), CoreError>) -> Result<(), CoreError>,
 ) -> Result<Option<Vec<[u8; 4]>>, CoreError> {
     let Some(context) = create_context_with(device)? else { return Ok(None) };
     let instance = context.instance().raw().handle();
@@ -78,14 +78,14 @@ pub fn draw_picture<R: Renderer + 'static>(
     let result = Rc::new(result);
     let destination = result.clone();
 
-    let (meshes, updates) = Meshes::new();
+    let (assets, updates) = Assets::new();
     let description = PresenterDescription { width, height, vsync: true, frames_in_flight: 2 };
     let create = move |context: &RenderContext| -> Result<Box<dyn Renderer>, GameError> {
         let picture = Picture::new(context, instance, VkExtent2D::new(width, height), destination)?;
         Ok(Box::new(create(context, updates, picture)?))
     };
     let mut presenter = Presenter::new(context, &description, Box::new(create))?;
-    play(&meshes, &mut |objects| presenter.draw(width, height, &SceneView { objects: objects.to_vec(), ..Default::default() }))?;
+    play(&assets, &mut |objects| presenter.draw(width, height, &SceneView { objects: objects.to_vec(), ..Default::default() }))?;
     drop(presenter); // attend le GPU
     assert_no_validation_message();
     Ok(Some(result.read()?.as_chunks::<4>().0.to_vec()))
