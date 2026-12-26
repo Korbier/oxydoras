@@ -87,6 +87,8 @@ impl FrameArena {
 - Le descriptor set de la frame pointe dans ce buffer avec `DescriptorResource::Buffer { buffer, offset, size }`. Les positions changent à chaque frame : le relier après la fence, quand le GPU ne lit plus ce set.
 - `write_at` renvoie déjà `VkError::BufferWriteOutOfBounds` si le buffer est plein. La réponse : en créer un deux fois plus grand à la frame suivante, et confier l'ancien à la file de destruction.
 
+**Fait autrement dans core.** [`FrameArena`](../../oxydoras-core/src/render/frame_arena.rs) crée le grand buffer tout de suite, sans perdre la frame, et garde le petit jusqu'à ce que le GPU ait fini : la file de destruction n'est pas nécessaire ici.
+
 `bytemuck::Pod` ajoute une garantie que `Buffer::write` n'a pas : un type avec des octets de remplissage, donc décalé par rapport au shader, est refusé à la compilation.
 
 ## La destruction différée

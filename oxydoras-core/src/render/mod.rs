@@ -3,8 +3,10 @@
 //! Le jeu fournit un [`Renderer`]. Le [`Presenter`] s'occupe du reste : demander une image de la fenêtre, envoyer les commandes au
 //! GPU, présenter l'image et suivre les changements de taille.
 
+mod frame_arena;
 mod presenter;
 
+pub use frame_arena::{FrameArena, FrameSlice};
 pub use presenter::{Presenter, PresenterDescription};
 
 use oxydoras_vulkan::toolkit::command::command_buffer::CommandBuffer;
@@ -34,7 +36,8 @@ pub struct RenderContext<'a> {
     /// Le format des images de la fenêtre, à donner aux pipelines qui dessinent dedans.
     pub format: VkFormat,
 
-    /// Ce que le CPU modifie à chaque frame doit exister en autant d'exemplaires : le GPU lit encore les précédents.
+    /// Ce que le CPU modifie à chaque frame, comme un descriptor set, doit exister en autant d'exemplaires : le GPU lit encore les
+    /// précédents. Pour des données, [`FrameArena`] s'en occupe.
     pub frames_in_flight: usize,
 }
 
@@ -52,6 +55,9 @@ pub struct RenderFrame<'a> {
 
     /// La taille de l'image. Elle change avec la fenêtre.
     pub size: VkExtent2D,
+
+    /// Où écrire ce que le GPU lira pendant cette frame seulement : caméra, position des objets...
+    pub arena: FrameArena<'a>,
 
     /// Quel exemplaire utiliser, de 0 à `frames_in_flight - 1`. Le GPU a fini de s'en servir.
     pub index: usize,

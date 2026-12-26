@@ -63,12 +63,13 @@ impl Buffer {
         self.mapped = false;
     }
 
-    pub fn write<T: Copy>(&mut self, slice: &[T]) -> Result<(), VkError> {
+    /// Le GPU ne doit pas être en train de lire ce qui est remplacé.
+    pub fn write<T: Copy>(&self, slice: &[T]) -> Result<(), VkError> {
         self.write_at(0, slice)
     }
 
     /// `offset` est en octets.
-    pub fn write_at<T: Copy>(&mut self, offset: VkDeviceSize, data: &[T]) -> Result<(), VkError> {
+    pub fn write_at<T: Copy>(&self, offset: VkDeviceSize, data: &[T]) -> Result<(), VkError> {
         if !self.mapped {
             return Err(VkError::BufferNotMapped);
         }
@@ -80,7 +81,8 @@ impl Buffer {
         }
 
         // SAFETY: `map` a rendu accessibles `size` octets à partir de `self.data`, et le test ci-dessus garantit que
-        // la copie n'en sort pas. Copier des octets n'exige aucun alignement.
+        // la copie n'en sort pas. Copier des octets n'exige aucun alignement. Aucune référence Rust ne désigne cette mémoire, d'où
+        // `&self` : `read` en rend une copie, et un `Buffer` ne se partage pas entre threads.
         unsafe { ptr::copy_nonoverlapping(data.as_ptr().cast::<u8>(), self.data.cast::<u8>().add(offset as usize), write_size) };
 
         Ok(())
