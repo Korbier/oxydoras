@@ -10,6 +10,7 @@ use oxydoras_vulkan::toolkit::sync::semaphore::Semaphore;
 use oxydoras_vulkan::toolkit::vk::{VkCommandBufferLevel, VkImageLayout, VkPipelineStageFlags};
 use tracing::error;
 use crate::error::CoreError;
+use crate::render::frame_arena::{FrameArena, FrameStorage};
 use crate::render::{CreateRenderer, RenderContext, RenderFrame, Renderer};
 use crate::scene::SceneView;
 
@@ -91,7 +92,7 @@ impl Presenter {
 
         // 1. Attendre que le GPU ait fini la dernière frame qui utilisait ces objets.
         self.wait_for_next_frame()?;
-        let frame = &self.frames[self.next_frame];
+        let frame = &mut self.frames[self.next_frame];
 
         // 2. Demander une image. Sans image, il n'y a rien à envoyer au GPU.
         let Some(image_index) = self.swap_chain.acquire(&frame.acquired)? else {
@@ -101,8 +102,16 @@ impl Presenter {
         let image = self.swap_chain.image(image_index);
 
         // 3. Laisser le jeu dessiner.
+        frame.storage.reset();
         frame.commands.begin()?;
-        self.renderer.render(&RenderFrame { view, commands: &frame.commands, image, size: self.swap_chain.extent2d(), index: self.next_frame })?;
+        self.renderer.render(&RenderFrame {
+            view,
+            commands: &frame.commands,
+            image,
+            size: self.swap_chain.extent2d(),
+            arena: FrameArena { device, storage: &frame.storage },
+            index: self.next_frame,
+        })?;
         frame.commands.transition_image_layout(image, VkImageLayout::VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
         frame.commands.end()?;
 
@@ -137,6 +146,8 @@ impl Drop for Presenter {
 /// Ce que le CPU réutilise d'une frame à l'autre, une fois que le GPU a fini.
 struct Frame {
     commands: CommandBuffer,
+    /// Ce que le jeu envoie au GPU pendant cette frame.
+    storage: FrameStorage,
     /// Signalé quand l'image acquise est libre.
     acquired: Semaphore,
     /// Signalée quand le GPU a fini la frame. Déjà signalée à la création : la première attente ne bloque pas.
@@ -147,6 +158,7 @@ impl Frame {
     fn new(device: &Device, command_pool: &CommandPool) -> Result<Self, VkError> {
         Ok(Self {
             commands: command_pool.allocate_command_buffer(VkCommandBufferLevel::VK_COMMAND_BUFFER_LEVEL_PRIMARY)?,
+            storage: FrameStorage::new(device)?,
             acquired: Semaphore::new(device)?,
             finished: Fence::new(device, &FenceDescription { signaled: true })?,
         })
