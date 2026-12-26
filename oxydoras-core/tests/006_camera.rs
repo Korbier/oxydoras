@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use oxydoras_core::glam::{Vec2, Vec3};
 use oxydoras_core::input::{ElementState, Input, InputView, KeyCode, MouseButton};
-use oxydoras_core::scene::{Camera, FreeCamera, Projection};
+use oxydoras_core::scene::{Camera, Cameras, FreeCameraController, Projection};
 
 const ASPECT_RATIO: f32 = 2.0;
 const SECOND: Duration = Duration::from_secs(1);
@@ -74,11 +74,11 @@ fn hold(keys: &[KeyCode]) -> InputView {
 
 #[test]
 fn moves_with_the_keyboard() {
-    let controller = FreeCamera { speed: 2.0, ..Default::default() };
     let moved = |keys: &[KeyCode], elapsed: Duration| {
-        let mut camera = Camera::default();
-        controller.update(&mut camera, &hold(keys), elapsed);
-        camera.position
+        let mut cameras = Cameras::default();
+        let controller = FreeCameraController { speed: 2.0, ..FreeCameraController::new(cameras.main_id()) };
+        controller.update(&mut cameras, &hold(keys), elapsed);
+        cameras.main().position
     };
 
     // Sans rotation, devant est vers -Z.
@@ -97,22 +97,22 @@ fn moves_with_the_keyboard() {
 
 #[test]
 fn turns_with_the_mouse() {
-    let turned = |controller: FreeCamera, button: MouseButton, x: f64, y: f64| {
+    let turned = |invert_y: bool, button: MouseButton, x: f64, y: f64| {
         let mut input = Input::default();
         input.mouse_button_event(button, ElementState::Pressed);
         input.mouse_moved(x, y);
-        let mut camera = Camera::default();
-        controller.update(&mut camera, &input.take_view(), SECOND);
-        camera.forward()
+        let mut cameras = Cameras::default();
+        let controller = FreeCameraController { sensitivity: 0.01, invert_y, ..FreeCameraController::new(cameras.main_id()) };
+        controller.update(&mut cameras, &input.take_view(), SECOND);
+        cameras.main().forward()
     };
-    let controller = FreeCamera { sensitivity: 0.01, ..Default::default() };
     let quarter_turn = 100.0 * std::f64::consts::FRAC_PI_2;
 
-    assert_near(turned(controller, MouseButton::Right, quarter_turn, 0.0), Vec3::X);
+    assert_near(turned(false, MouseButton::Right, quarter_turn, 0.0), Vec3::X);
     // Vers le bas de l'écran, y est positif.
-    assert_near(turned(controller, MouseButton::Right, 0.0, quarter_turn), Vec3::NEG_Y);
-    assert_near(turned(FreeCamera { invert_y: true, ..controller }, MouseButton::Right, 0.0, quarter_turn), Vec3::Y);
+    assert_near(turned(false, MouseButton::Right, 0.0, quarter_turn), Vec3::NEG_Y);
+    assert_near(turned(true, MouseButton::Right, 0.0, quarter_turn), Vec3::Y);
 
     // Sans le bouton droit, la souris sert à autre chose.
-    assert_near(turned(controller, MouseButton::Left, quarter_turn, quarter_turn), Vec3::NEG_Z);
+    assert_near(turned(false, MouseButton::Left, quarter_turn, quarter_turn), Vec3::NEG_Z);
 }

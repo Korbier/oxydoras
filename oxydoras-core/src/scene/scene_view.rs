@@ -1,4 +1,4 @@
-use crate::scene::Camera;
+use crate::scene::Cameras;
 
 /// Une photo de la scène : tout ce que le [`Renderer`](crate::render::Renderer) sait du jeu pour dessiner une frame.
 ///
@@ -6,5 +6,6 @@ use crate::scene::Camera;
 /// lien vers le jeu : le rendu ne dépend pas de la façon dont le jeu range ses objets.
 #[derive(Debug, Clone, Default)]
 pub struct SceneView {
-    pub camera: Camera,
+    /// D'où la scène est vue. Un `Renderer` simple ne dessine que pour [`Cameras::main`].
+    pub cameras: Cameras,
 }

@@ -8,7 +8,7 @@ Ce qu'on fait ensuite, dans l'ordre, et ce qu'on reprend de l'ancien moteur (bra
 
 Le jalon J1 est fini : erreurs, configuration, entrées, horloge à pas fixe, pile d'états, fenêtre, boucle et présentation, avec l'exemple `002_triangle_core`.
 
-De J2, la caméra et la vue de scène sont faites : un `GameState` remplit une `SceneView`, que le `Renderer` reçoit avec chaque frame. Restent les données par frame et la profondeur.
+De J2, la caméra et la vue de scène sont faites : un `GameState` remplit une `SceneView`, que le `Renderer` reçoit avec chaque frame. La scène peut avoir plusieurs caméras, dont une principale. Restent les données par frame et la profondeur.
 
 ## J2 : un monde en 3D
 
@@ -16,10 +16,10 @@ Quatre morceaux, chacun dans sa PR, avec ses tests.
 
 | Morceau | Ce qu'on ajoute | Repris de l'ancien moteur | Ce qui change |
 | --- | --- | --- | --- |
-| **1. Caméra** (fait) | `Camera`, `Projection` et une caméra libre au clavier et à la souris | `camera.rs`, `projection.rs`, `fps_camera_controller.rs` | Position et angles, au lieu de `eye` et `center`. La taille de la fenêtre ne passe plus par l'état |
+| **1. Caméra** (fait) | `Camera`, `Projection`, `Cameras` et une caméra libre au clavier et à la souris | `camera.rs`, `projection.rs`, `fps_camera_controller.rs` | Position et angles, au lieu de `eye` et `center`. La taille de la fenêtre ne passe plus par l'état |
 | **2. Vue de scène** (fait) | `GameState::build_view`, `blocks_render_below`, et la vue transmise au `Renderer` | `build_views`, `SceneView` | Seulement la caméra pour commencer. Pas d'`Entity` dedans : le rendu ne connaît pas l'ECS |
 | **3. Données par frame** | `FrameArena` : un buffer par frame en vol, rempli à la suite | `FrameInFlightManager`, `WorldUniform` | Un seul buffer, au lieu d'un par sorte de donnée |
-| **4. Profondeur** | L'image de profondeur, recréée avec la fenêtre, et l'exemple `003` : des cubes et une caméra libre | `PASS_RESOURCE_DEPTH`, `resize` | Tenue par le moteur, sans attendre le render graph |
+| **4. Profondeur** | L'image de profondeur, recréée avec la fenêtre, l'exemple `003` : des cubes et une caméra libre, et la place de chaque caméra à l'écran | `PASS_RESOURCE_DEPTH`, `resize` | Tenue par le moteur, sans attendre le render graph |
 
 Les morceaux 1 et 2 se testent sans GPU, les 3 et 4 avec lavapipe.
 
