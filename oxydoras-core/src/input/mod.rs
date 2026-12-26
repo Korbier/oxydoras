@@ -60,6 +60,9 @@ impl Input {
                 if let PhysicalKey::Code(key) = event.physical_key {
                     self.key_event(key, event.state);
                 }
+                if let (true, Some(text)) = (event.state.is_pressed(), &event.text) {
+                    self.text_typed(text);
+                }
             }
             WindowEvent::MouseInput { button, state, .. } => self.mouse_button_event(*button, *state),
             WindowEvent::MouseWheel { delta, .. } => match delta {
@@ -83,6 +86,11 @@ impl Input {
     /// Le système répète l'appui d'une touche tenue : seul le premier compte.
     pub fn key_event(&mut self, key: KeyCode, state: ElementState) {
         self.view.keys.set(key as usize, state);
+    }
+
+    /// Effacer, Entrée ou Ctrl+C donnent aussi un caractère, invisible : il est ignoré, car ce sont des touches.
+    pub fn text_typed(&mut self, text: &str) {
+        self.view.text.extend(text.chars().filter(|character| !character.is_control()));
     }
 
     pub fn mouse_button_event(&mut self, button: MouseButton, state: ElementState) {

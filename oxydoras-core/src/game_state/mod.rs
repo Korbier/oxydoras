@@ -48,7 +48,7 @@ use crate::input::InputView;
 use crate::scene::SceneView;
 
 /// Ce qu'un état sait de la frame en cours.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct FrameContext {
     /// Le numéro de la frame, à partir de 0.
     pub index: u64,
@@ -60,6 +60,15 @@ pub struct FrameContext {
     pub elapsed: Duration,
 
     pub input: InputView,
+
+    /// L'échelle de l'écran, réglée dans Windows : 1,5 pour 150 %. Pour agrandir une interface, pas la scène.
+    pub scale_factor: f32,
+}
+
+impl Default for FrameContext {
+    fn default() -> Self {
+        Self { index: 0, elapsed: Duration::ZERO, input: InputView::default(), scale_factor: 1.0 }
+    }
 }
 
 /// Une situation du jeu, avec ses propres règles. Toutes les fonctions sont facultatives.

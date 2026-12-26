@@ -17,6 +17,7 @@ use crate::frame_clock::FrameClock;
 use crate::game_state::{FrameContext, GameState, GameStateManager};
 use crate::input::Input;
 use crate::render::{CreateRenderer, Presenter, PresenterDescription};
+use crate::scene::SceneView;
 
 /// Ce qui existe quand la fenêtre est ouverte.
 ///
@@ -76,7 +77,13 @@ impl Engine {
 
         // La simulation limite elle-même son retard. Ce qui avance à chaque image doit suivre la même règle.
         let visible_elapsed = elapsed.min(self.clock.max_elapsed());
-        self.states.input(&FrameContext { index: self.frame_index, elapsed: visible_elapsed, input: self.input.take_view() })?;
+        let frame = FrameContext {
+            index: self.frame_index,
+            elapsed: visible_elapsed,
+            input: self.input.take_view(),
+            scale_factor: self.window.scale_factor() as f32,
+        };
+        self.states.input(&frame)?;
         for _ in 0..self.clock.advance(elapsed) {
             self.states.update(self.clock.step())?;
         }
@@ -84,7 +91,7 @@ impl Engine {
             return Ok(false);
         }
 
-        let view = self.states.build_view(self.clock.interpolation())?;
+        let view = SceneView { frame, ..self.states.build_view(self.clock.interpolation())? };
         self.presenter.draw(size.width, size.height, &view)?;
         self.frame_index += 1;
 
