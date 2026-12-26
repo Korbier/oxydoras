@@ -40,7 +40,7 @@ use crate::render::graph::images::Images;
 /// }
 /// ```
 pub trait Pass<S = ()> {
-    /// Pour les messages d'erreur.
+    /// Pour les mesures de temps, les messages d'erreur, et pour couper la passe en cours de jeu.
     fn name(&self) -> &str;
 
     /// Les images que ses shaders lisent. Une passe précédente les a écrites.

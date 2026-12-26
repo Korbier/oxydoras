@@ -6,6 +6,7 @@ use crate::error::{CoreError, GameError};
 use crate::render::graph::gpu_timers::GpuTimers;
 use crate::render::graph::images::Images;
 use crate::render::graph::{GraphImage, Pass, PassFrame};
+use crate::render::passes::FullScreenPass;
 use crate::render::{RenderContext, RenderFrame};
 
 /// Les passes d'un [`Renderer`](crate::render::Renderer), dans l'ordre où elles s'exécutent, et les images qu'elles se transmettent.
@@ -57,6 +58,7 @@ pub struct RenderGraph<S = ()> {
     /// Les images qu'une passe écrit déjà.
     written: Vec<GraphImage>,
     gpu_timers: GpuTimers,
+    frames_in_flight: usize,
 }
 
 /// Une passe, et ce qu'elle a déclaré quand elle a été ajoutée.
@@ -67,6 +69,8 @@ struct PlannedPass<S> {
     reads: Vec<GraphImage>,
     colors: Vec<Write>,
     depth: Option<Write>,
+    /// Ce qui la remplace quand elle est coupée. Créé la première fois.
+    copy: Option<FullScreenPass>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -78,7 +82,13 @@ struct Write {
 
 impl<S> RenderGraph<S> {
     pub fn new(context: &RenderContext) -> Self {
-        Self { images: Images::new(context), passes: Vec::new(), written: Vec::new(), gpu_timers: GpuTimers::new(context) }
+        Self {
+            images: Images::new(context),
+            passes: Vec::new(),
+            written: Vec::new(),
+            gpu_timers: GpuTimers::new(context),
+            frames_in_flight: context.frames_in_flight,
+        }
     }
 
     /// L'image de la fenêtre. Au moins une passe doit l'écrire.
@@ -137,12 +147,37 @@ impl<S> RenderGraph<S> {
         let writes = writes.iter().map(|&image| Write { image, is_first: !self.written.contains(&image) });
         let (depth, colors): (Vec<_>, Vec<_>) = writes.partition(|write| write.image.is_depth());
         self.written.extend(colors.iter().chain(&depth).filter(|write| write.is_first).map(|write| write.image));
-        self.passes.push(PlannedPass { timer: format!("rendu::{}", pass.name()), pass: Box::new(pass), reads, colors, depth: depth.first().copied() });
+        self.passes.push(PlannedPass {
+            timer: format!("rendu::{}", pass.name()),
+            pass: Box::new(pass),
+            reads,
+            colors,
+            depth: depth.first().copied(),
+            copy: None,
+        });
         Ok(())
+    }
+
+    /// Les noms des passes ajoutées jusqu'ici, dans l'ordre et sans doublon. À donner à [`passes_window`](crate::gui::passes_window).
+    ///
+    /// Demandés avant d'ajouter l'interface, ils ne la contiennent pas : elle ne pourra pas se couper elle-même.
+    pub fn pass_names(&self) -> Vec<String> {
+        let mut names = Vec::new();
+        for planned in &self.passes {
+            let name = planned.pass.name();
+            if !names.iter().any(|other| other == name) {
+                names.push(name.to_string());
+            }
+        }
+        names
     }
 
     /// Enregistre toutes les passes, dans l'ordre, et mesure le temps de chacune : voir [`stats`](crate::stats). Sur le GPU, une mesure ne compte pas
     /// les copies demandées dans [`Pass::prepare`].
+    ///
+    /// Une passe citée dans [`SceneView::disabled_passes`](crate::scene::SceneView::disabled_passes) est coupée, et les suivantes marchent toujours :
+    /// - si elle transforme une image en une autre, comme un effet, la première couleur qu'elle lit est recopiée telle quelle ;
+    /// - sinon, elle ne dessine rien. Si elle était la première à écrire une image, il n'y reste que la couleur de fond.
     ///
     /// Avant, mettre à jour ce que `shared` contient, comme [`GpuMeshes`](crate::render::GpuMeshes) : les passes ne peuvent que le lire.
     pub fn execute(&mut self, frame: &RenderFrame, shared: &S) -> Result<(), GameError> {
@@ -150,7 +185,8 @@ impl<S> RenderGraph<S> {
             return Err(CoreError::RenderGraphInvalid { reason: "aucune passe n'écrit dans la fenêtre".to_string() }.into());
         }
         self.images.prepare(frame)?;
-        for planned in &mut self.passes {
+        let is_enabled = |planned: &PlannedPass<S>| !frame.view.disabled_passes.contains(planned.pass.name());
+        for planned in self.passes.iter_mut().filter(|planned| is_enabled(planned)) {
             let _timer = frame.stats.scoped_timer(&planned.timer);
             planned.pass.prepare(frame, shared)?;
         }
@@ -160,10 +196,26 @@ impl<S> RenderGraph<S> {
         for (planned, time) in self.passes.iter().zip(gpu_times) {
             frame.stats.record_gpu(planned.pass.name(), time);
         }
+        let context = RenderContext {
+            device: frame.staging.device,
+            format: self.images.window().format(),
+            depth_format: self.images.depth().format(),
+            frames_in_flight: self.frames_in_flight,
+        };
         for planned in &mut self.passes {
             let _timer = frame.stats.scoped_timer(&planned.timer);
+            let is_enabled = is_enabled(planned);
+            if !is_enabled {
+                planned.prepare_copy(&context)?;
+            }
+            // Même coupée : une image effacée ici doit l'être quand même.
             planned.begin(frame, &self.images)?;
-            planned.pass.record(&PassFrame { frame, images: &self.images, reads: &planned.reads }, shared)?;
+            let pass_frame = PassFrame { frame, images: &self.images, reads: &planned.reads };
+            if is_enabled {
+                planned.pass.record(&pass_frame, shared)?;
+            } else if let Some(copy) = &mut planned.copy {
+                copy.record(&pass_frame, shared)?;
+            }
             frame.commands.end_rendering();
             self.gpu_timers.end_pass(frame)?;
         }
@@ -179,6 +231,16 @@ impl<S> RenderGraph<S> {
 }
 
 impl<S> PlannedPass<S> {
+    /// Crée la copie qui remplace la passe, si elle transforme une image en une autre.
+    fn prepare_copy(&mut self, context: &RenderContext) -> Result<(), VkError> {
+        // Une passe qui dessine par-dessus une autre n'a rien à recopier : ce qui est dessous reste.
+        let source = self.reads.iter().find(|image| !image.is_depth());
+        if let (None, Some(&source), &[Write { image: target, is_first: true }], None) = (&self.copy, source, &self.colors[..], self.depth) {
+            self.copy = Some(FullScreenPass::copy(context, source, target)?);
+        }
+        Ok(())
+    }
+
     /// Attend les passes précédentes, puis commence à dessiner.
     fn begin(&self, frame: &RenderFrame, images: &Images) -> Result<(), VkError> {
         let commands = frame.commands;

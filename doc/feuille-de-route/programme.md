@@ -14,7 +14,7 @@ J2 : un `GameState` remplit une `SceneView`, que le `Renderer` reçoit avec chaq
 
 J3 : les entités du jeu sont dans une `Scene`, avec bevy_ecs. Elles peuvent avoir un parent et le suivre, et se décrire dans un fichier TOML. Les exemples `004_solar_system` et `005_scene_file` le montrent.
 
-J4, des objets, est fini : voir [plus bas](#j4--des-objets-fait). J9, [plusieurs passes](#j9--plusieurs-passes-fait), a été avancé et il est fini aussi. La suite est J5, [le tableau de bord](#j5--un-tableau-de-bord-en-cours).
+J4, des objets, est fini : voir [plus bas](#j4--des-objets-fait). J9, [plusieurs passes](#j9--plusieurs-passes-fait), a été avancé et il est fini aussi. J5, [le tableau de bord](#j5--un-tableau-de-bord-fait), est fini lui aussi. La suite est J6, la lumière.
 
 ## J2 : un monde en 3D (fait)
 
@@ -102,14 +102,14 @@ Avancé avant J5 par Stéphane le 26 décembre 2026 : imgui devient une passe de
 
 **La courbe du tone mapping.** Décidé par Stéphane le 26 décembre 2026 : core propose les trois, Reinhard, ACES et Neutral, et chaque jeu choisit. Le choix et l'exposition sont dans la `SceneView`, pour que le jeu puisse les changer en cours de partie. Neutral sert quand le jeu ne choisit rien.
 
-## J5 : un tableau de bord (en cours)
+## J5 : un tableau de bord (fait)
 
 | Morceau | Ce qu'on ajoute | Repris de l'ancien moteur | Ce qui change |
 | --- | --- | --- | --- |
 | **1. L'interface** (fait) | `GuiPass`, `SceneView::frame`, le texte tapé dans `InputView`, et l'exemple `012_debug_gui` | `ImguiPass`, qui reçoit les panneaux et ne voit que la vue ; les commandes | Les commandes passent par un canal créé par le jeu, au lieu d'`execute_commands` |
 | **2. Les mesures de temps** (fait) | `StatService`, `Stats`, le temps de chaque passe sur le GPU, `stats_window`, et l'exemple `013_stats` | `stat_service` et ses `scoped_timer`, le panneau des temps | Le temps du GPU, la pire image de la seconde. Une somme par mesure, au lieu de 60 secondes d'historique relues à chaque image |
 | **3. L'inspecteur de scène** (fait) | `SceneInspector`, `SceneView::entities`, `SceneEdit`, et l'exemple `014_scene_inspector` | `SceneInspectorBuilder`, ses cases pour cacher et sa liste de matériaux | Un arbre au lieu de tableaux. La place, la rotation et la taille se modifient aussi. La scène n'est décrite que si l'inspecteur est ouvert |
-| **4. Couper une passe** | Choisir les passes du render graph en cours de jeu | Rien | |
+| **4. Couper une passe** (fait) | `SceneView::disabled_passes`, `passes_window`, et l'exemple `015_pass_switches` | Rien | |
 
 **La bibliothèque.** Décidé par Stéphane le 26 décembre 2026 : `dear-imgui-rs`, un Dear ImGui récent avec des panneaux ancrables. Sa version est fixée dans `oxydoras-core/Cargo.toml`.
 
@@ -123,12 +123,14 @@ Avancé avant J5 par Stéphane le 26 décembre 2026 : imgui devient une passe de
 
 **Ce que montre l'inspecteur.** Décidé par Stéphane le 26 décembre 2026 : l'arbre des entités, avec les composants du moteur. Ceux du jeu n'y sont pas, mais pourront s'ajouter. Le panneau renvoie un `SceneEdit`, que le jeu met dans son propre enum et donne à `Scene::apply` : le canal reste celui du jeu.
 
+**Couper une passe.** Le graphe n'est pas reconstruit. À la place d'un effet coupé, il recopie l'image que l'effet devait lire : les passes suivantes, dont les pipelines attendent un format précis, ne voient pas la différence. Une passe qui ne transforme pas une image ne dessine rien. L'état choisit les passes, par leur nom, et la vue les donne au graphe, comme pour le tone mapping.
+
 ## Ensuite
 
 | Jalon | Ce que l'ancien moteur apporte | Ce qui est à écrire ou à revoir |
 | --- | --- | --- |
 | **J9. Plusieurs passes** (fait) | Render graph, barrières calculées | HDR et tone mapping |
-| **J5. Un tableau de bord** (en cours) | Passe imgui, inspecteurs, mesures de temps | La capture des entrées, le texte tapé, le coût des statistiques |
+| **J5. Un tableau de bord** (fait) | Passe imgui, inspecteurs, mesures de temps | La capture des entrées, le texte tapé, le coût des statistiques |
 | **J6. La lumière** | Blinn-Phong, trois sortes de lumières, normal maps | Peu de chose |
 | **J7. De vrais modèles** | Lecture glTF, mipmaps sur le CPU | Les `.glb` et les images embarquées |
 | **J8. Sans accroc** | Thread de chargement, file d'envoi | Un budget en octets, au lieu d'un nombre de demandes |
