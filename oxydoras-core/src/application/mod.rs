@@ -37,6 +37,7 @@ use crate::config::EngineConfig;
 use crate::error::{CoreError, GameError, keep_first};
 use crate::game_state::GameState;
 use crate::render::{CreateRenderer, RenderContext, Renderer};
+use crate::stats::StatService;
 
 /// Un jeu prêt à démarrer.
 ///
@@ -46,6 +47,7 @@ pub struct Application {
     config: EngineConfig,
     /// Ce que le jeu fournit, jusqu'au démarrage du moteur.
     game: Option<(Box<dyn GameState>, CreateRenderer)>,
+    stats: StatService,
     /// La fenêtre, jusqu'à ce que le moteur la prenne.
     window: Option<Window>,
     /// Créé dès que la fenêtre est visible.
@@ -60,7 +62,19 @@ impl Application {
     where
         F: FnOnce(&RenderContext) -> Result<Box<dyn Renderer>, GameError> + 'static,
     {
-        Self { config, game: Some((initial_state, Box::new(create_renderer))), window: None, engine: None, error: None }
+        Self {
+            config,
+            game: Some((initial_state, Box::new(create_renderer))),
+            stats: StatService::default(),
+            window: None,
+            engine: None,
+            error: None,
+        }
+    }
+
+    /// Pour un jeu qui ajoute ses propres mesures de temps : il garde une copie du même service. Voir [`stats`](crate::stats).
+    pub fn with_stat_service(self, stats: StatService) -> Self {
+        Self { stats, ..self }
     }
 
     /// Ouvre la fenêtre et fait tourner le jeu, jusqu'à ce qu'elle soit fermée ou que la pile d'états soit vide.
@@ -81,7 +95,7 @@ impl Application {
     fn start_when_visible(&mut self, event_loop: &ActiveEventLoop) {
         let Some(window) = self.window.take_if(|window| !is_minimized(window)) else { return };
         let Some((initial_state, create_renderer)) = self.game.take() else { return };
-        match Engine::new(window, &self.config, initial_state, create_renderer) {
+        match Engine::new(window, &self.config, initial_state, create_renderer, self.stats.clone()) {
             Ok(engine) => self.engine = Some(engine),
             Err(error) => self.stop(event_loop, error),
         }

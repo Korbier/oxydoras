@@ -72,7 +72,7 @@ Relevé dans le code de `main`. Rien ne bloque avant J4 : ces ajouts se font au 
 
 | Ajout | Où | Pour | Quand |
 | --- | --- | --- | --- |
-| Wrapper pour les *query pools* (le binding a déjà les fonctions) | wrappers, toolkit | Mesurer le temps du GPU : [fiche 15](15-ensuite.md) | J5 |
+| `TimestampPool`, pour les *query pools* (**fait**) | wrappers, toolkit | Mesurer le temps du GPU : [fiche 15](15-ensuite.md) | J5 |
 | `vkCmdBeginDebugUtilsLabelEXT`, `vkSetDebugUtilsObjectNameEXT` | binding, toolkit | Lire une capture RenderDoc, situer une erreur de validation | J5 |
 | `texture_compression_bc` dans `DeviceDescription` | toolkit | Textures BC7 : [fiche 08](08-streaming.md) | après J8 |
 | `vkGetPhysicalDeviceFormatProperties` | binding, `PhysicalDevice` | Savoir si un format convient à un usage | Quand on voudra un format HDR plus léger |

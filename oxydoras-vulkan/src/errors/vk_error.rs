@@ -54,6 +54,9 @@ pub enum VkError {
     SwapChainNoSuitableSurfaceFormat,
     SwapChainZeroExtent,
     SwapChainAlreadyReplaced,
+
+    TimestampsNotSupported,
+    TimestampPoolFull { capacity: u32 },
 }
 
 impl Display for VkError {
@@ -94,6 +97,8 @@ impl Display for VkError {
             VkError::SwapChainNoSuitableSurfaceFormat => write!(f, "[SwapChain] aucun format de la surface ne convient"),
             VkError::SwapChainZeroExtent => write!(f, "[SwapChain] la surface est vide, la fenêtre est sans doute réduite"),
             VkError::SwapChainAlreadyReplaced => write!(f, "[SwapChain] l'ancien swapchain a déjà été remplacé"),
+            VkError::TimestampsNotSupported => write!(f, "[TimestampPool] la queue graphique de ce GPU ne sait pas mesurer le temps"),
+            VkError::TimestampPoolFull { capacity } => write!(f, "[TimestampPool] plus de place : les {capacity} timestamps sont déjà demandés"),
         }
     }
 }

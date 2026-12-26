@@ -15,6 +15,7 @@ use crate::error::CoreError;
 use crate::render::frame_storage::FrameStorage;
 use crate::render::{CreateRenderer, FrameArena, RenderContext, RenderFrame, Renderer, Staging};
 use crate::scene::SceneView;
+use crate::stats::StatService;
 
 /// Un nombre de 32 bits par pixel, sans stencil. Tous les GPU de PC le proposent.
 const DEPTH_FORMAT: VkFormat = VkFormat::VK_FORMAT_D32_SFLOAT;
@@ -47,6 +48,7 @@ pub struct Presenter {
     /// Le swapchain ne convient plus à la fenêtre : le recréer avant de dessiner.
     needs_recreation: bool,
 
+    stats: StatService,
     context: Context,
 }
 
@@ -69,7 +71,22 @@ impl Presenter {
 
         let renderer = create_renderer(&RenderContext { device, format: swap_chain.format(), depth_format: DEPTH_FORMAT, frames_in_flight: frames.len() })?;
 
-        Ok(Self { renderer, frames, next_frame: 0, swap_chain, depth, needs_recreation: false, context })
+        Ok(Self {
+            renderer,
+            frames,
+            next_frame: 0,
+            swap_chain,
+            depth,
+            needs_recreation: false,
+            stats: StatService::default(),
+            context,
+        })
+    }
+
+    /// Le service qui recevra les mesures de temps. Sans lui, elles sont perdues.
+    pub fn with_stat_service(mut self, stats: StatService) -> Self {
+        self.stats = stats;
+        self
     }
 
     /// Le prochain dessin adaptera le swapchain. Windows envoie beaucoup de changements de taille d'affilée : rien n'est recréé ici.
@@ -107,7 +124,10 @@ impl Presenter {
         let frame = &mut self.frames[self.next_frame];
 
         // 2. Demander une image. Sans image, il n'y a rien à envoyer au GPU.
-        let Some(image_index) = self.swap_chain.acquire(&frame.acquired)? else {
+        let timer = self.stats.scoped_timer("rendu::attente de l'écran");
+        let acquired = self.swap_chain.acquire(&frame.acquired)?;
+        drop(timer);
+        let Some(image_index) = acquired else {
             self.needs_recreation = true;
             return Ok(());
         };
@@ -125,12 +145,15 @@ impl Presenter {
             size: self.swap_chain.extent2d(),
             arena: FrameArena { device, storage: &frame.arena },
             staging: Staging { device, storage: &frame.staging },
+            stats: &self.stats,
             index: self.next_frame,
         })?;
         frame.commands.transition_image_layout(image, VkImageLayout::VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
         frame.commands.end()?;
 
-        // 4. Envoyer. L'image n'est libre qu'une fois `acquired` signalé : le GPU l'attend avant d'écrire les couleurs. La fence n'est
+        // 4. Envoyer. Le pilote peut attendre ici, plutôt qu'à l'étape 2.
+        let _timer = self.stats.scoped_timer("rendu::envoi et présentation");
+        // L'image n'est libre qu'une fois `acquired` signalé : le GPU l'attend avant d'écrire les couleurs. La fence n'est
         // remise à zéro qu'ici : plus tôt, une erreur la laisserait sans personne pour la signaler.
         frame.finished.reset()?;
         let submission = SubmitDescription {

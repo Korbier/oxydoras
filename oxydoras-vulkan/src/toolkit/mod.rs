@@ -31,7 +31,7 @@
 //!    [`Semaphore`](sync::semaphore::Semaphore) fait attendre un envoi par un autre.
 //!
 //! L'exemple `001_triangle_toolkit` d'`oxydoras-example` les enchaîne dans un petit programme. Les tests `014` à `019`, puis `022`
-//! à `031`, montrent chaque étape séparément.
+//! à `032`, montrent chaque étape séparément.
 //!
 //! # Durée de vie
 //!
@@ -56,4 +56,5 @@ pub mod memory;
 pub mod pipeline;
 pub mod swap_chain;
 pub mod sync;
+pub mod timestamp_pool;
 pub mod vk;

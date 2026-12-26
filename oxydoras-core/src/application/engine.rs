@@ -18,6 +18,14 @@ use crate::game_state::{FrameContext, GameState, GameStateManager};
 use crate::input::Input;
 use crate::render::{CreateRenderer, Presenter, PresenterDescription};
 use crate::scene::SceneView;
+use crate::stats::StatService;
+
+/// Les étapes d'une frame, dans [`stats`](crate::stats).
+const INPUT: &str = "entrées";
+const SIMULATION: &str = "simulation";
+const VIEW: &str = "vue";
+const RENDER: &str = "rendu";
+const GPU_WAIT: &str = "attente du GPU";
 
 /// Ce qui existe quand la fenêtre est ouverte.
 ///
@@ -28,6 +36,7 @@ pub(super) struct Engine {
 
     pub(super) input: Input,
     states: GameStateManager,
+    stats: StatService,
     clock: FrameClock,
 
     frame_index: u64,
@@ -37,7 +46,7 @@ pub(super) struct Engine {
 
 impl Engine {
     /// La fenêtre ne doit pas être réduite : Vulkan refuse de préparer des images sans surface.
-    pub(super) fn new(window: Window, config: &EngineConfig, initial_state: Box<dyn GameState>, create_renderer: CreateRenderer) -> Result<Self, CoreError> {
+    pub(super) fn new(window: Window, config: &EngineConfig, initial_state: Box<dyn GameState>, create_renderer: CreateRenderer, stats: StatService) -> Result<Self, CoreError> {
         let context = create_context(&window, config)?;
 
         let size = window.inner_size();
@@ -47,7 +56,11 @@ impl Engine {
             vsync: config.renderer.enable_vsync,
             frames_in_flight: config.renderer.frames_in_flight,
         };
-        let presenter = Presenter::new(context, &description, create_renderer)?;
+        let presenter = Presenter::new(context, &description, create_renderer)?.with_stat_service(stats.clone());
+        // L'ordre d'affichage : la première frame n'a pas de simulation, qui arriverait sinon après les autres.
+        for step in [INPUT, SIMULATION, VIEW, RENDER, GPU_WAIT] {
+            stats.record_cpu(step, Duration::ZERO);
+        }
         let states = GameStateManager::new(initial_state)?;
         window.request_redraw();
 
@@ -56,6 +69,7 @@ impl Engine {
             window,
             input: Input::default(),
             states,
+            stats,
             clock: FrameClock::default(),
             frame_index: 0,
             last_frame: None,
@@ -72,7 +86,14 @@ impl Engine {
         }
 
         let now = Instant::now();
-        let elapsed = self.last_frame.map_or(Duration::ZERO, |last_frame| now - last_frame);
+        let elapsed = match self.last_frame {
+            Some(last_frame) => {
+                // Les mesures en cours sont celles de la frame précédente, qui a duré jusqu'à maintenant.
+                self.stats.end_frame(now - last_frame);
+                now - last_frame
+            }
+            None => Duration::ZERO,
+        };
         self.last_frame = Some(now);
 
         // La simulation limite elle-même son retard. Ce qui avance à chaque image doit suivre la même règle.
@@ -82,21 +103,33 @@ impl Engine {
             elapsed: visible_elapsed,
             input: self.input.take_view(),
             scale_factor: self.window.scale_factor() as f32,
+            stats: self.stats.latest(),
         };
-        self.states.input(&frame)?;
+        {
+            let _timer = self.stats.scoped_timer(INPUT);
+            self.states.input(&frame)?;
+        }
         for _ in 0..self.clock.advance(elapsed) {
+            let _timer = self.stats.scoped_timer(SIMULATION);
             self.states.update(self.clock.step())?;
         }
         if !self.states.is_running() {
             return Ok(false);
         }
 
-        let view = SceneView { frame, ..self.states.build_view(self.clock.interpolation())? };
-        self.presenter.draw(size.width, size.height, &view)?;
+        let view = {
+            let _timer = self.stats.scoped_timer(VIEW);
+            SceneView { frame, ..self.states.build_view(self.clock.interpolation())? }
+        };
+        {
+            let _timer = self.stats.scoped_timer(RENDER);
+            self.presenter.draw(size.width, size.height, &view)?;
+        }
         self.frame_index += 1;
 
         // Attendre le GPU maintenant, et non au début de la frame suivante : winit transmet les événements entre les deux, et le jeu
         // lira donc les plus récents.
+        let _timer = self.stats.scoped_timer(GPU_WAIT);
         self.presenter.wait_for_next_frame()?;
         self.window.request_redraw();
         Ok(true)

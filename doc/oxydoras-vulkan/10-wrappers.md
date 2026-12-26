@@ -37,6 +37,7 @@ Il ne fait aucun choix : tous les réglages viennent de sa description. C'est la
 | `RawCommandBuffer` | `VkCommandBuffer` | `allocate_command_buffer` du pool | Rend sa place au pool | `CommandBuffer` |
 | `RawFence` | `VkFence` | `new(&device, …)` | La détruit | `Fence` |
 | `RawSemaphore` | `VkSemaphore` | `new(&device)` | Le détruit | `Semaphore` |
+| `RawQueryPool` | `VkQueryPool` | `new(&device, nombre)` | Le détruit | `TimestampPool` |
 | `RawShaderModule` | `VkShaderModule` | `new(&device, …)`, avec du SPIR-V | Le détruit | `ShaderModule` |
 | `RawPipelineLayout` | `VkPipelineLayout` | `new(&device, …)` | Le détruit | `PipelineLayout` |
 | `RawPipeline` | `VkPipeline` | `new(&device, &layout, …)` | Le détruit | `Pipeline` |

@@ -64,8 +64,10 @@
 //! canal, avec `ui.io().want_capture_mouse()` et `want_capture_keyboard()` : voir l'exemple `012_debug_gui` d'`oxydoras-example`.
 
 mod gui_input;
+mod stats_window;
 
 pub(crate) use gui_input::send_input;
+pub use stats_window::stats_window;
 
 /// Tout Dear ImGui : les options des fenêtres, les tableaux, les couleurs... Le jeu a ainsi la même version que le moteur.
 pub use dear_imgui_rs as imgui;

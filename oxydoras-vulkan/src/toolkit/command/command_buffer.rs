@@ -8,6 +8,7 @@ use crate::binding::vk_vulkan_1_0::vk_flags::{VkAccessFlags, VkCommandBufferRese
 use crate::binding::vk_vulkan_1_0::vk_handle::VkHandle;
 use crate::binding::vk_vulkan_1_0::vk_image_memory_barrier::VkImageMemoryBarrier;
 use crate::binding::vk_vulkan_1_0::vk_types::{VkBufferCopy, VkBufferImageCopy, VkDeviceSize, VkExtent2D, VkOffset2D, VkRect2D, VkViewport};
+use crate::binding::vk_vulkan_1_3::vk_flags::VkPipelineStageFlags2;
 use crate::binding::vk_vulkan_1_3::vk_rendering_attachment_info::VkRenderingAttachmentInfo;
 use crate::binding::vk_vulkan_1_3::vk_rendering_info::VkRenderingInfo;
 use crate::errors::vk_error::VkError;
@@ -19,6 +20,7 @@ use crate::toolkit::image::Image;
 use crate::toolkit::image::image_resource::ImageResource;
 use crate::toolkit::pipeline::Pipeline;
 use crate::toolkit::pipeline::pipeline_layout::PipelineLayout;
+use crate::toolkit::timestamp_pool::TimestampPool;
 use crate::wrappers::RawCommandBuffer;
 
 /// Enregistre des commandes pour le GPU, une méthode par commande. Fourni par `CommandPool::allocate_command_buffer`.
@@ -271,6 +273,28 @@ impl CommandBuffer {
         // SAFETY: voir `CommandBuffer`.
         unsafe { self.vulkan().v1_0().vk_cmd_pipeline_barrier(&self.handle(), src_stage, dst_stage, VkDependencyFlags::empty(), &[], &[], &[barrier]) };
         image.tracked_layout().set(to);
+    }
+}
+
+//Mesures de temps
+impl CommandBuffer {
+    /// Vide le pool, avant d'y écrire à nouveau. Le GPU a fini de s'en servir, et `TimestampPool::read` a donné les mesures à garder.
+    ///
+    /// Interdit entre `begin_rendering` et `end_rendering`.
+    pub fn reset_timestamps(&self, pool: &TimestampPool) {
+        // SAFETY: voir `CommandBuffer`.
+        unsafe { self.vulkan().v1_0().vk_cmd_reset_query_pool(&self.handle(), pool.handle(), 0, pool.capacity()) };
+        pool.start_again();
+    }
+
+    /// Note l'heure quand toutes les commandes précédentes sont terminées, à la place suivante du pool.
+    ///
+    /// Renvoie `VkError::TimestampPoolFull` s'il n'y a plus de place.
+    pub fn write_timestamp(&self, pool: &TimestampPool) -> Result<(), VkError> {
+        let query = pool.next_query()?;
+        // SAFETY: voir `CommandBuffer`. `query` est dans le pool, et `Device` active toujours `synchronization2`.
+        unsafe { self.vulkan().v1_3().vk_cmd_write_timestamp_2(&self.handle(), VkPipelineStageFlags2::VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, pool.handle(), query) };
+        Ok(())
     }
 }
 

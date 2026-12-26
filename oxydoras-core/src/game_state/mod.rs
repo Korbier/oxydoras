@@ -42,10 +42,12 @@ mod game_state_manager;
 pub use game_state_commands::GameStateCommands;
 pub use game_state_manager::GameStateManager;
 
+use std::sync::Arc;
 use std::time::Duration;
 use crate::error::GameError;
 use crate::input::InputView;
 use crate::scene::SceneView;
+use crate::stats::Stats;
 
 /// Ce qu'un état sait de la frame en cours.
 #[derive(Debug, Clone)]
@@ -63,11 +65,14 @@ pub struct FrameContext {
 
     /// L'échelle de l'écran, réglée dans Windows : 1,5 pour 150 %. Pour agrandir une interface, pas la scène.
     pub scale_factor: f32,
+
+    /// Les mesures de temps de la dernière seconde. Voir [`stats`](crate::stats).
+    pub stats: Arc<Stats>,
 }
 
 impl Default for FrameContext {
     fn default() -> Self {
-        Self { index: 0, elapsed: Duration::ZERO, input: InputView::default(), scale_factor: 1.0 }
+        Self { index: 0, elapsed: Duration::ZERO, input: InputView::default(), scale_factor: 1.0, stats: Arc::default() }
     }
 }
 
