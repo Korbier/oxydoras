@@ -7,6 +7,7 @@
 //!
 //! Il a besoin de Windows, seul système dont le binding sait créer les surfaces.
 
+mod ecs;
 mod breakout;
 mod renderer;
 mod scene_pass;
