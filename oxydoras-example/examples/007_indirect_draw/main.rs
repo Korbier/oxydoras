@@ -2,8 +2,10 @@
 //! `cargo run --release -p oxydoras-example --example 007_indirect_draw`
 //!
 //! Le CPU écrit les 5 000 dessins dans un buffer, et le GPU les lit lui-même. `GpuMeshes::draw`, dans le `Renderer`, s'occupe de tout. Pour
-//! comparer avec 5 000 commandes séparées, ajouter ` -- direct` à la fin de la ligne : l'image est la même, et seul le temps change. Il
-//! s'affiche chaque seconde dans la console.
+//! comparer avec 5 000 commandes séparées, ajouter ` -- direct` à la fin de la ligne : l'image est la même, et seul le temps change.
+//!
+//! La console dit quel dessin est vraiment utilisé, puis, chaque seconde, où passe le temps d'une image. Le dessin indirect soulage surtout
+//! le CPU : comparer ses « commandes ». Si le GPU est le plus lent des deux, le temps par image ne change pas.
 //!
 //! - ZQSD ou les flèches pour se déplacer, page précédente et page suivante pour monter et descendre ;
 //! - la souris, bouton droit tenu, pour regarder autour de soi ;
@@ -14,10 +16,11 @@
 // Le `Renderer` de l'exemple 004 dessine n'importe quelle `SceneView` : il convient tel quel.
 #[path = "../004_solar_system/renderer.rs"]
 mod renderer;
+mod timed_renderer;
 
 use std::env;
 use std::f32::consts::TAU;
-use std::time::{Duration, Instant};
+use std::sync::Arc;
 
 use oxydoras_core::application::Application;
 use oxydoras_core::asset::Assets;
@@ -27,10 +30,13 @@ use oxydoras_core::game_state::{FrameContext, GameState, GameStateCommands};
 use oxydoras_core::glam::{Quat, Vec3};
 use oxydoras_core::input::KeyCode;
 use oxydoras_core::mesh::{Mesh, Shape};
+use oxydoras_core::render::{RenderContext, Renderer};
 use oxydoras_core::scene::{Appearance, Camera, Cameras, FreeCameraController, Scene, SceneView, Transform};
-use tracing::info;
+use oxydoras_core::stats::Stats;
+use tracing::{info, warn};
 
 use crate::renderer::ObjectsRenderer;
+use crate::timed_renderer::{TimedRenderer, summary};
 
 const ROCKS: u32 = 5_000;
 
@@ -38,7 +44,8 @@ struct Ring {
     scene: Scene,
     cameras: Cameras,
     controller: FreeCameraController,
-    counter: FrameCounter,
+    /// Les dernières mesures écrites dans la console.
+    shown_stats: Arc<Stats>,
 }
 
 impl Ring {
@@ -62,7 +69,7 @@ impl Ring {
         camera.look_at(Vec3::ZERO);
         let cameras = Cameras::new(camera);
         let controller = FreeCameraController::new(cameras.main_id());
-        Ok(Self { scene, cameras, controller, counter: FrameCounter::new() })
+        Ok(Self { scene, cameras, controller, shown_stats: Arc::default() })
     }
 }
 
@@ -92,34 +99,19 @@ fn random(seed: u32) -> f32 {
     (bits ^ (bits >> 16)) as f32 / u32::MAX as f32
 }
 
-/// Écrit chaque seconde le temps moyen d'une image.
-struct FrameCounter {
-    start: Instant,
-    frames: u32,
-}
-
-impl FrameCounter {
-    fn new() -> Self {
-        Self { start: Instant::now(), frames: 0 }
-    }
-
-    fn count(&mut self) {
-        self.frames += 1;
-        let elapsed = self.start.elapsed();
-        if elapsed >= Duration::from_secs(1) {
-            info!("{:.2} ms par image", elapsed.as_secs_f64() * 1000.0 / f64::from(self.frames));
-            *self = Self::new();
-        }
-    }
-}
-
 impl GameState for Ring {
     fn input(&mut self, frame: &FrameContext, commands: &mut GameStateCommands) -> Result<(), GameError> {
         if frame.input.is_key_pressed(KeyCode::Escape) {
             commands.clear();
         }
         self.controller.update(&mut self.cameras, &frame.input, frame.elapsed);
-        self.counter.count();
+
+        // Le moteur en donne de nouvelles chaque seconde. Pendant la première, il n'y en a pas encore.
+        let stats = &frame.stats;
+        if !stats.frame.average.is_zero() && !Arc::ptr_eq(stats, &self.shown_stats) {
+            info!("{}", summary(stats));
+            self.shown_stats = stats.clone();
+        }
         Ok(())
     }
 
@@ -134,13 +126,21 @@ fn main() -> Result<(), ErrorReport> {
     tracing_subscriber::fmt().init();
 
     let enable_indirect_draw = env::args().nth(1).as_deref() != Some("direct");
-    info!("Dessin {}", if enable_indirect_draw { "indirect, si le GPU le permet" } else { "direct" });
     let config = EngineConfig {
         window: WindowConfig { title: "Oxydoras : dessin indirect".to_string(), width: 1280, height: 720, ..Default::default() },
         // Sans attendre l'écran, pour voir le vrai temps d'une image.
         renderer: RendererConfig { enable_indirect_draw, enable_vsync: false, ..Default::default() },
     };
     let (assets, updates) = Assets::new();
-    Application::new(config, Box::new(Ring::new(&assets)?), |context| Ok(Box::new(ObjectsRenderer::new(context, updates)?))).run()?;
+    let create_renderer = move |context: &RenderContext| -> Result<Box<dyn Renderer>, GameError> {
+        // Ce que `GpuMeshes::draw` fera vraiment, et pas seulement ce qui est demandé dans la configuration.
+        match (enable_indirect_draw, context.device.can_draw_indirect()) {
+            (_, true) => info!("Dessin indirect : une seule commande pour tous les objets"),
+            (false, false) => info!("Dessin direct : une commande par objet"),
+            (true, false) => warn!("Dessin direct : une commande par objet, car ce GPU ne sait pas faire de dessin indirect"),
+        }
+        Ok(Box::new(TimedRenderer::new(context, ObjectsRenderer::new(context, updates)?)?))
+    };
+    Application::new(config, Box::new(Ring::new(&assets)?), create_renderer).run()?;
     Ok(())
 }
