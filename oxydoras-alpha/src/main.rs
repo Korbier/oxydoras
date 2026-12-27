@@ -14,7 +14,7 @@ mod scene_pass;
 
 use oxydoras_core::application::Application;
 use oxydoras_core::asset::Assets;
-use oxydoras_core::config::{EngineConfig, WindowConfig};
+use oxydoras_core::config::{EngineConfig, RendererConfig, WindowConfig};
 use oxydoras_core::error::ErrorReport;
 
 use crate::breakout::Breakout;
@@ -25,6 +25,7 @@ fn main() -> Result<(), ErrorReport> {
 
     let config = EngineConfig {
         window: WindowConfig { title: "Oxydoras : casse-briques".to_string(), width: 1280, height: 720, ..Default::default() },
+        renderer: RendererConfig { enable_vsync: true, ..Default::default() },
         ..Default::default()
     };
     // Le jeu remplit `assets`, le `Renderer` vide `updates`.

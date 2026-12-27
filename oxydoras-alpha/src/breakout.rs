@@ -8,7 +8,7 @@ use oxydoras_core::input::KeyCode;
 use oxydoras_core::mesh::Shape;
 use oxydoras_core::scene::{Appearance, Camera, Cameras, Scene, SceneView, Transform};
 
-use crate::ecs::{Paddle, PaddleInput, move_paddle};
+use crate::ecs::{PADDLE_WIDTH, Paddle, PaddleInput, move_paddle};
 
 /// La distance de la caméra au plan du jeu. À 15 m, on voit environ 17 m de haut et, dans une fenêtre en 16/9, 30 m de large.
 const CAMERA_DISTANCE: f32 = 15.0;
@@ -60,7 +60,7 @@ fn spawn_paddle(scene: &mut Scene, assets: &Assets) {
         Paddle, 
         paddle, 
         Transform::from_translation(Vec3::new(0.0, -7.0, 0.0))
-            .with_scale(Vec3::new(3.0,0.5,0.1))
+            .with_scale(Vec3::new(PADDLE_WIDTH,0.5,0.1))
     ));
 
 }
@@ -74,17 +74,12 @@ impl GameState for Breakout {
             commands.clear();
         }
 
-        self.scene.world_mut().resource_mut::<PaddleInput>().0 = 0.0;
-
-        if frame.input.is_key_down(KeyCode::ArrowLeft) {
-            self.scene.world_mut().resource_mut::<PaddleInput>().0 = 1.0;
-        }
-
-        if frame.input.is_key_down(KeyCode::ArrowRight) {
-            self.scene.world_mut().resource_mut::<PaddleInput>().0 = -1.0;
-        }
+        let right = frame.input.is_key_down(KeyCode::ArrowRight) as i8;
+        let left = frame.input.is_key_down(KeyCode::ArrowLeft) as i8;
+        self.scene.world_mut().resource_mut::<PaddleInput>().0 = f32::from(right - left);
 
         Ok(())
+
     }
 
     /// Soixante fois par seconde, quel que soit l'écran : faire avancer le jeu.
