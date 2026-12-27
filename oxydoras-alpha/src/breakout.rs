@@ -3,10 +3,12 @@ use std::time::Duration;
 use oxydoras_core::asset::Assets;
 use oxydoras_core::error::GameError;
 use oxydoras_core::game_state::{FrameContext, GameState, GameStateCommands};
-use oxydoras_core::glam::{Quat, Vec3};
+use oxydoras_core::glam::Vec3;
 use oxydoras_core::input::KeyCode;
 use oxydoras_core::mesh::Shape;
 use oxydoras_core::scene::{Appearance, Camera, Cameras, Scene, SceneView, Transform};
+
+use crate::ecs::{PADDLE_WIDTH, Paddle, PaddleInput, move_paddle};
 
 /// La distance de la caméra au plan du jeu. À 15 m, on voit environ 17 m de haut et, dans une fenêtre en 16/9, 30 m de large.
 const CAMERA_DISTANCE: f32 = 15.0;
@@ -21,30 +23,63 @@ pub struct Breakout {
 
 impl Breakout {
     pub fn new(assets: Assets) -> Self {
+
         let mut scene = Scene::new();
-        spawn_witness(&mut scene, &assets);
+        insert_resources(&mut scene);
+        insert_systems(&mut scene);
+        spawn_paddle(&mut scene, &assets);
+       // spawn_witness(&mut scene, &assets);
+
         // Les systèmes du jeu s'ajoutent ici, avec `scene.add_systems`.
+
 
         // Sans rotation, une caméra regarde vers -Z : droit sur le plan du jeu.
         let cameras = Cameras::new(Camera::new(Vec3::Z * CAMERA_DISTANCE));
         Self { scene, cameras }
+
     }
 }
 
-/// Un cube témoin, pour voir que tout marche. À remplacer par la raquette, la balle et les briques.
-fn spawn_witness(scene: &mut Scene, assets: &Assets) {
-    let cube = Appearance::new(assets.meshes.shape(Shape::Cube), assets.materials.color(Vec3::new(0.8, 0.25, 0.1)));
-    let tilted = Quat::from_rotation_x(0.5) * Quat::from_rotation_y(0.7);
-    scene.world_mut().spawn((cube, Transform::default().with_rotation(tilted).with_scale(Vec3::splat(3.0))));
+fn insert_resources(scene: &mut Scene) {
+    scene.world_mut().insert_resource(PaddleInput(0.0));
+}
+
+fn insert_systems(scene: &mut Scene) {
+    scene.add_systems(move_paddle);
+}
+
+
+fn spawn_paddle(scene: &mut Scene, assets: &Assets) {
+
+    let paddle = Appearance::new(
+        assets.meshes.shape(Shape::Cube),
+        assets.materials.color(Vec3::new(1.0, 0.0, 0.0))
+    );
+
+    scene.world_mut().spawn((
+        Paddle, 
+        paddle, 
+        Transform::from_translation(Vec3::new(0.0, -7.0, 0.0))
+            .with_scale(Vec3::new(PADDLE_WIDTH,0.5,0.1))
+    ));
+
 }
 
 impl GameState for Breakout {
+   
     /// Une fois par image : retenir ce que le joueur demande.
     fn input(&mut self, frame: &FrameContext, commands: &mut GameStateCommands) -> Result<(), GameError> {
+       
         if frame.input.is_key_pressed(KeyCode::Escape) {
             commands.clear();
         }
+
+        let right = frame.input.is_key_down(KeyCode::ArrowRight) as i8;
+        let left = frame.input.is_key_down(KeyCode::ArrowLeft) as i8;
+        self.scene.world_mut().resource_mut::<PaddleInput>().0 = f32::from(right - left);
+
         Ok(())
+
     }
 
     /// Soixante fois par seconde, quel que soit l'écran : faire avancer le jeu.
