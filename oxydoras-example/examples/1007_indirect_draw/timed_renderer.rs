@@ -1,6 +1,6 @@
 use oxydoras_core::error::GameError;
-use oxydoras_core::render::{RenderContext, RenderFrame, Renderer};
-use oxydoras_core::stats::Stats;
+use oxydoras_core::rendering::{RenderContext, RenderFrame, Renderer};
+use oxydoras_core::application::stats::Stats;
 use oxydoras_ext_vulkan::errors::vk_error::VkError;
 use oxydoras_ext_vulkan::toolkit::timestamp_pool::TimestampPool;
 

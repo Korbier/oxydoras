@@ -1,17 +1,17 @@
 use bevy_ecs::prelude::Component;
 
-use crate::asset::{Handle, Material};
-use crate::mesh::Mesh;
+use crate::rendering::asset::{Handle, Material};
+use crate::rendering::mesh::Mesh;
 use crate::scene::Transform;
 
 /// À quoi ressemble une entité. Sans ce composant, elle n'est pas dessinée : elle peut n'être qu'un point d'attache pour ses enfants.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 #[require(Transform)]
 pub struct Appearance {
-    /// Donné par [`Meshes`](crate::asset::Meshes).
+    /// Donné par [`Meshes`](crate::rendering::asset::Meshes).
     pub mesh: Handle<Mesh>,
 
-    /// Donné par [`Materials`](crate::asset::Materials). Le changer là-bas change toutes les entités qui le portent.
+    /// Donné par [`Materials`](crate::rendering::asset::Materials). Le changer là-bas change toutes les entités qui le portent.
     pub material: Handle<Material>,
 }
 

@@ -61,7 +61,7 @@ impl Camera {
         Mat4::from_rotation_translation(self.rotation(), self.position).inverse()
     }
 
-    /// Du monde vers l'écran. `aspect_ratio` vient de [`RenderFrame::aspect_ratio`](crate::render::RenderFrame::aspect_ratio).
+    /// Du monde vers l'écran. `aspect_ratio` vient de [`RenderFrame::aspect_ratio`](crate::rendering::RenderFrame::aspect_ratio).
     pub fn clip_from_world(&self, aspect_ratio: f32) -> Mat4 {
         self.projection.clip_from_view(aspect_ratio) * self.view_from_world()
     }

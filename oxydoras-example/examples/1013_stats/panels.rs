@@ -1,7 +1,7 @@
 use std::sync::mpsc::Sender;
 
-use oxydoras_core::gui::imgui::Condition;
-use oxydoras_core::gui::{Ui, stats_window};
+use oxydoras_core::rendering::debug::imgui::Condition;
+use oxydoras_core::rendering::debug::{Ui, stats_window};
 use oxydoras_core::scene::SceneView;
 
 /// Ce que les panneaux peuvent demander au jeu.

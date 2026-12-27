@@ -3,8 +3,8 @@ use std::path::Path;
 
 use oxydoras_core::error::GameError;
 use oxydoras_core::glam::{Mat4, Vec3};
-use oxydoras_core::mesh::{Mesh, Vertex};
-use oxydoras_core::render::{RenderContext, RenderFrame, Renderer};
+use oxydoras_core::rendering::mesh::{Mesh, Vertex};
+use oxydoras_core::rendering::{RenderContext, RenderFrame, Renderer};
 use oxydoras_ext_vulkan::errors::vk_error::VkError;
 use oxydoras_ext_vulkan::toolkit::buffer::{Buffer, BufferDescription};
 use oxydoras_ext_vulkan::toolkit::context::device::Device;

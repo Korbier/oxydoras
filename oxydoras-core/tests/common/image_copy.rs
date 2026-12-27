@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use oxydoras_core::error::GameError;
-use oxydoras_core::render::{RenderContext, RenderFrame};
+use oxydoras_core::rendering::{RenderContext, RenderFrame};
 use oxydoras_ext_vulkan::toolkit::descriptor_set::DescriptorSet;
 use oxydoras_ext_vulkan::toolkit::descriptor_set::descriptor_pool::{DescriptorPool, DescriptorPoolDescription};
 use oxydoras_ext_vulkan::toolkit::descriptor_set::descriptor_set_layout::DescriptorSetLayout;
@@ -18,7 +18,7 @@ use crate::picture::{FORMAT, Picture};
 
 const VERTEX: VkShaderStageFlags = VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT;
 const FRAGMENT: VkShaderStageFlags = VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT;
-const FULL_SCREEN: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/src/render/passes/shaders/full_screen.vert.spv");
+const FULL_SCREEN: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/src/rendering/passes/shaders/full_screen.vert.spv");
 
 pub struct ImageCopy {
     picture: Picture,

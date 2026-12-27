@@ -1,6 +1,6 @@
 use std::sync::mpsc::Sender;
 
-use oxydoras_core::gui::{SceneInspector, Ui};
+use oxydoras_core::rendering::debug::{SceneInspector, Ui};
 use oxydoras_core::scene::{SceneEdit, SceneView};
 
 /// Ce que les panneaux peuvent demander au jeu.

@@ -22,13 +22,13 @@ mod renderer;
 use std::time::Duration;
 
 use oxydoras_core::application::Application;
-use oxydoras_core::asset::{Assets, Handle, Material};
-use oxydoras_core::config::{EngineConfig, WindowConfig};
+use oxydoras_core::rendering::asset::{Assets, Handle, Material};
+use oxydoras_core::application::config::{EngineConfig, WindowConfig};
 use oxydoras_core::error::{ErrorReport, GameError};
-use oxydoras_core::game_state::{FrameContext, GameState, GameStateCommands};
+use oxydoras_core::application::game_state::{FrameContext, GameState, GameStateCommands};
 use oxydoras_core::glam::Vec3;
 use oxydoras_core::input::KeyCode;
-use oxydoras_core::mesh::Shape;
+use oxydoras_core::rendering::mesh::Shape;
 use oxydoras_core::scene::{Appearance, Camera, Cameras, FreeCameraController, Scene, SceneView, Transform};
 use oxydoras_example::{FREE_CAMERA, QUIT, print_controls};
 

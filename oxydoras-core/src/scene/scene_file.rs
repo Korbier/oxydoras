@@ -7,9 +7,9 @@ use std::path::Path;
 use bevy_ecs::prelude::{ChildOf, Entity, Name, World};
 use glam::{EulerRot, Quat, Vec3};
 use serde::Deserialize;
-use crate::asset::Assets;
+use crate::rendering::asset::Assets;
 use crate::error::CoreError;
-use crate::mesh::Shape;
+use crate::rendering::mesh::Shape;
 use crate::scene::{Appearance, Camera, Hidden, Projection, Transform};
 
 /// Une scène lue dans un fichier TOML : une caméra de départ et des entités.
@@ -33,7 +33,7 @@ use crate::scene::{Appearance, Camera, Hidden, Projection, Transform};
 /// ```
 ///
 /// Tout est facultatif, sauf `position` et `target` dans `[camera]`. Un nom inconnu est refusé, comme dans la
-/// [configuration](crate::config).
+/// [configuration](crate::application::config).
 ///
 /// | Dans `[[entities]]` | Sens | Si absent |
 /// | --- | --- | --- |
@@ -49,7 +49,7 @@ use crate::scene::{Appearance, Camera, Hidden, Projection, Transform};
 /// Dans `[camera]`, `vertical_fov` (en degrés), `near` et `far` règlent la [`Projection`].
 ///
 /// ```no_run
-/// use oxydoras_core::asset::Assets;
+/// use oxydoras_core::rendering::asset::Assets;
 /// use oxydoras_core::error::CoreError;
 /// use oxydoras_core::scene::{Scene, SceneFile};
 ///

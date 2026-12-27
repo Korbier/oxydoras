@@ -10,10 +10,10 @@ C'est une passe comme une autre, **la dernière du graphe**. Tu lui donnes une f
 
 ```rust
 use oxydoras_core::error::GameError;
-use oxydoras_core::gui::stats_window;
-use oxydoras_core::render::RenderContext;
-use oxydoras_core::render::graph::RenderGraph;
-use oxydoras_core::render::passes::GuiPass;
+use oxydoras_core::rendering::debug::stats_window;
+use oxydoras_core::rendering::RenderContext;
+use oxydoras_core::rendering::graph::RenderGraph;
+use oxydoras_core::rendering::passes::GuiPass;
 
 /// Après toutes les autres passes.
 fn add_gui(context: &RenderContext, graph: &mut RenderGraph) -> Result<(), GameError> {
@@ -28,7 +28,7 @@ fn add_gui(context: &RenderContext, graph: &mut RenderGraph) -> Result<(), GameE
 
 **Comment elle marche.** Dear ImGui ne dessine rien lui-même : à partir des panneaux, il donne une liste de triangles et une texture qui contient les lettres. La passe les copie dans l'arène de la frame, puis les dessine par-dessus l'image, avec leur transparence. Ses couleurs sont déjà celles de l'écran, d'où sa place après le tone mapping.
 
-`oxydoras_core::gui::imgui` donne accès à tout Dear ImGui : curseurs, tableaux, couleurs. La place des panneaux n'est pas gardée d'un lancement à l'autre.
+`oxydoras_core::rendering::debug::imgui` donne accès à tout Dear ImGui : curseurs, tableaux, couleurs. La place des panneaux n'est pas gardée d'un lancement à l'autre.
 
 ### Changer le jeu depuis un panneau
 
@@ -37,8 +37,8 @@ Un panneau ne voit que la `SceneView`, et ne peut pas la modifier. Il envoie une
 ```rust
 use std::sync::mpsc::{Receiver, Sender};
 use oxydoras_core::error::GameError;
-use oxydoras_core::game_state::{FrameContext, GameState, GameStateCommands};
-use oxydoras_core::gui::Ui;
+use oxydoras_core::application::game_state::{FrameContext, GameState, GameStateCommands};
+use oxydoras_core::rendering::debug::Ui;
 use oxydoras_core::scene::SceneView;
 
 /// Tout ce que les panneaux peuvent demander.
@@ -109,7 +109,7 @@ Mesure avec `--release` : un programme de développement est bien plus lent.
 Le jeu peut ajouter ses mesures. Un nom avec `::` range l'une sous l'autre :
 
 ```rust
-use oxydoras_core::stats::StatService;
+use oxydoras_core::application::stats::StatService;
 
 /// `stats` est une copie du service donné à `Application::with_stat_service`.
 fn update_enemies(stats: &StatService) {
@@ -138,10 +138,10 @@ Il ne montre que les composants du moteur. Si un système change la même valeur
 use std::collections::BTreeSet;
 use std::sync::mpsc::Sender;
 use oxydoras_core::error::GameError;
-use oxydoras_core::gui::passes_window;
-use oxydoras_core::render::RenderContext;
-use oxydoras_core::render::graph::RenderGraph;
-use oxydoras_core::render::passes::GuiPass;
+use oxydoras_core::rendering::debug::passes_window;
+use oxydoras_core::rendering::RenderContext;
+use oxydoras_core::rendering::graph::RenderGraph;
+use oxydoras_core::rendering::passes::GuiPass;
 
 /// L'état reçoit les noms, et les met dans `view.disabled_passes`.
 fn add_switches(context: &RenderContext, graph: &mut RenderGraph, disabled_passes: Sender<BTreeSet<String>>) -> Result<(), GameError> {

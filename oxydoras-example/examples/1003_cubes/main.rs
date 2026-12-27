@@ -14,9 +14,9 @@
 mod renderer;
 
 use oxydoras_core::application::Application;
-use oxydoras_core::config::{EngineConfig, WindowConfig};
+use oxydoras_core::application::config::{EngineConfig, WindowConfig};
 use oxydoras_core::error::{ErrorReport, GameError};
-use oxydoras_core::game_state::{FrameContext, GameState, GameStateCommands};
+use oxydoras_core::application::game_state::{FrameContext, GameState, GameStateCommands};
 use oxydoras_core::glam::Vec3;
 use oxydoras_core::input::KeyCode;
 use oxydoras_core::scene::{Camera, Cameras, FreeCameraController, SceneView};

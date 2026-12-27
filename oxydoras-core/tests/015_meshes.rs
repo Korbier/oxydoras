@@ -10,11 +10,11 @@ mod picture;
 use std::mem::offset_of;
 use std::path::Path;
 
-use oxydoras_core::asset::{AssetUpdates, Handle, Materials, Meshes};
+use oxydoras_core::rendering::asset::{AssetUpdates, Handle, Materials, Meshes};
 use oxydoras_core::error::{CoreError, GameError};
 use oxydoras_core::glam::{Mat4, Vec2, Vec3};
-use oxydoras_core::mesh::{Mesh, Shape, Vertex};
-use oxydoras_core::render::{GpuMeshes, RenderContext, RenderFrame, Renderer};
+use oxydoras_core::rendering::mesh::{Mesh, Shape, Vertex};
+use oxydoras_core::rendering::{GpuMeshes, RenderContext, RenderFrame, Renderer};
 use oxydoras_core::scene::ObjectView;
 use oxydoras_ext_vulkan::toolkit::context::device::DeviceDescription;
 use oxydoras_ext_vulkan::toolkit::pipeline::pipeline_layout::{PipelineLayout, PipelineLayoutDescription};

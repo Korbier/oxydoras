@@ -10,7 +10,7 @@ use std::rc::Rc;
 use common::vulkan::{copy_image_to_buffer, load_vulkan};
 use common::{assert_no_validation_message, create_context};
 use oxydoras_core::error::{CoreError, GameError};
-use oxydoras_core::render::{Presenter, PresenterDescription, RenderContext, RenderFrame, Renderer};
+use oxydoras_core::rendering::{Presenter, PresenterDescription, RenderContext, RenderFrame, Renderer};
 use oxydoras_core::scene::SceneView;
 use oxydoras_ext_vulkan::errors::vk_error::VkError;
 use oxydoras_ext_vulkan::toolkit::buffer::{Buffer, BufferDescription};

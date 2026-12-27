@@ -37,22 +37,24 @@ L'attente du GPU vient en dernier exprès. Les événements arrivent entre deux 
 
 ## Les modules
 
+Chaque domaine a son module à la racine de `core`. Un nouveau fichier va dans l'un d'eux, jamais à côté.
+
 | Module | Rôle | Page |
 | --- | --- | --- |
-| `application` | La fenêtre et la boucle | [03](03-demarrage.md) |
-| `config` | Les réglages, lus dans un fichier TOML | [03](03-demarrage.md#engineconfig) |
-| `game_state` | La pile d'états du jeu | [04](04-boucle-et-etats.md) |
-| `frame_clock` | L'horloge à pas fixe | [04](04-boucle-et-etats.md#le-pas-fixe) |
-| `input` | Le clavier et la souris | [04](04-boucle-et-etats.md#les-entrées) |
-| `scene` | Les entités, les caméras, et la `SceneView` | [05](05-scene.md) |
-| `mesh` | Les formes, côté CPU | [06](06-ressources.md#mesh) |
-| `asset` | Ce que le jeu envoie au GPU, désigné par des handles | [06](06-ressources.md) |
-| `render` | Ce que le GPU reçoit et dessine | [07](07-rendu.md) |
-| `render::graph` | L'enchaînement des passes | [08](08-render-graph.md) |
-| `render::passes` | Les passes fournies : effets et interface | [09](09-effets.md), [10](10-debogage.md) |
-| `gui` | Les fenêtres de débogage prêtes à l'emploi | [10](10-debogage.md) |
-| `stats` | Les mesures de temps | [10](10-debogage.md#les-mesures-de-temps) |
-| `error` | `CoreError` et `ErrorReport` | [11](11-erreurs.md) |
+| **`application`** | La fenêtre et la boucle | [03](03-demarrage.md) |
+| `application::config` | Les réglages, lus dans un fichier TOML | [03](03-demarrage.md#engineconfig) |
+| `application::game_state` | La pile d'états du jeu | [04](04-boucle-et-etats.md) |
+| `application::frame_clock` | L'horloge à pas fixe | [04](04-boucle-et-etats.md#le-pas-fixe) |
+| `application::stats` | Les mesures de temps | [10](10-debogage.md#les-mesures-de-temps) |
+| **`input`** | Le clavier et la souris | [04](04-boucle-et-etats.md#les-entrées) |
+| **`scene`** | Les entités, les caméras, et la `SceneView` | [05](05-scene.md) |
+| **`rendering`** | Ce que le GPU reçoit et dessine | [07](07-rendu.md) |
+| `rendering::mesh` | Les formes, côté CPU | [06](06-ressources.md#mesh) |
+| `rendering::asset` | Ce que le jeu envoie au GPU, désigné par des handles | [06](06-ressources.md) |
+| `rendering::graph` | L'enchaînement des passes | [08](08-render-graph.md) |
+| `rendering::passes` | Les passes fournies : effets et interface | [09](09-effets.md), [10](10-debogage.md) |
+| `rendering::debug` | Les fenêtres de débogage prêtes à l'emploi | [10](10-debogage.md) |
+| **`error`** | `CoreError` et `ErrorReport` | [11](11-erreurs.md) |
 
 ## Les répertoires
 
@@ -62,21 +64,24 @@ oxydoras-core/
 ├── src/
 │   ├── lib.rs
 │   ├── documentation.rs      fait compiler les exemples de ces pages par cargo test
-│   ├── error.rs, frame_clock.rs
+│   ├── error.rs
 │   ├── application/          Application, et Engine qui déroule une frame
-│   ├── config/               EngineConfig, WindowConfig, RendererConfig
-│   ├── game_state/           GameState, GameStateManager, GameStateCommands
+│   │   ├── config/           EngineConfig, WindowConfig, RendererConfig
+│   │   ├── frame_clock.rs
+│   │   ├── game_state/       GameState, GameStateManager, GameStateCommands
+│   │   └── stats/            StatService, Stats
 │   ├── input/                Input, InputView
 │   ├── scene/                Scene, Transform, Camera, SceneFile, SceneView
-│   ├── mesh/                 Mesh, Shape
-│   ├── asset/                Assets, Meshes, Textures, Materials, Handle
-│   ├── render/               Renderer, Presenter, FrameArena, GpuMeshes…
-│   │   ├── graph/            RenderGraph, Pass, GraphImage
-│   │   └── passes/           FullScreenPass, GuiPass
-│   │       ├── effects.rs    les effets prêts à l'emploi
-│   │       └── shaders/      leur code GLSL, et les .spv inclus dans le programme
-│   ├── gui/                  stats_window, SceneInspector, passes_window
-│   └── stats/                StatService, Stats
+│   └── rendering/            Renderer
+│       ├── mesh/             Mesh, Shape
+│       ├── asset/            Assets, Meshes, Textures, Materials, Handle
+│       ├── frame/            Presenter, FrameArena : ce qui sert le temps d'une frame
+│       ├── gpu/              GpuMeshes, GpuTextures, GpuMaterials, Staging
+│       ├── graph/            RenderGraph, Pass, GraphImage
+│       ├── passes/           FullScreenPass, GuiPass
+│       │   ├── effects.rs    les effets prêts à l'emploi
+│       │   └── shaders/      leur code GLSL, et les .spv inclus dans le programme
+│       └── debug/            stats_window, SceneInspector, passes_window
 └── tests/                    numérotés du plus simple au plus évolué
 ```
 

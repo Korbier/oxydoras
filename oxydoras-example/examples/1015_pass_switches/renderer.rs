@@ -1,10 +1,10 @@
 use std::sync::mpsc::Sender;
 
-use oxydoras_core::asset::AssetUpdates;
+use oxydoras_core::rendering::asset::AssetUpdates;
 use oxydoras_core::error::GameError;
-use oxydoras_core::render::graph::RenderGraph;
-use oxydoras_core::render::passes::{FullScreenPass, GuiPass};
-use oxydoras_core::render::{GpuMaterials, GpuMeshes, GpuTextures, RenderContext, RenderFrame, Renderer};
+use oxydoras_core::rendering::graph::RenderGraph;
+use oxydoras_core::rendering::passes::{FullScreenPass, GuiPass};
+use oxydoras_core::rendering::{GpuMaterials, GpuMeshes, GpuTextures, RenderContext, RenderFrame, Renderer};
 use oxydoras_ext_vulkan::toolkit::vk::VkFormat;
 
 use crate::panels::{VillageCommand, panels};

@@ -20,7 +20,7 @@ use crate::scene::{CameraId, Cameras};
 /// | Page précédente, page suivante | Monter, descendre |
 /// | Souris, bouton droit tenu | Tourner |
 ///
-/// À appeler dans [`GameState::input`](crate::game_state::GameState::input), donc à chaque image. La caméra est alors toujours à jour :
+/// À appeler dans [`GameState::input`](crate::application::game_state::GameState::input), donc à chaque image. La caméra est alors toujours à jour :
 /// ne pas l'interpoler entre deux pas de simulation, elle prendrait du retard.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FreeCameraController {

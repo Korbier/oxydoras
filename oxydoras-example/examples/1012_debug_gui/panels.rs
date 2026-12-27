@@ -2,8 +2,8 @@
 
 use std::sync::mpsc::Sender;
 
-use oxydoras_core::gui::Ui;
-use oxydoras_core::gui::imgui::Condition;
+use oxydoras_core::rendering::debug::Ui;
+use oxydoras_core::rendering::debug::imgui::Condition;
 use oxydoras_core::input::KeyCode;
 use oxydoras_core::scene::{SceneView, ToneCurve, ToneMapping};
 

@@ -9,11 +9,11 @@ mod picture;
 
 use std::path::Path;
 
-use oxydoras_core::asset::{AssetUpdates, Handle, Material, Materials};
+use oxydoras_core::rendering::asset::{AssetUpdates, Handle, Material, Materials};
 use oxydoras_core::error::{CoreError, GameError};
 use oxydoras_core::glam::{Mat4, Vec2, Vec3};
-use oxydoras_core::mesh::{Mesh, Vertex};
-use oxydoras_core::render::{GpuMaterials, GpuMeshes, GpuTextures, RenderContext, RenderFrame, Renderer};
+use oxydoras_core::rendering::mesh::{Mesh, Vertex};
+use oxydoras_core::rendering::{GpuMaterials, GpuMeshes, GpuTextures, RenderContext, RenderFrame, Renderer};
 use oxydoras_core::scene::ObjectView;
 use oxydoras_ext_vulkan::toolkit::context::device::DeviceDescription;
 use oxydoras_ext_vulkan::toolkit::descriptor_set::DescriptorSet;
