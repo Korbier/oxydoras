@@ -56,13 +56,7 @@ impl Presenter {
     pub fn new(context: Context, description: &PresenterDescription, create_renderer: CreateRenderer) -> Result<Self, CoreError> {
         let device = context.device();
 
-        let swap_chain_description = SwapChainDescription {
-            width: description.width,
-            height: description.height,
-            vsync: description.vsync,
-            frame_count: description.frames_in_flight,
-            old_swap_chain: None,
-        };
+        let swap_chain_description = SwapChainDescription { width: description.width, height: description.height, vsync: description.vsync, old_swap_chain: None };
         let swap_chain = SwapChain::new(device, context.surface(), &swap_chain_description)?;
         let depth = create_depth_image(device, swap_chain.extent2d())?;
 

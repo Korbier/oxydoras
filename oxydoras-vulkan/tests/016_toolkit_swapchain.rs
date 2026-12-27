@@ -69,7 +69,7 @@ fn creates_and_recreates_a_swapchain() -> Result<(), VkError> {
     let (physical_device, description) = DeviceSelector::select(&instance, Some(&surface), &requested)?;
     let device = Device::new(physical_device, &description)?;
 
-    let description = SwapChainDescription { width: 64, height: 64, vsync: true, frame_count: 2, old_swap_chain: None };
+    let description = SwapChainDescription { width: 64, height: 64, vsync: true, old_swap_chain: None };
     let old = SwapChain::new(&device, &surface, &description)?;
     assert_eq!(old.raw().present_mode(), VkPresentModeKHR::VK_PRESENT_MODE_FIFO_KHR);
 
@@ -78,7 +78,7 @@ fn creates_and_recreates_a_swapchain() -> Result<(), VkError> {
     assert!(matches!(minimized, Err(VkError::SwapChainZeroExtent)));
 
     // Fenêtre rouverte, plus grande et sans vsync.
-    let swap_chain = SwapChain::new(&device, &surface, &SwapChainDescription { width: 128, height: 96, vsync: false, old_swap_chain: Some(&old), ..description })?;
+    let swap_chain = SwapChain::new(&device, &surface, &SwapChainDescription { width: 128, height: 96, vsync: false, old_swap_chain: Some(&old) })?;
     device.wait_idle()?;
     drop(old);
     assert_eq!((swap_chain.extent2d().width(), swap_chain.extent2d().height()), (128, 96));
@@ -148,8 +148,8 @@ fn respects_the_surface_limits() {
     assert!(matches!(size(&free, 0, 0), Err(VkError::SwapChainZeroExtent)));
 
     // `max_image_count` à 0 veut dire : pas de limite.
-    assert_eq!(SwapChainSelector::select_image_count(&fixed, 3), 6);
-    assert_eq!(SwapChainSelector::select_image_count(&details(VkExtent2D::new(800, 600), 4), 3), 4);
+    assert_eq!(SwapChainSelector::select_image_count(&fixed), 3);
+    assert_eq!(SwapChainSelector::select_image_count(&details(VkExtent2D::new(800, 600), 2)), 2);
 
     assert_eq!(SwapChainSelector::select_composite_alpha(&fixed), VkCompositeAlphaFlagsKHR::VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR);
 }

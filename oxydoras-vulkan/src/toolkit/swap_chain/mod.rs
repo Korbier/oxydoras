@@ -22,9 +22,6 @@ pub struct SwapChainDescription<'a> {
     pub height: u32,
     pub vsync: bool,
 
-    /// Le nombre de frames préparées en même temps par le CPU. Le swapchain a plus d'images : voir `swap_chain_image_count`.
-    pub frame_count: u32,
-
     /// Le swapchain à remplacer. `SwapChain::recreate` s'en charge, sauf pour garder l'ancien plus longtemps. Il ne peut servir qu'une
     /// fois, même si la création du nouveau échoue : ensuite, `new` renvoie `VkError::SwapChainAlreadyReplaced`. Après un
     /// échec, réessayer avec `None`. `SwapChainZeroExtent` fait exception : l'ancien peut encore servir. Le garder tant que le GPU utilise ses images.
@@ -38,7 +35,6 @@ pub struct SwapChain {
     images: Vec<SwapChainImage>,
     details: SwapChainSupportDetails,
     vsync: bool,
-    frame_count: u32,
 }
 
 impl SwapChain {
@@ -55,7 +51,7 @@ impl SwapChain {
             surface_format: SwapChainSelector::select_surface_format(&details)?,
             present_mode: SwapChainSelector::select_present_mode(&details, description.vsync),
             image_extent: SwapChainSelector::select_extent(&details, description.width, description.height)?,
-            min_image_count: SwapChainSelector::select_image_count(&details, description.frame_count),
+            min_image_count: SwapChainSelector::select_image_count(&details),
             pre_transform: details.capabilities.current_transform,
             composite_alpha: SwapChainSelector::select_composite_alpha(&details),
             old_swapchain: description.old_swap_chain.map(|swap_chain| &*swap_chain.raw_swap_chain),
@@ -66,7 +62,7 @@ impl SwapChain {
         // En cas d'erreur, `Drop` détruit les vues déjà créées et le swapchain.
         let images = (0..raw_swap_chain.images().len()).map(|index| SwapChainImage::new(&raw_swap_chain, index)).collect::<Result<Vec<_>, _>>()?;
 
-        Ok(Self { raw_swap_chain, images, details, vsync: description.vsync, frame_count: description.frame_count })
+        Ok(Self { raw_swap_chain, images, details, vsync: description.vsync })
     }
 
     /// Remplace le swapchain, par exemple après un changement de taille de la fenêtre. Les autres réglages ne changent pas.
@@ -82,7 +78,6 @@ impl SwapChain {
             width,
             height,
             vsync: self.vsync,
-            frame_count: self.frame_count,
             // Déjà remplacé si un appel précédent a échoué en route : Vulkan n'en veut plus.
             old_swap_chain: (!self.raw_swap_chain.is_replaced()).then_some(&*self),
         };
@@ -140,8 +135,8 @@ impl SwapChain {
         self.raw_swap_chain.image_extent()
     }
 
-    /// Le nombre d'images du swapchain, plus grand que le nombre de frames en vol. Dimensionner ce qui dépend des frames avec
-    /// `SwapChainDescription::frame_count`, pas avec lui.
+    /// Le nombre d'images du swapchain, que la surface limite. Il n'a pas de lien avec le nombre de frames en vol : ne pas s'en servir pour
+    /// dimensionner ce qui dépend des frames.
     pub fn swap_chain_image_count(&self) -> u32 {
         self.raw_swap_chain.image_count()
     }

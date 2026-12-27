@@ -122,7 +122,7 @@ fn chains_the_frames_and_follows_the_window() -> Result<(), VkError> {
     };
     let device = context.device();
 
-    let description = SwapChainDescription { width: 64, height: 64, vsync: true, frame_count: FRAMES_IN_FLIGHT, old_swap_chain: None };
+    let description = SwapChainDescription { width: 64, height: 64, vsync: true, old_swap_chain: None };
     let mut swap_chain = SwapChain::new(device, context.surface(), &description)?;
 
     let command_pool = CommandPool::new(device, &CommandPoolDescription::new(device.graphic_queue().queue_family_index()))?;
