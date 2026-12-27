@@ -11,7 +11,7 @@ use crate::param::Param;
 use crate::pattern::{Event, Pattern, Span};
 use crate::synth::{Frame, Mixer, Voice};
 
-/// Un instrument et ce qu'il joue. Son nom servira à la couper pendant la lecture.
+/// Un instrument et ce qu'il joue. Son nom sert à la couper pendant la lecture.
 #[derive(Debug, Clone)]
 pub struct Track {
     pub name: String,
@@ -56,8 +56,8 @@ impl Song {
         self.params.iter().find(|param| param.name() == name)
     }
 
-    /// Calcule tout le son des premiers cycles, et laisse les dernières notes s'éteindre. Pour un fichier ou un test : le jeu, lui, calculera au
-    /// fur et à mesure.
+    /// Calcule tout le son des premiers cycles, et laisse les dernières notes s'éteindre. Pour un fichier ou un test : en direct, [`Player`](crate::Player)
+    /// calcule au fur et à mesure.
     ///
     /// # Panics
     ///
@@ -76,7 +76,7 @@ impl Song {
         events.sort_by_key(|event| event.whole.begin);
 
         let mut events = events.into_iter().zip(1u32..).peekable();
-        let mut mixer = Mixer::new(MAX_VOICES);
+        let mut mixer = Mixer::new(MAX_VOICES, sample_rate);
         let mut output = Vec::new();
         let length = to_sample(whole_song.end);
 
@@ -84,7 +84,7 @@ impl Song {
             let begin = output.len();
             while let Some((event, seed)) = events.next_if(|(event, _)| to_sample(event.whole.begin) < begin + BLOCK) {
                 let duration = (event.whole.duration() / self.cycles_per_second).to_f64() as f32;
-                mixer.start(Voice::new(&event.value, duration, sample_rate as f32, seed), to_sample(event.whole.begin) - begin);
+                mixer.start(Voice::new(&event.value, duration, sample_rate as f32, seed), 0, to_sample(event.whole.begin) - begin);
             }
             output.resize(begin + BLOCK, Frame::default());
             mixer.fill(&mut output[begin..]);

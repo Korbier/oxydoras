@@ -2,7 +2,7 @@
 //!
 //! Une [`Voice`] joue une note : un oscillateur ou une batterie, puis les filtres, puis l'enveloppe. Le [`Mixer`] additionne les voix.
 //!
-//! Rien ici n'alloue de mémoire une fois le `Mixer` créé : ce code tournera dans le thread audio, qui ne peut pas attendre.
+//! Rien ici n'alloue de mémoire une fois le `Mixer` créé : ce code tourne dans le thread audio, qui ne peut pas attendre.
 
 mod drum;
 mod envelope;
@@ -14,7 +14,7 @@ mod voice;
 pub use drum::Drum;
 pub use envelope::Envelope;
 pub use filter::{Filter, FilterKind};
-pub use mixer::Mixer;
+pub use mixer::{MAX_TRACKS, Mixer};
 pub use oscillator::{Noise, Oscillator, Waveform};
 pub use voice::Voice;
 
