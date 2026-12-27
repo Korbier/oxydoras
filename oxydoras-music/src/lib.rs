@@ -44,7 +44,7 @@ pub use error::{LoadError, Place, SyntaxError};
 pub use fraction::Fraction;
 pub use live::Player;
 pub use mini::Atom;
-pub use note::{Control, Instrument, Note};
+pub use note::{Control, Duck, Effects, Instrument, Note, Sweep, Unison};
 pub use param::Param;
 pub use pattern::{Event, Pattern, Span};
 pub use song::{Song, Track};

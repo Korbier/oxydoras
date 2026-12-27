@@ -125,7 +125,7 @@ fn run(mut sequencer: Sequencer, mut watcher: Watcher, stop: &AtomicBool) {
 
     if device.is_some() {
         // Couper la carte son en plein milieu d'une note ferait un clic. Le temps du fondu, et de vider ce qu'elle a déjà reçu.
-        sequencer.controls().mute_all();
+        sequencer.controls().finish();
         thread::sleep(Duration::from_millis(80));
     }
 }

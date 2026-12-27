@@ -1,0 +1,109 @@
+cps 0.5166666666666667
+kick 0 1/4 s=bd duckorbit=2,3 duckattack=0.2 duckdepth=0.8
+kick 1 5/4 s=bd duckorbit=2,3 duckattack=0.2 duckdepth=1
+kick 1/2 3/4 s=bd duckorbit=2,3 duckattack=0.2 duckdepth=0.8
+kick 1/4 1/2 s=bd duckorbit=2,3 duckattack=0.2 duckdepth=0.8
+kick 11/2 23/4 s=bd duckorbit=2,3 duckattack=0.2 duckdepth=1
+kick 11/4 3 s=bd duckorbit=2,3 duckattack=0.2 duckdepth=0.8
+kick 13/4 7/2 s=bd duckorbit=2,3 duckattack=0.2 duckdepth=1
+kick 15/4 4 s=bd duckorbit=2,3 duckattack=0.2 duckdepth=1
+kick 17/4 9/2 s=bd duckorbit=2,3 duckattack=0.2 duckdepth=0.8
+kick 19/4 5 s=bd duckorbit=2,3 duckattack=0.2 duckdepth=0.8
+kick 2 9/4 s=bd duckorbit=2,3 duckattack=0.2 duckdepth=0.8
+kick 21/4 11/2 s=bd duckorbit=2,3 duckattack=0.2 duckdepth=1
+kick 23/4 6 s=bd duckorbit=2,3 duckattack=0.2 duckdepth=1
+kick 3 13/4 s=bd duckorbit=2,3 duckattack=0.2 duckdepth=1
+kick 3/2 7/4 s=bd duckorbit=2,3 duckattack=0.2 duckdepth=1
+kick 3/4 1 s=bd duckorbit=2,3 duckattack=0.2 duckdepth=0.8
+kick 4 17/4 s=bd duckorbit=2,3 duckattack=0.2 duckdepth=0.8
+kick 5 21/4 s=bd duckorbit=2,3 duckattack=0.2 duckdepth=1
+kick 5/2 11/4 s=bd duckorbit=2,3 duckattack=0.2 duckdepth=0.8
+kick 5/4 3/2 s=bd duckorbit=2,3 duckattack=0.2 duckdepth=1
+kick 7/2 15/4 s=bd duckorbit=2,3 duckattack=0.2 duckdepth=1
+kick 7/4 2 s=bd duckorbit=2,3 duckattack=0.2 duckdepth=1
+kick 9/2 19/4 s=bd duckorbit=2,3 duckattack=0.2 duckdepth=0.8
+kick 9/4 5/2 s=bd duckorbit=2,3 duckattack=0.2 duckdepth=0.8
+bass 0 1/8 note=36 s=supersaw unison=7 detune=0.1 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=1 orbit=2
+bass 1 9/8 note=36 s=supersaw unison=7 detune=0.3 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=2 distortvol=0.5 orbit=2
+bass 1/2 5/8 note=36 s=supersaw unison=7 detune=0.1 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=1 orbit=2
+bass 1/4 3/8 note=36 s=supersaw unison=7 detune=0.1 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=1 orbit=2
+bass 1/8 1/4 note=39 s=supersaw unison=7 detune=0.1 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=1 orbit=2
+bass 11/2 45/8 note=36 s=supersaw unison=7 detune=0.3 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=2 distortvol=0.5 orbit=2
+bass 11/4 23/8 note=36 s=supersaw unison=7 detune=0.1 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=1 orbit=2
+bass 11/8 3/2 note=39 s=supersaw unison=7 detune=0.3 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=2 distortvol=0.5 orbit=2
+bass 13/4 27/8 note=36 s=supersaw unison=7 detune=0.3 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=2 distortvol=0.5 orbit=2
+bass 13/8 7/4 note=39 s=supersaw unison=7 detune=0.3 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=2 distortvol=0.5 orbit=2
+bass 15/4 31/8 note=36 s=supersaw unison=7 detune=0.3 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=2 distortvol=0.5 orbit=2
+bass 15/8 2 note=39 s=supersaw unison=7 detune=0.3 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=2 distortvol=0.5 orbit=2
+bass 17/4 35/8 note=36 s=supersaw unison=7 detune=0.1 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=1 orbit=2
+bass 17/8 9/4 note=39 s=supersaw unison=7 detune=0.1 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=1 orbit=2
+bass 19/4 39/8 note=36 s=supersaw unison=7 detune=0.1 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=1 orbit=2
+bass 19/8 5/2 note=39 s=supersaw unison=7 detune=0.1 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=1 orbit=2
+bass 2 17/8 note=36 s=supersaw unison=7 detune=0.1 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=1 orbit=2
+bass 21/4 43/8 note=36 s=supersaw unison=7 detune=0.3 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=2 distortvol=0.5 orbit=2
+bass 21/8 11/4 note=39 s=supersaw unison=7 detune=0.1 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=1 orbit=2
+bass 23/4 47/8 note=36 s=supersaw unison=7 detune=0.3 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=2 distortvol=0.5 orbit=2
+bass 23/8 3 note=39 s=supersaw unison=7 detune=0.1 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=1 orbit=2
+bass 25/8 13/4 note=39 s=supersaw unison=7 detune=0.3 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=2 distortvol=0.5 orbit=2
+bass 27/8 7/2 note=39 s=supersaw unison=7 detune=0.3 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=2 distortvol=0.5 orbit=2
+bass 29/8 15/4 note=39 s=supersaw unison=7 detune=0.3 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=2 distortvol=0.5 orbit=2
+bass 3 25/8 note=36 s=supersaw unison=7 detune=0.3 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=2 distortvol=0.5 orbit=2
+bass 3/2 13/8 note=36 s=supersaw unison=7 detune=0.3 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=2 distortvol=0.5 orbit=2
+bass 3/4 7/8 note=36 s=supersaw unison=7 detune=0.1 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=1 orbit=2
+bass 3/8 1/2 note=39 s=supersaw unison=7 detune=0.1 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=1 orbit=2
+bass 31/8 4 note=39 s=supersaw unison=7 detune=0.3 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=2 distortvol=0.5 orbit=2
+bass 33/8 17/4 note=39 s=supersaw unison=7 detune=0.1 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=1 orbit=2
+bass 35/8 9/2 note=39 s=supersaw unison=7 detune=0.1 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=1 orbit=2
+bass 37/8 19/4 note=39 s=supersaw unison=7 detune=0.1 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=1 orbit=2
+bass 39/8 5 note=39 s=supersaw unison=7 detune=0.1 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=1 orbit=2
+bass 4 33/8 note=36 s=supersaw unison=7 detune=0.1 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=1 orbit=2
+bass 41/8 21/4 note=39 s=supersaw unison=7 detune=0.3 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=2 distortvol=0.5 orbit=2
+bass 43/8 11/2 note=39 s=supersaw unison=7 detune=0.3 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=2 distortvol=0.5 orbit=2
+bass 45/8 23/4 note=39 s=supersaw unison=7 detune=0.3 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=2 distortvol=0.5 orbit=2
+bass 47/8 6 note=39 s=supersaw unison=7 detune=0.3 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=2 distortvol=0.5 orbit=2
+bass 5 41/8 note=36 s=supersaw unison=7 detune=0.3 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=2 distortvol=0.5 orbit=2
+bass 5/2 21/8 note=36 s=supersaw unison=7 detune=0.1 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=1 orbit=2
+bass 5/4 11/8 note=36 s=supersaw unison=7 detune=0.3 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=2 distortvol=0.5 orbit=2
+bass 5/8 3/4 note=39 s=supersaw unison=7 detune=0.1 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=1 orbit=2
+bass 7/2 29/8 note=36 s=supersaw unison=7 detune=0.3 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=2 distortvol=0.5 orbit=2
+bass 7/4 15/8 note=36 s=supersaw unison=7 detune=0.3 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=2 distortvol=0.5 orbit=2
+bass 7/8 1 note=39 s=supersaw unison=7 detune=0.1 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=1 orbit=2
+bass 9/2 37/8 note=36 s=supersaw unison=7 detune=0.1 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=1 orbit=2
+bass 9/4 19/8 note=36 s=supersaw unison=7 detune=0.1 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=1 orbit=2
+bass 9/8 5/4 note=39 s=supersaw unison=7 detune=0.3 spread=0.8 cutoff=300 resonance=8 lpenv=2.5 lpattack=0.01 lpdecay=0.15 lpsustain=0.2 lprelease=0.1 ftype=24db distort=2 distortvol=0.5 orbit=2
+pad 0 1 note=60 s=supersaw room=0.6 size=4 delay=0.5 delaytime=0.25 delayfeedback=0.6 orbit=3
+pad 0 1 note=63 s=supersaw room=0.6 size=4 delay=0.5 delaytime=0.25 delayfeedback=0.6 orbit=3
+pad 0 1 note=67 s=supersaw room=0.6 size=4 delay=0.5 delaytime=0.25 delayfeedback=0.6 orbit=3
+pad 1 2 note=58 s=supersaw room=0.6 size=4 delay=0.5 delaytime=0.25 delayfeedback=0.6 orbit=3
+pad 1 2 note=62 s=supersaw room=0.6 size=4 delay=0.5 delaytime=0.25 delayfeedback=0.6 orbit=3
+pad 1 2 note=65 s=supersaw room=0.6 size=4 delay=0.5 delaytime=0.25 delayfeedback=0.6 orbit=3
+pad 2 3 note=60 s=supersaw room=0.6 size=4 delay=0.5 delaytime=0.25 delayfeedback=0.6 orbit=3
+pad 2 3 note=63 s=supersaw room=0.6 size=4 delay=0.5 delaytime=0.25 delayfeedback=0.6 orbit=3
+pad 2 3 note=67 s=supersaw room=0.6 size=4 delay=0.5 delaytime=0.25 delayfeedback=0.6 orbit=3
+pad 3 4 note=58 s=supersaw room=0.6 size=4 delay=0.5 delaytime=0.25 delayfeedback=0.6 orbit=3
+pad 3 4 note=62 s=supersaw room=0.6 size=4 delay=0.5 delaytime=0.25 delayfeedback=0.6 orbit=3
+pad 3 4 note=65 s=supersaw room=0.6 size=4 delay=0.5 delaytime=0.25 delayfeedback=0.6 orbit=3
+pad 4 5 note=60 s=supersaw room=0.6 size=4 delay=0.5 delaytime=0.25 delayfeedback=0.6 orbit=3
+pad 4 5 note=63 s=supersaw room=0.6 size=4 delay=0.5 delaytime=0.25 delayfeedback=0.6 orbit=3
+pad 4 5 note=67 s=supersaw room=0.6 size=4 delay=0.5 delaytime=0.25 delayfeedback=0.6 orbit=3
+pad 5 6 note=58 s=supersaw room=0.6 size=4 delay=0.5 delaytime=0.25 delayfeedback=0.6 orbit=3
+pad 5 6 note=62 s=supersaw room=0.6 size=4 delay=0.5 delaytime=0.25 delayfeedback=0.6 orbit=3
+pad 5 6 note=65 s=supersaw room=0.6 size=4 delay=0.5 delaytime=0.25 delayfeedback=0.6 orbit=3
+lead 0 1/4 note=72 s=sawtooth cutoff=800 resonance=4 lpenv=2 delay=0 delaytime=0.375 delayfeedback=0.3 room=0.3 roomsize=2 ftype=0
+lead 1 5/4 note=72 s=sawtooth cutoff=800 resonance=4 lpenv=-1 delay=0 delaytime=0.375 delayfeedback=0.3 room=0.3 roomsize=6 ftype=1
+lead 1/2 3/4 note=75 s=sawtooth cutoff=800 resonance=4 lpenv=2 delay=0.4 delaytime=0.375 delayfeedback=0.3 room=0.3 roomsize=2 ftype=0
+lead 11/2 23/4 note=75 s=sawtooth cutoff=800 resonance=4 lpenv=-1 delay=0.4 delaytime=0.375 delayfeedback=0.3 room=0.3 roomsize=6 ftype=1
+lead 11/4 3 note=79 s=sawtooth cutoff=800 resonance=4 lpenv=2 delay=0.4 delaytime=0.375 delayfeedback=0.3 room=0.3 roomsize=2 ftype=2
+lead 15/4 4 note=79 s=sawtooth cutoff=800 resonance=4 lpenv=-1 delay=0.4 delaytime=0.375 delayfeedback=0.3 room=0.3 roomsize=6 ftype=ladder
+lead 19/4 5 note=79 s=sawtooth cutoff=800 resonance=4 lpenv=2 delay=0.4 delaytime=0.375 delayfeedback=0.3 room=0.3 roomsize=2 ftype=0
+lead 2 9/4 note=72 s=sawtooth cutoff=800 resonance=4 lpenv=2 delay=0 delaytime=0.375 delayfeedback=0.3 room=0.3 roomsize=2 ftype=2
+lead 23/4 6 note=79 s=sawtooth cutoff=800 resonance=4 lpenv=-1 delay=0.4 delaytime=0.375 delayfeedback=0.3 room=0.3 roomsize=6 ftype=1
+lead 3 13/4 note=72 s=sawtooth cutoff=800 resonance=4 lpenv=-1 delay=0 delaytime=0.375 delayfeedback=0.3 room=0.3 roomsize=6 ftype=ladder
+lead 3/2 7/4 note=75 s=sawtooth cutoff=800 resonance=4 lpenv=-1 delay=0.4 delaytime=0.375 delayfeedback=0.3 room=0.3 roomsize=6 ftype=1
+lead 3/4 1 note=79 s=sawtooth cutoff=800 resonance=4 lpenv=2 delay=0.4 delaytime=0.375 delayfeedback=0.3 room=0.3 roomsize=2 ftype=0
+lead 4 17/4 note=72 s=sawtooth cutoff=800 resonance=4 lpenv=2 delay=0 delaytime=0.375 delayfeedback=0.3 room=0.3 roomsize=2 ftype=0
+lead 5 21/4 note=72 s=sawtooth cutoff=800 resonance=4 lpenv=-1 delay=0 delaytime=0.375 delayfeedback=0.3 room=0.3 roomsize=6 ftype=1
+lead 5/2 11/4 note=75 s=sawtooth cutoff=800 resonance=4 lpenv=2 delay=0.4 delaytime=0.375 delayfeedback=0.3 room=0.3 roomsize=2 ftype=2
+lead 7/2 15/4 note=75 s=sawtooth cutoff=800 resonance=4 lpenv=-1 delay=0.4 delaytime=0.375 delayfeedback=0.3 room=0.3 roomsize=6 ftype=ladder
+lead 7/4 2 note=79 s=sawtooth cutoff=800 resonance=4 lpenv=-1 delay=0.4 delaytime=0.375 delayfeedback=0.3 room=0.3 roomsize=6 ftype=1
+lead 9/2 19/4 note=75 s=sawtooth cutoff=800 resonance=4 lpenv=2 delay=0.4 delaytime=0.375 delayfeedback=0.3 room=0.3 roomsize=2 ftype=0

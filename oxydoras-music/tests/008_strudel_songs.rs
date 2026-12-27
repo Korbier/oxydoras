@@ -13,7 +13,13 @@ fn expected_note(settings: &[&str]) -> Note {
     let mut note = Note::default();
     for setting in settings {
         let (name, value) = setting.split_once('=').expect("un réglage et sa valeur");
-        let value = value.parse().map_or_else(|_| Atom::Word(value.into()), |number| Atom::Number(Fraction::from_f64(number)));
+        let atom = |text: &str| text.parse().map_or_else(|_| Atom::Word(text.into()), |number| Atom::Number(Fraction::from_f64(number)));
+        let value = if value.contains(',') { Atom::List(value.split(',').map(atom).collect()) } else { atom(value) };
+        // Pas de fonction pour celui-ci : c'est le second nombre de `distort`.
+        if let ("distortvol", Atom::Number(volume)) = (name, &value) {
+            note.effects.distort_volume = volume.to_f64() as f32;
+            continue;
+        }
         let control: Control = match name {
             // Strudel nomme ses réglages autrement que ses fonctions.
             "cutoff" => Control::LowPass,
@@ -27,8 +33,17 @@ fn expected_note(settings: &[&str]) -> Note {
 
 /// Les nombres décimaux des deux programmes diffèrent un peu, loin derrière la virgule.
 fn is_same(a: &Note, b: &Note) -> bool {
-    let numbers = |note: &Note| [note.pitch, note.gain, note.pan, note.attack, note.decay, note.sustain, note.release, note.low_pass.unwrap_or(-1.0), note.low_pass_resonance, note.high_pass.unwrap_or(-1.0)];
-    a.instrument == b.instrument && numbers(a).into_iter().zip(numbers(b)).all(|(a, b)| (a - b).abs() < 0.01)
+    let numbers = |note: &Note| {
+        let Note { low_pass_sweep: sweep, unison, effects, duck, .. } = note;
+        [
+            [note.pitch, note.gain, note.pan, note.attack, note.decay, note.sustain, note.release],
+            [note.low_pass.unwrap_or(-1.0), note.low_pass_resonance, note.high_pass.unwrap_or(-1.0), unison.detune, unison.spread, duck.depth, duck.attack],
+            [sweep.octaves, sweep.attack, sweep.decay, sweep.sustain, sweep.release, effects.distort, effects.distort_volume],
+            [effects.delay, effects.delay_time, effects.delay_feedback, effects.room, effects.room_size, 0.0, 0.0],
+        ]
+    };
+    let choices = |note: &Note| (note.instrument, note.low_pass_steep, note.unison.voices, note.effects.orbit, note.duck.orbits);
+    choices(a) == choices(b) && numbers(a).as_flattened().iter().zip(numbers(b).as_flattened()).all(|(a, b)| (a - b).abs() < 0.01)
 }
 
 fn compare(text: &str, expected: &str) {
@@ -76,4 +91,9 @@ fn changes_time() {
 #[test]
 fn computes_with_numbers() {
     compare(include_str!("strudel/songs/numbers.strudel"), include_str!("strudel/songs/numbers.txt"));
+}
+
+#[test]
+fn applies_effects() {
+    compare(include_str!("strudel/songs/effects.strudel"), include_str!("strudel/songs/effects.txt"));
 }

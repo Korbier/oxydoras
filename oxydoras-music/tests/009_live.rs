@@ -43,7 +43,7 @@ fn onsets(frames: &[Frame]) -> Vec<usize> {
 /// Demander le morceau par petits bouts ne change rien : ni note perdue, ni note jouée deux fois, ni décalage.
 #[test]
 fn sounds_like_the_whole_song() {
-    for text in [include_str!("strudel/songs/techno.strudel"), include_str!("strudel/songs/curves.strudel"), include_str!("strudel/songs/time.strudel")] {
+    for text in [include_str!("strudel/songs/techno.strudel"), include_str!("strudel/songs/curves.strudel"), include_str!("strudel/songs/time.strudel"), include_str!("strudel/songs/effects.strudel")] {
         let mut song: Song = text.parse().unwrap();
         song.tracks.iter_mut().for_each(|track| track.muted = false);
         let whole = song.render(4, SAMPLE_RATE);

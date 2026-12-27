@@ -24,6 +24,7 @@ De petits programmes complets, pour apprendre à se servir du moteur. Chacun mon
 | `3001_first_song` | music | Un premier morceau à six pistes, dont tous les sons sont calculés, écrit dans un fichier WAV à écouter |
 | `3002_song_file` | music | Un morceau lu dans un fichier Strudel, `song.strudel`. Avec ` -- tension=1 +lead -hats`, on change un paramètre, et on ajoute ou coupe des pistes |
 | `3003_live` | music | Le même morceau joué en direct sur la carte son. Il change quand on enregistre `song.strudel`, ou quand on écrit `+lead`, `-hats` ou `tension=0.8` dans la console |
+| `3004_modern_song` | music | Un morceau électro avec tous les effets, écrit dans un fichier WAV. L'exemple joue le rôle du jeu : les pistes entrent une par une et un paramètre ouvre les filtres |
 
 Le chiffre des milliers donne le module : 1 pour `oxydoras-core`, 2 pour `oxydoras-vulkan`, 3 pour `oxydoras-music`. Dans un module, les numéros vont du plus simple au plus évolué.
 

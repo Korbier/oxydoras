@@ -1,5 +1,8 @@
 //! Les ondes de base.
 
+use crate::note::Unison;
+use crate::synth::Frame;
+
 /// La forme d'une onde. Plus elle est anguleuse, plus le son est riche en aigus.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Waveform {
@@ -55,6 +58,61 @@ impl Oscillator {
             Waveform::Sawtooth => 2.0 * phase - 1.0 - smooth_edge(phase, self.step),
             Waveform::WhiteNoise => self.noise.next_sample(),
         }
+    }
+}
+
+/// Le plus grand nombre d'ondes d'un [`Supersaw`].
+pub const MAX_UNISON: usize = 9;
+
+/// Plusieurs dents de scie presque à la même hauteur. Elles se rapprochent et s'éloignent sans cesse : c'est ce mouvement qui rend le son épais.
+#[derive(Debug, Clone)]
+pub struct Supersaw {
+    saws: [Saw; MAX_UNISON],
+    count: usize,
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+struct Saw {
+    phase: f32,
+    step: f32,
+    left: f32,
+    right: f32,
+}
+
+impl Supersaw {
+    /// Chaque onde part d'un endroit au hasard, choisi par `seed` : parties ensemble, elles feraient un clic.
+    pub fn new(unison: Unison, frequency: f32, sample_rate: f32, seed: u32) -> Self {
+        let count = unison.voices.clamp(1, MAX_UNISON);
+        let mut random = Noise::new(seed);
+        let mut saws = [Saw::default(); MAX_UNISON];
+
+        for (index, saw) in saws.iter_mut().take(count).enumerate() {
+            // De -1 pour la plus grave à 1 pour la plus aiguë.
+            let place = if count == 1 { 0.0 } else { 2.0 * index as f32 / (count - 1) as f32 - 1.0 };
+            // Une à gauche, une à droite : rangées par hauteur, les graves seraient toutes du même côté.
+            let side = if index % 2 == 0 { place } else { -place } * unison.spread;
+            let frequency = frequency * 2.0f32.powf(place * unison.detune / 2.0 / 12.0);
+            // Des ondes sans lien entre elles s'ajoutent en puissance, d'où la racine.
+            let gain = |side: f32| ((1.0 + side) / count as f32).sqrt();
+            *saw = Saw {
+                phase: (random.next_sample() * 0.5 + 0.5).fract(),
+                step: (frequency / sample_rate).clamp(0.0, 0.5),
+                left: gain(-side),
+                right: gain(side),
+            };
+        }
+        Self { saws, count }
+    }
+
+    pub fn next_frame(&mut self) -> Frame {
+        let mut frame = Frame::default();
+        for saw in &mut self.saws[..self.count] {
+            let sample = 2.0 * saw.phase - 1.0 - smooth_edge(saw.phase, saw.step);
+            saw.phase = (saw.phase + saw.step).fract();
+            frame.left += sample * saw.left;
+            frame.right += sample * saw.right;
+        }
+        frame
     }
 }
 
