@@ -8,6 +8,9 @@ Chaque test est aussi un exemple : il montre comment se servir d'une partie du c
 | `001_pattern.rs` | Construire des motifs, les accélérer, les empiler, et leur demander ce qui se joue |
 | `002_mini_notation.rs` | Écrire un motif en mini-notation, et comprendre une faute |
 | `003_strudel.rs` | Vérifier que la mini-notation donne les mêmes événements que le vrai Strudel, sur les motifs de [`strudel/patterns.txt`](strudel/patterns.txt) |
+| `004_notes.rs` | Transformer des motifs en notes, et leur ajouter des réglages comme le volume ou le filtre |
+| `005_synth.rs` | Calculer un son échantillon par échantillon : ondes, enveloppe, filtres, batterie et mélange |
+| `006_song.rs` | Réunir des pistes dans un morceau, et l'écrire dans un fichier WAV |
 
 Les numéros vont du plus simple au plus évolué. Un nouveau fichier prend le numéro suivant.
 

@@ -2,7 +2,7 @@
 
 [Sommaire](README.md) · Précédent : [Ensuite](15-ensuite.md)
 
-Écrite le 27 décembre 2026. Stéphane a choisi le nom du crate et le [sous-ensemble du langage](#les-choix) ; les autres choix sont des conseils, à discuter avant leur étape. L'étape M1 est écrite.
+Écrite le 27 décembre 2026. Stéphane a choisi le nom du crate et le [sous-ensemble du langage](#les-choix) ; les autres choix sont des conseils, à discuter avant leur étape. Les étapes M1 et M2 sont écrites.
 
 ## But
 
@@ -121,7 +121,7 @@ Une branche, des tests et, dès que possible, quelque chose à écouter à chaqu
 | Étape | Contenu | Ce qu'on obtient | Taille |
 | --- | --- | --- | --- |
 | **M1. Les motifs** (fait) | Fractions, `Pattern`, mini-notation | L'exemple `3000_patterns` : un rythme affiché dans la console | M |
-| **M2. Le son** | Oscillateurs, enveloppe, filtre, batterie, mélange des pistes | Un premier fichier WAV à écouter | M |
+| **M2. Le son** (fait) | Oscillateurs, enveloppe, filtre, batterie, mélange des pistes | L'exemple `3001_first_song` : un premier fichier WAV à écouter | M |
 | **M3. Le fichier** | Analyse du code, étiquettes, constantes, erreurs avec ligne et colonne | Un `.strudel` devient un WAV | M |
 | **M4. En direct** | Carte son, séquenceur, pistes, paramètres, rechargement | Un exemple où l'on édite le fichier, et la musique change | L |
 | **M5. Dans le jeu** | Le casse-briques pilote son morceau | Le filtre s'ouvre quand il reste peu de briques | S |
@@ -129,6 +129,19 @@ Une branche, des tests et, dès que possible, quelque chose à écouter à chaqu
 Après : écho et réverbération, nos propres fichiers WAV, gammes et accords, un panneau imgui avec un curseur par paramètre et une case par piste.
 
 Claude écrit chaque étape, après l'avoir expliquée. M1 est vérifiée contre le vrai Strudel : 83 motifs donnent les mêmes événements, aux mêmes instants. Le hasard (`?` et `|`) suit les mêmes règles, mais pas les mêmes tirages.
+
+## Ce que M2 sait jouer
+
+| Fonction de Strudel | Ici |
+| --- | --- |
+| `s` : `sine`, `triangle`, `square`, `sawtooth`, `white` | Une onde, qui dure autant que la note |
+| `s` : `bd`, `sd`, `hh`, `oh`, `cp`, `rim` | Un coup de batterie, calculé. Les recettes sont en haut de [`drum.rs`](../../oxydoras-music/src/synth/drum.rs) |
+| `note` | `c4`, `eb2`, `c#4`, ou un numéro MIDI |
+| `gain`, `pan` | Le volume, et la place entre les deux oreilles |
+| `attack`, `decay`, `sustain`, `release` | L'enveloppe |
+| `lpf`, `lpq`, `hpf` | Les filtres |
+
+Les valeurs par défaut de l'enveloppe et les niveaux sont les nôtres : un morceau aura les mêmes notes que sur le site, mais pas tout à fait le même son.
 
 ## Les pièges
 
