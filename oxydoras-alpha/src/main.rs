@@ -26,7 +26,6 @@ fn main() -> Result<(), ErrorReport> {
     let config = EngineConfig {
         window: WindowConfig { title: "Oxydoras : casse-briques".to_string(), width: 1280, height: 720, ..Default::default() },
         renderer: RendererConfig { enable_vsync: true, ..Default::default() },
-        ..Default::default()
     };
     // Le jeu remplit `assets`, le `Renderer` vide `updates`.
     let (assets, updates) = Assets::new();

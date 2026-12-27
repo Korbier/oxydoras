@@ -23,20 +23,14 @@ pub struct Breakout {
 
 impl Breakout {
     pub fn new(assets: Assets) -> Self {
-
         let mut scene = Scene::new();
         insert_resources(&mut scene);
         insert_systems(&mut scene);
         spawn_paddle(&mut scene, &assets);
-       // spawn_witness(&mut scene, &assets);
-
-        // Les systèmes du jeu s'ajoutent ici, avec `scene.add_systems`.
-
 
         // Sans rotation, une caméra regarde vers -Z : droit sur le plan du jeu.
         let cameras = Cameras::new(Camera::new(Vec3::Z * CAMERA_DISTANCE));
         Self { scene, cameras }
-
     }
 }
 
@@ -48,28 +42,15 @@ fn insert_systems(scene: &mut Scene) {
     scene.add_systems(move_paddle);
 }
 
-
 fn spawn_paddle(scene: &mut Scene, assets: &Assets) {
+    let paddle = Appearance::new(assets.meshes.shape(Shape::Cube), assets.materials.color(Vec3::new(1.0, 0.0, 0.0)));
 
-    let paddle = Appearance::new(
-        assets.meshes.shape(Shape::Cube),
-        assets.materials.color(Vec3::new(1.0, 0.0, 0.0))
-    );
-
-    scene.world_mut().spawn((
-        Paddle, 
-        paddle, 
-        Transform::from_translation(Vec3::new(0.0, -7.0, 0.0))
-            .with_scale(Vec3::new(PADDLE_WIDTH,0.5,0.1))
-    ));
-
+    scene.world_mut().spawn((Paddle, paddle, Transform::from_translation(Vec3::new(0.0, -7.0, 0.0)).with_scale(Vec3::new(PADDLE_WIDTH, 0.5, 0.1))));
 }
 
 impl GameState for Breakout {
-   
     /// Une fois par image : retenir ce que le joueur demande.
     fn input(&mut self, frame: &FrameContext, commands: &mut GameStateCommands) -> Result<(), GameError> {
-       
         if frame.input.is_key_pressed(KeyCode::Escape) {
             commands.clear();
         }
@@ -79,7 +60,6 @@ impl GameState for Breakout {
         self.scene.world_mut().resource_mut::<PaddleInput>().0 = f32::from(right - left);
 
         Ok(())
-
     }
 
     /// Soixante fois par seconde, quel que soit l'écran : faire avancer le jeu.
