@@ -13,7 +13,3 @@ version = "0.4.1"
 version = "0.1.43"
 default-features = false
 features = ["std"]
-
-# Parle à la carte son. Sous Linux, il demanderait les fichiers de développement d'ALSA.
-[target.'cfg(windows)'.dependencies.cpal]
-version = "0.18.2"

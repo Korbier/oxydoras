@@ -1478,9 +1478,12 @@ version = "0.1.0"
 dependencies = [
  "bevy_ecs",
  "bytemuck",
+ "cpal",
  "dear-imgui-rs",
  "glam 0.34.4",
+ "oxydoras-ext-strudel",
  "oxydoras-ext-vulkan",
+ "rtrb",
  "serde",
  "toml",
  "tracing",
@@ -1506,7 +1509,6 @@ dependencies = [
 name = "oxydoras-ext-strudel"
 version = "0.1.0"
 dependencies = [
- "cpal",
  "rtrb",
  "tracing",
 ]

@@ -24,4 +24,5 @@ check_examples! {
     Effects => "09-effets.md",
     DebugTools => "10-debogage.md",
     Errors => "11-erreurs.md",
+    Audio => "12-audio.md",
 }

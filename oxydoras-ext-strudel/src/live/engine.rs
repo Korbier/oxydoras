@@ -46,9 +46,6 @@ impl Engine {
             }
         }
         self.read_tracks();
-        if self.controls.is_finishing() {
-            self.mixer.fade_out();
-        }
         self.mixer.fill(output);
 
         self.position += output.len() as u64;

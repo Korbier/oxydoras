@@ -14,8 +14,7 @@ Chaque test est aussi un exemple : il montre comment se servir d'une partie du c
 | `007_song_file.rs` | Lire un morceau écrit en Strudel, couper ses pistes, changer ses paramètres, et comprendre une faute |
 | `008_strudel_songs.rs` | Vérifier que des morceaux entiers, dans [`strudel/songs`](strudel/songs), donnent les mêmes notes et les mêmes réglages que le vrai Strudel |
 | `009_live.rs` | Jouer un morceau au fur et à mesure, en changeant ses pistes, ses paramètres et son texte |
-| `010_player.rs` | Jouer un fichier avec `Player`, et le modifier pendant la lecture |
-| `011_effects.rs` | Rendre le son moderne : ondes larges, filtre qui bouge, écho, réverbération, saturation et pompage |
+| `010_effects.rs` | Rendre le son moderne : ondes larges, filtre qui bouge, écho, réverbération, saturation et pompage |
 
 Les numéros vont du plus simple au plus évolué. Un nouveau fichier prend le numéro suivant.
 

@@ -1,4 +1,4 @@
-//! Le moteur : tout ce qu'un jeu utilise, bâti sur `oxydoras_ext_vulkan::toolkit`.
+//! Le moteur : tout ce qu'un jeu utilise, bâti sur `oxydoras_ext_vulkan::toolkit` pour l'image et sur `oxydoras_ext_strudel` pour la musique.
 //!
 //! La documentation complète, avec les effets et leur fonctionnement, est dans `doc/oxydoras-core`.
 //!
@@ -8,11 +8,13 @@
 //! - [`input`] : le clavier et la souris, tels que le jeu les voit pendant une frame ;
 //! - [`scene`] : ce que contient le jeu, et les caméras qui le montrent ;
 //! - [`rendering`] : tout ce qui dessine, des formes et des textures jusqu'aux effets et aux panneaux de débogage ;
+//! - [`audio`] : le son, pour l'instant la musique écrite en Strudel ;
 //! - [`error`] : [`CoreError`](error::CoreError), l'erreur de toutes les fonctions du moteur.
 //!
 //! Les vecteurs et les matrices viennent de [`glam`], accessible par `oxydoras_core::glam` : un jeu a ainsi la même version que le moteur.
 
 pub mod application;
+pub mod audio;
 pub mod error;
 pub mod input;
 pub mod rendering;

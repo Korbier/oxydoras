@@ -6,12 +6,15 @@ description = "Le moteur, bâti sur toolkit : fenêtre, boucle de jeu, entrées,
 publish = false
 
 [dependencies]
+oxydoras-ext-strudel = { path = "../oxydoras-ext-strudel" }
 oxydoras-ext-vulkan = { path = "../oxydoras-ext-vulkan" }
 bevy_ecs.workspace = true
 bytemuck = { version = "1", features = ["derive"] }
 # L'interface de débogage. Compile du C++, comme `oxydoras-ext-vma`. Sa version change souvent, donc elle est fixée.
 dear-imgui-rs = "=0.24.0"
 glam = { version = "0.34", features = ["bytemuck"] }
+# Les files entre les threads du son : ni verrou, ni allocation une fois créées.
+rtrb = "0.4.1"
 serde = { version = "1", features = ["derive"] }
 toml = "1"
 
@@ -25,6 +28,10 @@ features = ["rwh_06", "x11"]
 version = "0.1.43"
 default-features = false
 features = ["std"]
+
+# Parle à la carte son. Sous Linux, il demanderait les fichiers de développement d'ALSA.
+[target.'cfg(windows)'.dependencies.cpal]
+version = "0.18.2"
 
 [dev-dependencies]
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt"] }

@@ -1,10 +1,10 @@
-//! Un morceau électro avec tous les effets, qui monte peu à peu comme dans un jeu : `cargo run -p oxydoras-example --example 3004_modern_song`
+//! Un morceau électro avec tous les effets, qui monte peu à peu comme dans un jeu : `cargo run -p oxydoras-example --example 3003_modern_song`
 //!
 //! Le fichier `song.strudel` décrit une boucle. Ici, on joue le rôle du jeu : les pistes entrent une par une, et le paramètre `energy` ouvre les
 //! filtres. Le résultat est écrit dans un fichier WAV.
 //!
-//! Pour écouter la boucle et la modifier en direct, sous Windows, donne le même fichier à l'exemple 3003 :
-//! `cargo run -p oxydoras-example --example 3003_live -- oxydoras-example/examples/3004_modern_song/song.strudel`
+//! Pour écouter la boucle et la modifier en direct, sous Windows, donne le même fichier à l'exemple `1016_music` :
+//! `cargo run -p oxydoras-example --example 1016_music -- oxydoras-example/examples/3003_modern_song/song.strudel`
 
 use std::error::Error;
 use std::fs::File;
@@ -16,7 +16,7 @@ use oxydoras_ext_strudel::live::Sequencer;
 use oxydoras_ext_strudel::synth::Frame;
 use oxydoras_ext_strudel::{Song, write_wav};
 
-const SONG: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/3004_modern_song/song.strudel");
+const SONG: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/3003_modern_song/song.strudel");
 /// `target` est ignoré par git.
 const OUTPUT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../target/modern-song.wav");
 const SAMPLE_RATE: u32 = 48_000;
@@ -40,7 +40,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let song = Song::load(SONG)?;
     let frames_per_cycle = SAMPLE_RATE as f32 / song.cycles_per_second.to_f64() as f32;
 
-    // Ce que fait `Player`, sans thread ni carte son.
+    // Ce que fait `oxydoras_core::audio`, sans thread ni carte son.
     let mut sequencer = Sequencer::new(song);
     let mut engine = sequencer.connect(SAMPLE_RATE);
     let controls = sequencer.controls().clone();
