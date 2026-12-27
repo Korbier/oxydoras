@@ -1,7 +1,6 @@
-use std::ops::Add;
-
 use bevy_ecs::prelude::*;
-use oxydoras_core::{glam::Vec3, scene::{SimulationStep, Transform}};
+use oxydoras_core::glam::Vec3;
+use oxydoras_core::scene::{PreviousTransform, SimulationStep, Transform};
 
 pub const FIELD_WIDTH: f32 = 30.0;
 pub const FIELD_HEIGHT: f32 = 16.0;
@@ -17,9 +16,10 @@ pub const PADDLE_LIMIT: f32 = FIELD_WIDTH / 2.0 - PADDLE_WIDTH / 2.0;
 pub const BALL_RADIUS: f32 = 0.5;
 pub const BALL_INITIAL_SPEED: Vec3 = Vec3::new(10.0, 10.0, 0.0);
 pub const BALL_INITIAL_POS: Vec3 = Vec3::ZERO;
-pub const BALL_LIMIT_X: f32 = FIELD_WIDTH / 2.0 - BALL_RADIUS / 2.0;
-pub const BALL_LIMIT_Y: f32 = FIELD_HEIGHT / 2.0 - BALL_RADIUS / 2.0;
-
+pub const BALL_LIMIT_X: f32 = FIELD_WIDTH / 2.0 - BALL_RADIUS;
+pub const BALL_LIMIT_Y: f32 = FIELD_HEIGHT / 2.0 - BALL_RADIUS;
+/// Plus bas, la balle est entièrement sous le terrain : elle est perdue.
+pub const BALL_LOST_Y: f32 = -FIELD_HEIGHT / 2.0 - BALL_RADIUS;
 
 #[derive(Component)]
 pub struct Paddle;
@@ -28,7 +28,7 @@ pub struct Paddle;
 pub struct PaddleInput(pub f32);
 
 //Move paddle system
-pub fn move_paddle(step: Res<SimulationStep>, input: Res<PaddleInput>, mut paddles: Query<&mut Transform, (With<Paddle>, Without<Ball>)>) {
+pub fn move_paddle(step: Res<SimulationStep>, input: Res<PaddleInput>, mut paddles: Query<&mut Transform, With<Paddle>>) {
     for mut transform in &mut paddles {
         let x = transform.translation.x + input.0 * PADDLE_SPEED * step.0.as_secs_f32();
         transform.translation.x = x.clamp(-PADDLE_LIMIT, PADDLE_LIMIT);
@@ -44,15 +44,15 @@ pub struct Velocity(pub Vec3);
 //Move ball system
 pub fn move_ball(step: Res<SimulationStep>, mut balls: Query<(&mut Transform, &Velocity), With<Ball>>) {
     for (mut transform, velocity) in &mut balls {
-        transform.translation = transform.translation.add(velocity.0 * step.0.as_secs_f32());
+        transform.translation += velocity.0 * step.0.as_secs_f32();
     }
 }
 
-pub fn bounce_on_walls(mut balls: Query<(&mut Transform, &mut Velocity), With<Ball>>) {
-    for (transform, mut velocity) in &mut balls {                
+pub fn bounce_on_walls(mut balls: Query<(&Transform, &mut Velocity), With<Ball>>) {
+    for (transform, mut velocity) in &mut balls {
         if transform.translation.x < -BALL_LIMIT_X {
             velocity.0.x = velocity.0.x.abs();
-        } 
+        }
         if transform.translation.x > BALL_LIMIT_X {
             velocity.0.x = -velocity.0.x.abs();
         }
@@ -62,19 +62,27 @@ pub fn bounce_on_walls(mut balls: Query<(&mut Transform, &mut Velocity), With<Ba
     }
 }
 
-pub fn bounce_on_paddle(mut balls: Query<(&mut Transform, &mut Velocity), With<Ball>>, paddles: Query<&mut Transform, (With<Paddle>, Without<Ball>)>) {
-    
+pub fn bounce_on_paddle(mut balls: Query<(&Transform, &mut Velocity), With<Ball>>, paddles: Query<&Transform, With<Paddle>>) {
     let Ok(paddle) = paddles.single() else { return };
 
-    for (mut ball, mut velocity) in &mut balls {
+    for (ball, mut velocity) in &mut balls {
         // L'écart entre les deux centres, sans signe.
         let distance = (ball.translation - paddle.translation).abs();
         let touches = distance.x < PADDLE_WIDTH / 2.0 + BALL_RADIUS && distance.y < PADDLE_HEIGHT / 2.0 + BALL_RADIUS;
         if touches && velocity.0.y < 0.0 {
             velocity.0.y = velocity.0.y.abs(); // toujours vers le haut
-        } else if ball.translation.y < -BALL_LIMIT_Y {
-            ball.translation = BALL_INITIAL_POS;
+        }
+    }
+}
+
+/// Remet au centre une balle perdue.
+pub fn respawn_lost_ball(mut balls: Query<(&mut Transform, &mut PreviousTransform, &mut Velocity), With<Ball>>) {
+    for (mut transform, mut previous, mut velocity) in &mut balls {
+        if transform.translation.y < BALL_LOST_Y {
+            transform.translation = BALL_INITIAL_POS;
             velocity.0 = BALL_INITIAL_SPEED;
+            // Sans cela, elle s'afficherait un instant entre le bas du terrain et le centre.
+            previous.forget();
         }
     }
 }
