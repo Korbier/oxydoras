@@ -23,6 +23,7 @@ De petits programmes complets, pour apprendre à se servir du moteur. Chacun mon
 | `3000_patterns` | music | Des rythmes écrits en mini-notation, affichés dans la console : ce qui se joue, et quand. Donne ton propre motif avec ` -- "bd(3,8), hh*8"`. |
 | `3001_first_song` | music | Un premier morceau à six pistes, dont tous les sons sont calculés, écrit dans un fichier WAV à écouter |
 | `3002_song_file` | music | Un morceau lu dans un fichier Strudel, `song.strudel`. Avec ` -- tension=1 +lead -hats`, on change un paramètre, et on ajoute ou coupe des pistes |
+| `3003_live` | music | Le même morceau joué en direct sur la carte son. Il change quand on enregistre `song.strudel`, ou quand on écrit `+lead`, `-hats` ou `tension=0.8` dans la console |
 
 Le chiffre des milliers donne le module : 1 pour `oxydoras-core`, 2 pour `oxydoras-vulkan`, 3 pour `oxydoras-music`. Dans un module, les numéros vont du plus simple au plus évolué.
 
@@ -30,7 +31,7 @@ Pour écrire ton propre jeu, pars de `1015_pass_switches`. La [documentation d'`
 
 ## Lancer un exemple
 
-Il faut Windows, car le binding ne sait pas encore créer de surface ailleurs, et un pilote Vulkan 1.3. Les exemples de music s'en passent.
+Il faut Windows, car le binding ne sait pas encore créer de surface ailleurs, et un pilote Vulkan 1.3. Les exemples de music s'en passent, mais `3003_live` reste muet hors de Windows.
 
 ```sh
 cargo run -p oxydoras-example --example 1015_pass_switches

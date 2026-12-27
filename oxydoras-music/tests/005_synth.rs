@@ -142,13 +142,13 @@ fn moves_between_the_ears() {
 
 #[test]
 fn never_goes_past_the_limit() {
-    let mut mixer = Mixer::new(50);
+    let mut mixer = Mixer::new(50, 48_000);
     let loud = Note { gain: 4.0, instrument: Instrument::Wave(Waveform::Square), ..Note::default() };
     for _ in 0..50 {
-        assert!(mixer.start(Voice::new(&loud, 0.1, SAMPLE_RATE, 1), 0));
+        assert!(mixer.start(Voice::new(&loud, 0.1, SAMPLE_RATE, 1), 0, 0));
     }
     // Plus de place : la voix est refusée, sans rien allouer.
-    assert!(!mixer.start(Voice::new(&loud, 0.1, SAMPLE_RATE, 1), 0));
+    assert!(!mixer.start(Voice::new(&loud, 0.1, SAMPLE_RATE, 1), 0, 0));
 
     let mut output = vec![Frame::default(); 48_000];
     mixer.fill(&mut output);
@@ -160,9 +160,9 @@ fn never_goes_past_the_limit() {
 #[test]
 fn does_not_depend_on_the_block_size() {
     let render = |block: usize| {
-        let mut mixer = Mixer::new(4);
-        mixer.start(Voice::new(&Note::default(), 0.05, SAMPLE_RATE, 1), 100);
-        mixer.start(Voice::new(&Note { instrument: Instrument::Drum(Drum::Snare), ..Note::default() }, 0.05, SAMPLE_RATE, 1), 777);
+        let mut mixer = Mixer::new(4, 48_000);
+        mixer.start(Voice::new(&Note::default(), 0.05, SAMPLE_RATE, 1), 0, 100);
+        mixer.start(Voice::new(&Note { instrument: Instrument::Drum(Drum::Snare), ..Note::default() }, 0.05, SAMPLE_RATE, 1), 1, 777);
         let mut output = vec![Frame::default(); 9600];
         output.chunks_mut(block).for_each(|chunk| mixer.fill(chunk));
         output

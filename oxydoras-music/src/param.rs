@@ -14,13 +14,14 @@ pub struct Param {
     name: String,
     min: f32,
     max: f32,
+    default: f32,
     /// Les bits d'un `f32` : il n'existe pas d'`AtomicF32`. Un `Mutex` pourrait faire attendre le thread qui calcule la musique.
     value: Arc<AtomicU32>,
 }
 
 impl Param {
     pub(crate) fn new(name: impl Into<String>, value: f32, min: f32, max: f32) -> Self {
-        let param = Self { name: name.into(), min, max, value: Arc::new(AtomicU32::new(min.to_bits())) };
+        let param = Self { name: name.into(), min, max, default: value, value: Arc::new(AtomicU32::new(min.to_bits())) };
         param.set(value);
         param
     }
@@ -36,6 +37,11 @@ impl Param {
     /// Les limites écrites dans le morceau.
     pub fn range(&self) -> (f32, f32) {
         (self.min, self.max)
+    }
+
+    /// La valeur de départ, écrite dans le morceau.
+    pub fn default(&self) -> f32 {
+        self.default
     }
 
     pub fn get(&self) -> f32 {

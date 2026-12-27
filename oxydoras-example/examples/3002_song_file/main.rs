@@ -3,7 +3,7 @@
 //! À la fin de la commande, change le morceau comme le ferait le jeu : `-- tension=1 +lead -hats` ouvre le filtre, ajoute la mélodie et coupe
 //! le charleston.
 //!
-//! Le son en direct est la prochaine étape. Pas besoin de Windows ici.
+//! L'exemple `3003_live` joue le même morceau en direct. Pas besoin de Windows ici.
 
 use std::error::Error;
 use std::fs::File;
