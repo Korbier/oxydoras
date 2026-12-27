@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use std::process::ExitCode;
 
 use oxydoras_example::print_controls;
-use oxydoras_music::{Atom, Event, Fraction, MiniError, Pattern, Span, mini};
+use oxydoras_music::{Atom, Event, Fraction, SyntaxError, Pattern, Span, mini};
 
 /// Combien de cycles afficher.
 const CYCLES: i64 = 4;
@@ -49,7 +49,7 @@ fn main() -> ExitCode {
     }
 }
 
-fn show(text: &str) -> Result<(), MiniError> {
+fn show(text: &str) -> Result<(), SyntaxError> {
     let pattern = mini::parse(text)?;
     println!("\"{text}\"\n");
     for cycle in 0..CYCLES {

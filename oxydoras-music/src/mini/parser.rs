@@ -2,9 +2,10 @@
 //!
 //! Une fonction par construction du langage, qui s'appellent entre elles : c'est un analyseur à descente récursive.
 
+use crate::error::{Place, SyntaxError};
 use crate::fraction::Fraction;
 use crate::mini::node::{Node, Step};
-use crate::mini::{Atom, MiniError};
+use crate::mini::Atom;
 
 /// Le plus grand réglage : vitesse, répétitions, parts d'un rythme.
 const MAX_SETTING: i64 = 1024;
@@ -17,7 +18,7 @@ const MAX_SIZE: usize = 20_000;
 const MAX_DEPTH: usize = 100;
 const MAX_DENSITY: f64 = 20_000.0;
 
-pub(super) fn parse(text: &str) -> Result<Node, MiniError> {
+pub(super) fn parse(text: &str) -> Result<Node, SyntaxError> {
     let mut parser = Parser { characters: text.chars().collect(), position: 0, nesting: 0 };
     let node = parser.group(None)?;
 
@@ -40,7 +41,7 @@ struct Parser {
 
 impl Parser {
     /// L'intérieur d'un groupe, jusqu'à `closing` compris, ou jusqu'à la fin du texte.
-    fn group(&mut self, closing: Option<char>) -> Result<Node, MiniError> {
+    fn group(&mut self, closing: Option<char>) -> Result<Node, SyntaxError> {
         let opening = self.position.saturating_sub(1);
         self.nesting += 1;
         if self.nesting > MAX_NESTING {
@@ -77,7 +78,7 @@ impl Parser {
     }
 
     /// Ce qui se suit, jusqu'à un caractère qui termine la suite, sans le lire.
-    fn steps(&mut self) -> Result<Vec<Step>, MiniError> {
+    fn steps(&mut self) -> Result<Vec<Step>, SyntaxError> {
         let mut steps: Vec<Step> = Vec::new();
         let mut size = 0;
         loop {
@@ -109,7 +110,7 @@ impl Parser {
     }
 
     /// Vérifie la place avant de recopier : `[[a!1024]!1024]!1024` tient en peu de texte, mais pas en mémoire.
-    fn add(&self, steps: &mut Vec<Step>, size: &mut usize, step: Step, count: usize, begin: usize) -> Result<(), MiniError> {
+    fn add(&self, steps: &mut Vec<Step>, size: &mut usize, step: Step, count: usize, begin: usize) -> Result<(), SyntaxError> {
         *size = size.saturating_add(step.node.cost().size.saturating_mul(count));
         if *size > MAX_SIZE {
             return Err(self.error_at(begin, "trop de notes dans ce groupe"));
@@ -119,7 +120,7 @@ impl Parser {
     }
 
     /// Une note ou un groupe avec tous ses réglages, et combien de fois le répéter.
-    fn step(&mut self) -> Result<(Step, usize), MiniError> {
+    fn step(&mut self) -> Result<(Step, usize), SyntaxError> {
         let begin = self.position;
         let mut node = self.term()?;
         let mut weight = Fraction::ONE;
@@ -180,7 +181,7 @@ impl Parser {
     }
 
     /// Une note, un silence ou un groupe, sans ses réglages.
-    fn term(&mut self) -> Result<Node, MiniError> {
+    fn term(&mut self) -> Result<Node, SyntaxError> {
         let begin = self.position;
         match self.peek() {
             Some('[') => {
@@ -212,7 +213,7 @@ impl Parser {
     }
 
     /// Un mot, comme `bd` ou `c#4`, ou un nombre.
-    fn atom(&mut self) -> Result<Atom, MiniError> {
+    fn atom(&mut self) -> Result<Atom, SyntaxError> {
         let begin = self.position;
         let word = self.word();
         match word.as_str() {
@@ -223,7 +224,7 @@ impl Parser {
         }
     }
 
-    fn number(&mut self) -> Result<Fraction, MiniError> {
+    fn number(&mut self) -> Result<Fraction, SyntaxError> {
         let begin = self.position;
         let word = self.word();
         if word.is_empty() {
@@ -236,7 +237,7 @@ impl Parser {
     }
 
     /// Lit un nombre à virgule sans passer par `f64` : `0.1` devient exactement 1/10.
-    fn to_number(&self, word: &str, begin: usize) -> Result<Fraction, MiniError> {
+    fn to_number(&self, word: &str, begin: usize) -> Result<Fraction, SyntaxError> {
         let (integer, decimals) = word.split_once('.').unwrap_or((word, ""));
         let digits = format!("{integer}{decimals}");
         if digits.len() > 15 {
@@ -247,7 +248,7 @@ impl Parser {
     }
 
     /// Les réglages d'un rythme euclidien, après la parenthèse ouvrante.
-    fn euclid(&mut self, node: Node) -> Result<Node, MiniError> {
+    fn euclid(&mut self, node: Node) -> Result<Node, SyntaxError> {
         let pulses = self.setting(Setting::Pulses)?;
         self.expect(',')?;
         let steps = self.setting(Setting::Steps)?;
@@ -263,7 +264,7 @@ impl Parser {
     }
 
     /// Un réglage : un nombre, ou un groupe de nombres pour qu'il change au fil du morceau.
-    fn setting(&mut self, setting: Setting) -> Result<Node, MiniError> {
+    fn setting(&mut self, setting: Setting) -> Result<Node, SyntaxError> {
         self.skip_spaces();
         let begin = self.position;
         let node = self.term()?;
@@ -280,7 +281,7 @@ impl Parser {
         result.map(|()| node)
     }
 
-    fn check(&self, setting: Setting, number: Fraction, begin: usize) -> Result<(), MiniError> {
+    fn check(&self, setting: Setting, number: Fraction, begin: usize) -> Result<(), SyntaxError> {
         let max = Fraction::from(MAX_SETTING);
         let min = Fraction::ONE / max;
         let is_integer = number.denominator() == 1;
@@ -329,7 +330,7 @@ impl Parser {
         }
     }
 
-    fn expect(&mut self, expected: char) -> Result<(), MiniError> {
+    fn expect(&mut self, expected: char) -> Result<(), SyntaxError> {
         self.skip_spaces();
         if self.peek() != Some(expected) {
             return Err(self.unexpected(&format!("`{expected}`")));
@@ -338,7 +339,7 @@ impl Parser {
         Ok(())
     }
 
-    fn unexpected(&self, expected: &str) -> MiniError {
+    fn unexpected(&self, expected: &str) -> SyntaxError {
         match self.peek() {
             Some(found) if !found.is_whitespace() => self.error_at(self.position, format!("il faut {expected}, et non `{found}`")),
             Some(_) => self.error_at(self.position, format!("il faut {expected}, sans espace avant")),
@@ -346,14 +347,11 @@ impl Parser {
         }
     }
 
-    fn error_at(&self, position: usize, reason: impl Into<String>) -> MiniError {
+    fn error_at(&self, position: usize, reason: impl Into<String>) -> SyntaxError {
         let before = &self.characters[..position.min(self.characters.len())];
         let line_begin = before.iter().rposition(|&character| character == '\n').map_or(0, |newline| newline + 1);
-        MiniError {
-            reason: reason.into(),
-            line: 1 + before.iter().filter(|&&character| character == '\n').count(),
-            column: 1 + before.len() - line_begin,
-        }
+        let line = 1 + before.iter().filter(|&&character| character == '\n').count();
+        SyntaxError::new(Place { line, column: 1 + before.len() - line_begin }, reason)
     }
 }
 

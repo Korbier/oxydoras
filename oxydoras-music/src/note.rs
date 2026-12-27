@@ -2,7 +2,7 @@
 
 use std::str::FromStr;
 use crate::mini::Atom;
-use crate::pattern::{Event, Pattern};
+use crate::pattern::Pattern;
 use crate::synth::{Drum, Waveform};
 
 /// Ce qui produit le son.
@@ -100,6 +100,8 @@ pub enum Control {
     Decay,
     Sustain,
     Release,
+    /// Les quatre réglages de l'enveloppe à la fois : `.01:.1:.5:.2`.
+    Envelope,
     LowPass,
     LowPassResonance,
     HighPass,
@@ -119,6 +121,7 @@ impl FromStr for Control {
             "decay" | "dec" => Self::Decay,
             "sustain" | "sus" => Self::Sustain,
             "release" | "rel" => Self::Release,
+            "adsr" => Self::Envelope,
             "lpf" | "cutoff" | "ctf" | "lp" => Self::LowPass,
             "lpq" | "resonance" => Self::LowPassResonance,
             "hpf" | "hp" | "hcutoff" => Self::HighPass,
@@ -141,6 +144,7 @@ impl Control {
             Self::Decay => Setting::Decay(seconds(value)?),
             Self::Sustain => Setting::Sustain(number(value)?.clamp(0.0, 1.0)),
             Self::Release => Setting::Release(seconds(value)?),
+            Self::Envelope => return read_envelope(value),
             Self::LowPass => Setting::LowPass(number(value)?.max(0.0)),
             Self::LowPassResonance => Setting::LowPassResonance(number(value)?.clamp(0.0, 40.0)),
             Self::HighPass => Setting::HighPass(number(value)?.max(0.0)),
@@ -160,6 +164,13 @@ pub enum Setting {
     Decay(f32),
     Sustain(f32),
     Release(f32),
+    /// Ce qui manque à la fin ne change pas.
+    Envelope {
+        attack: f32,
+        decay: Option<f32>,
+        sustain: Option<f32>,
+        release: Option<f32>,
+    },
     LowPass(f32),
     LowPassResonance(f32),
     HighPass(f32),
@@ -179,6 +190,12 @@ impl Setting {
             Self::Decay(decay) => note.decay = decay,
             Self::Sustain(sustain) => note.sustain = sustain,
             Self::Release(release) => note.release = release,
+            Self::Envelope { attack, decay, sustain, release } => {
+                note.attack = attack;
+                note.decay = decay.unwrap_or(note.decay);
+                note.sustain = sustain.unwrap_or(note.sustain);
+                note.release = release.unwrap_or(note.release);
+            }
             Self::LowPass(frequency) => note.low_pass = Some(frequency),
             Self::LowPassResonance(resonance) => note.low_pass_resonance = resonance,
             Self::HighPass(frequency) => note.high_pass = Some(frequency),
@@ -189,13 +206,10 @@ impl Setting {
 impl Pattern<Note> {
     /// Des notes, dont `control` reçoit les valeurs de `values`. Une valeur qui n'a pas de sens ne donne pas de note.
     pub fn notes(control: Control, values: Pattern<Atom>) -> Self {
-        Pattern::new(move |span| {
-            let play = |value: &Atom| {
-                let mut note = Note::default();
-                control.read(value)?.apply(&mut note);
-                Some(note)
-            };
-            values.query(span).into_iter().filter_map(|event| play(&event.value).map(|note| Event { whole: event.whole, part: event.part, value: note })).collect()
+        values.filter_map(move |value| {
+            let mut note = Note::default();
+            control.read(&value)?.apply(&mut note);
+            Some(note)
         })
     }
 
@@ -221,6 +235,15 @@ fn number(value: &Atom) -> Option<f32> {
 /// Au-delà d'une minute, c'est sûrement une faute, et la note occuperait une place pour rien.
 fn seconds(value: &Atom) -> Option<f32> {
     Some(number(value)?.clamp(0.0, 60.0))
+}
+
+fn read_envelope(value: &Atom) -> Option<Setting> {
+    let numbers = match value {
+        Atom::List(atoms) => atoms.iter().map(number).collect::<Option<Vec<f32>>>()?,
+        single => vec![number(single)?],
+    };
+    let time = |index: usize| numbers.get(index).map(|time| time.clamp(0.0, 60.0));
+    Some(Setting::Envelope { attack: time(0)?, decay: time(1), sustain: numbers.get(2).map(|level| level.clamp(0.0, 1.0)), release: time(3) })
 }
 
 fn read_sound(value: &Atom) -> Option<Setting> {

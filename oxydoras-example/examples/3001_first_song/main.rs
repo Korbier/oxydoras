@@ -2,7 +2,7 @@
 //!
 //! Les notes sont en mini-notation, et les réglages ont le nom des fonctions de Strudel. Change une ligne, relance, et écoute la différence.
 //!
-//! Il manque encore la lecture d'un vrai fichier Strudel, et le son en direct : ce sont les prochaines étapes. Pas besoin de Windows ici.
+//! L'exemple `3002_song_file` lit un morceau écrit dans un vrai fichier Strudel. Pas besoin de Windows ici.
 
 use std::error::Error;
 use std::fs::File;
@@ -10,7 +10,7 @@ use std::io::{BufWriter, Write};
 use std::path::Path;
 
 use oxydoras_example::print_controls;
-use oxydoras_music::{MiniError, Note, Pattern, Song, Track, mini, write_wav};
+use oxydoras_music::{SyntaxError, Note, Pattern, Song, Track, mini, write_wav};
 
 const SAMPLE_RATE: u32 = 48_000;
 /// Un cycle dure deux secondes.
@@ -32,7 +32,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 
 /// Les pistes entrent l'une après l'autre : dans `<0!4 1!12>`, le volume est nul pendant quatre cycles, puis vaut 1 pendant douze.
-fn first_song() -> Result<Song, MiniError> {
+fn first_song() -> Result<Song, SyntaxError> {
     Ok(Song::new(vec![
         // Un coup par temps : c'est ce qui fait taper du pied.
         track("kick", &[("s", "bd*4"), ("gain", "<1!15 0>")])?,
@@ -48,7 +48,7 @@ fn first_song() -> Result<Song, MiniError> {
 }
 
 /// La première ligne donne le rythme, les suivantes règlent ses notes. En Strudel, ce serait `kick: s("bd*4").gain("...")`.
-fn track(name: &str, lines: &[(&str, &str)]) -> Result<Track, MiniError> {
+fn track(name: &str, lines: &[(&str, &str)]) -> Result<Track, SyntaxError> {
     let mut notes: Option<Pattern<Note>> = None;
     for (control, text) in lines {
         let control = control.parse().expect("un réglage qui existe");
