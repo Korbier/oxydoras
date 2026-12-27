@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use bevy_ecs::schedule::IntoScheduleConfigs;
 use oxydoras_core::asset::Assets;
 use oxydoras_core::error::GameError;
 use oxydoras_core::game_state::{FrameContext, GameState, GameStateCommands};
@@ -8,7 +9,7 @@ use oxydoras_core::input::KeyCode;
 use oxydoras_core::mesh::Shape;
 use oxydoras_core::scene::{Appearance, Camera, Cameras, Scene, SceneView, Transform};
 
-use crate::ecs::{PADDLE_WIDTH, Paddle, PaddleInput, move_paddle};
+use crate::ecs::{BALL_INITIAL_POS, BALL_INITIAL_SPEED, Ball, FIELD_DEPTH, FIELD_HEIGHT, FIELD_WIDTH, PADDLE_HEIGHT, PADDLE_WIDTH, Paddle, PaddleInput, Velocity, WALL_WIDTH, bounce_on_paddle, bounce_on_walls, move_ball, move_paddle};
 
 /// La distance de la caméra au plan du jeu. À 15 m, on voit environ 17 m de haut et, dans une fenêtre en 16/9, 30 m de large.
 const CAMERA_DISTANCE: f32 = 15.0;
@@ -27,6 +28,8 @@ impl Breakout {
         insert_resources(&mut scene);
         insert_systems(&mut scene);
         spawn_paddle(&mut scene, &assets);
+        spawn_ball(&mut scene, &assets);
+        spawn_walls(&mut scene, &assets);
 
         // Sans rotation, une caméra regarde vers -Z : droit sur le plan du jeu.
         let cameras = Cameras::new(Camera::new(Vec3::Z * CAMERA_DISTANCE));
@@ -39,14 +42,59 @@ fn insert_resources(scene: &mut Scene) {
 }
 
 fn insert_systems(scene: &mut Scene) {
-    scene.add_systems(move_paddle);
+    scene.add_systems((move_paddle, move_ball, bounce_on_walls, bounce_on_paddle).chain());
 }
 
 fn spawn_paddle(scene: &mut Scene, assets: &Assets) {
-    let paddle = Appearance::new(assets.meshes.shape(Shape::Cube), assets.materials.color(Vec3::new(1.0, 0.0, 0.0)));
 
-    scene.world_mut().spawn((Paddle, paddle, Transform::from_translation(Vec3::new(0.0, -7.0, 0.0)).with_scale(Vec3::new(PADDLE_WIDTH, 0.5, 0.1))));
+    let paddle = Appearance::new(
+        assets.meshes.shape(Shape::Cube), 
+        assets.materials.color(Vec3::new(1.0, 0.0, 0.0))
+    );
+
+    scene.world_mut().spawn((
+        Paddle, 
+        paddle, 
+        Transform::from_translation(Vec3::new(0.0, -7.0, 0.0)).with_scale(Vec3::new(PADDLE_WIDTH, PADDLE_HEIGHT, FIELD_DEPTH)))
+    );
+
 }
+
+fn spawn_ball(scene: &mut Scene, assets: &Assets) {
+    let ball = Appearance::new(
+        assets.meshes.shape(Shape::Sphere), 
+        assets.materials.color(Vec3::new(1.0, 1.0, 0.0))
+    );
+    scene.world_mut().spawn((
+        Ball, 
+        ball, 
+        Transform::from_translation(BALL_INITIAL_POS),
+        Velocity(BALL_INITIAL_SPEED)
+    ));
+}
+
+fn spawn_walls(scene: &mut Scene, assets: &Assets) {
+    let wall = Appearance::new(
+        assets.meshes.shape(Shape::Cube), 
+        assets.materials.color(Vec3::new(1.0, 1.0, 1.0))
+    );
+    scene.world_mut().spawn((
+        wall, 
+        Transform::from_translation(Vec3::new(-FIELD_WIDTH / 2.0 - WALL_WIDTH / 2.0, 0.0, 0.0))
+            .with_scale(Vec3::new(WALL_WIDTH, FIELD_HEIGHT + 2.0, FIELD_DEPTH))
+    ));
+    scene.world_mut().spawn((
+        wall, 
+        Transform::from_translation(Vec3::new(FIELD_WIDTH / 2.0 + WALL_WIDTH / 2.0, 0.0, 0.0))
+            .with_scale(Vec3::new(WALL_WIDTH, FIELD_HEIGHT + 2.0, FIELD_DEPTH))
+    ));
+    scene.world_mut().spawn((
+        wall, 
+        Transform::from_translation(Vec3::new(0.0, FIELD_HEIGHT / 2.0 + WALL_WIDTH / 2.0, 0.0))
+            .with_scale(Vec3::new(FIELD_WIDTH + 2.0, WALL_WIDTH, FIELD_DEPTH))
+    ));
+}
+
 
 impl GameState for Breakout {
     /// Une fois par image : retenir ce que le joueur demande.
