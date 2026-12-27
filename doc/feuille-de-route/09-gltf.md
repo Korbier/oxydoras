@@ -71,7 +71,7 @@ pub fn read_primitive(primitive: &gltf::Primitive, buffers: &[gltf::buffer::Data
 }
 ```
 
-`oxydoras-core` a depuis sa propre structure, `mesh::Mesh`, avec les sommets entrelacés (`Vertex`). C'est elle que cette fonction doit remplir, à la place de `MeshData`.
+`oxydoras-core` a depuis sa propre structure, `rendering::mesh::Mesh`, avec les sommets entrelacés (`Vertex`). C'est elle que cette fonction doit remplir, à la place de `MeshData`.
 
 Le `reader` cache la grande variété des formats de stockage : entrelacés ou non, indices sur 8, 16 ou 32 bits, coordonnées compressées. C'est la principale raison d'utiliser ce crate.
 
@@ -108,4 +108,4 @@ Le format est vaste. Dans cet ordre :
 ## Fini quand
 
 - **Tests** : un petit `.gltf` écrit à la main dans le dépôt (un triangle, deux nœuds), un index faux, une extension requise inconnue. Pas de gros fichier dans git.
-- **Exemple `008`** : un modèle Khronos choisi en ligne de commande. `Box`, `BoxTextured`, `DamagedHelmet` et `Sponza` s'affichent bien.
+- **Exemple** : un modèle Khronos choisi en ligne de commande. `Box`, `BoxTextured`, `DamagedHelmet` et `Sponza` s'affichent bien.

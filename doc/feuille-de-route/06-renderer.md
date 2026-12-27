@@ -8,7 +8,7 @@ Transformer un snapshot en image, avec plusieurs frames en vol, sans jamais dét
 
 ## Ce qu'on a déjà
 
-- La boucle complète dans l'exemple [`001`](../../oxydoras-example/examples/001_triangle_toolkit/renderer.rs) et le test [`029_frames.rs`](../../oxydoras-vulkan/tests/029_frames.rs) : fence, `acquire`, `submit`, `present`, recréation.
+- La boucle complète dans l'exemple [`2001`](../../oxydoras-example/examples/2001_triangle_toolkit/renderer.rs) et le test [`029_frames.rs`](../../oxydoras-ext-vulkan/tests/029_frames.rs) : fence, `acquire`, `submit`, `present`, recréation.
 - `SwapChainImage::present_semaphore`, un par image, et la règle pour ne pas bloquer : sans image, ne pas remettre la fence à zéro.
 - `VkRenderingAttachmentInfo::depth`, `PipelineDescription::rendering_depth_attachment_format` : tout est prêt pour la profondeur, et le test `027` la montre.
 - `DescriptorPool::reset`, qui vide un pool d'un coup.
@@ -87,7 +87,7 @@ impl FrameArena {
 - Le descriptor set de la frame pointe dans ce buffer avec `DescriptorResource::Buffer { buffer, offset, size }`. Les positions changent à chaque frame : le relier après la fence, quand le GPU ne lit plus ce set.
 - `write_at` renvoie déjà `VkError::BufferWriteOutOfBounds` si le buffer est plein. La réponse : en créer un deux fois plus grand à la frame suivante, et confier l'ancien à la file de destruction.
 
-**Fait autrement dans core.** [`FrameArena`](../../oxydoras-core/src/render/frame_arena.rs) crée le grand buffer tout de suite, sans perdre la frame, et garde le petit jusqu'à ce que le GPU ait fini : la file de destruction n'est pas nécessaire ici.
+**Fait autrement dans core.** [`FrameArena`](../../oxydoras-core/src/rendering/frame/frame_arena.rs) crée le grand buffer tout de suite, sans perdre la frame, et garde le petit jusqu'à ce que le GPU ait fini : la file de destruction n'est pas nécessaire ici.
 
 `bytemuck::Pod` ajoute une garantie que `Buffer::write` n'a pas : un type avec des octets de remplissage, donc décalé par rapport au shader, est refusé à la compilation.
 

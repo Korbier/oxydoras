@@ -1,7 +1,8 @@
 use std::error::Error;
 use std::fmt::{Debug, Display, Formatter};
 use std::path::PathBuf;
-use oxydoras_vulkan::errors::vk_error::VkError;
+use oxydoras_ext_strudel::{LoadError, SyntaxError};
+use oxydoras_ext_vulkan::errors::vk_error::VkError;
 use tracing::error;
 use crate::scene::SceneProblem;
 
@@ -43,6 +44,16 @@ pub enum CoreError {
     /// Une passe refusée par le render graph, ou un graphe qui n'affiche rien.
     RenderGraphInvalid {
         reason: String,
+    },
+
+    MusicFileError {
+        path: PathBuf,
+        cause: std::io::Error,
+    },
+    /// Une faute dans un morceau. La cause donne la ligne et la colonne.
+    MusicInvalid {
+        path: PathBuf,
+        cause: SyntaxError,
     },
 
     SceneFileError {
@@ -88,6 +99,8 @@ impl Display for CoreError {
             CoreError::MeshInvalid { reason } => write!(f, "[Mesh] mesh refusé : {reason}"),
             CoreError::TextureInvalid { reason } => write!(f, "[Texture] texture refusée : {reason}"),
             CoreError::RenderGraphInvalid { reason } => write!(f, "[RenderGraph] {reason}"),
+            CoreError::MusicFileError { path, .. } => write!(f, "[Music] lecture impossible : {}", path.display()),
+            CoreError::MusicInvalid { path, .. } => write!(f, "[Music] morceau invalide : {}", path.display()),
             CoreError::SceneFileError { path, .. } => write!(f, "[Scene] lecture impossible : {}", path.display()),
             CoreError::SceneInvalidToml { path, .. } | CoreError::SceneInvalidContent { path, .. } => write!(f, "[Scene] fichier invalide : {}", path.display()),
             CoreError::SceneUnknownEntity { name } => write!(f, "[Scene] aucune entité ne s'appelle « {name} »"),
@@ -102,6 +115,15 @@ impl Display for CoreError {
 impl From<VkError> for CoreError {
     fn from(value: VkError) -> Self {
         CoreError::Vulkan(value)
+    }
+}
+
+impl From<LoadError> for CoreError {
+    fn from(value: LoadError) -> Self {
+        match value {
+            LoadError::File { path, cause } => CoreError::MusicFileError { path, cause },
+            LoadError::Syntax { path, cause } => CoreError::MusicInvalid { path, cause },
+        }
     }
 }
 
@@ -127,6 +149,8 @@ impl Error for CoreError {
             CoreError::ConfigFileError { cause, .. } => Some(cause),
             CoreError::ConfigInvalidToml { cause, .. } => Some(cause),
             CoreError::ConfigSerializeError { cause } => Some(cause),
+            CoreError::MusicFileError { cause, .. } => Some(cause),
+            CoreError::MusicInvalid { cause, .. } => Some(cause),
             CoreError::SceneFileError { cause, .. } => Some(cause),
             CoreError::SceneInvalidToml { cause, .. } => Some(cause.as_ref()),
             CoreError::SceneInvalidContent { cause, .. } => Some(cause),
@@ -144,7 +168,7 @@ impl Error for CoreError {
 /// formes :
 ///
 /// ```no_run
-/// use oxydoras_core::config::EngineConfig;
+/// use oxydoras_core::application::config::EngineConfig;
 /// use oxydoras_core::error::ErrorReport;
 ///
 /// fn main() -> Result<(), ErrorReport> {

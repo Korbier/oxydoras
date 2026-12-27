@@ -14,10 +14,11 @@ on:
       - "oxydoras-alpha/**"
       - "oxydoras-core/**"
       - "oxydoras-example/**"
+      - "oxydoras-ext-strudel/**"
       - "oxydoras-ext-vma/**"
-      - "oxydoras-vulkan/**"
+      - "oxydoras-ext-vulkan/**"
       - "doc/oxydoras-core/**" # ses exemples sont compilés par les tests
-      - "doc/oxydoras-vulkan/**" # pareil
+      - "doc/oxydoras-ext-vulkan/**" # pareil
       - "tools/verif-binding/**"
       - ".github/workflows/**"
       - "!.github/workflows/executables-windows.yml"

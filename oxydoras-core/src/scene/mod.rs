@@ -51,8 +51,8 @@ pub struct SimulationStep(pub Duration);
 /// use std::time::Duration;
 /// use bevy_ecs::prelude::*;
 /// use oxydoras_core::glam::{Quat, Vec3};
-/// use oxydoras_core::asset::Assets;
-/// use oxydoras_core::mesh::Shape;
+/// use oxydoras_core::rendering::asset::Assets;
+/// use oxydoras_core::rendering::mesh::Shape;
 /// use oxydoras_core::scene::{Appearance, Scene, SceneView, SimulationStep, Transform};
 ///
 /// /// En radians par seconde.
@@ -156,7 +156,7 @@ impl Scene {
     }
 
     /// Ajoute à la vue ce qu'il y a à dessiner, et calcule la [`RenderMatrix`] de chaque entité. À appeler une fois par frame, dans
-    /// [`GameState::build_view`](crate::game_state::GameState::build_view), qui donne les deux paramètres. Les caméras restent au jeu.
+    /// [`GameState::build_view`](crate::application::game_state::GameState::build_view), qui donne les deux paramètres. Les caméras restent au jeu.
     pub fn build_view(&mut self, interpolation: f32, view: &mut SceneView) {
         self.world.flush();
         self.stack.extend(self.roots.iter(&self.world).map(|entity| Pending { entity, world_from_parent: Mat4::IDENTITY, hidden: false }));

@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use oxydoras_core::frame_clock::FrameClock;
+use oxydoras_core::application::frame_clock::FrameClock;
 
 const STEP: Duration = Duration::from_millis(10);
 

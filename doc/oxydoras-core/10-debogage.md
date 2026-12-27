@@ -10,10 +10,10 @@ C'est une passe comme une autre, **la dernière du graphe**. Tu lui donnes une f
 
 ```rust
 use oxydoras_core::error::GameError;
-use oxydoras_core::gui::stats_window;
-use oxydoras_core::render::RenderContext;
-use oxydoras_core::render::graph::RenderGraph;
-use oxydoras_core::render::passes::GuiPass;
+use oxydoras_core::rendering::debug::stats_window;
+use oxydoras_core::rendering::RenderContext;
+use oxydoras_core::rendering::graph::RenderGraph;
+use oxydoras_core::rendering::passes::GuiPass;
 
 /// Après toutes les autres passes.
 fn add_gui(context: &RenderContext, graph: &mut RenderGraph) -> Result<(), GameError> {
@@ -28,7 +28,7 @@ fn add_gui(context: &RenderContext, graph: &mut RenderGraph) -> Result<(), GameE
 
 **Comment elle marche.** Dear ImGui ne dessine rien lui-même : à partir des panneaux, il donne une liste de triangles et une texture qui contient les lettres. La passe les copie dans l'arène de la frame, puis les dessine par-dessus l'image, avec leur transparence. Ses couleurs sont déjà celles de l'écran, d'où sa place après le tone mapping.
 
-`oxydoras_core::gui::imgui` donne accès à tout Dear ImGui : curseurs, tableaux, couleurs. La place des panneaux n'est pas gardée d'un lancement à l'autre.
+`oxydoras_core::rendering::debug::imgui` donne accès à tout Dear ImGui : curseurs, tableaux, couleurs. La place des panneaux n'est pas gardée d'un lancement à l'autre.
 
 ### Changer le jeu depuis un panneau
 
@@ -37,8 +37,8 @@ Un panneau ne voit que la `SceneView`, et ne peut pas la modifier. Il envoie une
 ```rust
 use std::sync::mpsc::{Receiver, Sender};
 use oxydoras_core::error::GameError;
-use oxydoras_core::game_state::{FrameContext, GameState, GameStateCommands};
-use oxydoras_core::gui::Ui;
+use oxydoras_core::application::game_state::{FrameContext, GameState, GameStateCommands};
+use oxydoras_core::rendering::debug::Ui;
 use oxydoras_core::scene::SceneView;
 
 /// Tout ce que les panneaux peuvent demander.
@@ -85,7 +85,7 @@ Le canal se crée dans `main`, avec `std::sync::mpsc::channel()` : un bout pour 
 
 ### Partager la souris et le clavier
 
-Le jeu reçoit aussi les clics faits sur un panneau : sans précaution, la caméra tourne pendant qu'on déplace un curseur. Le panneau peut prévenir l'état par le même canal, avec `ui.io().want_capture_mouse()` et `want_capture_keyboard()`. L'exemple [`012_debug_gui`](../../oxydoras-example/examples/012_debug_gui/panels.rs) le fait.
+Le jeu reçoit aussi les clics faits sur un panneau : sans précaution, la caméra tourne pendant qu'on déplace un curseur. Le panneau peut prévenir l'état par le même canal, avec `ui.io().want_capture_mouse()` et `want_capture_keyboard()`. L'exemple [`1012_debug_gui`](../../oxydoras-example/examples/1012_debug_gui/panels.rs) le fait.
 
 ## Les mesures de temps
 
@@ -109,7 +109,7 @@ Mesure avec `--release` : un programme de développement est bien plus lent.
 Le jeu peut ajouter ses mesures. Un nom avec `::` range l'une sous l'autre :
 
 ```rust
-use oxydoras_core::stats::StatService;
+use oxydoras_core::application::stats::StatService;
 
 /// `stats` est une copie du service donné à `Application::with_stat_service`.
 fn update_enemies(stats: &StatService) {
@@ -128,7 +128,7 @@ fn update_enemies(stats: &StatService) {
 2. dans `build_view`, appeler `scene.list_entities(view)`, seulement quand l'inspecteur est ouvert, car tout est recopié ;
 3. dans `input`, donner chaque changement reçu à `scene.apply(edit)`.
 
-Il ne montre que les composants du moteur. Si un système change la même valeur à chaque pas, c'est lui qui gagne. L'exemple [`014_scene_inspector`](../../oxydoras-example/examples/014_scene_inspector/main.rs) est complet.
+Il ne montre que les composants du moteur. Si un système change la même valeur à chaque pas, c'est lui qui gagne. L'exemple [`1014_scene_inspector`](../../oxydoras-example/examples/1014_scene_inspector/main.rs) est complet.
 
 ## Couper des passes
 
@@ -138,10 +138,10 @@ Il ne montre que les composants du moteur. Si un système change la même valeur
 use std::collections::BTreeSet;
 use std::sync::mpsc::Sender;
 use oxydoras_core::error::GameError;
-use oxydoras_core::gui::passes_window;
-use oxydoras_core::render::RenderContext;
-use oxydoras_core::render::graph::RenderGraph;
-use oxydoras_core::render::passes::GuiPass;
+use oxydoras_core::rendering::debug::passes_window;
+use oxydoras_core::rendering::RenderContext;
+use oxydoras_core::rendering::graph::RenderGraph;
+use oxydoras_core::rendering::passes::GuiPass;
 
 /// L'état reçoit les noms, et les met dans `view.disabled_passes`.
 fn add_switches(context: &RenderContext, graph: &mut RenderGraph, disabled_passes: Sender<BTreeSet<String>>) -> Result<(), GameError> {
@@ -159,5 +159,5 @@ fn add_switches(context: &RenderContext, graph: &mut RenderGraph, disabled_passe
 
 ## Voir aussi
 
-- Exemples [`012_debug_gui`](../../oxydoras-example/examples/012_debug_gui/main.rs), [`013_stats`](../../oxydoras-example/examples/013_stats/main.rs), [`014_scene_inspector`](../../oxydoras-example/examples/014_scene_inspector/main.rs), [`015_pass_switches`](../../oxydoras-example/examples/015_pass_switches/main.rs).
+- Exemples [`1012_debug_gui`](../../oxydoras-example/examples/1012_debug_gui/main.rs), [`1013_stats`](../../oxydoras-example/examples/1013_stats/main.rs), [`1014_scene_inspector`](../../oxydoras-example/examples/1014_scene_inspector/main.rs), [`1015_pass_switches`](../../oxydoras-example/examples/1015_pass_switches/main.rs).
 - Tests [`022_debug_gui.rs`](../../oxydoras-core/tests/022_debug_gui.rs), [`023_stats.rs`](../../oxydoras-core/tests/023_stats.rs), [`024_scene_inspector.rs`](../../oxydoras-core/tests/024_scene_inspector.rs), [`025_pass_switches.rs`](../../oxydoras-core/tests/025_pass_switches.rs).

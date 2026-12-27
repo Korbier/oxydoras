@@ -2,7 +2,7 @@
 
 [Sommaire](README.md) · Précédent : [Ressources](06-ressources.md) · Suivant : [Render graph](08-render-graph.md)
 
-Cette page parle à Vulkan, par la couche `toolkit`. Si un nom t'est inconnu, cherche-le dans la [documentation d'`oxydoras-vulkan`](../oxydoras-vulkan/README.md#trouver-un-objet).
+Cette page parle à Vulkan, par la couche `toolkit`. Si un nom t'est inconnu, cherche-le dans la [documentation d'`oxydoras-ext-vulkan`](../oxydoras-ext-vulkan/README.md#trouver-un-objet).
 
 ## Renderer
 
@@ -32,10 +32,10 @@ Le `Renderer` se crée avec un `RenderContext`, qui donne le `device`, les forma
 Il possède les ressources, que toutes les passes se partagent, et un render graph. À chaque frame, il met les ressources à jour, puis exécute le graphe :
 
 ```rust
-use oxydoras_core::asset::AssetUpdates;
+use oxydoras_core::rendering::asset::AssetUpdates;
 use oxydoras_core::error::GameError;
-use oxydoras_core::render::graph::RenderGraph;
-use oxydoras_core::render::{GpuMaterials, GpuMeshes, GpuTextures, RenderContext, RenderFrame, Renderer};
+use oxydoras_core::rendering::graph::RenderGraph;
+use oxydoras_core::rendering::{GpuMaterials, GpuMeshes, GpuTextures, RenderContext, RenderFrame, Renderer};
 
 /// Ce que les passes se partagent.
 struct Resources {
@@ -83,8 +83,8 @@ Pour ce qui change à chaque frame : la caméra, la place des objets, les lampes
 use bytemuck::NoUninit;
 use oxydoras_core::error::GameError;
 use oxydoras_core::glam::Vec3;
-use oxydoras_core::render::RenderFrame;
-use oxydoras_vulkan::toolkit::descriptor_set::DescriptorSet;
+use oxydoras_core::rendering::RenderFrame;
+use oxydoras_ext_vulkan::toolkit::descriptor_set::DescriptorSet;
 
 /// En GLSL, un `vec3` commence à un multiple de 16 octets : `padding` remplit le vide.
 #[repr(C)]
@@ -179,5 +179,5 @@ C'est lui qui fait passer les images du `Renderer` à la fenêtre. `Application`
 
 ## Voir aussi
 
-- Exemples [`002_triangle_core`](../../oxydoras-example/examples/002_triangle_core/renderer.rs), sans render graph, et [`007_indirect_draw`](../../oxydoras-example/examples/007_indirect_draw/main.rs), pour mesurer le dessin indirect.
+- Exemples [`1002_triangle_core`](../../oxydoras-example/examples/1002_triangle_core/renderer.rs), sans render graph, et [`1007_indirect_draw`](../../oxydoras-example/examples/1007_indirect_draw/main.rs), pour mesurer le dessin indirect.
 - Tests [`009_frame_arena.rs`](../../oxydoras-core/tests/009_frame_arena.rs), [`010_depth.rs`](../../oxydoras-core/tests/010_depth.rs), [`016_indirect_draw.rs`](../../oxydoras-core/tests/016_indirect_draw.rs), [`018_staging.rs`](../../oxydoras-core/tests/018_staging.rs).

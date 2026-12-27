@@ -1,6 +1,6 @@
 # Feuille de route du moteur
 
-Ce qu'il reste à construire au-dessus d'`oxydoras-vulkan`, dans quel ordre, et comment je m'y prendrais. C'est une phase de découverte : rien ici n'est décidé, et chaque fiche se discute avant d'être codée.
+Ce qu'il reste à construire au-dessus d'`oxydoras-ext-vulkan`, dans quel ordre, et comment je m'y prendrais. C'est une phase de découverte : rien ici n'est décidé, et chaque fiche se discute avant d'être codée.
 
 **Où on en est, et la suite : voir le [programme](programme.md).** Il tient compte de l'ancien moteur, que ces fiches ne connaissaient pas.
 
@@ -27,6 +27,7 @@ Ce qu'il reste à construire au-dessus d'`oxydoras-vulkan`, dans quel ordre, et 
 | [13. Animation](13-animation.md) | Squelettes, échantillonnage, skinning | 05, 09 |
 | [14. Dessin indirect](14-dessin-indirect.md) | Un seul appel pour toute la scène, puis culling | 07 |
 | [15. Ensuite](15-ensuite.md) | Outils, ombres, anti-aliasing, post-traitement, thread de rendu | tout |
+| [16. Musique](16-musique.md) | Un langage inspiré de Strudel, la synthèse du son, les pistes et les paramètres en direct | |
 
 Chaque fiche suit le même plan : le but, ce que `main` offre déjà, ce qui manque, comment faire, les pièges, et comment savoir que c'est fini.
 
@@ -49,7 +50,7 @@ L'ordre des fiches n'est pas celui du code. Chaque jalon ci-dessous donne quelqu
 
 | Jalon | Contenu | Fiches | À l'écran | Taille |
 | --- | --- | --- | --- | --- |
-| **J1. Le squelette** (fait) | Crate `oxydoras-core`, erreurs, fenêtre, boucle, `Renderer` repris de l'exemple `001` | 01, 02, 06 | Le triangle, mais en 30 lignes | M |
+| **J1. Le squelette** (fait) | Crate `oxydoras-core`, erreurs, fenêtre, boucle, `Renderer` repris de l'exemple `2001` | 01, 02, 06 | Le triangle, mais en 30 lignes | M |
 | **J2. Un monde en 3D** (fait) | Profondeur, caméra, entrées, données par frame | 03, 06 | Un cube, une caméra libre | M |
 | **J3. Une scène** (fait) | bevy_ecs, hiérarchie, snapshot | 04, 05 | Un système solaire de cubes | M |
 | **J4. Des objets** (fait) | Handles, géométrie partagée, matériaux, bindless | 07 | Plusieurs meshes texturés | L |
@@ -66,7 +67,7 @@ Deux choix d'ordre à noter :
 - **glTF bloquant avant le streaming.** J7 charge tout au démarrage, avec les mêmes fonctions de lecture que J8. On débogue ainsi le format et la synchronisation séparément.
 - **Le render graph avant imgui.** Décidé par Stéphane : J9 passe avant J5, et imgui devient une passe de plus. Les jalons gardent leur numéro.
 
-## Ce qui manque dans `oxydoras-vulkan`
+## Ce qui manque dans `oxydoras-ext-vulkan`
 
 Relevé dans le code de `main`. Rien ne bloque avant J4 : ces ajouts se font au moment où une fiche en a besoin.
 
@@ -98,6 +99,6 @@ Mes choix par défaut, si tu n'as pas d'avis contraire. Ton moteur actuel a sans
 
 ## À propos des extraits de code
 
-Les extraits en Rust ont été compilés ensemble, dans un projet à part, avec Rust 1.97, `oxydoras-vulkan` à `9df6f8d`, bevy_ecs 0.20.1, winit 0.30.13, glam 0.34.4 et gltf 1.4.1. Leur logique a été testée. L'envoi de textures par morceaux a tourné sur lavapipe, sans message des validation layers ni de la validation de synchronisation. Les shaders passent dans `glslangValidator`.
+Les extraits en Rust ont été compilés ensemble, dans un projet à part, avec Rust 1.97, `oxydoras-ext-vulkan` à `9df6f8d`, bevy_ecs 0.20.1, winit 0.30.13, glam 0.34.4 et gltf 1.4.1. Leur logique a été testée. L'envoi de textures par morceaux a tourné sur lavapipe, sans message des validation layers ni de la validation de synchronisation. Les shaders passent dans `glslangValidator`.
 
 Ce sont des points de départ, pas du code fini : ils ne sont pas dans le workspace, et aucun n'a dessiné dans une vraie fenêtre. Les versions citées sont celles du 24 décembre 2026. Ce qui concerne `dear-imgui-rs` vient de la lecture de ses sources, sans essai.

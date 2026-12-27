@@ -10,24 +10,24 @@ use std::rc::Rc;
 use common::vulkan::{copy_image_to_buffer, load_vulkan};
 use common::{assert_no_validation_message, create_context};
 use oxydoras_core::error::{CoreError, GameError};
-use oxydoras_core::render::{Presenter, PresenterDescription, RenderContext, RenderFrame, Renderer};
+use oxydoras_core::rendering::{Presenter, PresenterDescription, RenderContext, RenderFrame, Renderer};
 use oxydoras_core::scene::SceneView;
-use oxydoras_vulkan::errors::vk_error::VkError;
-use oxydoras_vulkan::toolkit::buffer::{Buffer, BufferDescription};
-use oxydoras_vulkan::toolkit::image::{Image, ImageDescription};
-use oxydoras_vulkan::toolkit::memory::MemoryAccess;
-use oxydoras_vulkan::toolkit::pipeline::pipeline_layout::{PipelineLayout, PipelineLayoutDescription};
-use oxydoras_vulkan::toolkit::pipeline::{Pipeline, PipelineDescription};
-use oxydoras_vulkan::toolkit::vk::{
+use oxydoras_ext_vulkan::errors::vk_error::VkError;
+use oxydoras_ext_vulkan::toolkit::buffer::{Buffer, BufferDescription};
+use oxydoras_ext_vulkan::toolkit::image::{Image, ImageDescription};
+use oxydoras_ext_vulkan::toolkit::memory::MemoryAccess;
+use oxydoras_ext_vulkan::toolkit::pipeline::pipeline_layout::{PipelineLayout, PipelineLayoutDescription};
+use oxydoras_ext_vulkan::toolkit::pipeline::{Pipeline, PipelineDescription};
+use oxydoras_ext_vulkan::toolkit::vk::{
     VkAccessFlags, VkBufferImageCopy, VkBufferUsageFlags, VkExtent2D, VkExtent3D, VkFormat, VkHandle, VkImageAspectFlags, VkImageLayout, VkImageSubresourceLayers, VkImageUsageFlags, VkPipelineStageFlags, VkPushConstantRange,
     VkRenderingAttachmentInfo, VkShaderStageFlags, VkVertexInputAttributeDescription, VkVertexInputBindingDescription, VkVertexInputRate, VkVulkan,
 };
 
 const VERTEX: VkShaderStageFlags = VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT;
-/// Un triangle dont la couleur et la profondeur sont des push constants. Partagés avec les tests d'`oxydoras-vulkan`.
+/// Un triangle dont la couleur et la profondeur sont des push constants. Partagés avec les tests d'`oxydoras-ext-vulkan`.
 const SHADERS: [(&str, VkShaderStageFlags); 2] = [
-    (concat!(env!("CARGO_MANIFEST_DIR"), "/../oxydoras-vulkan/tests/shaders/depth.vert.spv"), VERTEX),
-    (concat!(env!("CARGO_MANIFEST_DIR"), "/../oxydoras-vulkan/tests/shaders/triangle.frag.spv"), VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT),
+    (concat!(env!("CARGO_MANIFEST_DIR"), "/../oxydoras-ext-vulkan/tests/shaders/depth.vert.spv"), VERTEX),
+    (concat!(env!("CARGO_MANIFEST_DIR"), "/../oxydoras-ext-vulkan/tests/shaders/triangle.frag.spv"), VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT),
 ];
 const TRIANGLE: [[f32; 2]; 3] = [[-1.0, -1.0], [0.0, 1.0], [1.0, -1.0]];
 const FORMAT: VkFormat = VkFormat::VK_FORMAT_R8G8B8A8_UNORM;

@@ -4,7 +4,7 @@ use std::error::Error;
 use std::fs;
 use std::path::PathBuf;
 
-use oxydoras_core::config::{EngineConfig, RendererConfig, WindowConfig};
+use oxydoras_core::application::config::{EngineConfig, RendererConfig, WindowConfig};
 use oxydoras_core::error::CoreError;
 
 /// Un chemin où écrire, propre à chaque test : ils tournent en même temps.

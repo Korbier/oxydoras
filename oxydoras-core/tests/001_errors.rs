@@ -6,7 +6,7 @@ use std::io;
 use std::path::PathBuf;
 
 use oxydoras_core::error::{CoreError, ErrorReport, GameError};
-use oxydoras_vulkan::errors::vk_error::VkError;
+use oxydoras_ext_vulkan::errors::vk_error::VkError;
 
 /// `?` transforme une erreur de Vulkan en erreur du moteur.
 fn draw() -> Result<(), CoreError> {

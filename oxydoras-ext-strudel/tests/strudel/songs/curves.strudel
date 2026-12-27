@@ -1,0 +1,18 @@
+/* Des courbes lentes, qui font varier des réglages. */
+setcps(.55)
+
+pad: note(`<
+  [c4,eb4,g4]
+  [bb3,d4,f4]
+>`)
+  .s("triangle")
+  .adsr(".2:.1:.8:.5")
+  .gain(sine.range(.2, .8).slow(4))
+
+arp: note("c5 eb5 g5 bb5".fast(2))
+  .s("square")
+  .lpf(saw.range(300, 3000).slow(2))
+  .hpf(tri.range(0, 200))
+  .pan(cosine)
+
+noise: s("white*8").gain(square.range(0, .3)).pan(isaw.fast(2))

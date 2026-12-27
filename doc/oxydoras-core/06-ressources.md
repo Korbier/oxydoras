@@ -16,9 +16,9 @@ flowchart LR
 ```
 
 ```rust
-use oxydoras_core::asset::{Assets, Material, Texture};
+use oxydoras_core::rendering::asset::{Assets, Material, Texture};
 use oxydoras_core::error::CoreError;
-use oxydoras_core::mesh::Shape;
+use oxydoras_core::rendering::mesh::Shape;
 use oxydoras_core::scene::Appearance;
 
 fn create_crate(assets: &Assets) -> Result<Appearance, CoreError> {
@@ -47,10 +47,10 @@ Une liste de sommets, et trois indices par triangle. Les formes de base tiennent
 `shape` crée la forme à la première demande, puis rend toujours le même handle. Pour une forme à toi, remplis un `Mesh` :
 
 ```rust
-use oxydoras_core::asset::{Assets, Handle};
+use oxydoras_core::rendering::asset::{Assets, Handle};
 use oxydoras_core::error::CoreError;
 use oxydoras_core::glam::{Vec2, Vec3};
-use oxydoras_core::mesh::{Mesh, Vertex};
+use oxydoras_core::rendering::mesh::{Mesh, Vertex};
 
 /// Un panneau de `width` sur `height` mètres, tourné vers +Z et posé sur le sol.
 fn create_panel(assets: &Assets, width: f32, height: f32) -> Result<Handle<Mesh>, CoreError> {
@@ -91,7 +91,7 @@ L'aspect d'une surface. Finis toujours par `..Default::default()` : ton code n'a
 Un matériau sert à autant d'entités qu'on veut, et `set` les change toutes d'un coup :
 
 ```rust
-use oxydoras_core::asset::{Assets, Handle, Material};
+use oxydoras_core::rendering::asset::{Assets, Handle, Material};
 use oxydoras_core::glam::Vec3;
 
 fn switch_lamps(assets: &Assets, lamp: Handle<Material>, on: bool) {
@@ -114,5 +114,5 @@ La mémoire n'est rendue que lorsque le GPU a fini : `remove` ne présente aucun
 
 ## Voir aussi
 
-- Exemples [`006_meshes`](../../oxydoras-example/examples/006_meshes/main.rs), [`008_materials`](../../oxydoras-example/examples/008_materials/main.rs), [`009_textures`](../../oxydoras-example/examples/009_textures/main.rs).
+- Exemples [`1006_meshes`](../../oxydoras-example/examples/1006_meshes/main.rs), [`1008_materials`](../../oxydoras-example/examples/1008_materials/main.rs), [`1009_textures`](../../oxydoras-example/examples/1009_textures/main.rs).
 - Tests [`011_meshes.rs`](../../oxydoras-core/tests/011_meshes.rs), [`015_meshes.rs`](../../oxydoras-core/tests/015_meshes.rs), [`017_materials.rs`](../../oxydoras-core/tests/017_materials.rs), [`019_textures.rs`](../../oxydoras-core/tests/019_textures.rs).

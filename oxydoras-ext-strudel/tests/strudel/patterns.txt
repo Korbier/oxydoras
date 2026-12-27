@@ -1,0 +1,83 @@
+bd
+bd sd
+bd sd hh
+bd ~ sd -
+bd [sd sd]
+bd [sd [hh hh]] cp
+[bd sd]*2
+bd*4
+bd*4 sd
+bd*1.5
+bd*0.5
+bd/2
+bd/2 sd
+[bd sd hh]/2
+[bd sd]/3 cp
+[bd sd hh cp]/1.5
+bd!3
+bd!3 sd
+bd ! sd
+bd! sd
+bd ! ! sd
+[bd sd]!2 hh
+bd@3 sd
+bd@1.5 sd
+bd _ _ sd
+bd@2 _ sd
+~@3 bd
+bd, sd sd
+bd*2, ~ sd, hh*8
+[bd, sd sd] hh
+<bd sd>
+<bd sd hh>*2
+<bd sd hh>/2
+<bd sd>*8
+<bd@3 sd>
+<bd!3 sd>
+<bd [sd hh]>
+<bd <sd hh>>
+<bd sd, hh cp ho>
+<bd sd> <hh cp ho>
+[<bd sd> hh]*2
+<c2 c2 eb2 f2>*8
+<[bd sd] [hh hh hh]>*1.5
+<[bd*2 sd] hh>/1.5
+bd(3,8)
+bd(5,8)
+bd(7,16)
+bd(5,13)
+bd(0,8)
+bd(8,8)
+bd(3,8,2)
+bd(3,8,-1)
+bd(3,8,7)
+bd(5,8,-3)
+bd(<3 5>,8)
+bd(3,<8 16>)
+bd(3,8,<0 2>)
+bd(3,8) sd
+bd(3,8)/2
+[bd sd](3,8)
+[bd sd hh](3,4)
+<bd sd>(3,8)
+<bd sd>(3,8)*2
+bd*<2 4>
+bd*<2 3>/2
+bd*[2 4]
+[bd sd]*<1 2 3>
+[bd sd]*[2 3]
+bd/<1 2>
+bd:3
+bd:3 sd:1
+hh:4:0.2
+bd:3*2 sd
+c4 [eb4 g4] <bb4 g4>
+0 .5 -5 1.25
+c#4 f#3
+[bd , sd]
+bd*2*3
+bd*3/2
+[bd sd]*2!2 hh
+<bd ~ sd>
+<~ bd>*4
+[bd | bd]

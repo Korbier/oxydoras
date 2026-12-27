@@ -9,19 +9,19 @@ mod picture;
 
 use std::path::Path;
 
-use oxydoras_core::asset::{AssetUpdates, Handle, Material, Materials};
+use oxydoras_core::rendering::asset::{AssetUpdates, Handle, Material, Materials};
 use oxydoras_core::error::{CoreError, GameError};
 use oxydoras_core::glam::{Mat4, Vec2, Vec3};
-use oxydoras_core::mesh::{Mesh, Vertex};
-use oxydoras_core::render::{GpuMaterials, GpuMeshes, GpuTextures, RenderContext, RenderFrame, Renderer};
+use oxydoras_core::rendering::mesh::{Mesh, Vertex};
+use oxydoras_core::rendering::{GpuMaterials, GpuMeshes, GpuTextures, RenderContext, RenderFrame, Renderer};
 use oxydoras_core::scene::ObjectView;
-use oxydoras_vulkan::toolkit::context::device::DeviceDescription;
-use oxydoras_vulkan::toolkit::descriptor_set::DescriptorSet;
-use oxydoras_vulkan::toolkit::descriptor_set::descriptor_pool::{DescriptorPool, DescriptorPoolDescription};
-use oxydoras_vulkan::toolkit::descriptor_set::descriptor_set_layout::DescriptorSetLayout;
-use oxydoras_vulkan::toolkit::pipeline::pipeline_layout::{PipelineLayout, PipelineLayoutDescription};
-use oxydoras_vulkan::toolkit::pipeline::{Pipeline, PipelineDescription};
-use oxydoras_vulkan::toolkit::vk::{VkDescriptorSetLayoutBinding, VkDescriptorType, VkFormat, VkShaderStageFlags, VkVertexInputAttributeDescription, VkVertexInputBindingDescription, VkVertexInputRate};
+use oxydoras_ext_vulkan::toolkit::context::device::DeviceDescription;
+use oxydoras_ext_vulkan::toolkit::descriptor_set::DescriptorSet;
+use oxydoras_ext_vulkan::toolkit::descriptor_set::descriptor_pool::{DescriptorPool, DescriptorPoolDescription};
+use oxydoras_ext_vulkan::toolkit::descriptor_set::descriptor_set_layout::DescriptorSetLayout;
+use oxydoras_ext_vulkan::toolkit::pipeline::pipeline_layout::{PipelineLayout, PipelineLayoutDescription};
+use oxydoras_ext_vulkan::toolkit::pipeline::{Pipeline, PipelineDescription};
+use oxydoras_ext_vulkan::toolkit::vk::{VkDescriptorSetLayoutBinding, VkDescriptorType, VkFormat, VkShaderStageFlags, VkVertexInputAttributeDescription, VkVertexInputBindingDescription, VkVertexInputRate};
 use picture::{FORMAT, Picture, draw_picture};
 
 #[test]

@@ -1,0 +1,8 @@
+// Un morceau simple : une piste par instrument, une coupée au départ.
+setcpm(120/4)
+
+const tension = slider(0.2, 0, 1)
+
+drums: s("bd*4, ~ sd ~ sd, hh*8")
+bass: note("<c2 c2 eb2 f2>*8").s("sawtooth").lpf(tension.range(200, 2000))
+_lead: note("c4 [eb4 g4] <bb4 g4>").s("square").decay(.1).sustain(0)

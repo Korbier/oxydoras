@@ -5,7 +5,7 @@
 use std::time::Duration;
 
 use oxydoras_core::error::{CoreError, GameError};
-use oxydoras_core::game_state::{FrameContext, GameState, GameStateCommands, GameStateManager};
+use oxydoras_core::application::game_state::{FrameContext, GameState, GameStateCommands, GameStateManager};
 use oxydoras_core::glam::Vec3;
 use oxydoras_core::scene::{Cameras, SceneView};
 

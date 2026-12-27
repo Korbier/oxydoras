@@ -25,10 +25,10 @@ Une image entre chaque effet, et la fenêtre à la fin :
 
 ```rust
 use oxydoras_core::error::GameError;
-use oxydoras_core::render::RenderContext;
-use oxydoras_core::render::graph::{GraphImage, RenderGraph};
-use oxydoras_core::render::passes::FullScreenPass;
-use oxydoras_vulkan::toolkit::vk::VkFormat;
+use oxydoras_core::rendering::RenderContext;
+use oxydoras_core::rendering::graph::{GraphImage, RenderGraph};
+use oxydoras_core::rendering::passes::FullScreenPass;
+use oxydoras_ext_vulkan::toolkit::vk::VkFormat;
 
 /// `scene` a été créée avec `HDR_FORMAT`, et la passe du jeu y a déjà dessiné.
 fn add_effects(context: &RenderContext, graph: &mut RenderGraph, scene: GraphImage) -> Result<(), GameError> {
@@ -65,7 +65,7 @@ flowchart LR
 
 **Pourquoi un triangle et pas un carré ?** Un carré est fait de deux triangles. Le long de la diagonale, le GPU calcule certains pixels deux fois. Avec un seul triangle, ce qui dépasse de l'écran n'est simplement pas dessiné.
 
-Ses trois sommets sont calculés dans [`full_screen.vert`](../../oxydoras-core/src/render/passes/shaders/full_screen.vert), sans vertex buffer. Il donne `place` au fragment shader : (0, 0) en haut à gauche, (1, 1) en bas à droite.
+Ses trois sommets sont calculés dans [`full_screen.vert`](../../oxydoras-core/src/rendering/passes/shaders/full_screen.vert), sans vertex buffer. Il donne `place` au fragment shader : (0, 0) en haut à gauche, (1, 1) en bas à droite.
 
 **Lire l'image.** Le shader lit `source` comme une texture. Entre deux pixels, il reçoit leur mélange. Hors de l'image, il reçoit le pixel du bord.
 
@@ -110,7 +110,7 @@ fn set_tone_mapping(view: &mut SceneView, is_in_cave: bool) {
 
 ### Les étapes
 
-Pour chaque pixel, dans [`tone_mapping.frag`](../../oxydoras-core/src/render/passes/shaders/tone_mapping.frag) :
+Pour chaque pixel, dans [`tone_mapping.frag`](../../oxydoras-core/src/rendering/passes/shaders/tone_mapping.frag) :
 
 1. **lire la lumière** du pixel exact, sans mélange avec ses voisins : une lampe très forte déborderait sur eux ;
 2. **la limiter** à 65 504, le maximum d'une image HDR. Une valeur infinie donnerait un pixel noir ;
@@ -147,7 +147,7 @@ Ce que devient chaque lumière, en valeurs linéaires, avec une exposition de 0 
 | Une image contrastée, de cinéma | `Aces` |
 | Comprendre, ou garder du détail partout | `Reinhard` |
 
-L'exemple `011_hdr` passe de l'une à l'autre avec Espace. Dans `012_debug_gui`, un panneau règle le tout.
+L'exemple `1011_hdr` passe de l'une à l'autre avec Espace. Dans `1012_debug_gui`, un panneau règle le tout.
 
 ## Contours
 
@@ -157,7 +157,7 @@ L'exemple `011_hdr` passe de l'une à l'autre avec Espace. Dans `012_debug_gui`,
 
 Un trait noir, comme dans une bande dessinée. Le shader ne sait pas où sont les objets : il cherche les endroits où **la luminosité change d'un coup** entre deux pixels voisins.
 
-Pour chaque pixel, dans [`outline.frag`](../../oxydoras-core/src/render/passes/shaders/outline.frag) :
+Pour chaque pixel, dans [`outline.frag`](../../oxydoras-core/src/rendering/passes/shaders/outline.frag) :
 
 1. **mesurer la luminosité** des quatre voisins : gauche, droite, haut, bas. L'œil voit mieux le vert que le rouge, et bien mieux que le bleu, d'où les poids 0,7, 0,2 et 0,1 ;
 2. **soustraire** les voisins opposés : droite moins gauche, bas moins haut. Au milieu d'une surface unie, les deux différences sont nulles ;
@@ -180,7 +180,7 @@ Pour des contours qui suivent vraiment les objets, il faudrait comparer la profo
 | --- | --- |
 | ![Un village en couleurs](images/village.png) | ![Le même village en bruns, plus sombre dans les coins](images/old-photo.png) |
 
-Pour chaque pixel, dans [`old_photo.frag`](../../oxydoras-core/src/render/passes/shaders/old_photo.frag) :
+Pour chaque pixel, dans [`old_photo.frag`](../../oxydoras-core/src/rendering/passes/shaders/old_photo.frag) :
 
 1. **passer en gris**, avec les mêmes poids que les contours ;
 2. **teinter en brun**, en multipliant ce gris par (1,3 ; 1,0 ; 0,7) : plus de rouge, moins de bleu ;
@@ -223,9 +223,9 @@ Puis ajoute la passe :
 ```rust
 use std::path::Path;
 use oxydoras_core::error::GameError;
-use oxydoras_core::render::RenderContext;
-use oxydoras_core::render::graph::{GraphImage, RenderGraph};
-use oxydoras_core::render::passes::FullScreenPass;
+use oxydoras_core::rendering::RenderContext;
+use oxydoras_core::rendering::graph::{GraphImage, RenderGraph};
+use oxydoras_core::rendering::passes::FullScreenPass;
 
 const SHADER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/src/shaders/pixels.frag.spv");
 
@@ -250,9 +250,9 @@ Une profondeur se lit comme une couleur, dans la composante rouge. Celle du mote
 ```rust
 use std::path::Path;
 use oxydoras_core::error::GameError;
-use oxydoras_core::render::RenderContext;
-use oxydoras_core::render::graph::RenderGraph;
-use oxydoras_core::render::passes::FullScreenPass;
+use oxydoras_core::rendering::RenderContext;
+use oxydoras_core::rendering::graph::RenderGraph;
+use oxydoras_core::rendering::passes::FullScreenPass;
 
 fn show_depth(context: &RenderContext, graph: &mut RenderGraph) -> Result<(), GameError> {
     let depth = graph.create_image("profondeur lisible", context.depth_format);
@@ -268,7 +268,7 @@ Elle vaut 1 tout près et 0 au plus loin, et baisse très vite avec la distance.
 
 | Tu veux | Comment faire |
 | --- | --- |
-| Lire deux images, comme la couleur et la profondeur | Écrire une [passe](08-render-graph.md#écrire-une-passe), en partant de [`full_screen.rs`](../../oxydoras-core/src/render/passes/full_screen.rs) |
+| Lire deux images, comme la couleur et la profondeur | Écrire une [passe](08-render-graph.md#écrire-une-passe), en partant de [`full_screen.rs`](../../oxydoras-core/src/rendering/passes/full_screen.rs) |
 | Un réglage que le jeu change à chaque frame | `new` n'en a pas. Écrire une passe qui envoie des push constants, ou [ajouter l'effet au moteur](#ajouter-un-effet-au-moteur) |
 | Lire l'image de la frame précédente | Pas encore possible : une image du graphe ne dure qu'une frame |
 
@@ -276,8 +276,8 @@ Elle vaut 1 tout près et 0 au plus loin, et baisse très vite avec la distance.
 
 Un effet utile à plusieurs jeux a sa place dans core, à côté des autres :
 
-1. mets son shader dans [`render/passes/shaders`](../../oxydoras-core/src/render/passes/shaders), avec le `.spv` ;
-2. ajoute une fonction dans [`effects.rs`](../../oxydoras-core/src/render/passes/effects.rs). `include_bytes!` met le shader dans le programme : le jeu n'a aucun fichier à fournir ;
+1. mets son shader dans [`rendering/passes/shaders`](../../oxydoras-core/src/rendering/passes/shaders), avec le `.spv` ;
+2. ajoute une fonction dans [`effects.rs`](../../oxydoras-core/src/rendering/passes/effects.rs). `include_bytes!` met le shader dans le programme : le jeu n'a aucun fichier à fournir ;
 
    ```rust,ignore
    /// L'image en gros pixels, comme un vieux jeu.
@@ -292,6 +292,6 @@ Un effet utile à plusieurs jeux a sa place dans core, à côté des autres :
 
 ## Voir aussi
 
-- Exemples [`010_render_graph`](../../oxydoras-example/examples/010_render_graph/main.rs) (contours et vieille photo), [`011_hdr`](../../oxydoras-example/examples/011_hdr/main.rs) (tone mapping), [`015_pass_switches`](../../oxydoras-example/examples/015_pass_switches/main.rs) (couper chaque effet).
+- Exemples [`1010_render_graph`](../../oxydoras-example/examples/1010_render_graph/main.rs) (contours et vieille photo), [`1011_hdr`](../../oxydoras-example/examples/1011_hdr/main.rs) (tone mapping), [`1015_pass_switches`](../../oxydoras-example/examples/1015_pass_switches/main.rs) (couper chaque effet).
 - Tests [`020_render_graph.rs`](../../oxydoras-core/tests/020_render_graph.rs), [`021_tone_mapping.rs`](../../oxydoras-core/tests/021_tone_mapping.rs).
-- Les images de cette page sont dessinées par le moteur, avec les scènes des exemples `010` et `011`.
+- Les images de cette page sont dessinées par le moteur, avec les scènes des exemples `1010` et `1011`.

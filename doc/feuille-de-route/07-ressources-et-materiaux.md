@@ -9,8 +9,8 @@ Ranger meshes, textures et matériaux de façon à dessiner des milliers d'objet
 ## Ce qu'on a déjà
 
 - `Buffer`, `Image`, `Sampler`, et VMA qui partage la mémoire entre eux.
-- [`DescriptorSetLayout::bindless`](../../oxydoras-vulkan/src/toolkit/descriptor_set/descriptor_set_layout.rs) et `link_array`, montrés dans le test `028`.
-- [`DescriptorSetLinkable`](../../oxydoras-vulkan/src/toolkit/descriptor_set/descriptor_set_linkable.rs) : un type de core, comme une texture avec son sampler, se lie sans que toolkit le connaisse.
+- [`DescriptorSetLayout::bindless`](../../oxydoras-ext-vulkan/src/toolkit/descriptor_set/descriptor_set_layout.rs) et `link_array`, montrés dans le test `028`.
+- [`DescriptorSetLinkable`](../../oxydoras-ext-vulkan/src/toolkit/descriptor_set/descriptor_set_linkable.rs) : un type de core, comme une texture avec son sampler, se lie sans que toolkit le connaisse.
 - `draw_indexed` avec `first_index`, `vertex_offset` et `first_instance` : de quoi mettre tous les meshes dans le même buffer.
 
 ## Les handles
@@ -200,4 +200,4 @@ Côté langage, rester en GLSL. Slang est intéressant, mais ce serait une nouve
 ## Fini quand
 
 - **Tests** : un vieux handle ne donne rien après réutilisation, deux meshes dans le même buffer se dessinent au bon endroit, une texture absente donne le damier.
-- **Exemple `005`** : plusieurs meshes, plusieurs textures, un seul `bind_graphic_descriptor_sets` par frame.
+- **Exemple** : plusieurs meshes, plusieurs textures, un seul `bind_graphic_descriptor_sets` par frame.

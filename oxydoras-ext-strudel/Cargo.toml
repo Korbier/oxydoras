@@ -1,0 +1,15 @@
+[package]
+name = "oxydoras-ext-strudel"
+version = "0.1.0"
+edition = "2024"
+description = "La musique programmée, dans un langage inspiré de Strudel. Ne dépend ni de Vulkan ni du moteur"
+publish = false
+
+# La file entre le séquenceur et le thread audio : ni verrou, ni allocation une fois créée.
+[dependencies.rtrb]
+version = "0.4.1"
+
+[dependencies.tracing]
+version = "0.1.43"
+default-features = false
+features = ["std"]

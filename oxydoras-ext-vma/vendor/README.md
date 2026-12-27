@@ -13,4 +13,4 @@ Les en-têtes de Vulkan sont là pour que VMA compile sans le SDK Vulkan. Leur v
 
 1. Remplacer les fichiers, puis les versions et les commits de ce tableau.
 2. Lancer `cargo test -p oxydoras-ext-vma` : le test compare chaque structure et chaque constante du binding à celles du C++. Il ne voit pas un champ ou une fonction ajoutés par VMA, ni une signature changée : lire aussi son `CHANGELOG.md`.
-3. Lancer `cargo test -p oxydoras-vulkan`.
+3. Lancer `cargo test -p oxydoras-ext-vulkan`.

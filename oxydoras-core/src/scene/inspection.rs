@@ -1,10 +1,10 @@
 use std::cmp::Reverse;
 use bevy_ecs::prelude::{Children, Entity, Name};
 use glam::{Quat, Vec3};
-use crate::asset::{Handle, Material};
+use crate::rendering::asset::{Handle, Material};
 use crate::scene::{Appearance, EntityView, Hidden, PreviousTransform, Scene, SceneView, Transform};
 
-/// Un changement à faire sur une entité, demandé par l'[inspecteur](crate::gui::SceneInspector). À donner à [`Scene::apply`].
+/// Un changement à faire sur une entité, demandé par l'[inspecteur](crate::rendering::debug::SceneInspector). À donner à [`Scene::apply`].
 ///
 /// La position, la rotation et la taille sont séparées : changer la position d'une entité qui tourne ne gêne pas sa rotation.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -19,7 +19,7 @@ pub enum SceneEdit {
 
 impl Scene {
     /// Décrit toutes les entités dans [`SceneView::entities`], pour l'inspecteur. À appeler dans
-    /// [`GameState::build_view`](crate::game_state::GameState::build_view), et seulement quand l'inspecteur est ouvert : tout est recopié à
+    /// [`GameState::build_view`](crate::application::game_state::GameState::build_view), et seulement quand l'inspecteur est ouvert : tout est recopié à
     /// chaque frame.
     pub fn list_entities(&mut self, view: &mut SceneView) {
         self.world.flush();
@@ -45,7 +45,7 @@ impl Scene {
         view.entities = Some(entities);
     }
 
-    /// Fait un changement demandé par l'inspecteur. À appeler dans [`GameState::input`](crate::game_state::GameState::input).
+    /// Fait un changement demandé par l'inspecteur. À appeler dans [`GameState::input`](crate::application::game_state::GameState::input).
     ///
     /// Sans effet si l'entité n'existe plus, n'a plus le composant à changer, ou si un nombre est infini.
     pub fn apply(&mut self, edit: SceneEdit) {

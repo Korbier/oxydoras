@@ -10,13 +10,13 @@ Décrire chaque passe par ce qu'elle lit et ce qu'elle écrit, et laisser le mot
 
 Plus qu'il n'y paraît :
 
-- [`transition_image_layout`](../../oxydoras-vulkan/src/toolkit/command/command_buffer.rs) connaît la disposition actuelle d'une image et calcule la bonne barrière. **La partie la plus difficile d'un render graph est déjà faite.**
+- [`transition_image_layout`](../../oxydoras-ext-vulkan/src/toolkit/command/command_buffer.rs) connaît la disposition actuelle d'une image et calcule la bonne barrière. **La partie la plus difficile d'un render graph est déjà faite.**
 - Le trait `ImageResource` réunit les images ordinaires et celles du swapchain.
 - `begin_rendering` ne demande ni render pass ni framebuffer.
 
 Il reste à organiser les passes, et à savoir quelle disposition demander.
 
-> **Écrit le 26 décembre 2026**, dans [`render/graph`](../../oxydoras-core/src/render/graph/mod.rs), un peu autrement que ci-dessous : les passes sont des objets `Pass`, ajoutés une fois au démarrage, et non des closures à chaque frame. Le [programme](programme.md#j9--plusieurs-passes-fait) dit pourquoi. Il n'y a pas encore de retrait des passes inutiles.
+> **Écrit le 26 décembre 2026**, dans [`rendering/graph`](../../oxydoras-core/src/rendering/graph/mod.rs), un peu autrement que ci-dessous : les passes sont des objets `Pass`, ajoutés une fois au démarrage, et non des closures à chaque frame. Le [programme](programme.md#j9--plusieurs-passes-fait) dit pourquoi. Il n'y a pas encore de retrait des passes inutiles.
 
 ## Quand l'écrire
 
@@ -162,4 +162,4 @@ Les envois de ressources de la [fiche 08](08-streaming.md) restent **avant** le 
 
 - **Tests sans GPU** : les passes gardées et retirées, l'erreur sur une lecture sans écriture.
 - **Test avec lavapipe** : trois passes enchaînées, avec la validation de synchronisation.
-- **Exemple `010`** : la scène avec HDR, et une passe de débogage qui affiche la profondeur, activée depuis imgui.
+- **Exemple** : la scène avec HDR, et une passe de débogage qui affiche la profondeur, activée depuis imgui.

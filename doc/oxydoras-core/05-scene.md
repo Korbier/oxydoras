@@ -13,9 +13,9 @@ Une `Scene` contient les entités du jeu et les systèmes qui les font avancer. 
 ```rust
 use std::time::Duration;
 use bevy_ecs::prelude::*;
-use oxydoras_core::asset::Assets;
+use oxydoras_core::rendering::asset::Assets;
 use oxydoras_core::glam::Vec3;
-use oxydoras_core::mesh::Shape;
+use oxydoras_core::rendering::mesh::Shape;
 use oxydoras_core::scene::{Appearance, Scene, SceneView, SimulationStep, Transform};
 
 /// Un composant du jeu, en mètres par seconde.
@@ -126,7 +126,7 @@ color = [0.8, 0.2, 0.2]
 
 ```rust
 use bevy_ecs::prelude::*;
-use oxydoras_core::asset::Assets;
+use oxydoras_core::rendering::asset::Assets;
 use oxydoras_core::error::CoreError;
 use oxydoras_core::scene::{Cameras, Scene, SceneFile};
 
@@ -185,7 +185,7 @@ Pour se promener dans la scène, comme dans un éditeur : ZQSD ou les flèches p
 
 ```rust
 use oxydoras_core::error::GameError;
-use oxydoras_core::game_state::{FrameContext, GameState, GameStateCommands};
+use oxydoras_core::application::game_state::{FrameContext, GameState, GameStateCommands};
 use oxydoras_core::scene::{Cameras, FreeCameraController};
 
 struct Level {
@@ -218,5 +218,5 @@ Ce que le jeu montre au rendu. `build_view` la remplit, et elle repart de zéro 
 
 ## Voir aussi
 
-- Exemples [`003_cubes`](../../oxydoras-example/examples/003_cubes/main.rs), [`004_solar_system`](../../oxydoras-example/examples/004_solar_system/main.rs), [`005_scene_file`](../../oxydoras-example/examples/005_scene_file/main.rs).
+- Exemples [`1003_cubes`](../../oxydoras-example/examples/1003_cubes/main.rs), [`1004_solar_system`](../../oxydoras-example/examples/1004_solar_system/main.rs), [`1005_scene_file`](../../oxydoras-example/examples/1005_scene_file/main.rs).
 - Tests [`006_camera.rs`](../../oxydoras-core/tests/006_camera.rs), [`007_scene_view.rs`](../../oxydoras-core/tests/007_scene_view.rs), [`008_cameras.rs`](../../oxydoras-core/tests/008_cameras.rs), [`012_scene.rs`](../../oxydoras-core/tests/012_scene.rs), [`013_objects.rs`](../../oxydoras-core/tests/013_objects.rs), [`014_scene_file.rs`](../../oxydoras-core/tests/014_scene_file.rs).

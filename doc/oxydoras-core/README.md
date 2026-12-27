@@ -1,6 +1,6 @@
 # Documentation d'oxydoras-core
 
-`oxydoras-core` est le moteur : la fenêtre, la boucle de jeu, les entrées, la scène, les ressources et le rendu. Cette documentation s'adresse à qui veut **faire un jeu avec** : comment le crate est rangé, ce qu'il faut savoir avant de commencer, et un exemple pour chaque partie.
+`oxydoras-core` est le moteur : la fenêtre, la boucle de jeu, les entrées, la scène, les ressources, le rendu et le son. Cette documentation s'adresse à qui veut **faire un jeu avec** : comment le crate est rangé, ce qu'il faut savoir avant de commencer, et un exemple pour chaque partie.
 
 Tu veux d'abord voir une fenêtre ? La page [Démarrage](03-demarrage.md) contient un programme complet. Tu cherches ce que le moteur sait faire à une image ? Va directement aux [effets](09-effets.md).
 
@@ -19,8 +19,9 @@ Tu veux d'abord voir une fenêtre ? La page [Démarrage](03-demarrage.md) contie
 | [09. Effets](09-effets.md) | Tone mapping, contours, vieille photo : à quoi ils ressemblent, comment ils marchent, et comment écrire le tien |
 | [10. Outils de débogage](10-debogage.md) | `GuiPass`, les mesures de temps, l'inspecteur de scène, couper une passe |
 | [11. Erreurs et dépannage](11-erreurs.md) | `CoreError`, `ErrorReport`, et que faire quand rien ne s'affiche |
+| [12. Audio](12-audio.md) | `Audio`, `Music` : jouer un morceau et le faire évoluer |
 
-Pour la logique d'un jeu, les pages 02 à 06 suffisent. Les pages 07 à 09 servent à changer ce qui s'affiche.
+Pour la logique d'un jeu, les pages 02 à 06 suffisent, avec la 12 pour la musique. Les pages 07 à 09 servent à changer ce qui s'affiche.
 
 ## Trouver un objet
 
@@ -50,14 +51,16 @@ Pour la logique d'un jeu, les pages 02 à 06 suffisent. Les pages 07 à 09 serve
 | Écrire mon propre effet | `FullScreenPass::new` | [09](09-effets.md#écrire-ton-effet) |
 | Afficher des panneaux de réglage | `GuiPass` | [10](10-debogage.md#guipass) |
 | Savoir ce qui ralentit le jeu | `StatService`, `stats_window` | [10](10-debogage.md#les-mesures-de-temps) |
+| Jouer une musique | `Audio` | [12](12-audio.md#jouer-un-morceau) |
+| Faire évoluer la musique, ou en changer | `Music` | [12](12-audio.md#changer-de-morceau) |
 | Comprendre une erreur | `CoreError` | [11](11-erreurs.md) |
 
 ## Les autres documentations
 
 - **La référence de chaque méthode** est dans le code, sous forme de commentaires. `cargo doc -p oxydoras-core --no-deps --open` l'ouvre dans le navigateur.
 - **Les [tests](../../oxydoras-core/tests/README.md)** montrent chaque fonctionnalité en action, résultat vérifié à l'appui.
-- **Les [exemples](../../oxydoras-example/README.md)** sont de petits programmes complets, avec une fenêtre. Ceux de core commencent à `002`.
-- **La [documentation d'`oxydoras-vulkan`](../oxydoras-vulkan/README.md)** explique les objets Vulkan dont se sert un `Renderer`.
+- **Les [exemples](../../oxydoras-example/README.md)** sont de petits programmes complets, avec une fenêtre. Ceux de core vont de `1002` à `1016`.
+- **La [documentation d'`oxydoras-ext-vulkan`](../oxydoras-ext-vulkan/README.md)** explique les objets Vulkan dont se sert un `Renderer`.
 - **La [feuille de route](../feuille-de-route/programme.md)** dit ce qui vient ensuite.
 
 ## Les exemples de code

@@ -134,4 +134,4 @@ La manette viendra avec le crate `gilrs`, qui a sa propre file d'événements. E
 ## Fini quand
 
 - **Tests** : appui vu une seule fois, répétition ignorée, perte de focus, frame sans pas.
-- **Exemple `003`** : un cube et une caméra libre, avec capture de la souris.
+- **Exemple `1003`** : un cube et une caméra libre, avec capture de la souris.

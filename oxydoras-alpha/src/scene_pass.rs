@@ -4,16 +4,16 @@ use std::path::Path;
 use bytemuck::NoUninit;
 use oxydoras_core::error::GameError;
 use oxydoras_core::glam::Mat4;
-use oxydoras_core::mesh::Vertex;
-use oxydoras_core::render::RenderContext;
-use oxydoras_core::render::graph::{GraphImage, Pass, PassFrame};
-use oxydoras_vulkan::errors::vk_error::VkError;
-use oxydoras_vulkan::toolkit::descriptor_set::DescriptorSet;
-use oxydoras_vulkan::toolkit::descriptor_set::descriptor_pool::{DescriptorPool, DescriptorPoolDescription};
-use oxydoras_vulkan::toolkit::descriptor_set::descriptor_set_layout::DescriptorSetLayout;
-use oxydoras_vulkan::toolkit::pipeline::pipeline_layout::{PipelineLayout, PipelineLayoutDescription};
-use oxydoras_vulkan::toolkit::pipeline::{Pipeline, PipelineDescription};
-use oxydoras_vulkan::toolkit::vk::{VkDescriptorSetLayoutBinding, VkDescriptorType, VkFormat, VkShaderStageFlags, VkVertexInputAttributeDescription, VkVertexInputBindingDescription, VkVertexInputRate};
+use oxydoras_core::rendering::mesh::Vertex;
+use oxydoras_core::rendering::RenderContext;
+use oxydoras_core::rendering::graph::{GraphImage, Pass, PassFrame};
+use oxydoras_ext_vulkan::errors::vk_error::VkError;
+use oxydoras_ext_vulkan::toolkit::descriptor_set::DescriptorSet;
+use oxydoras_ext_vulkan::toolkit::descriptor_set::descriptor_pool::{DescriptorPool, DescriptorPoolDescription};
+use oxydoras_ext_vulkan::toolkit::descriptor_set::descriptor_set_layout::DescriptorSetLayout;
+use oxydoras_ext_vulkan::toolkit::pipeline::pipeline_layout::{PipelineLayout, PipelineLayoutDescription};
+use oxydoras_ext_vulkan::toolkit::pipeline::{Pipeline, PipelineDescription};
+use oxydoras_ext_vulkan::toolkit::vk::{VkDescriptorSetLayoutBinding, VkDescriptorType, VkFormat, VkShaderStageFlags, VkVertexInputAttributeDescription, VkVertexInputBindingDescription, VkVertexInputRate};
 
 use crate::renderer::Resources;
 
@@ -36,7 +36,7 @@ const SHADERS: [(&str, VkShaderStageFlags); 2] = [
     (concat!(env!("CARGO_MANIFEST_DIR"), "/src/shaders/objects.frag.spv"), VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT),
 ];
 
-/// Dessine les objets de la `SceneView`, quels qu'ils soient. La même que dans l'exemple `010_render_graph`.
+/// Dessine les objets de la `SceneView`, quels qu'ils soient. La même que dans l'exemple `1010_render_graph`.
 pub struct ScenePass {
     color: GraphImage,
     depth: GraphImage,

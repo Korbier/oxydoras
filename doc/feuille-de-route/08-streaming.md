@@ -8,8 +8,8 @@ Charger une grosse scène pendant que le jeu tourne, sans qu'une seule frame ne 
 
 ## Ce qu'on a déjà
 
-- `transfer_buffer_to_image_region` et [`BufferImageRegion`](../../oxydoras-vulkan/src/toolkit/command/image_copy.rs) : copier quelques lignes d'une image, niveau par niveau. Écrits pour cette fiche.
-- `transfer_buffer_to_buffer` et `buffer_barrier` : le test [`030_buffer_rewrite.rs`](../../oxydoras-vulkan/tests/030_buffer_rewrite.rs) donne le modèle.
+- `transfer_buffer_to_image_region` et [`BufferImageRegion`](../../oxydoras-ext-vulkan/src/toolkit/command/image_copy.rs) : copier quelques lignes d'une image, niveau par niveau. Écrits pour cette fiche.
+- `transfer_buffer_to_buffer` et `buffer_barrier` : le test [`030_buffer_rewrite.rs`](../../oxydoras-ext-vulkan/tests/030_buffer_rewrite.rs) donne le modèle.
 - `MemoryAccess::CpuWrite` pour le buffer de passage, `MemoryAccess::Gpu` pour la destination.
 - `Device::memory_budgets`, pour savoir combien de mémoire il reste.
 
@@ -88,7 +88,7 @@ Commencer par la première, puis passer à la seconde pour les vraies scènes. *
 
 ## De la RAM au GPU
 
-**Déjà dans core.** [`Staging`](../../oxydoras-core/src/render/staging.rs), dans `RenderFrame::staging` : un par frame en vol, séparé de l'arène. Il grandit encore selon les besoins. Il reste à fixer sa taille et à couper les gros envois, comme ci-dessous.
+**Déjà dans core.** [`Staging`](../../oxydoras-core/src/rendering/gpu/staging.rs), dans `RenderFrame::staging` : un par frame en vol, séparé de l'arène. Il grandit encore selon les besoins. Il reste à fixer sa taille et à couper les gros envois, comme ci-dessous.
 
 Un buffer de passage par frame en vol, de taille fixe. **Sa taille est le budget de la frame** : quand il est plein, on s'arrête et on reprend à la suivante.
 
@@ -201,4 +201,4 @@ Quitter une scène pendant qu'elle charge est le cas le plus oublié :
 ## Fini quand
 
 - **Tests** : une texture envoyée en plusieurs frames, relue et comparée octet par octet ; une annulation en cours de route ; un fichier illisible.
-- **Exemple `009`** : une scène de plusieurs centaines de Mio arrive pendant qu'on se déplace. Un graphe imgui montre la durée des frames : aucune ne dépasse deux fois la moyenne.
+- **Exemple** : une scène de plusieurs centaines de Mio arrive pendant qu'on se déplace. Un graphe imgui montre la durée des frames : aucune ne dépasse deux fois la moyenne.

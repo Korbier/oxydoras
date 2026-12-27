@@ -7,7 +7,7 @@
 ```toml
 [dependencies]
 oxydoras-core = { path = "../oxydoras-core" }
-oxydoras-vulkan = { path = "../oxydoras-vulkan" }        # pour écrire un Renderer
+oxydoras-ext-vulkan = { path = "../oxydoras-ext-vulkan" }        # pour écrire un Renderer
 bevy_ecs.workspace = true                                # pour les composants et les systèmes du jeu
 bytemuck = { version = "1", features = ["derive"] }      # pour envoyer ses propres types au GPU
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "tracing-log"] }
@@ -21,12 +21,12 @@ Il ouvre une fenêtre bleu nuit, qu'Échap referme. Il n'a besoin d'aucun shader
 
 ```rust,no_run
 use oxydoras_core::application::Application;
-use oxydoras_core::config::EngineConfig;
+use oxydoras_core::application::config::EngineConfig;
 use oxydoras_core::error::{ErrorReport, GameError};
-use oxydoras_core::game_state::{FrameContext, GameState, GameStateCommands};
+use oxydoras_core::application::game_state::{FrameContext, GameState, GameStateCommands};
 use oxydoras_core::input::KeyCode;
-use oxydoras_core::render::graph::{GraphImage, Pass, PassFrame, RenderGraph};
-use oxydoras_core::render::{RenderContext, RenderFrame, Renderer};
+use oxydoras_core::rendering::graph::{GraphImage, Pass, PassFrame, RenderGraph};
+use oxydoras_core::rendering::{RenderContext, RenderFrame, Renderer};
 
 /// Ce que fait le jeu.
 struct Level;
@@ -137,7 +137,7 @@ Un réglage absent prend sa valeur par défaut. Un nom inconnu est refusé : c'e
 Pour fixer les réglages dans le code, comme le font les exemples :
 
 ```rust
-use oxydoras_core::config::{EngineConfig, WindowConfig};
+use oxydoras_core::application::config::{EngineConfig, WindowConfig};
 
 let config = EngineConfig {
     window: WindowConfig { title: "Mon jeu".to_string(), width: 1920, height: 1080, ..Default::default() },
@@ -147,5 +147,5 @@ let config = EngineConfig {
 
 ## Voir aussi
 
-- Exemple [`002_triangle_core`](../../oxydoras-example/examples/002_triangle_core/main.rs) : le plus petit programme qui dessine quelque chose.
+- Exemple [`1002_triangle_core`](../../oxydoras-example/examples/1002_triangle_core/main.rs) : le plus petit programme qui dessine quelque chose.
 - Test [`000_config.rs`](../../oxydoras-core/tests/000_config.rs).

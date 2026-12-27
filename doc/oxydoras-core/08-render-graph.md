@@ -27,9 +27,9 @@ Une fois, au démarrage :
 
 ```rust
 use oxydoras_core::error::GameError;
-use oxydoras_core::render::graph::{GraphImage, Pass, RenderGraph};
-use oxydoras_core::render::passes::FullScreenPass;
-use oxydoras_core::render::{HDR_FORMAT, RenderContext};
+use oxydoras_core::rendering::graph::{GraphImage, Pass, RenderGraph};
+use oxydoras_core::rendering::passes::FullScreenPass;
+use oxydoras_core::rendering::{HDR_FORMAT, RenderContext};
 
 /// `create_scene_pass` crée la passe du jeu, qui dessine les objets dans les deux images reçues.
 fn build_graph<P: Pass + 'static>(context: &RenderContext, create_scene_pass: impl FnOnce(GraphImage, GraphImage) -> P) -> Result<RenderGraph, GameError> {
@@ -74,8 +74,8 @@ Une passe est un objet qui implémente `Pass`. Elle possède son pipeline et dé
 
 ```rust
 use oxydoras_core::error::GameError;
-use oxydoras_core::render::graph::{GraphImage, Pass, PassFrame};
-use oxydoras_vulkan::toolkit::pipeline::Pipeline;
+use oxydoras_core::rendering::graph::{GraphImage, Pass, PassFrame};
+use oxydoras_ext_vulkan::toolkit::pipeline::Pipeline;
 
 struct TrianglePass {
     /// Créé avec `color.format()`.
@@ -154,5 +154,5 @@ La fenêtre [`passes_window`](10-debogage.md#couper-des-passes) fait la même ch
 
 ## Voir aussi
 
-- Exemples [`010_render_graph`](../../oxydoras-example/examples/010_render_graph/renderer.rs), [`015_pass_switches`](../../oxydoras-example/examples/015_pass_switches/renderer.rs).
+- Exemples [`1010_render_graph`](../../oxydoras-example/examples/1010_render_graph/renderer.rs), [`1015_pass_switches`](../../oxydoras-example/examples/1015_pass_switches/renderer.rs).
 - Tests [`020_render_graph.rs`](../../oxydoras-core/tests/020_render_graph.rs), [`025_pass_switches.rs`](../../oxydoras-core/tests/025_pass_switches.rs).
