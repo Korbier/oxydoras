@@ -84,13 +84,7 @@ impl Renderer {
 
         // 2. Les images de la fenêtre.
         let size = window.inner_size();
-        let description = SwapChainDescription {
-            width: size.width,
-            height: size.height,
-            vsync: true,
-            frame_count: FRAMES_IN_FLIGHT as u32,
-            old_swap_chain: None,
-        };
+        let description = SwapChainDescription { width: size.width, height: size.height, vsync: true, old_swap_chain: None };
         let swap_chain = SwapChain::new(device, context.surface(), &description)?;
 
         // 3. Ce qu'on dessine, et comment.

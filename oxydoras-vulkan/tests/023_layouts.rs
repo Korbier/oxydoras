@@ -97,7 +97,7 @@ fn depth(context: &ToolkitContext) -> Result<(), VkError> {
 /// Assez de frames pour revoir chaque image du swapchain : à la seconde fois, elle revient de la présentation.
 fn swapchain(context: &ToolkitContext, surface: &Surface) -> Result<(), VkError> {
     let device = &context.device;
-    let description = SwapChainDescription { width: SIZE, height: SIZE, vsync: true, frame_count: 2, old_swap_chain: None };
+    let description = SwapChainDescription { width: SIZE, height: SIZE, vsync: true, old_swap_chain: None };
     let swap_chain = SwapChain::new(device, surface, &description)?;
     let command_pool = CommandPool::new(device, &CommandPoolDescription::new(context.family))?;
     let commands = command_pool.allocate_command_buffer(VkCommandBufferLevel::VK_COMMAND_BUFFER_LEVEL_PRIMARY)?;
