@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 
 use oxydoras_core::glam::{IVec3, Vec2, Vec3};
-use oxydoras_core::mesh::{Mesh, Vertex};
+use oxydoras_core::rendering::mesh::{Mesh, Vertex};
 
 fn shapes() -> [(&'static str, Mesh); 5] {
     [("triangle", Mesh::triangle()), ("square", Mesh::square()), ("cube", Mesh::cube()), ("sphere(2)", Mesh::sphere(2)), ("sphere(16)", Mesh::sphere(16))]

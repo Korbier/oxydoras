@@ -11,7 +11,7 @@ use std::rc::Rc;
 use common::{assert_no_validation_message, create_context};
 use oxydoras_core::error::{CoreError, GameError};
 use oxydoras_core::glam::Vec3;
-use oxydoras_core::render::{Presenter, PresenterDescription, RenderFrame, Renderer};
+use oxydoras_core::rendering::{Presenter, PresenterDescription, RenderFrame, Renderer};
 use oxydoras_core::scene::{Camera, Cameras, SceneView};
 use oxydoras_ext_vulkan::toolkit::vk::{VkImageLayout, VkRenderingAttachmentInfo};
 

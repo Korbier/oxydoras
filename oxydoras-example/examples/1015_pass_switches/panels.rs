@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 use std::sync::mpsc::Sender;
 
-use oxydoras_core::gui::{Ui, passes_window, stats_window};
+use oxydoras_core::rendering::debug::{Ui, passes_window, stats_window};
 use oxydoras_core::scene::SceneView;
 
 /// Ce que les panneaux peuvent demander au jeu.

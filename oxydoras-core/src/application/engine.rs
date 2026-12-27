@@ -11,16 +11,16 @@ use winit::dpi::PhysicalSize;
 use winit::event_loop::ActiveEventLoop;
 use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle, Win32WindowHandle};
 use winit::window::Window;
-use crate::config::{EngineConfig, WindowConfig};
+use crate::application::config::{EngineConfig, WindowConfig};
 use crate::error::CoreError;
-use crate::frame_clock::FrameClock;
-use crate::game_state::{FrameContext, GameState, GameStateManager};
+use crate::application::frame_clock::FrameClock;
+use crate::application::game_state::{FrameContext, GameState, GameStateManager};
 use crate::input::Input;
-use crate::render::{CreateRenderer, Presenter, PresenterDescription};
+use crate::rendering::{CreateRenderer, Presenter, PresenterDescription};
 use crate::scene::SceneView;
-use crate::stats::StatService;
+use crate::application::stats::StatService;
 
-/// Les étapes d'une frame, dans [`stats`](crate::stats).
+/// Les étapes d'une frame, dans [`stats`](crate::application::stats).
 const INPUT: &str = "entrées";
 const SIMULATION: &str = "simulation";
 const VIEW: &str = "vue";

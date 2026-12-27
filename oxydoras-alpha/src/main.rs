@@ -12,8 +12,8 @@ mod renderer;
 mod scene_pass;
 
 use oxydoras_core::application::Application;
-use oxydoras_core::asset::Assets;
-use oxydoras_core::config::{EngineConfig, WindowConfig};
+use oxydoras_core::rendering::asset::Assets;
+use oxydoras_core::application::config::{EngineConfig, WindowConfig};
 use oxydoras_core::error::ErrorReport;
 
 use crate::breakout::Breakout;

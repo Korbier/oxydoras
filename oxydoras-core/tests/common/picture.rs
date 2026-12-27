@@ -2,9 +2,9 @@
 
 use std::rc::Rc;
 
-use oxydoras_core::asset::{AssetUpdates, Assets};
+use oxydoras_core::rendering::asset::{AssetUpdates, Assets};
 use oxydoras_core::error::{CoreError, GameError};
-use oxydoras_core::render::{Presenter, PresenterDescription, RenderContext, RenderFrame, Renderer};
+use oxydoras_core::rendering::{Presenter, PresenterDescription, RenderContext, RenderFrame, Renderer};
 use oxydoras_core::scene::{ObjectView, SceneView};
 use oxydoras_ext_vulkan::errors::vk_error::VkError;
 use oxydoras_ext_vulkan::toolkit::buffer::{Buffer, BufferDescription};

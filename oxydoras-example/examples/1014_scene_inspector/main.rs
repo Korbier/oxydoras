@@ -27,10 +27,10 @@ use std::time::Duration;
 
 use bevy_ecs::prelude::{Component, Query, Res};
 use oxydoras_core::application::Application;
-use oxydoras_core::asset::Assets;
-use oxydoras_core::config::{EngineConfig, WindowConfig};
+use oxydoras_core::rendering::asset::Assets;
+use oxydoras_core::application::config::{EngineConfig, WindowConfig};
 use oxydoras_core::error::{CoreError, ErrorReport, GameError};
-use oxydoras_core::game_state::{FrameContext, GameState, GameStateCommands};
+use oxydoras_core::application::game_state::{FrameContext, GameState, GameStateCommands};
 use oxydoras_core::glam::{Quat, Vec3};
 use oxydoras_core::input::KeyCode;
 use oxydoras_core::scene::{Cameras, FreeCameraController, Scene, SceneFile, SceneView, SimulationStep, Transform};

@@ -8,10 +8,10 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use common::{assert_no_validation_message, create_context, create_context_with};
-use oxydoras_core::asset::{AssetUpdates, Assets, Material, Texture};
+use oxydoras_core::rendering::asset::{AssetUpdates, Assets, Material, Texture};
 use oxydoras_core::error::{CoreError, GameError};
-use oxydoras_core::mesh::Mesh;
-use oxydoras_core::render::{FrameArena, GpuMaterials, GpuMeshes, GpuTextures, Presenter, PresenterDescription, RenderContext, RenderFrame, Renderer};
+use oxydoras_core::rendering::mesh::Mesh;
+use oxydoras_core::rendering::{FrameArena, GpuMaterials, GpuMeshes, GpuTextures, Presenter, PresenterDescription, RenderContext, RenderFrame, Renderer};
 use oxydoras_core::scene::SceneView;
 use oxydoras_ext_vulkan::toolkit::buffer::{Buffer, BufferDescription};
 use oxydoras_ext_vulkan::toolkit::context::device::DeviceDescription;

@@ -4,10 +4,10 @@ use std::fs;
 use std::path::PathBuf;
 
 use bevy_ecs::prelude::*;
-use oxydoras_core::asset::Assets;
+use oxydoras_core::rendering::asset::Assets;
 use oxydoras_core::error::{CoreError, ErrorReport};
 use oxydoras_core::glam::{Mat4, Vec3};
-use oxydoras_core::mesh::Shape;
+use oxydoras_core::rendering::mesh::Shape;
 use oxydoras_core::scene::{Appearance, Hidden, Projection, Scene, SceneFile, SceneProblem, SceneView};
 
 /// `name` est propre à chaque test : ils tournent en même temps.

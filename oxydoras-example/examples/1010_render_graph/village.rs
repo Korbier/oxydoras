@@ -1,8 +1,8 @@
 //! Le village, partagé avec l'exemple 1015.
 
-use oxydoras_core::asset::Assets;
+use oxydoras_core::rendering::asset::Assets;
 use oxydoras_core::glam::{Quat, Vec3};
-use oxydoras_core::mesh::Shape;
+use oxydoras_core::rendering::mesh::Shape;
 use oxydoras_core::scene::{Appearance, Camera, Scene, Transform};
 
 pub fn camera() -> Camera {

@@ -22,7 +22,7 @@ Voici comment une demande du joueur traverse ces fonctions :
 use std::time::Duration;
 use bevy_ecs::prelude::Entity;
 use oxydoras_core::error::GameError;
-use oxydoras_core::game_state::{FrameContext, GameState, GameStateCommands};
+use oxydoras_core::application::game_state::{FrameContext, GameState, GameStateCommands};
 use oxydoras_core::glam::Vec3;
 use oxydoras_core::input::KeyCode;
 use oxydoras_core::scene::{Cameras, Scene, SceneView, Transform};
@@ -74,7 +74,7 @@ Les états forment une pile. Ouvrir une pause, c'est la poser sur le niveau ; la
 
 ```rust
 use oxydoras_core::error::GameError;
-use oxydoras_core::game_state::{FrameContext, GameState, GameStateCommands};
+use oxydoras_core::application::game_state::{FrameContext, GameState, GameStateCommands};
 use oxydoras_core::input::KeyCode;
 
 struct MainMenu;

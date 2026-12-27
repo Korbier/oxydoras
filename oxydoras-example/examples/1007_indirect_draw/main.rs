@@ -23,16 +23,16 @@ use std::f32::consts::TAU;
 use std::sync::Arc;
 
 use oxydoras_core::application::Application;
-use oxydoras_core::asset::Assets;
-use oxydoras_core::config::{EngineConfig, RendererConfig, WindowConfig};
+use oxydoras_core::rendering::asset::Assets;
+use oxydoras_core::application::config::{EngineConfig, RendererConfig, WindowConfig};
 use oxydoras_core::error::{CoreError, ErrorReport, GameError};
-use oxydoras_core::game_state::{FrameContext, GameState, GameStateCommands};
+use oxydoras_core::application::game_state::{FrameContext, GameState, GameStateCommands};
 use oxydoras_core::glam::{Quat, Vec3};
 use oxydoras_core::input::KeyCode;
-use oxydoras_core::mesh::{Mesh, Shape};
-use oxydoras_core::render::{RenderContext, Renderer};
+use oxydoras_core::rendering::mesh::{Mesh, Shape};
+use oxydoras_core::rendering::{RenderContext, Renderer};
 use oxydoras_core::scene::{Appearance, Camera, Cameras, FreeCameraController, Scene, SceneView, Transform};
-use oxydoras_core::stats::Stats;
+use oxydoras_core::application::stats::Stats;
 use oxydoras_example::{FREE_CAMERA, QUIT, print_controls};
 use tracing::{info, warn};
 

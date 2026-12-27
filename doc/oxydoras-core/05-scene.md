@@ -13,9 +13,9 @@ Une `Scene` contient les entités du jeu et les systèmes qui les font avancer. 
 ```rust
 use std::time::Duration;
 use bevy_ecs::prelude::*;
-use oxydoras_core::asset::Assets;
+use oxydoras_core::rendering::asset::Assets;
 use oxydoras_core::glam::Vec3;
-use oxydoras_core::mesh::Shape;
+use oxydoras_core::rendering::mesh::Shape;
 use oxydoras_core::scene::{Appearance, Scene, SceneView, SimulationStep, Transform};
 
 /// Un composant du jeu, en mètres par seconde.
@@ -126,7 +126,7 @@ color = [0.8, 0.2, 0.2]
 
 ```rust
 use bevy_ecs::prelude::*;
-use oxydoras_core::asset::Assets;
+use oxydoras_core::rendering::asset::Assets;
 use oxydoras_core::error::CoreError;
 use oxydoras_core::scene::{Cameras, Scene, SceneFile};
 
@@ -185,7 +185,7 @@ Pour se promener dans la scène, comme dans un éditeur : ZQSD ou les flèches p
 
 ```rust
 use oxydoras_core::error::GameError;
-use oxydoras_core::game_state::{FrameContext, GameState, GameStateCommands};
+use oxydoras_core::application::game_state::{FrameContext, GameState, GameStateCommands};
 use oxydoras_core::scene::{Cameras, FreeCameraController};
 
 struct Level {

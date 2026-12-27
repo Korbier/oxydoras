@@ -11,10 +11,10 @@ use std::time::Duration;
 
 use common::{assert_no_validation_message, create_context};
 use oxydoras_core::error::{CoreError, GameError};
-use oxydoras_core::render::graph::{GraphImage, Pass, PassFrame, RenderGraph};
-use oxydoras_core::render::{Presenter, PresenterDescription, RenderContext, RenderFrame, Renderer};
+use oxydoras_core::rendering::graph::{GraphImage, Pass, PassFrame, RenderGraph};
+use oxydoras_core::rendering::{Presenter, PresenterDescription, RenderContext, RenderFrame, Renderer};
 use oxydoras_core::scene::SceneView;
-use oxydoras_core::stats::{StatService, TimeStat};
+use oxydoras_core::application::stats::{StatService, TimeStat};
 
 fn ms(milliseconds: u64) -> Duration {
     Duration::from_millis(milliseconds)

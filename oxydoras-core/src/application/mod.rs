@@ -1,11 +1,16 @@
-//! La fenêtre et la boucle de jeu.
+//! La fenêtre et la boucle de jeu, avec ce dont elles ont besoin :
+//!
+//! - [`config`] : les réglages, lus dans un fichier TOML ;
+//! - [`frame_clock`] : l'horloge, qui fait avancer le jeu à la même vitesse partout ;
+//! - [`game_state`] : la pile d'états du jeu, comme la partie et le menu pause ;
+//! - [`stats`] : les mesures de temps, sur le CPU et sur le GPU.
 //!
 //! ```no_run
 //! use oxydoras_core::application::Application;
-//! use oxydoras_core::config::EngineConfig;
+//! use oxydoras_core::application::config::EngineConfig;
 //! use oxydoras_core::error::{ErrorReport, GameError};
-//! use oxydoras_core::game_state::GameState;
-//! use oxydoras_core::render::{RenderFrame, Renderer};
+//! use oxydoras_core::application::game_state::GameState;
+//! use oxydoras_core::rendering::{RenderFrame, Renderer};
 //!
 //! struct Level;
 //! impl GameState for Level {}
@@ -26,18 +31,22 @@
 //!
 //! L'exemple `1002_triangle_core` d'`oxydoras-example` est un programme complet.
 
+pub mod config;
 mod engine;
+pub mod frame_clock;
+pub mod game_state;
+pub mod stats;
 
 use winit::application::ApplicationHandler;
 use winit::event::{DeviceEvent, DeviceId, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, EventLoop};
 use winit::window::{Window, WindowId};
 use crate::application::engine::{Engine, create_window, is_minimized};
-use crate::config::EngineConfig;
+use crate::application::config::EngineConfig;
 use crate::error::{CoreError, GameError, keep_first};
-use crate::game_state::GameState;
-use crate::render::{CreateRenderer, RenderContext, Renderer};
-use crate::stats::StatService;
+use crate::application::game_state::GameState;
+use crate::rendering::{CreateRenderer, RenderContext, Renderer};
+use crate::application::stats::StatService;
 
 /// Un jeu prêt à démarrer.
 ///
@@ -72,7 +81,7 @@ impl Application {
         }
     }
 
-    /// Pour un jeu qui ajoute ses propres mesures de temps : il garde une copie du même service. Voir [`stats`](crate::stats).
+    /// Pour un jeu qui ajoute ses propres mesures de temps : il garde une copie du même service. Voir [`stats`].
     pub fn with_stat_service(self, stats: StatService) -> Self {
         Self { stats, ..self }
     }

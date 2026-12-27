@@ -2,11 +2,11 @@ use std::mem::offset_of;
 use std::path::Path;
 
 use bytemuck::NoUninit;
-use oxydoras_core::asset::AssetUpdates;
+use oxydoras_core::rendering::asset::AssetUpdates;
 use oxydoras_core::error::GameError;
 use oxydoras_core::glam::Mat4;
-use oxydoras_core::mesh::Vertex;
-use oxydoras_core::render::{GpuMaterials, GpuMeshes, GpuTextures, RenderContext, RenderFrame, Renderer};
+use oxydoras_core::rendering::mesh::Vertex;
+use oxydoras_core::rendering::{GpuMaterials, GpuMeshes, GpuTextures, RenderContext, RenderFrame, Renderer};
 use oxydoras_ext_vulkan::errors::vk_error::VkError;
 use oxydoras_ext_vulkan::toolkit::descriptor_set::DescriptorSet;
 use oxydoras_ext_vulkan::toolkit::descriptor_set::descriptor_pool::{DescriptorPool, DescriptorPoolDescription};

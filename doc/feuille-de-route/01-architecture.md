@@ -39,6 +39,8 @@ oxydoras-core/src/
   error.rs
 ```
 
+**Rangé autrement depuis le 27 décembre 2026.** Un répertoire par domaine, à la demande de Stéphane : `render`, `asset`, `mesh` et `gui` sont dans `rendering/` (`gui` y devient `debug`), et `config`, la boucle, les états et les mesures dans `application/`. La [structure à jour](../oxydoras-core/01-structure.md) est dans la documentation.
+
 **La règle qui compte :** `render` n'importe jamais `scene`, et `scene` n'importe jamais `render`. Les deux connaissent `snapshot` et les handles d'`asset`. Une vérification simple : `use bevy_ecs` ne doit apparaître nulle part dans `render/`, ni `use oxydoras_ext_vulkan` hors de `render/`, `asset/` et `gui/`.
 
 `core` ne voit que `toolkit` : les wrappers sont privés hors d'`oxydoras-ext-vulkan`, et les types de Vulkan viennent de `toolkit::vk`. La CI doit donc compiler `core` seul : ajouter `-p oxydoras-core` à l'étape « Vérifier sans l'accès aux wrappers ».

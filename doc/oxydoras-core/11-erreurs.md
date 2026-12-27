@@ -13,7 +13,7 @@
 Une erreur renvoyée par un état ou par le `Renderer` arrête le jeu, et `Application::run` la rend. Un problème dont le jeu peut se remettre se traite donc sur place :
 
 ```rust
-use oxydoras_core::asset::Assets;
+use oxydoras_core::rendering::asset::Assets;
 use oxydoras_core::error::ErrorReport;
 use oxydoras_core::scene::{Scene, SceneFile};
 use tracing::warn;

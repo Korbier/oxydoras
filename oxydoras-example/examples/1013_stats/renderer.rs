@@ -1,10 +1,10 @@
 use std::sync::mpsc::Sender;
 
-use oxydoras_core::asset::AssetUpdates;
+use oxydoras_core::rendering::asset::AssetUpdates;
 use oxydoras_core::error::GameError;
-use oxydoras_core::render::graph::RenderGraph;
-use oxydoras_core::render::passes::{FullScreenPass, GuiPass};
-use oxydoras_core::render::{GpuMaterials, GpuMeshes, GpuTextures, HDR_FORMAT, RenderContext, RenderFrame, Renderer};
+use oxydoras_core::rendering::graph::RenderGraph;
+use oxydoras_core::rendering::passes::{FullScreenPass, GuiPass};
+use oxydoras_core::rendering::{GpuMaterials, GpuMeshes, GpuTextures, HDR_FORMAT, RenderContext, RenderFrame, Renderer};
 
 use crate::lit_scene_pass::{Lamp, LitScenePass};
 use crate::panels::{CrowdCommand, panels};

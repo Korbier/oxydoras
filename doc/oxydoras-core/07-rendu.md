@@ -32,10 +32,10 @@ Le `Renderer` se crée avec un `RenderContext`, qui donne le `device`, les forma
 Il possède les ressources, que toutes les passes se partagent, et un render graph. À chaque frame, il met les ressources à jour, puis exécute le graphe :
 
 ```rust
-use oxydoras_core::asset::AssetUpdates;
+use oxydoras_core::rendering::asset::AssetUpdates;
 use oxydoras_core::error::GameError;
-use oxydoras_core::render::graph::RenderGraph;
-use oxydoras_core::render::{GpuMaterials, GpuMeshes, GpuTextures, RenderContext, RenderFrame, Renderer};
+use oxydoras_core::rendering::graph::RenderGraph;
+use oxydoras_core::rendering::{GpuMaterials, GpuMeshes, GpuTextures, RenderContext, RenderFrame, Renderer};
 
 /// Ce que les passes se partagent.
 struct Resources {
@@ -83,7 +83,7 @@ Pour ce qui change à chaque frame : la caméra, la place des objets, les lampes
 use bytemuck::NoUninit;
 use oxydoras_core::error::GameError;
 use oxydoras_core::glam::Vec3;
-use oxydoras_core::render::RenderFrame;
+use oxydoras_core::rendering::RenderFrame;
 use oxydoras_ext_vulkan::toolkit::descriptor_set::DescriptorSet;
 
 /// En GLSL, un `vec3` commence à un multiple de 16 octets : `padding` remplit le vide.

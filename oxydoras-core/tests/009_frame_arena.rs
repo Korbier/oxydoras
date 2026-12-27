@@ -11,7 +11,7 @@ use bytemuck::NoUninit;
 use common::{assert_no_validation_message, create_context};
 use oxydoras_core::error::{CoreError, GameError};
 use oxydoras_core::glam::{Mat4, Vec3};
-use oxydoras_core::render::{FrameArena, FrameSlice, Presenter, PresenterDescription, RenderFrame, Renderer};
+use oxydoras_core::rendering::{FrameArena, FrameSlice, Presenter, PresenterDescription, RenderFrame, Renderer};
 use oxydoras_core::scene::SceneView;
 use oxydoras_ext_vulkan::toolkit::buffer::{Buffer, BufferDescription};
 use oxydoras_ext_vulkan::toolkit::context::Context;

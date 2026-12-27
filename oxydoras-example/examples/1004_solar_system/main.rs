@@ -22,13 +22,13 @@ use std::time::Duration;
 
 use bevy_ecs::prelude::*;
 use oxydoras_core::application::Application;
-use oxydoras_core::asset::Assets;
-use oxydoras_core::config::{EngineConfig, WindowConfig};
+use oxydoras_core::rendering::asset::Assets;
+use oxydoras_core::application::config::{EngineConfig, WindowConfig};
 use oxydoras_core::error::{ErrorReport, GameError};
-use oxydoras_core::game_state::{FrameContext, GameState, GameStateCommands};
+use oxydoras_core::application::game_state::{FrameContext, GameState, GameStateCommands};
 use oxydoras_core::glam::{Quat, Vec3};
 use oxydoras_core::input::KeyCode;
-use oxydoras_core::mesh::Shape;
+use oxydoras_core::rendering::mesh::Shape;
 use oxydoras_core::scene::{Appearance, Camera, Cameras, FreeCameraController, Hidden, Scene, SceneView, SimulationStep, Transform};
 use oxydoras_example::{FREE_CAMERA, QUIT, print_controls};
 

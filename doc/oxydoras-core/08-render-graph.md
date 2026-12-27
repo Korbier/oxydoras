@@ -27,9 +27,9 @@ Une fois, au démarrage :
 
 ```rust
 use oxydoras_core::error::GameError;
-use oxydoras_core::render::graph::{GraphImage, Pass, RenderGraph};
-use oxydoras_core::render::passes::FullScreenPass;
-use oxydoras_core::render::{HDR_FORMAT, RenderContext};
+use oxydoras_core::rendering::graph::{GraphImage, Pass, RenderGraph};
+use oxydoras_core::rendering::passes::FullScreenPass;
+use oxydoras_core::rendering::{HDR_FORMAT, RenderContext};
 
 /// `create_scene_pass` crée la passe du jeu, qui dessine les objets dans les deux images reçues.
 fn build_graph<P: Pass + 'static>(context: &RenderContext, create_scene_pass: impl FnOnce(GraphImage, GraphImage) -> P) -> Result<RenderGraph, GameError> {
@@ -74,7 +74,7 @@ Une passe est un objet qui implémente `Pass`. Elle possède son pipeline et dé
 
 ```rust
 use oxydoras_core::error::GameError;
-use oxydoras_core::render::graph::{GraphImage, Pass, PassFrame};
+use oxydoras_core::rendering::graph::{GraphImage, Pass, PassFrame};
 use oxydoras_ext_vulkan::toolkit::pipeline::Pipeline;
 
 struct TrianglePass {

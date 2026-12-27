@@ -1,7 +1,7 @@
 /// Comment ramener la lumière de la scène à ce qu'un écran sait afficher, entre 0 et 1.
 ///
 /// Le jeu la règle dans [`SceneView::tone_mapping`](crate::scene::SceneView::tone_mapping), et peut la changer à chaque frame. Elle n'a d'effet
-/// que si le `Renderer` a une passe [`FullScreenPass::tone_mapping`](crate::render::passes::FullScreenPass::tone_mapping).
+/// que si le `Renderer` a une passe [`FullScreenPass::tone_mapping`](crate::rendering::passes::FullScreenPass::tone_mapping).
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct ToneMapping {
     pub curve: ToneCurve,

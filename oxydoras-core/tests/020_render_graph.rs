@@ -15,9 +15,9 @@ use std::rc::Rc;
 
 use common::{assert_no_validation_message, create_context};
 use oxydoras_core::error::{CoreError, GameError};
-use oxydoras_core::render::graph::{GraphImage, Pass, PassFrame, RenderGraph};
-use oxydoras_core::render::passes::FullScreenPass;
-use oxydoras_core::render::{Presenter, PresenterDescription, RenderContext, RenderFrame, Renderer};
+use oxydoras_core::rendering::graph::{GraphImage, Pass, PassFrame, RenderGraph};
+use oxydoras_core::rendering::passes::FullScreenPass;
+use oxydoras_core::rendering::{Presenter, PresenterDescription, RenderContext, RenderFrame, Renderer};
 use oxydoras_core::scene::SceneView;
 use oxydoras_ext_vulkan::errors::vk_error::VkError;
 use oxydoras_ext_vulkan::toolkit::context::device::DeviceDescription;

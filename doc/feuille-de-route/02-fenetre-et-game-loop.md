@@ -9,7 +9,7 @@ Ouvrir une fenêtre, et faire avancer le jeu à la même vitesse sur toutes les 
 ## Ce qu'on a déjà
 
 - [`window.rs`](../../oxydoras-example/examples/2001_triangle_toolkit/window.rs) de l'exemple `2001` : winit 0.30, création dans `resumed`, `Resized`, fenêtre réduite, erreurs gardées pour `main`. À reprendre presque tel quel.
-- Depuis le 26 décembre 2026, [`FrameClock`](../../oxydoras-core/src/frame_clock.rs) et la pile d'états [`GameStateManager`](../../oxydoras-core/src/game_state/mod.rs), reprise de l'ancien moteur. Les états remplacent les étapes `FixedUpdate` et `Update` proposées plus bas. La fenêtre et la boucle sont dans [`application`](../../oxydoras-core/src/application/mod.rs), et les frames dans [`Presenter`](../../oxydoras-core/src/render/presenter.rs).
+- Depuis le 26 décembre 2026, [`FrameClock`](../../oxydoras-core/src/application/frame_clock.rs) et la pile d'états [`GameStateManager`](../../oxydoras-core/src/application/game_state/mod.rs), reprise de l'ancien moteur. Les états remplacent les étapes `FixedUpdate` et `Update` proposées plus bas. La fenêtre et la boucle sont dans [`application`](../../oxydoras-core/src/application/mod.rs), et les frames dans [`Presenter`](../../oxydoras-core/src/rendering/frame/presenter.rs).
 - `SwapChain::recreate` et `VkError::SwapChainZeroExtent`, qui gèrent les changements de taille.
 
 ## Rester sur winit 0.30

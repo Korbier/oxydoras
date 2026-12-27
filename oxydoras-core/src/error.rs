@@ -144,7 +144,7 @@ impl Error for CoreError {
 /// formes :
 ///
 /// ```no_run
-/// use oxydoras_core::config::EngineConfig;
+/// use oxydoras_core::application::config::EngineConfig;
 /// use oxydoras_core::error::ErrorReport;
 ///
 /// fn main() -> Result<(), ErrorReport> {

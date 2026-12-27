@@ -1,14 +1,14 @@
 use std::collections::BTreeSet;
 use bevy_ecs::prelude::Entity;
 use glam::Mat4;
-use crate::asset::{Handle, Material};
-use crate::game_state::FrameContext;
-use crate::mesh::Mesh;
+use crate::rendering::asset::{Handle, Material};
+use crate::application::game_state::FrameContext;
+use crate::rendering::mesh::Mesh;
 use crate::scene::{Appearance, Cameras, ToneMapping, Transform};
 
-/// Une photo de la scène : tout ce que le [`Renderer`](crate::render::Renderer) sait du jeu pour dessiner une frame.
+/// Une photo de la scène : tout ce que le [`Renderer`](crate::rendering::Renderer) sait du jeu pour dessiner une frame.
 ///
-/// Les états la remplissent dans [`build_view`](crate::game_state::GameState::build_view). Elle ne contient que des valeurs, jamais de
+/// Les états la remplissent dans [`build_view`](crate::application::game_state::GameState::build_view). Elle ne contient que des valeurs, jamais de
 /// lien vers le jeu : le rendu ne dépend pas de la façon dont le jeu range ses objets.
 #[derive(Debug, Clone, Default)]
 pub struct SceneView {
@@ -18,14 +18,14 @@ pub struct SceneView {
     /// Ce qu'il y a à dessiner, dans un ordre quelconque. Rempli par [`Scene::build_view`](crate::scene::Scene::build_view).
     pub objects: Vec<ObjectView>,
 
-    /// Les entités, pour l'[inspecteur](crate::gui::SceneInspector). `None` tant que le jeu n'appelle pas
+    /// Les entités, pour l'[inspecteur](crate::rendering::debug::SceneInspector). `None` tant que le jeu n'appelle pas
     /// [`Scene::list_entities`](crate::scene::Scene::list_entities).
     pub entities: Option<Vec<EntityView>>,
 
     /// Comment afficher une scène en HDR.
     pub tone_mapping: ToneMapping,
 
-    /// Les passes du render graph à couper, par leur nom : voir [`RenderGraph::execute`](crate::render::graph::RenderGraph::execute). Vide par
+    /// Les passes du render graph à couper, par leur nom : voir [`RenderGraph::execute`](crate::rendering::graph::RenderGraph::execute). Vide par
     /// défaut.
     pub disabled_passes: BTreeSet<String>,
 

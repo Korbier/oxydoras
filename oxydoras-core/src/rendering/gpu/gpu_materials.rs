@@ -1,0 +1,172 @@
+use std::collections::BTreeMap;
+use bytemuck::NoUninit;
+use glam::Vec3;
+use oxydoras_ext_vulkan::errors::vk_error::VkError;
+use oxydoras_ext_vulkan::toolkit::buffer::Buffer;
+use oxydoras_ext_vulkan::toolkit::vk::{VkAccessFlags, VkBufferUsageFlags, VkPipelineStageFlags};
+use crate::rendering::asset::{Handle, Material, MaterialUpdate, MaterialUpdates};
+use crate::rendering::gpu::shared_buffer::{Access, SharedBuffer};
+use crate::rendering::{GpuTextures, RenderContext, RenderFrame};
+
+/// Tous les matériaux, dans un seul storage buffer sur le GPU. Chaque objet donne le numéro du sien au shader : changer de matériau ne demande
+/// aucune commande, et un seul dessin indirect suffit pour tous.
+///
+/// Dans le shader, vertex ou fragment, avec `material` donné par [`index`](Self::index) :
+///
+/// ```glsl
+/// struct Material {
+///     vec3 base_color;
+///     float metallic;
+///     vec3 emissive;
+///     float roughness;
+///     uint base_color_texture; // sa place dans le tableau de `GpuTextures`
+/// };
+///
+/// layout(std430, set = 0, binding = 2) readonly buffer Materials {
+///     Material materials[];
+/// };
+/// ```
+///
+/// Dans le `Renderer` :
+///
+/// ```no_run
+/// use oxydoras_core::error::GameError;
+/// use oxydoras_core::rendering::{GpuMaterials, GpuTextures, RenderFrame};
+/// use oxydoras_ext_vulkan::toolkit::descriptor_set::DescriptorSet;
+///
+/// fn prepare(materials: &mut GpuMaterials, textures: &GpuTextures, frame: &RenderFrame, frame_set: &DescriptorSet) -> Result<(), GameError> {
+///     materials.update(frame, textures)?; // avant `begin_rendering`, et après `GpuTextures::update`
+///     frame_set.link(2, materials.buffer())?; // à chaque frame : le buffer change quand il grandit
+///     let numbers: Vec<u32> = frame.view.objects.iter().map(|object| materials.index(object.material)).collect();
+///     // ... les envoyer avec les objets
+///     Ok(())
+/// }
+/// ```
+#[derive(Debug)]
+pub struct GpuMaterials {
+    updates: MaterialUpdates,
+    /// Le numéro sur le GPU et le contenu, à la place donnée par le handle. `None` pour un matériau enlevé.
+    placed: Vec<Option<(u32, Material)>>,
+    buffer: SharedBuffer,
+
+    /// Ce qui reste à copier, par numéro. Un matériau changé dix fois depuis la dernière frame n'est copié qu'une fois.
+    changes: BTreeMap<u32, Material>,
+
+    /// Voir `GpuMeshes::retired`.
+    retired: Vec<Vec<Buffer>>,
+}
+
+/// Un matériau, tel que le shader le lit. En GLSL, un `vec3` commence à un multiple de 16 octets : un nombre après chacun remplit le vide. La taille
+/// totale est elle aussi un multiple de 16.
+#[repr(C)]
+#[derive(Debug, Clone, Copy, NoUninit)]
+struct MaterialData {
+    base_color: Vec3,
+    metallic: f32,
+    emissive: Vec3,
+    roughness: f32,
+    base_color_texture: u32,
+    padding: [u32; 3],
+}
+
+impl MaterialData {
+    fn new(Material { base_color, base_color_texture, metallic, roughness, emissive }: Material, textures: &GpuTextures) -> Self {
+        Self {
+            base_color,
+            metallic,
+            emissive,
+            roughness,
+            base_color_texture: textures.index(base_color_texture),
+            padding: [0; 3],
+        }
+    }
+}
+
+const SHADER_READ: Access =
+    (VkPipelineStageFlags::from_bits_retain(VkPipelineStageFlags::VK_PIPELINE_STAGE_VERTEX_SHADER_BIT.bits() | VkPipelineStageFlags::VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT.bits()), VkAccessFlags::VK_ACCESS_SHADER_READ_BIT);
+
+impl GpuMaterials {
+    /// Le buffer grandit seul.
+    const INITIAL_MATERIALS: u32 = 256;
+
+    /// Le numéro du matériau magenta, donné à la place de ceux qui ont été enlevés.
+    const MISSING: u32 = 0;
+
+    pub fn new(context: &RenderContext, updates: MaterialUpdates) -> Result<Self, VkError> {
+        let mut buffer = SharedBuffer::new(context.device, VkBufferUsageFlags::VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, SHADER_READ, size_of::<MaterialData>(), Self::INITIAL_MATERIALS)?;
+        let missing = buffer.allocator.allocate(1).start;
+        debug_assert_eq!(missing, Self::MISSING);
+        // Il émet sa couleur : il se voit même sans lumière.
+        let magenta = Material { base_color: Vec3::ZERO, emissive: Vec3::new(1.0, 0.0, 1.0), ..Default::default() };
+        Ok(Self {
+            updates,
+            placed: Vec::new(),
+            buffer,
+            changes: BTreeMap::from([(missing, magenta)]),
+            retired: (0..context.frames_in_flight).map(|_| Vec::new()).collect(),
+        })
+    }
+
+    /// Copie sur le GPU les matériaux ajoutés ou changés depuis la dernière frame, et rend la place de ceux qui sont partis.
+    ///
+    /// À appeler une fois par frame, après [`GpuTextures::update`] et avant `begin_rendering` : Vulkan interdit les copies pendant le dessin.
+    /// Ne coûte rien quand rien ne change.
+    pub fn update(&mut self, frame: &RenderFrame, textures: &GpuTextures) -> Result<(), VkError> {
+        self.retired[frame.index].clear();
+
+        while let Some(update) = self.updates.next() {
+            match update {
+                MaterialUpdate::Add(handle, material) => {
+                    let index = self.buffer.allocator.allocate(1).start;
+                    // Avec plusieurs threads, les numéros peuvent arriver un peu dans le désordre.
+                    if self.placed.len() <= handle.index() {
+                        self.placed.resize(handle.index() + 1, None);
+                    }
+                    self.placed[handle.index()] = Some((index, material));
+                    self.changes.insert(index, material);
+                }
+                MaterialUpdate::Set(handle, material) => {
+                    if let Some((index, current)) = self.placed.get_mut(handle.index()).and_then(Option::as_mut) {
+                        *current = material;
+                        self.changes.insert(*index, material);
+                    }
+                }
+                MaterialUpdate::Remove(handle) => {
+                    if let Some((index, _)) = self.placed.get_mut(handle.index()).and_then(Option::take) {
+                        self.changes.remove(&index);
+                        self.buffer.allocator.free(index..index + 1);
+                    }
+                }
+            }
+        }
+        // Une texture enlevée rend son numéro, qui servira à une autre : plus aucun matériau ne doit le citer.
+        if !textures.changed().is_empty() {
+            let cites_a_change = |material: &Material| material.base_color_texture.is_some_and(|texture| textures.changed().contains(&texture));
+            self.changes.extend(self.placed.iter().flatten().copied().filter(|(_, material)| cites_a_change(material)));
+        }
+        if self.changes.is_empty() {
+            return Ok(());
+        }
+
+        // Une frame précédente lit peut-être encore ces matériaux : `begin_copies` attend qu'elle ait fini.
+        self.buffer.begin_copies(frame, &mut self.retired[frame.index])?;
+        let changes: Vec<_> = std::mem::take(&mut self.changes).into_iter().collect();
+        // Ceux qui se suivent partent ensemble.
+        for group in changes.chunk_by(|(a, _), (b, _)| a + 1 == *b) {
+            let content: Vec<_> = group.iter().map(|(_, material)| MaterialData::new(*material, textures)).collect();
+            self.buffer.copy(frame, &content, group[0].0)?;
+        }
+        self.buffer.end_copies(frame.commands);
+        Ok(())
+    }
+
+    /// À lier au descriptor set de la frame, après [`update`](Self::update).
+    pub fn buffer(&self) -> &Buffer {
+        &self.buffer.buffer
+    }
+
+    /// La place du matériau dans le tableau du shader. Celle d'un matériau magenta s'il a été enlevé.
+    pub fn index(&self, material: Handle<Material>) -> u32 {
+        self.placed.get(material.index()).copied().flatten().map_or(Self::MISSING, |(index, _)| index)
+    }
+}
