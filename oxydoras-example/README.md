@@ -1,6 +1,6 @@
 # Exemples d'Oxydoras
 
-De petits programmes complets, pour apprendre à se servir du moteur. Chacun montre une fonctionnalité, dans une fenêtre, sauf `3000_patterns` qui reste dans la console. Les [tests](../oxydoras-vulkan/tests/README.md), eux, vérifient chaque brique séparément, sans fenêtre.
+De petits programmes complets, pour apprendre à se servir du moteur. Chacun montre une fonctionnalité, dans une fenêtre, sauf ceux de music, qui restent dans la console pour l'instant. Les [tests](../oxydoras-vulkan/tests/README.md), eux, vérifient chaque brique séparément, sans fenêtre.
 
 | Exemple | Couche | Ce qu'il montre |
 | --- | --- | --- |
@@ -20,7 +20,8 @@ De petits programmes complets, pour apprendre à se servir du moteur. Chacun mon
 | `1015_pass_switches` | core | Le village de `1010`, avec une case à cocher par passe du render graph, pour voir ce que chaque effet apporte et ce qu'il coûte |
 | `2000_triangle_binding` | binding | Un triangle avec les fonctions de Vulkan seules, pour voir tout ce que le moteur fait à ta place |
 | `2001_triangle_toolkit` | toolkit | Un triangle avec `Context`, `SwapChain` et `Pipeline` : deux frames en vol, `acquire`, `submit`, `present`, changement de taille et fenêtre réduite |
-| `3000_patterns` | music | Des rythmes écrits en mini-notation, affichés dans la console : ce qui se joue, et quand. Donne ton propre motif avec ` -- "bd(3,8), hh*8"`. Pas encore de son |
+| `3000_patterns` | music | Des rythmes écrits en mini-notation, affichés dans la console : ce qui se joue, et quand. Donne ton propre motif avec ` -- "bd(3,8), hh*8"`. |
+| `3001_first_song` | music | Un premier morceau à six pistes, dont tous les sons sont calculés, écrit dans un fichier WAV à écouter |
 
 Le chiffre des milliers donne le module : 1 pour `oxydoras-core`, 2 pour `oxydoras-vulkan`, 3 pour `oxydoras-music`. Dans un module, les numéros vont du plus simple au plus évolué.
 
@@ -28,7 +29,7 @@ Pour écrire ton propre jeu, pars de `1015_pass_switches`. La [documentation d'`
 
 ## Lancer un exemple
 
-Il faut Windows, car le binding ne sait pas encore créer de surface ailleurs, et un pilote Vulkan 1.3. Seul `3000_patterns` s'en passe.
+Il faut Windows, car le binding ne sait pas encore créer de surface ailleurs, et un pilote Vulkan 1.3. Les exemples de music s'en passent.
 
 ```sh
 cargo run -p oxydoras-example --example 1015_pass_switches

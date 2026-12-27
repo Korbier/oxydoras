@@ -172,19 +172,32 @@ impl<T: 'static> Pattern<T> {
         Self::new(move |span| self.query(span).into_iter().filter(|event| random(event.whole.begin, seed) >= amount).collect())
     }
 
-    /// Joue les valeurs de ce motif au rythme d'un autre : une note par `true`.
-    pub fn with_rhythm(self, rhythm: Pattern<bool>) -> Self {
-        Self::new(move |span| {
+    /// Réunit deux motifs : le rythme vient de celui-ci, et `join` reçoit la valeur des deux. C'est ainsi que Strudel ajoute un réglage à des notes.
+    ///
+    /// Quand l'autre change de valeur au milieu d'une note, elle arrive en plusieurs parties. Seule la première contient son départ : la note garde
+    /// donc la valeur du moment où elle part. Si l'autre se tait, la note se tait aussi.
+    pub fn combine<U: 'static, V: 'static>(self, other: Pattern<U>, join: impl Fn(&T, U) -> V + Send + Sync + 'static) -> Pattern<V> {
+        Pattern::new(move |span| {
             let mut events = Vec::new();
-            for beat in rhythm.query(span).into_iter().filter(|beat| beat.value) {
-                for event in self.query(beat.whole) {
-                    if let Some(part) = event.part.intersection(beat.part) {
-                        events.push(Event { whole: beat.whole, part, value: event.value });
+            for event in self.query(span) {
+                for setting in other.query(event.whole) {
+                    if let Some(part) = setting.part.intersection(event.part) {
+                        events.push(Event { whole: event.whole, part, value: join(&event.value, setting.value) });
                     }
                 }
             }
             events
         })
+    }
+
+    /// Joue les valeurs de ce motif au rythme d'un autre : une note par `true`.
+    pub fn with_rhythm(self, rhythm: Pattern<bool>) -> Self {
+        let beats = Self::beats(rhythm);
+        beats.combine(self, |(), value| value)
+    }
+
+    fn beats(rhythm: Pattern<bool>) -> Pattern<()> {
+        Pattern::new(move |span| rhythm.query(span).into_iter().filter(|beat| beat.value).map(|beat| Event { whole: beat.whole, part: beat.part, value: () }).collect())
     }
 }
 

@@ -3,11 +3,15 @@
 //! Le langage est celui de [Strudel](https://strudel.cc), dont ce crate lit une partie. Il est écrit d'après sa documentation, jamais d'après
 //! son code, qui est sous AGPL. Le plan complet est dans `doc/feuille-de-route/16-musique.md`.
 //!
-//! Il s'écrit étape par étape. Pour l'instant, il sait dire quoi jouer et quand, mais ne produit pas encore de son :
+//! Il s'écrit étape par étape. Pour l'instant, il sait calculer le son d'un morceau et l'écrire dans un fichier, mais pas encore le jouer :
 //!
 //! - [`fraction`] : le temps, sans erreur d'arrondi ;
 //! - [`pattern`] : le motif, une fonction du temps qui rend des événements ;
-//! - [`mini`] : la mini-notation, qui transforme `"bd [sd sd]"` en motif.
+//! - [`mini`] : la mini-notation, qui transforme `"bd [sd sd]"` en motif ;
+//! - [`note`] : une note, son instrument et ses réglages ;
+//! - [`synth`] : le calcul du son, des oscillateurs au mélange final ;
+//! - [`song`] : le morceau, fait de plusieurs pistes ;
+//! - [`wav`] : l'écriture du résultat dans un fichier.
 //!
 //! ```
 //! use oxydoras_music::{Fraction, Span, mini};
@@ -23,8 +27,15 @@
 
 pub mod fraction;
 pub mod mini;
+pub mod note;
 pub mod pattern;
+pub mod song;
+pub mod synth;
+pub mod wav;
 
 pub use fraction::Fraction;
 pub use mini::{Atom, MiniError};
+pub use note::{Control, Instrument, Note};
 pub use pattern::{Event, Pattern, Span};
+pub use song::{Song, Track};
+pub use wav::write_wav;

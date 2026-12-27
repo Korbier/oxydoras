@@ -10,7 +10,7 @@ Un moteur de rendu 3D en Rust, sur Vulkan. Le projet est avant tout pédagogique
 | `oxydoras-core` | Le moteur, bâti sur `oxydoras-vulkan`. En cours d'écriture : la fenêtre, la boucle de jeu, les entrées, les états du jeu, la caméra, les formes de base, la configuration et les erreurs pour l'instant. Ses [tests](oxydoras-core/tests/README.md) servent d'exemples |
 | `oxydoras-alpha` | Le premier jeu fait avec le moteur, un casse-briques. Il commence à peine : une fenêtre et une scène. Sous Windows : `cargo run -p oxydoras-alpha` |
 | `oxydoras-ext-vma` | Le binding de [Vulkan Memory Allocator](https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator) (VMA), la bibliothèque C++ d'AMD qui gère la mémoire du GPU. Il ne dépend pas de `oxydoras-vulkan` |
-| `oxydoras-music` | La musique programmée, dans un langage inspiré de Strudel. Il commence à peine : il lit les rythmes, sans produire de son. Il ne dépend ni de Vulkan ni du moteur. Le [plan](doc/feuille-de-route/16-musique.md) |
+| `oxydoras-music` | La musique programmée, dans un langage inspiré de Strudel. En cours d'écriture : il calcule le son d'un morceau et l'écrit dans un fichier WAV, mais ne lit pas encore de fichier Strudel. Il ne dépend ni de Vulkan ni du moteur. Le [plan](doc/feuille-de-route/16-musique.md) |
 | `oxydoras-vulkan/tests` | Les tests : une fonctionnalité à la fois, sans fenêtre. À lire dans l'ordre : le binding d'abord, puis les wrappers et toolkit |
 | `oxydoras-example` | Les [exemples](oxydoras-example/README.md) : de petits programmes complets, pour apprendre à se servir du moteur |
 | `tools/verif-binding` | L'outil qui compare le binding au registre officiel de Khronos |
