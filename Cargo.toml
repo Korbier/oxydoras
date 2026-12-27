@@ -6,6 +6,7 @@ members = [
     "oxydoras-core",
     "oxydoras-example",
     "oxydoras-ext-vma",
+    "oxydoras-music",
     "oxydoras-vulkan",
 ]
 

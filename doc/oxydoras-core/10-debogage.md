@@ -85,7 +85,7 @@ Le canal se crée dans `main`, avec `std::sync::mpsc::channel()` : un bout pour 
 
 ### Partager la souris et le clavier
 
-Le jeu reçoit aussi les clics faits sur un panneau : sans précaution, la caméra tourne pendant qu'on déplace un curseur. Le panneau peut prévenir l'état par le même canal, avec `ui.io().want_capture_mouse()` et `want_capture_keyboard()`. L'exemple [`012_debug_gui`](../../oxydoras-example/examples/012_debug_gui/panels.rs) le fait.
+Le jeu reçoit aussi les clics faits sur un panneau : sans précaution, la caméra tourne pendant qu'on déplace un curseur. Le panneau peut prévenir l'état par le même canal, avec `ui.io().want_capture_mouse()` et `want_capture_keyboard()`. L'exemple [`1012_debug_gui`](../../oxydoras-example/examples/1012_debug_gui/panels.rs) le fait.
 
 ## Les mesures de temps
 
@@ -128,7 +128,7 @@ fn update_enemies(stats: &StatService) {
 2. dans `build_view`, appeler `scene.list_entities(view)`, seulement quand l'inspecteur est ouvert, car tout est recopié ;
 3. dans `input`, donner chaque changement reçu à `scene.apply(edit)`.
 
-Il ne montre que les composants du moteur. Si un système change la même valeur à chaque pas, c'est lui qui gagne. L'exemple [`014_scene_inspector`](../../oxydoras-example/examples/014_scene_inspector/main.rs) est complet.
+Il ne montre que les composants du moteur. Si un système change la même valeur à chaque pas, c'est lui qui gagne. L'exemple [`1014_scene_inspector`](../../oxydoras-example/examples/1014_scene_inspector/main.rs) est complet.
 
 ## Couper des passes
 
@@ -159,5 +159,5 @@ fn add_switches(context: &RenderContext, graph: &mut RenderGraph, disabled_passe
 
 ## Voir aussi
 
-- Exemples [`012_debug_gui`](../../oxydoras-example/examples/012_debug_gui/main.rs), [`013_stats`](../../oxydoras-example/examples/013_stats/main.rs), [`014_scene_inspector`](../../oxydoras-example/examples/014_scene_inspector/main.rs), [`015_pass_switches`](../../oxydoras-example/examples/015_pass_switches/main.rs).
+- Exemples [`1012_debug_gui`](../../oxydoras-example/examples/1012_debug_gui/main.rs), [`1013_stats`](../../oxydoras-example/examples/1013_stats/main.rs), [`1014_scene_inspector`](../../oxydoras-example/examples/1014_scene_inspector/main.rs), [`1015_pass_switches`](../../oxydoras-example/examples/1015_pass_switches/main.rs).
 - Tests [`022_debug_gui.rs`](../../oxydoras-core/tests/022_debug_gui.rs), [`023_stats.rs`](../../oxydoras-core/tests/023_stats.rs), [`024_scene_inspector.rs`](../../oxydoras-core/tests/024_scene_inspector.rs), [`025_pass_switches.rs`](../../oxydoras-core/tests/025_pass_switches.rs).

@@ -179,5 +179,5 @@ C'est lui qui fait passer les images du `Renderer` à la fenêtre. `Application`
 
 ## Voir aussi
 
-- Exemples [`002_triangle_core`](../../oxydoras-example/examples/002_triangle_core/renderer.rs), sans render graph, et [`007_indirect_draw`](../../oxydoras-example/examples/007_indirect_draw/main.rs), pour mesurer le dessin indirect.
+- Exemples [`1002_triangle_core`](../../oxydoras-example/examples/1002_triangle_core/renderer.rs), sans render graph, et [`1007_indirect_draw`](../../oxydoras-example/examples/1007_indirect_draw/main.rs), pour mesurer le dessin indirect.
 - Tests [`009_frame_arena.rs`](../../oxydoras-core/tests/009_frame_arena.rs), [`010_depth.rs`](../../oxydoras-core/tests/010_depth.rs), [`016_indirect_draw.rs`](../../oxydoras-core/tests/016_indirect_draw.rs), [`018_staging.rs`](../../oxydoras-core/tests/018_staging.rs).

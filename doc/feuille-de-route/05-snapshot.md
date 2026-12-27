@@ -96,4 +96,4 @@ Je n'enverrais donc pas `Input` entier au rendu. S'il lui faut la position de la
 ## Fini quand
 
 - **Tests** : le nombre d'objets extraits, la réutilisation de la mémoire (`capacity` ne change plus), `RenderSnapshot: Send`.
-- L'exemple `004` passe par le snapshot, et `render/` ne contient pas un seul `use bevy_ecs`.
+- L'exemple `1004` passe par le snapshot, et `render/` ne contient pas un seul `use bevy_ecs`.

@@ -108,4 +108,4 @@ Le format est vaste. Dans cet ordre :
 ## Fini quand
 
 - **Tests** : un petit `.gltf` écrit à la main dans le dépôt (un triangle, deux nœuds), un index faux, une extension requise inconnue. Pas de gros fichier dans git.
-- **Exemple `008`** : un modèle Khronos choisi en ligne de commande. `Box`, `BoxTextured`, `DamagedHelmet` et `Sponza` s'affichent bien.
+- **Exemple** : un modèle Khronos choisi en ligne de commande. `Box`, `BoxTextured`, `DamagedHelmet` et `Sponza` s'affichent bien.

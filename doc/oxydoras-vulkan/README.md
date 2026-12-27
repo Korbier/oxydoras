@@ -2,7 +2,7 @@
 
 `oxydoras-vulkan` donne accès à Vulkan 1.3 depuis Rust. Cette documentation s'adresse à qui veut **s'en servir** : comment le crate est rangé, ce qu'il faut savoir avant de commencer, et un exemple pour chaque objet.
 
-Tu veux voir quelque chose à l'écran tout de suite ? Lance l'exemple [`001_triangle_toolkit`](../../oxydoras-example/README.md), puis reviens lire le [démarrage](03-demarrage.md).
+Tu veux voir quelque chose à l'écran tout de suite ? Lance l'exemple [`2001_triangle_toolkit`](../../oxydoras-example/README.md), puis reviens lire le [démarrage](03-demarrage.md).
 
 ## Sommaire
 

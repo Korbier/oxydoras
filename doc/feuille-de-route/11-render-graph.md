@@ -162,4 +162,4 @@ Les envois de ressources de la [fiche 08](08-streaming.md) restent **avant** le 
 
 - **Tests sans GPU** : les passes gardées et retirées, l'erreur sur une lecture sans écriture.
 - **Test avec lavapipe** : trois passes enchaînées, avec la validation de synchronisation.
-- **Exemple `010`** : la scène avec HDR, et une passe de débogage qui affiche la profondeur, activée depuis imgui.
+- **Exemple** : la scène avec HDR, et une passe de débogage qui affiche la profondeur, activée depuis imgui.

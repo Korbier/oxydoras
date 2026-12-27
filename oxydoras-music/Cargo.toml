@@ -1,0 +1,6 @@
+[package]
+name = "oxydoras-music"
+version = "0.1.0"
+edition = "2024"
+description = "La musique programmée, dans un langage inspiré de Strudel. Ne dépend ni de Vulkan ni du moteur"
+publish = false

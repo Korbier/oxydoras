@@ -11,7 +11,7 @@ Poser les frontières avant d'écrire : qui dépend de qui, quel thread fait quo
 - [`toolkit`](../../oxydoras-vulkan/src/toolkit/mod.rs) : `Context`, `SwapChain`, `Buffer`, `Image`, `Pipeline`, `DescriptorSet`, `CommandBuffer`, `Queue`.
 - Des objets qui se détruisent seuls et gardent leurs parents en vie. Il reste **une seule règle à la charge de core** : attendre que le GPU ait fini avant de laisser partir un objet.
 - Des handles Vulkan ni `Send` ni `Sync` : le compilateur interdit de les envoyer dans un autre thread.
-- L'exemple [`001_triangle_toolkit`](../../oxydoras-example/examples/001_triangle_toolkit/renderer.rs), dont le `Renderer` est le brouillon de celui de core.
+- L'exemple [`2001_triangle_toolkit`](../../oxydoras-example/examples/2001_triangle_toolkit/renderer.rs), dont le `Renderer` est le brouillon de celui de core.
 
 ## Les crates
 
@@ -55,7 +55,7 @@ Ton code actuel crée les structures d'abord et les objets Vulkan ensuite. Avec 
 | `cleanup()` dans le bon ordre | `Drop`, l'ordre est garanti par les `Arc` |
 | Des `Option<Pipeline>` à vérifier partout | Une seule `Option`, celle d'`Engine` : la fenêtre n'existe pas encore au démarrage |
 
-Il reste un `Drop` à écrire à la main, dans `Renderer` : attendre le GPU avec `wait_idle`, comme dans l'exemple `001`. Si tu portes un module existant, commence par ses `Option` : chacune cache en général une étape de `setup`.
+Il reste un `Drop` à écrire à la main, dans `Renderer` : attendre le GPU avec `wait_idle`, comme dans l'exemple `2001`. Si tu portes un module existant, commence par ses `Option` : chacune cache en général une étape de `setup`.
 
 ## Les threads
 
@@ -96,7 +96,7 @@ La troisième est la plus importante pour le confort : une texture manquante doi
 
 - **Logique pure** (horloge, entrées, hiérarchie, culling du graphe, animation) : des tests unitaires ordinaires, sans GPU. C'est la majorité du code de core, d'où l'intérêt de la garder séparée de Vulkan.
 - **Rendu** : hors écran avec lavapipe, comme dans toolkit. Cela demande que `Renderer` n'exige pas de fenêtre, voir la [fiche 06](06-renderer.md#dessiner-sans-fenêtre).
-- `oxydoras-core/tests/` reprend la numérotation à `000`, avec son propre README. Les exemples continuent à `002` dans `oxydoras-example`.
+- `oxydoras-core/tests/` reprend la numérotation à `000`, avec son propre README. Ceux d'`oxydoras-example` ont un numéro par module : à partir de `1000` pour core, `2000` pour vulkan et `3000` pour music.
 
 ## Pièges
 
@@ -106,6 +106,6 @@ La troisième est la plus importante pour le confort : une texture manquante doi
 
 ## Fini quand
 
-- `cargo run -p oxydoras-example --example 002_...` affiche le triangle par `oxydoras-core`.
+- `cargo run -p oxydoras-example --example 1002_...` affiche le triangle par `oxydoras-core`.
 - L'exemple ne contient plus aucun type Vulkan, sauf dans la description de ce qu'il dessine.
 - La CI et les commandes du README à la racine couvrent le nouveau crate.

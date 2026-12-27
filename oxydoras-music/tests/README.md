@@ -1,0 +1,18 @@
+# Tests de oxydoras-music
+
+Chaque test est aussi un exemple : il montre comment se servir d'une partie du crate, puis vérifie le résultat.
+
+| Fichier | Ce qu'il montre |
+| --- | --- |
+| `000_fraction.rs` | Compter le temps en fractions exactes |
+| `001_pattern.rs` | Construire des motifs, les accélérer, les empiler, et leur demander ce qui se joue |
+| `002_mini_notation.rs` | Écrire un motif en mini-notation, et comprendre une faute |
+| `003_strudel.rs` | Vérifier que la mini-notation donne les mêmes événements que le vrai Strudel, sur les motifs de [`strudel/patterns.txt`](strudel/patterns.txt) |
+
+Les numéros vont du plus simple au plus évolué. Un nouveau fichier prend le numéro suivant.
+
+```sh
+cargo test -p oxydoras-music
+```
+
+Ils n'ont besoin ni de GPU, ni de carte son, ni de Strudel : ses réponses sont enregistrées dans `strudel/expected.txt`. Pour comparer un motif de plus, ajoute-le à `patterns.txt`, puis suis le mode d'emploi au début de [`strudel/generate.mjs`](strudel/generate.mjs).

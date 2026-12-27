@@ -61,7 +61,7 @@
 //! ```
 //!
 //! Le jeu reçoit aussi les clics faits sur un panneau, car le moteur ne sait pas qu'il y en a un. Un panneau peut le lui dire par le même
-//! canal, avec `ui.io().want_capture_mouse()` et `want_capture_keyboard()` : voir l'exemple `012_debug_gui` d'`oxydoras-example`.
+//! canal, avec `ui.io().want_capture_mouse()` et `want_capture_keyboard()` : voir l'exemple `1012_debug_gui` d'`oxydoras-example`.
 //!
 //! Trois fenêtres sont prêtes à l'emploi : [`stats_window`], pour les mesures de temps, [`SceneInspector`], pour regarder et modifier la scène, et
 //! [`passes_window`], pour couper des passes du render graph.

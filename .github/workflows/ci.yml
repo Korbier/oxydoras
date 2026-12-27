@@ -15,6 +15,7 @@ on:
       - "oxydoras-core/**"
       - "oxydoras-example/**"
       - "oxydoras-ext-vma/**"
+      - "oxydoras-music/**"
       - "oxydoras-vulkan/**"
       - "doc/oxydoras-core/**" # ses exemples sont compilés par les tests
       - "doc/oxydoras-vulkan/**" # pareil

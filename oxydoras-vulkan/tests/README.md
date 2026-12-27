@@ -62,11 +62,11 @@ cargo test -p oxydoras-vulkan
 
 L'action GitHub « CI » lance la même commande à chaque push sur `main` et sur chaque pull request qui touche au code.
 
-Pour obtenir l'exemple `000_triangle_binding` en exécutable Windows, debug et release, lance l'action « Exécutables Windows » à la main : onglet Actions, bouton « Run workflow ». Elle part toujours de `main`, et les fichiers se téléchargent en bas de la page de l'exécution, section « Artifacts ». Il leur faut les validation layers, donc le SDK Vulkan.
+Pour obtenir l'exemple `2000_triangle_binding` en exécutable Windows, debug et release, lance l'action « Exécutables Windows » à la main : onglet Actions, bouton « Run workflow ». Elle part toujours de `main`, et les fichiers se téléchargent en bas de la page de l'exécution, section « Artifacts ». Il leur faut les validation layers, donc le SDK Vulkan.
 
 ## Essayer une autre version de Vulkan
 
-Par défaut, les tests chargent le Vulkan du système. `OXYDORAS_VULKAN` donne le chemin d'une autre bibliothèque, pour les tests comme pour l'exemple `000_triangle_binding`. Sous PowerShell :
+Par défaut, les tests chargent le Vulkan du système. `OXYDORAS_VULKAN` donne le chemin d'une autre bibliothèque, pour les tests comme pour l'exemple `2000_triangle_binding`. Sous PowerShell :
 
 ```powershell
 $env:OXYDORAS_VULKAN = "C:\chemin\vers\vulkan-1.dll"
@@ -82,10 +82,10 @@ Remove-Item Env:OXYDORAS_VULKAN   # pour revenir au Vulkan du système
 Les tests dessinent hors écran, donc rien ne s'affiche. Sous Windows, cet exemple d'`oxydoras-example` ouvre une fenêtre avec le même triangle :
 
 ```sh
-cargo run -p oxydoras-example --example 000_triangle_binding
+cargo run -p oxydoras-example --example 2000_triangle_binding
 ```
 
-Son code est dans `oxydoras-example/examples/000_triangle_binding/window.rs` : surface Windows, swapchain, boucle de rendu, changement de taille. À la fermeture, il signale lui aussi ce que les validation layers ont trouvé. Il se sert du dossier `common/` des tests.
+Son code est dans `oxydoras-example/examples/2000_triangle_binding/window.rs` : surface Windows, swapchain, boucle de rendu, changement de taille. À la fermeture, il signale lui aussi ce que les validation layers ont trouvé. Il se sert du dossier `common/` des tests.
 
 Pour apprendre à se servir du moteur, voir plutôt les [autres exemples](../../oxydoras-example/README.md).
 

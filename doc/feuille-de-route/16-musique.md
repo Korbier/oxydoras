@@ -1,0 +1,146 @@
+# 16. Musique
+
+[Sommaire](README.md) · Précédent : [Ensuite](15-ensuite.md)
+
+Écrite le 27 décembre 2026. Stéphane a choisi le nom du crate et le [sous-ensemble du langage](#les-choix) ; les autres choix sont des conseils, à discuter avant leur étape. L'étape M1 est écrite.
+
+## But
+
+Écrire la musique d'un jeu comme on écrit ses shaders : dans un fichier texte, que le moteur lit, exécute et recharge pendant que le jeu tourne. Le langage est celui de [Strudel](https://strudel.cc), un outil de *live coding* (de la musique programmée en direct).
+
+Le crate `oxydoras-music` doit savoir :
+
+1. charger un fichier de code Strudel ;
+2. le jouer ;
+3. allumer et couper des pistes pendant la lecture ;
+4. recevoir des paramètres du jeu, comme un shader reçoit des uniforms.
+
+## Le vocabulaire
+
+| Mot | Ce que c'est | Équivalent dans le rendu |
+| --- | --- | --- |
+| **Échantillon** | Une valeur entre -1 et 1. Il en faut environ 48 000 par seconde et par oreille | Un pixel |
+| **Oscillateur** | Une forme d'onde qui se répète. Sa vitesse donne la note : 440 fois par seconde pour un la | Une fonction de `uv` dans un shader |
+| **Enveloppe** | Le volume d'une note au fil du temps : elle monte, tient, puis s'éteint | Un `smoothstep` |
+| **Filtre passe-bas** | Il retire les aigus. Fermé, le son est sourd ; ouvert, il est brillant. L'ouvrir peu à peu est l'effet électro par excellence | Un flou, qui retire les détails |
+| **Piste** | Un instrument et ce qu'il joue : batterie, basse, mélodie | Une passe |
+| **Cycle** | La boucle de base, qui dure 2 secondes par défaut | |
+| **Motif** (*pattern*) | Ce qui se joue pendant un cycle, et qui peut changer au suivant | |
+
+## Un morceau
+
+```js
+setcpm(120/4)                                   // 30 cycles par minute, soit 120 temps par minute
+
+const tension = slider(0.2, 0, 1)               // un paramètre : valeur de départ, minimum, maximum
+
+drums: s("bd*4, ~ sd ~ sd, hh*8")               // grosse caisse, caisse claire, charleston
+bass: note("<c2 c2 eb2 f2>*8").s("sawtooth").lpf(tension.range(200, 2000))
+_lead: note("c4 [eb4 g4] <bb4 g4>").s("square").decay(.1).sustain(0)
+```
+
+Tout y est déjà du Strudel, sans rien inventer :
+
+- **Les pistes** sont les étiquettes de Strudel : `drums:`, `bass:`. Un `_` devant le nom coupe la piste au départ. `$:` marche aussi, pour une piste sans nom, mais le jeu ne peut alors pas la désigner.
+- **Les paramètres** sont des `slider` rangés dans une constante. Sur le site, c'est un curseur à la souris ; dans le jeu, le nom de la constante devient le nom de l'uniform.
+
+Le même fichier peut donc se composer dans le navigateur, puis se jouer dans le jeu. Le traducteur officiel (`@strudel/transpiler` 1.3.0) accepte ce morceau ; il n'a pas encore été écouté sur le site.
+
+Entre guillemets, c'est la *mini-notation*. Un cycle est partagé en parts égales :
+
+| Écriture | Effet |
+| --- | --- |
+| `bd sd` | Deux sons, une moitié de cycle chacun |
+| `~` ou `-` | Un silence |
+| `[a b]` | Un groupe, qui tient dans une seule part |
+| `<a b>` | Un seul des deux par cycle, à tour de rôle |
+| `a*4`, `a/2` | Quatre fois plus vite, deux fois plus lent |
+| `a!3`, `a@3` | Répété trois fois, ou trois fois plus long |
+| `a, b` | Les deux ensemble |
+| `bd(3,8)` | Trois coups répartis au mieux sur huit parts : un rythme euclidien, très courant en électro |
+| `a?` | Joué une fois sur deux, au hasard |
+
+## Du texte au haut-parleur
+
+```text
+fichier → analyse → Song (pistes et motifs) → événements → synthèse → carte son
+                                                  ↑             ↑
+                                             paramètres   pistes coupées
+```
+
+**Un motif est une fonction du temps**, comme un shader est une fonction de la position. On lui demande « que se passe-t-il entre 0 et 1/4 ? », et il répond par une liste d'événements : un début, une fin, une valeur. Il ne garde aucun état : on peut poser deux fois la question, ou sauter au milieu du morceau. `a.fast(2)` ne recopie rien : il interroge `a` avec un temps deux fois plus rapide.
+
+**Les temps sont des fractions exactes.** Un tiers de cycle n'existe pas en `f32`, et l'erreur se cumulerait jusqu'à décaler deux pistes.
+
+## Les threads
+
+La carte son appelle notre code toutes les quelques millisecondes, dans son propre thread. En retard, on entend un craquement. Dans ce thread, donc : ni allocation, ni `Mutex`, ni lecture de fichier.
+
+| Thread | Travail |
+| --- | --- |
+| Le jeu | Change un paramètre, coupe une piste |
+| Le séquenceur | Relit le fichier s'il a changé, interroge les motifs environ 100 ms en avance, envoie les notes dans une file sans verrou |
+| L'audio | Prend les notes dans la file et calcule les échantillons |
+
+- **Couper une piste** agit dans le thread audio : c'est presque immédiat. Le volume descend en une dizaine de millisecondes, car un arrêt net s'entend comme un clic.
+- **Un paramètre** est lu au départ de chaque note, comme dans Strudel. Il s'entend donc avec un retard d'environ 100 ms : bien pour une ambiance, trop pour un bruitage.
+- **Un fichier rechargé avec une erreur** ne coupe pas la musique : l'ancien morceau continue, et le message donne la ligne et la colonne.
+
+## Côté jeu
+
+```rust
+let mut player = Player::open("music/breakout.strudel")?;
+
+player.set_track("lead", true);     // la mélodie entre
+player.set_param("tension", 0.8);   // le filtre s'ouvre
+```
+
+Un nom inconnu ne fait pas planter le jeu : il est signalé une fois, avec les noms qui existent.
+
+`oxydoras-music` ne dépend ni de Vulkan ni de `oxydoras-core` : il sert aussi hors du moteur, et ses tests n'ont pas besoin de GPU.
+
+## Les choix
+
+| Question | Conseil | L'autre voie |
+| --- | --- | --- |
+| **Quel langage ?** | Un sous-ensemble : la mini-notation, les fonctions courantes, les étiquettes et les constantes. Une fonction absente donne une erreur claire | Strudel est du JavaScript, donc tout accepter demande d'intégrer un moteur JavaScript. Les morceaux trouvés en ligne marcheraient plus souvent, mais il resterait à écrire toutes les fonctions qu'ils appellent |
+| **Qui calcule le son ?** | Nous : oscillateurs, enveloppe et filtre font peu de code, et c'est la partie qui ressemble le plus à un shader | `fundsp` (MIT ou Apache 2.0) : plus d'effets tout de suite, moins à comprendre |
+| **Quels sons de batterie ?** | Calculés eux aussi : une grosse caisse est un sinus dont la note chute très vite. Mêmes noms que Strudel, mais un son différent du site | Des fichiers WAV. Ceux de [Dirt-Samples](https://uzu.lurk.org/t/re-distribute-tidalcycles-dirt-samples/5547), très utilisés, sont d'origine largement inconnue : à ne pas livrer avec un jeu. À ajouter plus tard, avec nos propres fichiers |
+| **Comment parler à la carte son ?** | `cpal` (Apache 2.0), sous Windows seulement pour commencer. `rtrb` (MIT ou Apache 2.0) pour la file sans verrou | Écrire le binding WASAPI à la main, comme pour Vulkan. Faisable, mais c'est un projet en soi |
+| **Et sous Linux ?** | Le morceau s'écrit dans un fichier WAV. Les tests n'ont donc pas besoin de carte son | `cpal` y demande les fichiers de développement d'ALSA |
+
+## Licence et nom
+
+- **Le code.** Strudel est sous AGPL : en reprendre ou en traduire le code obligerait à publier Oxydoras, une fois distribué, sous une licence compatible. On part donc de sa [documentation](https://strudel.cc/learn/mini-notation), jamais de ses sources. Le faire tourner à côté pour comparer les résultats reste possible.
+- **Le nom.** Le crate s'appelle `oxydoras-music`, décidé par Stéphane le 27 décembre 2026 : la [FAQ de Strudel](https://strudel.cc/learn/faq/) demande de ne pas mettre « strudel » dans le nom d'un projet, pour qu'on ne le croie pas officiel.
+
+## Les étapes
+
+Une branche, des tests et, dès que possible, quelque chose à écouter à chaque fois.
+
+| Étape | Contenu | Ce qu'on obtient | Taille |
+| --- | --- | --- | --- |
+| **M1. Les motifs** (fait) | Fractions, `Pattern`, mini-notation | L'exemple `3000_patterns` : un rythme affiché dans la console | M |
+| **M2. Le son** | Oscillateurs, enveloppe, filtre, batterie, mélange des pistes | Un premier fichier WAV à écouter | M |
+| **M3. Le fichier** | Analyse du code, étiquettes, constantes, erreurs avec ligne et colonne | Un `.strudel` devient un WAV | M |
+| **M4. En direct** | Carte son, séquenceur, pistes, paramètres, rechargement | Un exemple où l'on édite le fichier, et la musique change | L |
+| **M5. Dans le jeu** | Le casse-briques pilote son morceau | Le filtre s'ouvre quand il reste peu de briques | S |
+
+Après : écho et réverbération, nos propres fichiers WAV, gammes et accords, un panneau imgui avec un curseur par paramètre et une case par piste.
+
+Claude écrit chaque étape, après l'avoir expliquée. M1 est vérifiée contre le vrai Strudel : 83 motifs donnent les mêmes événements, aux mêmes instants. Le hasard (`?` et `|`) suit les mêmes règles, mais pas les mêmes tirages.
+
+## Les pièges
+
+- **Les clics.** Toute coupure nette s'entend : début et fin de note, piste coupée, morceau rechargé.
+- **La saturation.** Les pistes s'additionnent et dépassent vite 1. Garder de la marge, et une limite douce à la fin.
+- **Le grésillement des aigus.** Une onde carrée ou en dents de scie calculée naïvement crée de fausses notes : c'est l'aliasing, comme en rendu. La correction usuelle s'appelle PolyBLEP.
+- **La fréquence de la carte son.** 48 000 ou 44 100 selon les PC : la lire, ne jamais la supposer.
+- **Le mode debug.** Le calcul du son sans optimisation peut être trop lent. `opt-level = 3` pour ce crate dans le profil `dev`, si la mesure le montre.
+
+## C'est fini quand
+
+- Le morceau d'exemple se joue plusieurs minutes sans craquement.
+- Couper une piste ou changer `tension` s'entend, sans clic.
+- Une faute dans le fichier affiche sa ligne, et la musique continue.
+- Le même fichier se joue sur strudel.cc : mêmes notes au même moment, avec des sons différents.

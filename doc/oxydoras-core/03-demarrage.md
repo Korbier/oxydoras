@@ -147,5 +147,5 @@ let config = EngineConfig {
 
 ## Voir aussi
 
-- Exemple [`002_triangle_core`](../../oxydoras-example/examples/002_triangle_core/main.rs) : le plus petit programme qui dessine quelque chose.
+- Exemple [`1002_triangle_core`](../../oxydoras-example/examples/1002_triangle_core/main.rs) : le plus petit programme qui dessine quelque chose.
 - Test [`000_config.rs`](../../oxydoras-core/tests/000_config.rs).

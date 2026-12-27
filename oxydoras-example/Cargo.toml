@@ -10,6 +10,7 @@ publish = false
 bevy_ecs.workspace = true
 bytemuck = { version = "1", features = ["derive"] }
 oxydoras-core = { path = "../oxydoras-core" }
+oxydoras-music = { path = "../oxydoras-music" }
 oxydoras-vulkan = { path = "../oxydoras-vulkan" }
 
 # Affiche les messages du moteur et des validation layers.

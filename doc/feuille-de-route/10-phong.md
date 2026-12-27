@@ -126,4 +126,4 @@ Une boucle simple tient bien jusqu'à une vingtaine de lumières. Au-delà, il f
 ## Fini quand
 
 - **Tests** : hors écran, une face tournée vers la lumière est plus claire qu'une face de biais, et une face opposée ne garde que l'ambiant.
-- **Exemple `007`** : une rangée de sphères, de la plus rugueuse à la plus lisse, avec une lumière qui tourne et des curseurs imgui.
+- **Exemple** : une rangée de sphères, de la plus rugueuse à la plus lisse, avec une lumière qui tourne et des curseurs imgui.

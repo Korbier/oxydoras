@@ -69,7 +69,7 @@ unsafe fn create_context(hinstance: *mut c_void, hwnd: *mut c_void) -> Result<Co
 
 Le swapchain n'en fait pas partie, car il change avec la fenêtre : voir [Fenêtre et frames](08-fenetre-et-frames.md).
 
-Avec winit, `hinstance` et `hwnd` viennent de `window_handle()`. L'exemple [`001_triangle_toolkit`](../../oxydoras-example/examples/001_triangle_toolkit/renderer.rs) montre comment les lire.
+Avec winit, `hinstance` et `hwnd` viennent de `window_handle()`. L'exemple [`2001_triangle_toolkit`](../../oxydoras-example/examples/2001_triangle_toolkit/renderer.rs) montre comment les lire.
 
 ## Sans fenêtre
 

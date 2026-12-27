@@ -8,11 +8,11 @@ Ce qu'on fait ensuite, dans l'ordre, et ce qu'on reprend de l'ancien moteur (bra
 
 Les jalons J1, J2 et J3 sont finis.
 
-J1 : erreurs, configuration, entrées, horloge à pas fixe, pile d'états, fenêtre, boucle et présentation, avec l'exemple `002_triangle_core`.
+J1 : erreurs, configuration, entrées, horloge à pas fixe, pile d'états, fenêtre, boucle et présentation, avec l'exemple `1002_triangle_core`.
 
-J2 : un `GameState` remplit une `SceneView`, que le `Renderer` reçoit avec chaque frame. La scène peut avoir plusieurs caméras, dont une principale. Le `Renderer` écrit ce qui change à chaque frame dans une `FrameArena`, et reçoit une image de profondeur. L'exemple `003_cubes` réunit le tout.
+J2 : un `GameState` remplit une `SceneView`, que le `Renderer` reçoit avec chaque frame. La scène peut avoir plusieurs caméras, dont une principale. Le `Renderer` écrit ce qui change à chaque frame dans une `FrameArena`, et reçoit une image de profondeur. L'exemple `1003_cubes` réunit le tout.
 
-J3 : les entités du jeu sont dans une `Scene`, avec bevy_ecs. Elles peuvent avoir un parent et le suivre, et se décrire dans un fichier TOML. Les exemples `004_solar_system` et `005_scene_file` le montrent.
+J3 : les entités du jeu sont dans une `Scene`, avec bevy_ecs. Elles peuvent avoir un parent et le suivre, et se décrire dans un fichier TOML. Les exemples `1004_solar_system` et `1005_scene_file` le montrent.
 
 J4, des objets, est fini : voir [plus bas](#j4--des-objets-fait). J9, [plusieurs passes](#j9--plusieurs-passes-fait), a été avancé et il est fini aussi. J5, [le tableau de bord](#j5--un-tableau-de-bord-fait), est fini lui aussi. La suite est J6, la lumière.
 
@@ -25,7 +25,7 @@ Quatre morceaux, chacun dans sa PR, avec ses tests.
 | **1. Caméra** (fait) | `Camera`, `Projection`, `Cameras` et une caméra libre au clavier et à la souris | `camera.rs`, `projection.rs`, `fps_camera_controller.rs` | Position et angles, au lieu de `eye` et `center`. La taille de la fenêtre ne passe plus par l'état |
 | **2. Vue de scène** (fait) | `GameState::build_view`, `blocks_render_below`, et la vue transmise au `Renderer` | `build_views`, `SceneView` | Seulement la caméra pour commencer. Pas d'`Entity` dedans : le rendu ne connaît pas l'ECS |
 | **3. Données par frame** (fait) | `FrameArena` : un buffer par frame en vol, rempli à la suite | `FrameInFlightManager`, `WorldUniform` | Un seul buffer, au lieu d'un par sorte de donnée |
-| **4. Profondeur** (fait) | L'image de profondeur, recréée avec la fenêtre, et l'exemple `003` : des cubes et une caméra libre | `PASS_RESOURCE_DEPTH`, `resize` | Tenue par le moteur, sans attendre le render graph |
+| **4. Profondeur** (fait) | L'image de profondeur, recréée avec la fenêtre, et l'exemple `1003` : des cubes et une caméra libre | `PASS_RESOURCE_DEPTH`, `resize` | Tenue par le moteur, sans attendre le render graph |
 
 Les morceaux 1 et 2 se testent sans GPU, les 3 et 4 avec lavapipe.
 
@@ -44,8 +44,8 @@ Trois morceaux, chacun dans sa PR, avec ses tests.
 | Morceau | Ce qu'on ajoute | Repris de l'ancien moteur | Ce qui change |
 | --- | --- | --- | --- |
 | **1. Entités et hiérarchie** (fait) | `Scene`, `Transform`, le lien `ChildOf` de bevy_ecs, `WorldTransforms` | `Scene`, `TransformComponent` et son interpolation | Une entité peut avoir un parent et le suit. Le moteur retient lui-même la place précédente. Le jeu ajoute ses systèmes à la scène |
-| **2. Des entités à l'écran** (fait) | `Appearance`, une forme et une couleur ; la liste des objets dans `SceneView` ; `Hidden`, qui cache une entité et ses enfants ; l'exemple `004_solar_system` | `ModelObject`, `VisibilityComponent` | Pas d'`Entity` dans la vue. Une entité cachée n'y est pas |
-| **3. Fichier de scène** (fait) | `SceneFile`, qui lit une scène en TOML, et l'exemple `005_scene_file` : un mech | `SceneFile`, `SceneLoader` | Une entité peut avoir un nom et citer son parent. Toutes partent d'une racine : la détruire quitte la scène. Une erreur dit quoi corriger, et où |
+| **2. Des entités à l'écran** (fait) | `Appearance`, une forme et une couleur ; la liste des objets dans `SceneView` ; `Hidden`, qui cache une entité et ses enfants ; l'exemple `1004_solar_system` | `ModelObject`, `VisibilityComponent` | Pas d'`Entity` dans la vue. Une entité cachée n'y est pas |
+| **3. Fichier de scène** (fait) | `SceneFile`, qui lit une scène en TOML, et l'exemple `1005_scene_file` : un mech | `SceneFile`, `SceneLoader` | Une entité peut avoir un nom et citer son parent. Toutes partent d'une racine : la détruire quitte la scène. Une erreur dit quoi corriger, et où |
 
 Les morceaux 1 et 3 se testent sans GPU. Les exemples ont besoin de Windows.
 
@@ -68,10 +68,10 @@ Quatre morceaux, chacun dans sa PR, avec ses tests.
 
 | Morceau | Ce qu'on ajoute | Repris de l'ancien moteur | Ce qui change |
 | --- | --- | --- | --- |
-| **1. Les meshes** (fait) | `Handle`, `Meshes` côté jeu, `GpuMeshes` côté rendu, et l'exemple `006_meshes` | Handles typés, numéros jamais réutilisés | Tous les meshes sont dans deux grands buffers, au lieu de deux par mesh |
-| **2. Le dessin indirect** (fait) | `GpuMeshes::draw` : une commande pour tous les objets, et le repli si le GPU ne sait pas le faire. L'exemple `007_indirect_draw` | `IndirectCommands`, `IndirectBatch`, la limite `maxDrawIndirectCount` | Avancé de J11, où restent les 10 000 objets et le culling |
-| **3. Les matériaux** (fait) | `Material`, dans un seul storage buffer que chaque objet cite par un numéro. L'exemple `008_materials` | `GpuMaterial` | Remplace la couleur d'`Appearance` |
-| **4. Les textures** (fait) | `Texture`, dans un tableau bindless où chaque matériau cite la sienne par un numéro. L'exemple `009_textures` | `BindlessRegistry` | `UPDATE_UNUSED_WHILE_PENDING` dans toolkit |
+| **1. Les meshes** (fait) | `Handle`, `Meshes` côté jeu, `GpuMeshes` côté rendu, et l'exemple `1006_meshes` | Handles typés, numéros jamais réutilisés | Tous les meshes sont dans deux grands buffers, au lieu de deux par mesh |
+| **2. Le dessin indirect** (fait) | `GpuMeshes::draw` : une commande pour tous les objets, et le repli si le GPU ne sait pas le faire. L'exemple `1007_indirect_draw` | `IndirectCommands`, `IndirectBatch`, la limite `maxDrawIndirectCount` | Avancé de J11, où restent les 10 000 objets et le culling |
+| **3. Les matériaux** (fait) | `Material`, dans un seul storage buffer que chaque objet cite par un numéro. L'exemple `1008_materials` | `GpuMaterial` | Remplace la couleur d'`Appearance` |
+| **4. Les textures** (fait) | `Texture`, dans un tableau bindless où chaque matériau cite la sienne par un numéro. L'exemple `1009_textures` | `BindlessRegistry` | `UPDATE_UNUSED_WHILE_PENDING` dans toolkit |
 
 **Pourquoi avancer le dessin indirect** : une commande indirecte ne peut pas changer de buffer. Dans l'ancien moteur, chaque mesh avait les siens, donc il fallait presque un appel par mesh. Avec les buffers partagés, un seul suffit.
 
@@ -93,8 +93,8 @@ Avancé avant J5 par Stéphane le 26 décembre 2026 : imgui devient une passe de
 
 | Morceau | Ce qu'on ajoute | Repris de l'ancien moteur | Ce qui change |
 | --- | --- | --- | --- |
-| **1. Le render graph** (fait) | `RenderGraph`, le trait `Pass`, les images temporaires, `FullScreenPass` avec ses effets `outline` et `old_photo`, et l'exemple `010_render_graph` | Passes en objets, lectures et écritures déclarées, `RenderGraphRegistry` | Pas de tri. Le graphe appelle lui-même `begin_rendering` |
-| **2. HDR et tone mapping** (fait) | `HDR_FORMAT`, `FullScreenPass::tone_mapping`, `SceneView::tone_mapping` et l'exemple `011_hdr` | Rien : il n'avait pas de HDR | La lumière peut dépasser 1 sans être coupée |
+| **1. Le render graph** (fait) | `RenderGraph`, le trait `Pass`, les images temporaires, `FullScreenPass` avec ses effets `outline` et `old_photo`, et l'exemple `1010_render_graph` | Passes en objets, lectures et écritures déclarées, `RenderGraphRegistry` | Pas de tri. Le graphe appelle lui-même `begin_rendering` |
+| **2. HDR et tone mapping** (fait) | `HDR_FORMAT`, `FullScreenPass::tone_mapping`, `SceneView::tone_mapping` et l'exemple `1011_hdr` | Rien : il n'avait pas de HDR | La lumière peut dépasser 1 sans être coupée |
 
 **La forme des passes.** Décidé par Stéphane le 26 décembre 2026 : des objets `Pass`, exécutés dans l'ordre où ils sont ajoutés. Le but est que core propose des passes réutilisables d'un projet à l'autre : interface de débogage, HDR, etc.
 
@@ -106,10 +106,10 @@ Avancé avant J5 par Stéphane le 26 décembre 2026 : imgui devient une passe de
 
 | Morceau | Ce qu'on ajoute | Repris de l'ancien moteur | Ce qui change |
 | --- | --- | --- | --- |
-| **1. L'interface** (fait) | `GuiPass`, `SceneView::frame`, le texte tapé dans `InputView`, et l'exemple `012_debug_gui` | `ImguiPass`, qui reçoit les panneaux et ne voit que la vue ; les commandes | Les commandes passent par un canal créé par le jeu, au lieu d'`execute_commands` |
-| **2. Les mesures de temps** (fait) | `StatService`, `Stats`, le temps de chaque passe sur le GPU, `stats_window`, et l'exemple `013_stats` | `stat_service` et ses `scoped_timer`, le panneau des temps | Le temps du GPU, la pire image de la seconde. Une somme par mesure, au lieu de 60 secondes d'historique relues à chaque image |
-| **3. L'inspecteur de scène** (fait) | `SceneInspector`, `SceneView::entities`, `SceneEdit`, et l'exemple `014_scene_inspector` | `SceneInspectorBuilder`, ses cases pour cacher et sa liste de matériaux | Un arbre au lieu de tableaux. La place, la rotation et la taille se modifient aussi. La scène n'est décrite que si l'inspecteur est ouvert |
-| **4. Couper une passe** (fait) | `SceneView::disabled_passes`, `passes_window`, et l'exemple `015_pass_switches` | Rien | |
+| **1. L'interface** (fait) | `GuiPass`, `SceneView::frame`, le texte tapé dans `InputView`, et l'exemple `1012_debug_gui` | `ImguiPass`, qui reçoit les panneaux et ne voit que la vue ; les commandes | Les commandes passent par un canal créé par le jeu, au lieu d'`execute_commands` |
+| **2. Les mesures de temps** (fait) | `StatService`, `Stats`, le temps de chaque passe sur le GPU, `stats_window`, et l'exemple `1013_stats` | `stat_service` et ses `scoped_timer`, le panneau des temps | Le temps du GPU, la pire image de la seconde. Une somme par mesure, au lieu de 60 secondes d'historique relues à chaque image |
+| **3. L'inspecteur de scène** (fait) | `SceneInspector`, `SceneView::entities`, `SceneEdit`, et l'exemple `1014_scene_inspector` | `SceneInspectorBuilder`, ses cases pour cacher et sa liste de matériaux | Un arbre au lieu de tableaux. La place, la rotation et la taille se modifient aussi. La scène n'est décrite que si l'inspecteur est ouvert |
+| **4. Couper une passe** (fait) | `SceneView::disabled_passes`, `passes_window`, et l'exemple `1015_pass_switches` | Rien | |
 
 **La bibliothèque.** Décidé par Stéphane le 26 décembre 2026 : `dear-imgui-rs`, un Dear ImGui récent avec des panneaux ancrables. Sa version est fixée dans `oxydoras-core/Cargo.toml`.
 
