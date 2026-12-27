@@ -2,13 +2,13 @@
 
 [Sommaire](README.md) · Précédent : [Ensuite](15-ensuite.md)
 
-Proposition du 27 décembre 2026, à discuter : rien n'est codé.
+Proposition du 27 décembre 2026, à discuter : rien n'est codé, et seul le nom du crate est décidé.
 
 ## But
 
 Écrire la musique d'un jeu comme on écrit ses shaders : dans un fichier texte, que le moteur lit, exécute et recharge pendant que le jeu tourne. Le langage est celui de [Strudel](https://strudel.cc), un outil de *live coding* (de la musique programmée en direct).
 
-Le crate `oxydoras-strudel` doit savoir :
+Le crate `oxydoras-music` doit savoir :
 
 1. charger un fichier de code Strudel ;
 2. le jouer ;
@@ -97,7 +97,7 @@ player.set_param("tension", 0.8);   // le filtre s'ouvre
 
 Un nom inconnu ne fait pas planter le jeu : il est signalé une fois, avec les noms qui existent.
 
-`oxydoras-strudel` ne dépend ni de Vulkan ni de `oxydoras-core` : il sert aussi hors du moteur, et ses tests n'ont pas besoin de GPU.
+`oxydoras-music` ne dépend ni de Vulkan ni de `oxydoras-core` : il sert aussi hors du moteur, et ses tests n'ont pas besoin de GPU.
 
 ## Les choix
 
@@ -112,7 +112,7 @@ Un nom inconnu ne fait pas planter le jeu : il est signalé une fois, avec les n
 ## Licence et nom
 
 - **Le code.** Strudel est sous AGPL : en reprendre ou en traduire le code obligerait à publier Oxydoras, une fois distribué, sous une licence compatible. On part donc de sa [documentation](https://strudel.cc/learn/mini-notation), jamais de ses sources. Le faire tourner à côté pour comparer les résultats reste possible.
-- **Le nom.** La [FAQ de Strudel](https://strudel.cc/learn/faq/) demande de ne pas mettre « strudel » dans le nom d'un projet, pour qu'on ne le croie pas officiel. Sans conséquence tant que le dépôt est privé. À renommer avant toute publication, par exemple en `oxydoras-music`.
+- **Le nom.** Le crate s'appelle `oxydoras-music`, décidé par Stéphane le 27 décembre 2026 : la [FAQ de Strudel](https://strudel.cc/learn/faq/) demande de ne pas mettre « strudel » dans le nom d'un projet, pour qu'on ne le croie pas officiel.
 
 ## Les étapes
 
