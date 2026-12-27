@@ -201,4 +201,4 @@ Quitter une scène pendant qu'elle charge est le cas le plus oublié :
 ## Fini quand
 
 - **Tests** : une texture envoyée en plusieurs frames, relue et comparée octet par octet ; une annulation en cours de route ; un fichier illisible.
-- **Exemple `009`** : une scène de plusieurs centaines de Mio arrive pendant qu'on se déplace. Un graphe imgui montre la durée des frames : aucune ne dépasse deux fois la moyenne.
+- **Exemple** : une scène de plusieurs centaines de Mio arrive pendant qu'on se déplace. Un graphe imgui montre la durée des frames : aucune ne dépasse deux fois la moyenne.

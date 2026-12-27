@@ -200,4 +200,4 @@ Côté langage, rester en GLSL. Slang est intéressant, mais ce serait une nouve
 ## Fini quand
 
 - **Tests** : un vieux handle ne donne rien après réutilisation, deux meshes dans le même buffer se dessinent au bon endroit, une texture absente donne le damier.
-- **Exemple `005`** : plusieurs meshes, plusieurs textures, un seul `bind_graphic_descriptor_sets` par frame.
+- **Exemple** : plusieurs meshes, plusieurs textures, un seul `bind_graphic_descriptor_sets` par frame.

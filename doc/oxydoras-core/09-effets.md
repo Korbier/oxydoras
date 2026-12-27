@@ -147,7 +147,7 @@ Ce que devient chaque lumière, en valeurs linéaires, avec une exposition de 0 
 | Une image contrastée, de cinéma | `Aces` |
 | Comprendre, ou garder du détail partout | `Reinhard` |
 
-L'exemple `011_hdr` passe de l'une à l'autre avec Espace. Dans `012_debug_gui`, un panneau règle le tout.
+L'exemple `1011_hdr` passe de l'une à l'autre avec Espace. Dans `1012_debug_gui`, un panneau règle le tout.
 
 ## Contours
 
@@ -292,6 +292,6 @@ Un effet utile à plusieurs jeux a sa place dans core, à côté des autres :
 
 ## Voir aussi
 
-- Exemples [`010_render_graph`](../../oxydoras-example/examples/010_render_graph/main.rs) (contours et vieille photo), [`011_hdr`](../../oxydoras-example/examples/011_hdr/main.rs) (tone mapping), [`015_pass_switches`](../../oxydoras-example/examples/015_pass_switches/main.rs) (couper chaque effet).
+- Exemples [`1010_render_graph`](../../oxydoras-example/examples/1010_render_graph/main.rs) (contours et vieille photo), [`1011_hdr`](../../oxydoras-example/examples/1011_hdr/main.rs) (tone mapping), [`1015_pass_switches`](../../oxydoras-example/examples/1015_pass_switches/main.rs) (couper chaque effet).
 - Tests [`020_render_graph.rs`](../../oxydoras-core/tests/020_render_graph.rs), [`021_tone_mapping.rs`](../../oxydoras-core/tests/021_tone_mapping.rs).
-- Les images de cette page sont dessinées par le moteur, avec les scènes des exemples `010` et `011`.
+- Les images de cette page sont dessinées par le moteur, avec les scènes des exemples `1010` et `1011`.

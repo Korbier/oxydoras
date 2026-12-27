@@ -2,7 +2,7 @@
 
 [Sommaire](README.md) · Précédent : [Ensuite](15-ensuite.md)
 
-Proposition du 27 décembre 2026, à discuter : rien n'est codé, et seul le nom du crate est décidé.
+Écrite le 27 décembre 2026. Stéphane a choisi le nom du crate et le [sous-ensemble du langage](#les-choix) ; les autres choix sont des conseils, à discuter avant leur étape. L'étape M1 est écrite.
 
 ## But
 
@@ -120,15 +120,15 @@ Une branche, des tests et, dès que possible, quelque chose à écouter à chaqu
 
 | Étape | Contenu | Ce qu'on obtient | Taille |
 | --- | --- | --- | --- |
-| **M1. Les motifs** | Fractions, `Pattern`, mini-notation | La liste des notes de `bd(3,8)`, affichée dans la console | M |
+| **M1. Les motifs** (fait) | Fractions, `Pattern`, mini-notation | L'exemple `3000_patterns` : un rythme affiché dans la console | M |
 | **M2. Le son** | Oscillateurs, enveloppe, filtre, batterie, mélange des pistes | Un premier fichier WAV à écouter | M |
 | **M3. Le fichier** | Analyse du code, étiquettes, constantes, erreurs avec ligne et colonne | Un `.strudel` devient un WAV | M |
-| **M4. En direct** | Carte son, séquenceur, pistes, paramètres, rechargement | L'exemple `016_music` : on édite le fichier, et la musique change | L |
+| **M4. En direct** | Carte son, séquenceur, pistes, paramètres, rechargement | Un exemple où l'on édite le fichier, et la musique change | L |
 | **M5. Dans le jeu** | Le casse-briques pilote son morceau | Le filtre s'ouvre quand il reste peu de briques | S |
 
 Après : écho et réverbération, nos propres fichiers WAV, gammes et accords, un panneau imgui avec un curseur par paramètre et une case par piste.
 
-Dans M2, les oscillateurs, l'enveloppe et la grosse caisse sont de bons morceaux à écrire soi-même : quelques lignes chacun, et le résultat s'entend tout de suite.
+Claude écrit chaque étape, après l'avoir expliquée. M1 est vérifiée contre le vrai Strudel : 83 motifs donnent les mêmes événements, aux mêmes instants. Le hasard (`?` et `|`) suit les mêmes règles, mais pas les mêmes tirages.
 
 ## Les pièges
 

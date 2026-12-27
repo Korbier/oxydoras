@@ -36,7 +36,7 @@ const SHADERS: [(&str, VkShaderStageFlags); 2] = [
     (concat!(env!("CARGO_MANIFEST_DIR"), "/src/shaders/objects.frag.spv"), VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT),
 ];
 
-/// Dessine les objets de la `SceneView`, quels qu'ils soient. La même que dans l'exemple `010_render_graph`.
+/// Dessine les objets de la `SceneView`, quels qu'ils soient. La même que dans l'exemple `1010_render_graph`.
 pub struct ScenePass {
     color: GraphImage,
     depth: GraphImage,

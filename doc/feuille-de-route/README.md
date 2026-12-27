@@ -27,7 +27,7 @@ Ce qu'il reste à construire au-dessus d'`oxydoras-vulkan`, dans quel ordre, et 
 | [13. Animation](13-animation.md) | Squelettes, échantillonnage, skinning | 05, 09 |
 | [14. Dessin indirect](14-dessin-indirect.md) | Un seul appel pour toute la scène, puis culling | 07 |
 | [15. Ensuite](15-ensuite.md) | Outils, ombres, anti-aliasing, post-traitement, thread de rendu | tout |
-| [16. Musique](16-musique.md) | Un langage inspiré de Strudel, la synthèse du son, les pistes et les paramètres en direct. Une proposition, à discuter | |
+| [16. Musique](16-musique.md) | Un langage inspiré de Strudel, la synthèse du son, les pistes et les paramètres en direct | |
 
 Chaque fiche suit le même plan : le but, ce que `main` offre déjà, ce qui manque, comment faire, les pièges, et comment savoir que c'est fini.
 
@@ -50,7 +50,7 @@ L'ordre des fiches n'est pas celui du code. Chaque jalon ci-dessous donne quelqu
 
 | Jalon | Contenu | Fiches | À l'écran | Taille |
 | --- | --- | --- | --- | --- |
-| **J1. Le squelette** (fait) | Crate `oxydoras-core`, erreurs, fenêtre, boucle, `Renderer` repris de l'exemple `001` | 01, 02, 06 | Le triangle, mais en 30 lignes | M |
+| **J1. Le squelette** (fait) | Crate `oxydoras-core`, erreurs, fenêtre, boucle, `Renderer` repris de l'exemple `2001` | 01, 02, 06 | Le triangle, mais en 30 lignes | M |
 | **J2. Un monde en 3D** (fait) | Profondeur, caméra, entrées, données par frame | 03, 06 | Un cube, une caméra libre | M |
 | **J3. Une scène** (fait) | bevy_ecs, hiérarchie, snapshot | 04, 05 | Un système solaire de cubes | M |
 | **J4. Des objets** (fait) | Handles, géométrie partagée, matériaux, bindless | 07 | Plusieurs meshes texturés | L |

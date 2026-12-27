@@ -24,7 +24,7 @@
 //! }
 //! ```
 //!
-//! L'exemple `002_triangle_core` d'`oxydoras-example` est un programme complet.
+//! L'exemple `1002_triangle_core` d'`oxydoras-example` est un programme complet.
 
 mod engine;
 

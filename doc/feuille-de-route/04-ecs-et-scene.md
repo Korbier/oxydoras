@@ -152,4 +152,4 @@ Un format de fichier propre au moteur peut attendre longtemps : glTF décrit dé
 ## Fini quand
 
 - **Tests** : propagation sur plusieurs niveaux, destruction d'un parent, projection d'un point connu.
-- **Exemple `004`** : un soleil, une planète, une lune. Seules trois rotations locales sont animées.
+- **Exemple `1004`** : un soleil, une planète, une lune. Seules trois rotations locales sont animées.

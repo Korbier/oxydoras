@@ -165,7 +165,7 @@ impl Drop for Renderer {
 }
 ```
 
-L'exemple [`001_triangle_toolkit`](../../oxydoras-example/examples/001_triangle_toolkit/renderer.rs) est la même boucle avec un triangle et une vraie fenêtre.
+L'exemple [`2001_triangle_toolkit`](../../oxydoras-example/examples/2001_triangle_toolkit/renderer.rs) est la même boucle avec un triangle et une vraie fenêtre.
 
 ### Les pièges
 

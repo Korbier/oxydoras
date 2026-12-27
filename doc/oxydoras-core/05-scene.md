@@ -218,5 +218,5 @@ Ce que le jeu montre au rendu. `build_view` la remplit, et elle repart de zéro 
 
 ## Voir aussi
 
-- Exemples [`003_cubes`](../../oxydoras-example/examples/003_cubes/main.rs), [`004_solar_system`](../../oxydoras-example/examples/004_solar_system/main.rs), [`005_scene_file`](../../oxydoras-example/examples/005_scene_file/main.rs).
+- Exemples [`1003_cubes`](../../oxydoras-example/examples/1003_cubes/main.rs), [`1004_solar_system`](../../oxydoras-example/examples/1004_solar_system/main.rs), [`1005_scene_file`](../../oxydoras-example/examples/1005_scene_file/main.rs).
 - Tests [`006_camera.rs`](../../oxydoras-core/tests/006_camera.rs), [`007_scene_view.rs`](../../oxydoras-core/tests/007_scene_view.rs), [`008_cameras.rs`](../../oxydoras-core/tests/008_cameras.rs), [`012_scene.rs`](../../oxydoras-core/tests/012_scene.rs), [`013_objects.rs`](../../oxydoras-core/tests/013_objects.rs), [`014_scene_file.rs`](../../oxydoras-core/tests/014_scene_file.rs).

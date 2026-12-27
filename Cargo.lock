@@ -1288,6 +1288,7 @@ dependencies = [
  "bevy_ecs",
  "bytemuck",
  "oxydoras-core",
+ "oxydoras-music",
  "oxydoras-vulkan",
  "tracing",
  "tracing-subscriber",
@@ -1301,6 +1302,10 @@ dependencies = [
  "bitflags 2.13.2",
  "cc",
 ]
+
+[[package]]
+name = "oxydoras-music"
+version = "0.1.0"
 
 [[package]]
 name = "oxydoras-vulkan"

@@ -154,5 +154,5 @@ La fenêtre [`passes_window`](10-debogage.md#couper-des-passes) fait la même ch
 
 ## Voir aussi
 
-- Exemples [`010_render_graph`](../../oxydoras-example/examples/010_render_graph/renderer.rs), [`015_pass_switches`](../../oxydoras-example/examples/015_pass_switches/renderer.rs).
+- Exemples [`1010_render_graph`](../../oxydoras-example/examples/1010_render_graph/renderer.rs), [`1015_pass_switches`](../../oxydoras-example/examples/1015_pass_switches/renderer.rs).
 - Tests [`020_render_graph.rs`](../../oxydoras-core/tests/020_render_graph.rs), [`025_pass_switches.rs`](../../oxydoras-core/tests/025_pass_switches.rs).

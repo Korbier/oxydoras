@@ -12,7 +12,7 @@ Dessiner des milliers d'objets avec quelques commandes, puis laisser le GPU déc
 - `use_multi_draw_indirect` et `use_draw_indirect_first_instance` dans `DeviceDescription`.
 - Les choix de la [fiche 07](07-ressources-et-materiaux.md) : géométrie partagée, matériaux et textures par index. **Ils ont été faits pour cette fiche.**
 
-- `GpuMeshes::draw`, dans core : l'étape 1 ci-dessous, avec le repli. Voir l'exemple [`007_indirect_draw`](../../oxydoras-example/examples/007_indirect_draw/main.rs). Il reste le culling, et un réglage dans imgui.
+- `GpuMeshes::draw`, dans core : l'étape 1 ci-dessous, avec le repli. Voir l'exemple [`1007_indirect_draw`](../../oxydoras-example/examples/1007_indirect_draw/main.rs). Il reste le culling, et un réglage dans imgui.
 
 ## Le principe
 
@@ -79,4 +79,4 @@ Les objets transparents se dessinent du plus loin au plus près. L'ordre des com
 ## Fini quand
 
 - **Tests** : le frustum avec des sphères dedans, dehors et à cheval ; la même scène en direct et en indirect donne la même image, pixel par pixel.
-- **Exemple `012`** : 10 000 objets de formes et de matériaux différents. imgui affiche le nombre d'objets visibles et compare les deux méthodes.
+- **Exemple** : 10 000 objets de formes et de matériaux différents. imgui affiche le nombre d'objets visibles et compare les deux méthodes.

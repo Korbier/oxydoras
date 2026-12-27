@@ -17,9 +17,9 @@ jobs:
     timeout-minutes: 20
     env:
       # Le programme à construire. Pour passer à alpha : PROGRAMME: alpha, SELECTION: -p alpha, DOSSIER: "."
-      # `001_triangle_toolkit` ne convient pas : il lit ses shaders dans le dépôt, absent des autres PC.
-      PROGRAMME: 000_triangle_binding
-      SELECTION: -p oxydoras-example --example 000_triangle_binding
+      # `2001_triangle_toolkit` ne convient pas : il lit ses shaders dans le dépôt, absent des autres PC.
+      PROGRAMME: 2000_triangle_binding
+      SELECTION: -p oxydoras-example --example 2000_triangle_binding
       DOSSIER: examples
       CIBLE: x86_64-pc-windows-msvc
       # Intègre la bibliothèque C de Microsoft : l'exécutable marche sans installer « Visual C++ Redistributable ».

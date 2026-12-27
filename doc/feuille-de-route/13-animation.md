@@ -107,4 +107,4 @@ L'animation avance dans `Update`, avec le temps de la frame, sauf si le jeu en d
 ## Fini quand
 
 - **Tests** : avant la première clé, entre deux clés, après la dernière ; un squelette au repos laisse le mesh intact (les matrices valent l'identité).
-- **Exemple `011`** : deux exemplaires d'un modèle Khronos (`CesiumMan`, puis `Fox` et ses trois animations) à des moments différents, avec un fondu commandé par imgui.
+- **Exemple** : deux exemplaires d'un modèle Khronos (`CesiumMan`, puis `Fox` et ses trois animations) à des moments différents, avec un fondu commandé par imgui.

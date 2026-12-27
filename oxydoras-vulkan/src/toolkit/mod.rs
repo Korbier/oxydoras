@@ -30,7 +30,7 @@
 //!    les envoie au GPU. Une [`Fence`](sync::fence::Fence) dit au CPU quand il a fini, et un
 //!    [`Semaphore`](sync::semaphore::Semaphore) fait attendre un envoi par un autre.
 //!
-//! L'exemple `001_triangle_toolkit` d'`oxydoras-example` les enchaîne dans un petit programme. Les tests `014` à `019`, puis `022`
+//! L'exemple `2001_triangle_toolkit` d'`oxydoras-example` les enchaîne dans un petit programme. Les tests `014` à `019`, puis `022`
 //! à `032`, montrent chaque étape séparément.
 //!
 //! # Durée de vie
