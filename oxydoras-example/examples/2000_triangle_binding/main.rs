@@ -3,11 +3,11 @@
 //! Tout passe par le binding, sans les wrappers ni toolkit : chaque appel à Vulkan est visible. Pour écrire un programme, partir
 //! plutôt de `2001_triangle_toolkit`.
 //!
-//! Le dessin est celui du test `006_triangle.rs` d'`oxydoras-vulkan`, dont il reprend les outils (`tests/common`). L'exemple ajoute la fenêtre, le swapchain et la boucle de rendu,
+//! Le dessin est celui du test `006_triangle.rs` d'`oxydoras-ext-vulkan`, dont il reprend les outils (`tests/common`). L'exemple ajoute la fenêtre, le swapchain et la boucle de rendu,
 //! dans `window.rs`. Il a besoin de Windows, seul système dont le binding sait créer les surfaces.
 
 #[cfg(windows)]
-#[path = "../../../oxydoras-vulkan/tests/common/mod.rs"]
+#[path = "../../../oxydoras-ext-vulkan/tests/common/mod.rs"]
 mod common;
 #[cfg(windows)]
 mod window;

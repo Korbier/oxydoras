@@ -1,8 +1,8 @@
 use oxydoras_core::error::GameError;
 use oxydoras_core::render::{RenderContext, RenderFrame, Renderer};
 use oxydoras_core::stats::Stats;
-use oxydoras_vulkan::errors::vk_error::VkError;
-use oxydoras_vulkan::toolkit::timestamp_pool::TimestampPool;
+use oxydoras_ext_vulkan::errors::vk_error::VkError;
+use oxydoras_ext_vulkan::toolkit::timestamp_pool::TimestampPool;
 
 /// Le nom de la mesure du CPU. Rangée sous `rendu`, l'étape du moteur dont elle fait partie.
 const COMMANDS: &str = "rendu::commandes";

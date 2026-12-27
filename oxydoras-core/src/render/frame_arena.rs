@@ -1,7 +1,7 @@
 use bytemuck::NoUninit;
-use oxydoras_vulkan::errors::vk_error::VkError;
-use oxydoras_vulkan::toolkit::context::device::Device;
-use oxydoras_vulkan::toolkit::vk::VkBufferUsageFlags;
+use oxydoras_ext_vulkan::errors::vk_error::VkError;
+use oxydoras_ext_vulkan::toolkit::context::device::Device;
+use oxydoras_ext_vulkan::toolkit::vk::VkBufferUsageFlags;
 use crate::render::frame_storage::{FrameSlice, FrameStorage};
 
 /// Ce que le CPU envoie au GPU pour une seule frame : caméra, position des objets, sommets d'une interface...
@@ -14,7 +14,7 @@ use crate::render::frame_storage::{FrameSlice, FrameStorage};
 /// ```no_run
 /// use oxydoras_core::error::GameError;
 /// use oxydoras_core::render::RenderFrame;
-/// use oxydoras_vulkan::toolkit::descriptor_set::DescriptorSet;
+/// use oxydoras_ext_vulkan::toolkit::descriptor_set::DescriptorSet;
 ///
 /// /// `sets` contient un descriptor set par frame en vol.
 /// fn link_camera(frame: &RenderFrame, sets: &[DescriptorSet]) -> Result<(), GameError> {

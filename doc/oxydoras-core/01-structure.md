@@ -9,7 +9,7 @@ flowchart TD
     game["ton jeu<br/>oxydoras-alpha, oxydoras-example"] --> core
     game --> ecs["bevy_ecs<br/>entités et systèmes"]
     core["oxydoras-core<br/>le moteur"] --> ecs
-    core --> vulkan["oxydoras-vulkan<br/>accès à Vulkan"]
+    core --> vulkan["oxydoras-ext-vulkan<br/>accès à Vulkan"]
     core --> winit["winit<br/>fenêtre et événements"]
     core --> imgui["dear-imgui-rs<br/>panneaux de débogage"]
     game -. "pour son Renderer" .-> vulkan

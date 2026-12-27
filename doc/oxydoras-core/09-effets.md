@@ -28,7 +28,7 @@ use oxydoras_core::error::GameError;
 use oxydoras_core::render::RenderContext;
 use oxydoras_core::render::graph::{GraphImage, RenderGraph};
 use oxydoras_core::render::passes::FullScreenPass;
-use oxydoras_vulkan::toolkit::vk::VkFormat;
+use oxydoras_ext_vulkan::toolkit::vk::VkFormat;
 
 /// `scene` a été créée avec `HDR_FORMAT`, et la passe du jeu y a déjà dessiné.
 fn add_effects(context: &RenderContext, graph: &mut RenderGraph, scene: GraphImage) -> Result<(), GameError> {

@@ -16,7 +16,7 @@ use oxydoras_core::render::graph::{GraphImage, Pass, PassFrame, RenderGraph};
 use oxydoras_core::render::passes::FullScreenPass;
 use oxydoras_core::render::{HDR_FORMAT, RenderContext, RenderFrame, Renderer};
 use oxydoras_core::scene::{SceneView, ToneCurve, ToneMapping};
-use oxydoras_vulkan::toolkit::context::device::DeviceDescription;
+use oxydoras_ext_vulkan::toolkit::context::device::DeviceDescription;
 use picture::{FORMAT, Picture, draw_views};
 
 /// Six colonnes : un gris à 0,5, un blanc à 1, un blanc à 5, un orange à (2 ; 0,5 ; 0,05), une lumière infinie et du noir.

@@ -75,7 +75,7 @@ Une passe est un objet qui implémente `Pass`. Elle possède son pipeline et dé
 ```rust
 use oxydoras_core::error::GameError;
 use oxydoras_core::render::graph::{GraphImage, Pass, PassFrame};
-use oxydoras_vulkan::toolkit::pipeline::Pipeline;
+use oxydoras_ext_vulkan::toolkit::pipeline::Pipeline;
 
 struct TrianglePass {
     /// Créé avec `color.format()`.

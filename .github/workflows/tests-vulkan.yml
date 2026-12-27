@@ -1,7 +1,7 @@
 name: Tests Vulkan
 
 # Lance les tests du moteur sans GPU, avec lavapipe (pilote Vulkan sur CPU) et les validation layers.
-# Voir oxydoras-vulkan/tests/README.md.
+# Voir oxydoras-ext-vulkan/tests/README.md.
 
 on:
   workflow_call: # appelé par ci.yml, à chaque push sur main et sur chaque pull request
@@ -30,9 +30,9 @@ jobs:
           cargo +1.100.0 clippy --locked --workspace --all-targets -- -D warnings
 
       # À part : avec les tests, la feature `low-level` serait active pour tout le monde, et les wrappers visibles partout.
-      # Ajouter ici chaque nouveau crate qui utilise oxydoras-vulkan, avec un `-p` de plus.
+      # Ajouter ici chaque nouveau crate qui utilise oxydoras-ext-vulkan, avec un `-p` de plus.
       - name: Vérifier sans l'accès aux wrappers
-        run: cargo +1.100.0 clippy --locked -p oxydoras-vulkan -p oxydoras-core -p oxydoras-alpha -- -D warnings
+        run: cargo +1.100.0 clippy --locked -p oxydoras-ext-vulkan -p oxydoras-core -p oxydoras-alpha -- -D warnings
 
       - name: Installer lavapipe et les validation layers
         run: |

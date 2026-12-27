@@ -1,7 +1,7 @@
 use bytemuck::NoUninit;
-use oxydoras_vulkan::errors::vk_error::VkError;
-use oxydoras_vulkan::toolkit::context::device::Device;
-use oxydoras_vulkan::toolkit::vk::VkBufferUsageFlags;
+use oxydoras_ext_vulkan::errors::vk_error::VkError;
+use oxydoras_ext_vulkan::toolkit::context::device::Device;
+use oxydoras_ext_vulkan::toolkit::vk::VkBufferUsageFlags;
 use crate::render::frame_storage::{FrameSlice, FrameStorage};
 
 /// Le passage vers la mémoire du GPU, pour ce qui y reste : meshes, textures et matériaux. Le CPU ne peut pas toujours écrire directement
@@ -19,8 +19,8 @@ use crate::render::frame_storage::{FrameSlice, FrameStorage};
 /// ```no_run
 /// use oxydoras_core::error::GameError;
 /// use oxydoras_core::render::RenderFrame;
-/// use oxydoras_vulkan::toolkit::buffer::Buffer;
-/// use oxydoras_vulkan::toolkit::vk::VkBufferCopy;
+/// use oxydoras_ext_vulkan::toolkit::buffer::Buffer;
+/// use oxydoras_ext_vulkan::toolkit::vk::VkBufferCopy;
 ///
 /// /// Avant `begin_rendering`, et une seule fois. Il reste à poser une barrière avant que le GPU lise `destination`.
 /// fn upload(frame: &RenderFrame, content: &[f32], destination: &Buffer) -> Result<(), GameError> {

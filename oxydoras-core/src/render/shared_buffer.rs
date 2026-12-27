@@ -1,10 +1,10 @@
 use bytemuck::NoUninit;
-use oxydoras_vulkan::errors::vk_error::VkError;
-use oxydoras_vulkan::toolkit::buffer::{Buffer, BufferDescription};
-use oxydoras_vulkan::toolkit::command::command_buffer::CommandBuffer;
-use oxydoras_vulkan::toolkit::context::device::Device;
-use oxydoras_vulkan::toolkit::memory::MemoryAccess;
-use oxydoras_vulkan::toolkit::vk::{VkAccessFlags, VkBufferCopy, VkBufferUsageFlags, VkPipelineStageFlags};
+use oxydoras_ext_vulkan::errors::vk_error::VkError;
+use oxydoras_ext_vulkan::toolkit::buffer::{Buffer, BufferDescription};
+use oxydoras_ext_vulkan::toolkit::command::command_buffer::CommandBuffer;
+use oxydoras_ext_vulkan::toolkit::context::device::Device;
+use oxydoras_ext_vulkan::toolkit::memory::MemoryAccess;
+use oxydoras_ext_vulkan::toolkit::vk::{VkAccessFlags, VkBufferCopy, VkBufferUsageFlags, VkPipelineStageFlags};
 use tracing::trace;
 use crate::render::range_allocator::RangeAllocator;
 use crate::render::{FrameSlice, RenderFrame};

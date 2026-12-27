@@ -1,17 +1,17 @@
 //! Ce que partagent les tests de core qui se servent du GPU.
 
-#[path = "../../../oxydoras-vulkan/tests/common/mod.rs"]
+#[path = "../../../oxydoras-ext-vulkan/tests/common/mod.rs"]
 pub mod vulkan;
 
 use std::ffi::{CStr, c_void};
 use std::sync::Mutex;
 
 use oxydoras_core::error::CoreError;
-use oxydoras_vulkan::toolkit::context::device::DeviceDescription;
-use oxydoras_vulkan::toolkit::context::instance::DebuggerDescription;
-use oxydoras_vulkan::toolkit::context::surface::Surface;
-use oxydoras_vulkan::toolkit::context::{Context, ContextDescription};
-use oxydoras_vulkan::toolkit::vk::{VkBool32, VkDebugUtilsMessageSeverityFlagBitsEXT, VkDebugUtilsMessageTypeFlagBitsEXT, VkDebugUtilsMessengerCallbackDataEXT, VkName};
+use oxydoras_ext_vulkan::toolkit::context::device::DeviceDescription;
+use oxydoras_ext_vulkan::toolkit::context::instance::DebuggerDescription;
+use oxydoras_ext_vulkan::toolkit::context::surface::Surface;
+use oxydoras_ext_vulkan::toolkit::context::{Context, ContextDescription};
+use oxydoras_ext_vulkan::toolkit::vk::{VkBool32, VkDebugUtilsMessageSeverityFlagBitsEXT, VkDebugUtilsMessageTypeFlagBitsEXT, VkDebugUtilsMessengerCallbackDataEXT, VkName};
 use vulkan::{EXT_HEADLESS_SURFACE_NAME, create_headless_surface, extension_available, load_vulkan};
 
 /// Les fautes signalées par les validation layers, dans tous les tests d'un même fichier.

@@ -1467,7 +1467,7 @@ dependencies = [
  "bevy_ecs",
  "bytemuck",
  "oxydoras-core",
- "oxydoras-vulkan",
+ "oxydoras-ext-vulkan",
  "tracing",
  "tracing-subscriber",
 ]
@@ -1480,7 +1480,7 @@ dependencies = [
  "bytemuck",
  "dear-imgui-rs",
  "glam 0.34.4",
- "oxydoras-vulkan",
+ "oxydoras-ext-vulkan",
  "serde",
  "toml",
  "tracing",
@@ -1495,11 +1495,20 @@ dependencies = [
  "bevy_ecs",
  "bytemuck",
  "oxydoras-core",
- "oxydoras-music",
- "oxydoras-vulkan",
+ "oxydoras-ext-strudel",
+ "oxydoras-ext-vulkan",
  "tracing",
  "tracing-subscriber",
  "winit",
+]
+
+[[package]]
+name = "oxydoras-ext-strudel"
+version = "0.1.0"
+dependencies = [
+ "cpal",
+ "rtrb",
+ "tracing",
 ]
 
 [[package]]
@@ -1511,22 +1520,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "oxydoras-music"
-version = "0.1.0"
-dependencies = [
- "cpal",
- "rtrb",
- "tracing",
-]
-
-[[package]]
-name = "oxydoras-vulkan"
+name = "oxydoras-ext-vulkan"
 version = "0.1.0"
 dependencies = [
  "bitflags 2.13.2",
  "libloading 0.9.1",
  "oxydoras-ext-vma",
- "oxydoras-vulkan",
+ "oxydoras-ext-vulkan",
  "tracing",
  "tracing-subscriber",
 ]

@@ -1,6 +1,6 @@
 # Exemples d'Oxydoras
 
-De petits programmes complets, pour apprendre à se servir du moteur. Chacun montre une fonctionnalité, dans une fenêtre, sauf ceux de music, qui restent dans la console pour l'instant. Les [tests](../oxydoras-vulkan/tests/README.md), eux, vérifient chaque brique séparément, sans fenêtre.
+De petits programmes complets, pour apprendre à se servir du moteur. Chacun montre une fonctionnalité, dans une fenêtre, sauf ceux de strudel, qui restent dans la console pour l'instant. Les [tests](../oxydoras-ext-vulkan/tests/README.md), eux, vérifient chaque brique séparément, sans fenêtre.
 
 | Exemple | Couche | Ce qu'il montre |
 | --- | --- | --- |
@@ -20,19 +20,19 @@ De petits programmes complets, pour apprendre à se servir du moteur. Chacun mon
 | `1015_pass_switches` | core | Le village de `1010`, avec une case à cocher par passe du render graph, pour voir ce que chaque effet apporte et ce qu'il coûte |
 | `2000_triangle_binding` | binding | Un triangle avec les fonctions de Vulkan seules, pour voir tout ce que le moteur fait à ta place |
 | `2001_triangle_toolkit` | toolkit | Un triangle avec `Context`, `SwapChain` et `Pipeline` : deux frames en vol, `acquire`, `submit`, `present`, changement de taille et fenêtre réduite |
-| `3000_patterns` | music | Des rythmes écrits en mini-notation, affichés dans la console : ce qui se joue, et quand. Donne ton propre motif avec ` -- "bd(3,8), hh*8"`. |
-| `3001_first_song` | music | Un premier morceau à six pistes, dont tous les sons sont calculés, écrit dans un fichier WAV à écouter |
-| `3002_song_file` | music | Un morceau lu dans un fichier Strudel, `song.strudel`. Avec ` -- tension=1 +lead -hats`, on change un paramètre, et on ajoute ou coupe des pistes |
-| `3003_live` | music | Le même morceau joué en direct sur la carte son. Il change quand on enregistre `song.strudel`, ou quand on écrit `+lead`, `-hats` ou `tension=0.8` dans la console |
-| `3004_modern_song` | music | Un morceau électro avec tous les effets, écrit dans un fichier WAV. L'exemple joue le rôle du jeu : les pistes entrent une par une et un paramètre ouvre les filtres |
+| `3000_patterns` | strudel | Des rythmes écrits en mini-notation, affichés dans la console : ce qui se joue, et quand. Donne ton propre motif avec ` -- "bd(3,8), hh*8"`. |
+| `3001_first_song` | strudel | Un premier morceau à six pistes, dont tous les sons sont calculés, écrit dans un fichier WAV à écouter |
+| `3002_song_file` | strudel | Un morceau lu dans un fichier Strudel, `song.strudel`. Avec ` -- tension=1 +lead -hats`, on change un paramètre, et on ajoute ou coupe des pistes |
+| `3003_live` | strudel | Le même morceau joué en direct sur la carte son. Il change quand on enregistre `song.strudel`, ou quand on écrit `+lead`, `-hats` ou `tension=0.8` dans la console |
+| `3004_modern_song` | strudel | Un morceau électro avec tous les effets, écrit dans un fichier WAV. L'exemple joue le rôle du jeu : les pistes entrent une par une et un paramètre ouvre les filtres |
 
-Le chiffre des milliers donne le module : 1 pour `oxydoras-core`, 2 pour `oxydoras-vulkan`, 3 pour `oxydoras-music`. Dans un module, les numéros vont du plus simple au plus évolué.
+Le chiffre des milliers donne le module : 1 pour `oxydoras-core`, 2 pour `oxydoras-ext-vulkan`, 3 pour `oxydoras-ext-strudel`. Dans un module, les numéros vont du plus simple au plus évolué.
 
-Pour écrire ton propre jeu, pars de `1015_pass_switches`. La [documentation d'`oxydoras-vulkan`](../doc/oxydoras-vulkan/README.md) explique chaque objet, et celle d'[`oxydoras-core`](../doc/oxydoras-core/README.md) le moteur et ses effets.
+Pour écrire ton propre jeu, pars de `1015_pass_switches`. La [documentation d'`oxydoras-ext-vulkan`](../doc/oxydoras-ext-vulkan/README.md) explique chaque objet, et celle d'[`oxydoras-core`](../doc/oxydoras-core/README.md) le moteur et ses effets.
 
 ## Lancer un exemple
 
-Il faut Windows, car le binding ne sait pas encore créer de surface ailleurs, et un pilote Vulkan 1.3. Les exemples de music s'en passent, mais `3003_live` reste muet hors de Windows.
+Il faut Windows, car le binding ne sait pas encore créer de surface ailleurs, et un pilote Vulkan 1.3. Les exemples de strudel s'en passent, mais `3003_live` reste muet hors de Windows.
 
 ```sh
 cargo run -p oxydoras-example --example 1015_pass_switches

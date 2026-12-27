@@ -1,6 +1,6 @@
 name: Conformité Vulkan
 
-# Compare oxydoras-vulkan au registre officiel de Khronos. En cas d'écart, l'exécution échoue :
+# Compare oxydoras-ext-vulkan au registre officiel de Khronos. En cas d'écart, l'exécution échoue :
 # croix rouge sur le commit ou la pull request, et courriel de GitHub à l'auteur du push.
 
 on:
@@ -45,4 +45,4 @@ jobs:
         run: >
           cargo run --quiet --locked --manifest-path tools/verif-binding/Cargo.toml --
           --registre target/vulkan-headers/registry/vk.xml
-          --binding oxydoras-vulkan/src/binding
+          --binding oxydoras-ext-vulkan/src/binding

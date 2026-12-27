@@ -57,7 +57,7 @@ Pour la logique d'un jeu, les pages 02 à 06 suffisent. Les pages 07 à 09 serve
 - **La référence de chaque méthode** est dans le code, sous forme de commentaires. `cargo doc -p oxydoras-core --no-deps --open` l'ouvre dans le navigateur.
 - **Les [tests](../../oxydoras-core/tests/README.md)** montrent chaque fonctionnalité en action, résultat vérifié à l'appui.
 - **Les [exemples](../../oxydoras-example/README.md)** sont de petits programmes complets, avec une fenêtre. Ceux de core vont de `1002` à `1015`.
-- **La [documentation d'`oxydoras-vulkan`](../oxydoras-vulkan/README.md)** explique les objets Vulkan dont se sert un `Renderer`.
+- **La [documentation d'`oxydoras-ext-vulkan`](../oxydoras-ext-vulkan/README.md)** explique les objets Vulkan dont se sert un `Renderer`.
 - **La [feuille de route](../feuille-de-route/programme.md)** dit ce qui vient ensuite.
 
 ## Les exemples de code

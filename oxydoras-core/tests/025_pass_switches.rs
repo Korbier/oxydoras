@@ -23,7 +23,7 @@ use oxydoras_core::render::graph::{GraphImage, Pass, PassFrame, RenderGraph};
 use oxydoras_core::render::passes::{FullScreenPass, GuiPass};
 use oxydoras_core::render::{HDR_FORMAT, RenderContext, RenderFrame, Renderer};
 use oxydoras_core::scene::SceneView;
-use oxydoras_vulkan::toolkit::context::device::DeviceDescription;
+use oxydoras_ext_vulkan::toolkit::context::device::DeviceDescription;
 use picture::{FORMAT, Picture, draw_views};
 use winit::dpi::PhysicalPosition;
 use winit::event::{DeviceId, WindowEvent};

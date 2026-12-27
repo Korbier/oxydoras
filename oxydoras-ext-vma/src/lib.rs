@@ -46,7 +46,7 @@
 //! }
 //! ```
 //!
-//! Pour un exemple complet et en RAII, voir `wrappers/memory/allocator.rs` et `wrappers/memory/allocation.rs` dans `oxydoras-vulkan`.
+//! Pour un exemple complet et en RAII, voir `wrappers/memory/allocator.rs` et `wrappers/memory/allocation.rs` dans `oxydoras-ext-vulkan`.
 //!
 //! [vma]: https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator
 //! [doc]: https://gpuopen-librariesandsdks.github.io/VulkanMemoryAllocator/html/

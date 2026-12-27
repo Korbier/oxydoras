@@ -3,18 +3,18 @@ use std::mem::offset_of;
 use bytemuck::NoUninit;
 use dear_imgui_rs::render::{DetachedRendererConsumer, DrawCmdSnapshot, DrawDataSnapshot, DrawVert, FrameSnapshot, SnapshotTextureId, TextureBinding, TextureFeedback, TextureOp, TextureRequest, TextureUploadRect};
 use dear_imgui_rs::{BackendFlags, ConfigFlags, Context, TextureFormat, TextureId, Ui};
-use oxydoras_vulkan::errors::vk_error::VkError;
-use oxydoras_vulkan::toolkit::command::BufferImageRegion;
-use oxydoras_vulkan::toolkit::descriptor_set::DescriptorSet;
-use oxydoras_vulkan::toolkit::descriptor_set::descriptor_pool::{DescriptorPool, DescriptorPoolDescription};
-use oxydoras_vulkan::toolkit::descriptor_set::descriptor_set_layout::DescriptorSetLayout;
-use oxydoras_vulkan::toolkit::descriptor_set::descriptor_set_linkable::DescriptorResource;
-use oxydoras_vulkan::toolkit::image::sampler::{Sampler, SamplerDescription};
-use oxydoras_vulkan::toolkit::image::{Image, ImageDescription};
-use oxydoras_vulkan::toolkit::memory::MemoryAccess;
-use oxydoras_vulkan::toolkit::pipeline::pipeline_layout::{PipelineLayout, PipelineLayoutDescription};
-use oxydoras_vulkan::toolkit::pipeline::{Pipeline, PipelineDescription};
-use oxydoras_vulkan::toolkit::vk::{
+use oxydoras_ext_vulkan::errors::vk_error::VkError;
+use oxydoras_ext_vulkan::toolkit::command::BufferImageRegion;
+use oxydoras_ext_vulkan::toolkit::descriptor_set::DescriptorSet;
+use oxydoras_ext_vulkan::toolkit::descriptor_set::descriptor_pool::{DescriptorPool, DescriptorPoolDescription};
+use oxydoras_ext_vulkan::toolkit::descriptor_set::descriptor_set_layout::DescriptorSetLayout;
+use oxydoras_ext_vulkan::toolkit::descriptor_set::descriptor_set_linkable::DescriptorResource;
+use oxydoras_ext_vulkan::toolkit::image::sampler::{Sampler, SamplerDescription};
+use oxydoras_ext_vulkan::toolkit::image::{Image, ImageDescription};
+use oxydoras_ext_vulkan::toolkit::memory::MemoryAccess;
+use oxydoras_ext_vulkan::toolkit::pipeline::pipeline_layout::{PipelineLayout, PipelineLayoutDescription};
+use oxydoras_ext_vulkan::toolkit::pipeline::{Pipeline, PipelineDescription};
+use oxydoras_ext_vulkan::toolkit::vk::{
     VkBlendFactor, VkCullModeFlags, VkDescriptorPoolSize, VkDescriptorSetLayoutBinding, VkDescriptorType, VkExtent2D, VkExtent3D, VkFormat, VkImageLayout, VkImageUsageFlags, VkIndexType, VkOffset2D, VkPipelineColorBlendAttachmentState,
     VkPushConstantRange, VkSamplerAddressMode, VkShaderStageFlags, VkVertexInputAttributeDescription, VkVertexInputBindingDescription, VkVertexInputRate,
 };

@@ -31,7 +31,7 @@ fn reload(scene: &mut Scene, assets: &Assets) {
 
 | Variante | Cause | Que faire |
 | --- | --- | --- |
-| `Vulkan` | Une erreur d'`oxydoras-vulkan` | Voir [sa page](../oxydoras-vulkan/09-erreurs.md) |
+| `Vulkan` | Une erreur d'`oxydoras-ext-vulkan` | Voir [sa page](../oxydoras-ext-vulkan/09-erreurs.md) |
 | `ConfigFileError` | Fichier illisible, ou dossier absent | La cause précise |
 | `ConfigInvalidToml` | Faute de syntaxe, ou nom de réglage inconnu | La cause donne la ligne |
 | `ConfigInvalidValue` | Une valeur hors limites | Le message donne les limites |

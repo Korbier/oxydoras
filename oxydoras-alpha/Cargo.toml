@@ -10,13 +10,13 @@ publish = false
 bevy_ecs.workspace = true
 bytemuck = { version = "1", features = ["derive"] }
 oxydoras-core = { path = "../oxydoras-core" }
-oxydoras-vulkan = { path = "../oxydoras-vulkan" }
+oxydoras-ext-vulkan = { path = "../oxydoras-ext-vulkan" }
 
 # Affiche les messages du moteur et des validation layers.
 tracing = { version = "0.1", default-features = false, features = ["std"] }
 # `tracing-log` : les messages de bevy_ecs passent par le crate `log`, et seraient perdus sans cela.
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "tracing-log"] }
 
-# Comme dans `oxydoras-vulkan` : les objets Vulkan ne sortent pas du thread de rendu, même dans un `Arc`.
+# Comme dans `oxydoras-ext-vulkan` : les objets Vulkan ne sortent pas du thread de rendu, même dans un `Arc`.
 [lints.clippy]
 arc_with_non_send_sync = "allow"

@@ -11,7 +11,7 @@ use std::time::Duration;
 use oxydoras_core::error::{CoreError, GameError};
 use oxydoras_core::game_state::{FrameContext, GameState, GameStateCommands, GameStateManager};
 use oxydoras_core::input::{ElementState, Input, KeyCode};
-use oxydoras_vulkan::errors::vk_error::VkError;
+use oxydoras_ext_vulkan::errors::vk_error::VkError;
 
 const STEP: Duration = Duration::from_millis(10);
 

@@ -12,9 +12,9 @@ use std::io::{BufWriter, Write};
 use std::path::Path;
 
 use oxydoras_example::print_controls;
-use oxydoras_music::live::Sequencer;
-use oxydoras_music::synth::Frame;
-use oxydoras_music::{Song, write_wav};
+use oxydoras_ext_strudel::live::Sequencer;
+use oxydoras_ext_strudel::synth::Frame;
+use oxydoras_ext_strudel::{Song, write_wav};
 
 const SONG: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/3004_modern_song/song.strudel");
 /// `target` est ignoré par git.

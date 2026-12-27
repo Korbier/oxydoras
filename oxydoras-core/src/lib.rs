@@ -1,4 +1,4 @@
-//! Le moteur : tout ce qu'un jeu utilise, bâti sur `oxydoras_vulkan::toolkit`.
+//! Le moteur : tout ce qu'un jeu utilise, bâti sur `oxydoras_ext_vulkan::toolkit`.
 //!
 //! La documentation complète, avec les effets et leur fonctionnement, est dans `doc/oxydoras-core`.
 //!

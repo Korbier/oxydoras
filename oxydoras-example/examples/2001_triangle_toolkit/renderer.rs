@@ -3,22 +3,22 @@ use std::ffi::c_void;
 use std::mem::offset_of;
 use std::path::Path;
 
-use oxydoras_vulkan::errors::vk_error::VkError;
-use oxydoras_vulkan::toolkit::buffer::{Buffer, BufferDescription};
-use oxydoras_vulkan::toolkit::command::command_buffer::CommandBuffer;
-use oxydoras_vulkan::toolkit::command::command_pool::{CommandPool, CommandPoolDescription};
-use oxydoras_vulkan::toolkit::context::device::{Device, DeviceDescription};
-use oxydoras_vulkan::toolkit::context::instance::{DebuggerDescription, Instance};
-use oxydoras_vulkan::toolkit::context::queue::{PresentStatus, SubmitDescription};
-use oxydoras_vulkan::toolkit::context::surface::Surface;
-use oxydoras_vulkan::toolkit::context::{Context, ContextDescription};
-use oxydoras_vulkan::toolkit::memory::MemoryAccess;
-use oxydoras_vulkan::toolkit::pipeline::pipeline_layout::{PipelineLayout, PipelineLayoutDescription};
-use oxydoras_vulkan::toolkit::pipeline::{Pipeline, PipelineDescription};
-use oxydoras_vulkan::toolkit::swap_chain::{SwapChain, SwapChainDescription};
-use oxydoras_vulkan::toolkit::sync::fence::{Fence, FenceDescription};
-use oxydoras_vulkan::toolkit::sync::semaphore::Semaphore;
-use oxydoras_vulkan::toolkit::vk::{
+use oxydoras_ext_vulkan::errors::vk_error::VkError;
+use oxydoras_ext_vulkan::toolkit::buffer::{Buffer, BufferDescription};
+use oxydoras_ext_vulkan::toolkit::command::command_buffer::CommandBuffer;
+use oxydoras_ext_vulkan::toolkit::command::command_pool::{CommandPool, CommandPoolDescription};
+use oxydoras_ext_vulkan::toolkit::context::device::{Device, DeviceDescription};
+use oxydoras_ext_vulkan::toolkit::context::instance::{DebuggerDescription, Instance};
+use oxydoras_ext_vulkan::toolkit::context::queue::{PresentStatus, SubmitDescription};
+use oxydoras_ext_vulkan::toolkit::context::surface::Surface;
+use oxydoras_ext_vulkan::toolkit::context::{Context, ContextDescription};
+use oxydoras_ext_vulkan::toolkit::memory::MemoryAccess;
+use oxydoras_ext_vulkan::toolkit::pipeline::pipeline_layout::{PipelineLayout, PipelineLayoutDescription};
+use oxydoras_ext_vulkan::toolkit::pipeline::{Pipeline, PipelineDescription};
+use oxydoras_ext_vulkan::toolkit::swap_chain::{SwapChain, SwapChainDescription};
+use oxydoras_ext_vulkan::toolkit::sync::fence::{Fence, FenceDescription};
+use oxydoras_ext_vulkan::toolkit::sync::semaphore::Semaphore;
+use oxydoras_ext_vulkan::toolkit::vk::{
     KHR_WIN32_SURFACE_NAME, VkBufferUsageFlags, VkCommandBufferLevel, VkFormat, VkImageLayout, VkIndexType, VkLibrary, VkName, VkPipelineStageFlags, VkRenderingAttachmentInfo, VkShaderStageFlags, VkVertexInputAttributeDescription,
     VkVertexInputBindingDescription, VkVertexInputRate, VkVulkan,
 };

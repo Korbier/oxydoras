@@ -12,7 +12,7 @@ use std::io::stdin;
 use std::process::ExitCode;
 
 use oxydoras_example::print_controls;
-use oxydoras_music::Player;
+use oxydoras_ext_strudel::Player;
 
 /// Le morceau de l'exemple précédent.
 const SONG: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/3002_song_file/song.strudel");

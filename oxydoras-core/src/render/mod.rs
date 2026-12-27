@@ -28,11 +28,11 @@ pub use gpu_textures::GpuTextures;
 pub use presenter::{Presenter, PresenterDescription};
 pub use staging::Staging;
 
-use oxydoras_vulkan::toolkit::command::command_buffer::CommandBuffer;
-use oxydoras_vulkan::toolkit::context::device::Device;
-use oxydoras_vulkan::toolkit::image::Image;
-use oxydoras_vulkan::toolkit::swap_chain::swap_chain_image::SwapChainImage;
-use oxydoras_vulkan::toolkit::vk::{VkExtent2D, VkFormat};
+use oxydoras_ext_vulkan::toolkit::command::command_buffer::CommandBuffer;
+use oxydoras_ext_vulkan::toolkit::context::device::Device;
+use oxydoras_ext_vulkan::toolkit::image::Image;
+use oxydoras_ext_vulkan::toolkit::swap_chain::swap_chain_image::SwapChainImage;
+use oxydoras_ext_vulkan::toolkit::vk::{VkExtent2D, VkFormat};
 use crate::error::GameError;
 use crate::scene::SceneView;
 use crate::stats::StatService;
