@@ -1,6 +1,6 @@
 # Tests de oxydoras-core
 
-Chaque test est aussi un exemple : il montre comment se servir d'une partie du moteur, puis vérifie le résultat.
+Chaque test est aussi un exemple : il montre comment se servir d'une partie du moteur, puis vérifie le résultat. Pour apprendre à se servir du moteur, commence plutôt par sa [documentation](../../doc/oxydoras-core/README.md).
 
 | Fichier | Ce qu'il montre |
 | --- | --- |
@@ -28,6 +28,8 @@ Chaque test est aussi un exemple : il montre comment se servir d'une partie du m
 | `021_tone_mapping.rs` | Dessiner une scène en HDR, puis choisir la courbe et l'exposition qui la ramènent à l'écran |
 | `022_debug_gui.rs` | Afficher une interface de débogage par-dessus le jeu, avec les bonnes couleurs, et envoyer des commandes au jeu par un canal |
 | `023_stats.rs` | Mesurer où passe le temps d'une image : chaque étape sur le CPU, et chaque passe sur le GPU |
+| `024_scene_inspector.rs` | Montrer l'arbre des entités dans l'inspecteur, et les modifier pendant que le jeu tourne |
+| `025_pass_switches.rs` | Couper des passes du render graph pendant que le jeu tourne |
 
 Les numéros vont du plus simple au plus évolué. Un nouveau fichier prend le numéro suivant.
 

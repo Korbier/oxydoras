@@ -1,0 +1,118 @@
+# 06. Ressources
+
+[Sommaire](README.md) · Précédent : [Scène et caméras](05-scene.md) · Suivant : [Rendu](07-rendu.md)
+
+## Assets
+
+Le jeu dépose ses ressources dans `Assets`, et reçoit un `Handle` pour chacune. Elles partent dans une file, que le `Renderer` vide au début de chaque frame.
+
+```mermaid
+flowchart LR
+    game["le jeu"] -- "add(mesh)" --> assets["Assets"]
+    assets -- "Handle" --> game
+    assets -- "file : AssetUpdates" --> gpu["GpuMeshes, GpuTextures,<br/>GpuMaterials"]
+    game -- "SceneView : les handles" --> renderer["Renderer"]
+    gpu --> renderer
+```
+
+```rust
+use oxydoras_core::asset::{Assets, Material, Texture};
+use oxydoras_core::error::CoreError;
+use oxydoras_core::mesh::Shape;
+use oxydoras_core::scene::Appearance;
+
+fn create_crate(assets: &Assets) -> Result<Appearance, CoreError> {
+    let planks = assets.textures.add(Texture::from_fn(128, 128, |x, _| if x % 32 < 2 { [60, 35, 15, 255] } else { [150, 100, 55, 255] }))?;
+    let wood = assets.materials.add(Material { roughness: 0.8, ..Material::textured(planks) });
+    Ok(Appearance::new(assets.meshes.shape(Shape::Cube), wood))
+}
+```
+
+`Assets::new` rend un couple : `assets` va au jeu, et `updates` au `Renderer`. `Assets` se clone, et tous les clones partagent les mêmes ressources, y compris dans un autre thread.
+
+Tout ce qui arrive est copié sur le GPU dans la frame suivante, quelle que soit sa taille. Un gros chargement peut donc faire sauter une image.
+
+## Mesh
+
+Une liste de sommets, et trois indices par triangle. Les formes de base tiennent dans un cube d'un mètre centré sur l'origine : c'est le `Transform` qui leur donne leur taille.
+
+| Forme | Créer | Handle |
+| --- | --- | --- |
+| Triangle, tourné vers +Z | `Mesh::triangle()` | `assets.meshes.shape(Shape::Triangle)` |
+| Carré, tourné vers +Z | `Mesh::square()` | `assets.meshes.shape(Shape::Square)` |
+| Cube | `Mesh::cube()` | `assets.meshes.shape(Shape::Cube)` |
+| Sphère | `Mesh::sphere(rings)` | `assets.meshes.shape(Shape::Sphere)`, avec 16 bandes |
+| Terrain | `Mesh::terrain(size, cells, height)` | `assets.meshes.add(…)` |
+
+`shape` crée la forme à la première demande, puis rend toujours le même handle. Pour une forme à toi, remplis un `Mesh` :
+
+```rust
+use oxydoras_core::asset::{Assets, Handle};
+use oxydoras_core::error::CoreError;
+use oxydoras_core::glam::{Vec2, Vec3};
+use oxydoras_core::mesh::{Mesh, Vertex};
+
+/// Un panneau de `width` sur `height` mètres, tourné vers +Z et posé sur le sol.
+fn create_panel(assets: &Assets, width: f32, height: f32) -> Result<Handle<Mesh>, CoreError> {
+    let vertex = |x: f32, y: f32| Vertex { position: Vec3::new((x - 0.5) * width, y * height, 0.0), normal: Vec3::Z, uv: Vec2::new(x, 1.0 - y) };
+    let mesh = Mesh {
+        vertices: vec![vertex(0.0, 0.0), vertex(1.0, 0.0), vertex(1.0, 1.0), vertex(0.0, 1.0)],
+        indices: vec![0, 1, 2, 2, 3, 0], // dans le sens inverse des aiguilles d'une montre
+    };
+    assets.meshes.add(mesh)
+}
+```
+
+- `add` vérifie le mesh, et renvoie `CoreError::MeshInvalid` si un indice dépasse.
+- Le moteur ne garde pas de copie. Pour changer une forme, ajoute la nouvelle, remplace le handle, puis enlève l'ancienne avec `remove`.
+
+## Texture
+
+Une image en mémoire : une largeur, une hauteur, et des pixels rouge, vert, bleu, opacité, ligne par ligne en partant du haut. `Texture::from_fn` calcule chaque pixel. La taille va jusqu'à 4096 de chaque côté.
+
+`Textures::add` calcule aussi les **mipmaps**, des versions de plus en plus petites que le GPU lit de loin pour éviter le scintillement. Cela se passe sur le CPU, dans le thread qui appelle : pour de grandes textures, fais-le dans un chargement.
+
+Le moteur ne lit pas encore les fichiers PNG ou JPEG. L'opacité est gardée, mais rien ne dessine encore de transparence.
+
+## Material
+
+L'aspect d'une surface. Finis toujours par `..Default::default()` : ton code n'aura pas à changer quand un champ arrivera.
+
+| Champ | Par défaut | Sens |
+| --- | --- | --- |
+| `base_color` | Blanc | La couleur, de 0 à 1 |
+| `base_color_texture` | `None` | Une texture, multipliée par `base_color` |
+| `emissive` | Noir | La lumière émise. Peut dépasser 1 dans une image [HDR](09-effets.md#pourquoi-le-hdr) |
+| `metallic` | 0 | 0 pour du plastique ou du bois, 1 pour un métal |
+| `roughness` | 0,5 | 0 pour un miroir, 1 pour une surface mate |
+
+`metallic` et `roughness` arrivent bien au shader, mais aucun de ceux du dépôt ne calcule encore de reflets : ils n'ont donc pas d'effet visible.
+
+Un matériau sert à autant d'entités qu'on veut, et `set` les change toutes d'un coup :
+
+```rust
+use oxydoras_core::asset::{Assets, Handle, Material};
+use oxydoras_core::glam::Vec3;
+
+fn switch_lamps(assets: &Assets, lamp: Handle<Material>, on: bool) {
+    let emissive = if on { Vec3::splat(8.0) } else { Vec3::ZERO };
+    assets.materials.set(lamp, Material { emissive, ..Default::default() });
+}
+```
+
+`materials.color(couleur)` rend toujours le même matériau pour la même couleur. **Attention** : `set` sur ce handle change tous les objets qui ont demandé cette couleur. Pour un objet à part, crée son matériau avec `add`.
+
+## Libérer
+
+| Après `remove` | Les entités qui l'utilisent encore |
+| --- | --- |
+| Mesh | Ne sont plus dessinées |
+| Texture | Montrent du magenta à sa place |
+| Matériau | Deviennent magenta |
+
+La mémoire n'est rendue que lorsque le GPU a fini : `remove` ne présente aucun risque pendant que le jeu tourne.
+
+## Voir aussi
+
+- Exemples [`006_meshes`](../../oxydoras-example/examples/006_meshes/main.rs), [`008_materials`](../../oxydoras-example/examples/008_materials/main.rs), [`009_textures`](../../oxydoras-example/examples/009_textures/main.rs).
+- Tests [`011_meshes.rs`](../../oxydoras-core/tests/011_meshes.rs), [`015_meshes.rs`](../../oxydoras-core/tests/015_meshes.rs), [`017_materials.rs`](../../oxydoras-core/tests/017_materials.rs), [`019_textures.rs`](../../oxydoras-core/tests/019_textures.rs).
