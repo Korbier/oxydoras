@@ -15,6 +15,7 @@ mod renderer;
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Le moteur et les validation layers parlent avec `tracing` : ceci affiche leurs messages dans la console.
     tracing_subscriber::fmt().init();
+    oxydoras_example::print_controls(&[&[("Bord de la fenêtre", "changer sa taille"), ("Croix de la fenêtre", "quitter")]]);
     window::open()
 }
 

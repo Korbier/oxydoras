@@ -35,6 +35,7 @@ use oxydoras_core::input::KeyCode;
 use oxydoras_core::mesh::{Mesh, Shape};
 use oxydoras_core::scene::{Appearance, Camera, Cameras, FreeCameraController, Scene, SceneView, SimulationStep, Transform};
 use oxydoras_core::stats::StatService;
+use oxydoras_example::{FREE_CAMERA, QUIT, print_controls};
 
 use crate::lit_scene_pass::Lamp;
 use crate::panels::CrowdCommand;
@@ -153,6 +154,7 @@ impl GameState for Crowd {
 
 fn main() -> Result<(), ErrorReport> {
     tracing_subscriber::fmt().init();
+    print_controls(&[&[("Curseur « boules »", "changer le nombre de boules")], FREE_CAMERA, QUIT]);
 
     let config = EngineConfig {
         window: WindowConfig { title: "Oxydoras : mesures de temps".to_string(), width: 1280, height: 720, ..Default::default() },

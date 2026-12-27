@@ -20,6 +20,7 @@ use oxydoras_core::game_state::{FrameContext, GameState, GameStateCommands};
 use oxydoras_core::glam::Vec3;
 use oxydoras_core::input::KeyCode;
 use oxydoras_core::scene::{Camera, Cameras, FreeCameraController, SceneView};
+use oxydoras_example::{FREE_CAMERA, QUIT, print_controls};
 
 use crate::renderer::CubesRenderer;
 
@@ -56,6 +57,7 @@ impl GameState for Visit {
 
 fn main() -> Result<(), ErrorReport> {
     tracing_subscriber::fmt().init();
+    print_controls(&[FREE_CAMERA, QUIT]);
 
     let config = EngineConfig {
         window: WindowConfig { title: "Oxydoras : cubes".to_string(), width: 1280, height: 720, ..Default::default() },

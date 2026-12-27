@@ -29,6 +29,7 @@ use oxydoras_core::error::{ErrorReport, GameError};
 use oxydoras_core::game_state::{FrameContext, GameState, GameStateCommands};
 use oxydoras_core::input::KeyCode;
 use oxydoras_core::scene::{Cameras, FreeCameraController, Scene, SceneView};
+use oxydoras_example::{FREE_CAMERA, QUIT, print_controls};
 
 use crate::renderer::GraphRenderer;
 
@@ -72,6 +73,7 @@ impl GameState for Village {
 
 fn main() -> Result<(), ErrorReport> {
     tracing_subscriber::fmt().init();
+    print_controls(&[FREE_CAMERA, QUIT]);
 
     let config = EngineConfig {
         window: WindowConfig { title: "Oxydoras : render graph".to_string(), width: 1280, height: 720, ..Default::default() },
