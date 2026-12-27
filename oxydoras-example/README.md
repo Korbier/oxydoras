@@ -11,7 +11,7 @@ De petits programmes complets, pour apprendre à se servir du moteur. Chacun ouv
 | `004_solar_system` | core | Une `Scene` d'entités qui se suivent : un soleil, une planète et sa lune, que la touche H cache ensemble. Son `Renderer` dessine n'importe quelle `SceneView` |
 | `005_scene_file` | core | Un mech décrit dans un fichier TOML, que la touche R relit sans fermer le jeu. Son `Renderer` est celui de `004` |
 | `006_meshes` | core | Un terrain créé avec `Mesh::terrain`, dont le jeu choisit la hauteur, et que la touche Espace remplace. Son `Renderer` est celui de `004` |
-| `007_indirect_draw` | core | 5 000 rochers tous différents, dessinés avec une seule commande. Avec ` -- direct`, il en faut 5 000 : la console donne le temps d'une image. Son `Renderer` est celui de `004` |
+| `007_indirect_draw` | core | 5 000 rochers tous différents, dessinés avec une seule commande. Avec ` -- direct`, il en faut 5 000 : la console donne le dessin vraiment utilisé, et le temps du CPU et du GPU. Son `Renderer` est celui de `004` |
 | `008_materials` | core | Une place où beaucoup d'objets partagent quelques matériaux : la touche Espace repeint tous les murs d'un coup. Son `Renderer` est celui de `004` |
 | `009_textures` | core | Une cour avec des pavés, des briques et du bois, dont le jeu calcule les textures : la touche Espace change les briques. Son `Renderer` est celui de `004` |
 | `010_render_graph` | core | Un village dessiné en trois passes : la scène, puis deux effets de core : ses contours et une vieille photo |
