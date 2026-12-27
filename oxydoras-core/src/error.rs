@@ -1,7 +1,7 @@
 use std::error::Error;
 use std::fmt::{Debug, Display, Formatter};
 use std::path::PathBuf;
-use oxydoras_vulkan::errors::vk_error::VkError;
+use oxydoras_ext_vulkan::errors::vk_error::VkError;
 use tracing::error;
 use crate::scene::SceneProblem;
 

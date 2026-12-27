@@ -13,10 +13,10 @@ use oxydoras_core::error::{CoreError, GameError};
 use oxydoras_core::mesh::Mesh;
 use oxydoras_core::render::{FrameArena, GpuMaterials, GpuMeshes, GpuTextures, Presenter, PresenterDescription, RenderContext, RenderFrame, Renderer};
 use oxydoras_core::scene::SceneView;
-use oxydoras_vulkan::toolkit::buffer::{Buffer, BufferDescription};
-use oxydoras_vulkan::toolkit::context::device::DeviceDescription;
-use oxydoras_vulkan::toolkit::memory::MemoryAccess;
-use oxydoras_vulkan::toolkit::vk::{VkAccessFlags, VkBufferCopy, VkBufferUsageFlags, VkPipelineStageFlags};
+use oxydoras_ext_vulkan::toolkit::buffer::{Buffer, BufferDescription};
+use oxydoras_ext_vulkan::toolkit::context::device::DeviceDescription;
+use oxydoras_ext_vulkan::toolkit::memory::MemoryAccess;
+use oxydoras_ext_vulkan::toolkit::vk::{VkAccessFlags, VkBufferCopy, VkBufferUsageFlags, VkPipelineStageFlags};
 
 const DESCRIPTION: PresenterDescription = PresenterDescription { width: 64, height: 48, vsync: false, frames_in_flight: 2 };
 

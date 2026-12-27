@@ -10,7 +10,7 @@ use std::io::{BufWriter, Write};
 use std::path::Path;
 
 use oxydoras_example::print_controls;
-use oxydoras_music::{SyntaxError, Note, Pattern, Song, Track, mini, write_wav};
+use oxydoras_ext_strudel::{SyntaxError, Note, Pattern, Song, Track, mini, write_wav};
 
 const SAMPLE_RATE: u32 = 48_000;
 /// Un cycle dure deux secondes.

@@ -7,7 +7,7 @@
 ```toml
 [dependencies]
 oxydoras-core = { path = "../oxydoras-core" }
-oxydoras-vulkan = { path = "../oxydoras-vulkan" }        # pour écrire un Renderer
+oxydoras-ext-vulkan = { path = "../oxydoras-ext-vulkan" }        # pour écrire un Renderer
 bevy_ecs.workspace = true                                # pour les composants et les systèmes du jeu
 bytemuck = { version = "1", features = ["derive"] }      # pour envoyer ses propres types au GPU
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "tracing-log"] }

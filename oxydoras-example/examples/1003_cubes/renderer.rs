@@ -5,16 +5,16 @@ use oxydoras_core::error::GameError;
 use oxydoras_core::glam::{Mat4, Vec3};
 use oxydoras_core::mesh::{Mesh, Vertex};
 use oxydoras_core::render::{RenderContext, RenderFrame, Renderer};
-use oxydoras_vulkan::errors::vk_error::VkError;
-use oxydoras_vulkan::toolkit::buffer::{Buffer, BufferDescription};
-use oxydoras_vulkan::toolkit::context::device::Device;
-use oxydoras_vulkan::toolkit::descriptor_set::DescriptorSet;
-use oxydoras_vulkan::toolkit::descriptor_set::descriptor_pool::{DescriptorPool, DescriptorPoolDescription};
-use oxydoras_vulkan::toolkit::descriptor_set::descriptor_set_layout::DescriptorSetLayout;
-use oxydoras_vulkan::toolkit::memory::MemoryAccess;
-use oxydoras_vulkan::toolkit::pipeline::pipeline_layout::{PipelineLayout, PipelineLayoutDescription};
-use oxydoras_vulkan::toolkit::pipeline::{Pipeline, PipelineDescription};
-use oxydoras_vulkan::toolkit::vk::{
+use oxydoras_ext_vulkan::errors::vk_error::VkError;
+use oxydoras_ext_vulkan::toolkit::buffer::{Buffer, BufferDescription};
+use oxydoras_ext_vulkan::toolkit::context::device::Device;
+use oxydoras_ext_vulkan::toolkit::descriptor_set::DescriptorSet;
+use oxydoras_ext_vulkan::toolkit::descriptor_set::descriptor_pool::{DescriptorPool, DescriptorPoolDescription};
+use oxydoras_ext_vulkan::toolkit::descriptor_set::descriptor_set_layout::DescriptorSetLayout;
+use oxydoras_ext_vulkan::toolkit::memory::MemoryAccess;
+use oxydoras_ext_vulkan::toolkit::pipeline::pipeline_layout::{PipelineLayout, PipelineLayoutDescription};
+use oxydoras_ext_vulkan::toolkit::pipeline::{Pipeline, PipelineDescription};
+use oxydoras_ext_vulkan::toolkit::vk::{
     VkBufferUsageFlags, VkDescriptorSetLayoutBinding, VkDescriptorType, VkFormat, VkImageLayout, VkIndexType, VkRenderingAttachmentInfo, VkShaderStageFlags, VkVertexInputAttributeDescription, VkVertexInputBindingDescription,
     VkVertexInputRate,
 };

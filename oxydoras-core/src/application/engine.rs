@@ -1,11 +1,11 @@
 use std::ffi::{CString, c_void};
 use std::time::{Duration, Instant};
-use oxydoras_vulkan::errors::vk_error::VkError;
-use oxydoras_vulkan::toolkit::context::device::DeviceDescription;
-use oxydoras_vulkan::toolkit::context::instance::{DebuggerDescription, Instance};
-use oxydoras_vulkan::toolkit::context::surface::Surface;
-use oxydoras_vulkan::toolkit::context::{Context, ContextDescription};
-use oxydoras_vulkan::toolkit::vk::{KHR_WIN32_SURFACE_NAME, VkLibrary, VkName, VkVulkan};
+use oxydoras_ext_vulkan::errors::vk_error::VkError;
+use oxydoras_ext_vulkan::toolkit::context::device::DeviceDescription;
+use oxydoras_ext_vulkan::toolkit::context::instance::{DebuggerDescription, Instance};
+use oxydoras_ext_vulkan::toolkit::context::surface::Surface;
+use oxydoras_ext_vulkan::toolkit::context::{Context, ContextDescription};
+use oxydoras_ext_vulkan::toolkit::vk::{KHR_WIN32_SURFACE_NAME, VkLibrary, VkName, VkVulkan};
 use tracing::warn;
 use winit::dpi::PhysicalSize;
 use winit::event_loop::ActiveEventLoop;

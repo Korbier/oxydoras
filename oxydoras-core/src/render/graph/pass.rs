@@ -1,4 +1,4 @@
-use oxydoras_vulkan::toolkit::image::Image;
+use oxydoras_ext_vulkan::toolkit::image::Image;
 use crate::error::GameError;
 use crate::render::RenderFrame;
 use crate::render::graph::GraphImage;
@@ -15,7 +15,7 @@ use crate::render::graph::images::Images;
 /// ```
 /// use oxydoras_core::error::GameError;
 /// use oxydoras_core::render::graph::{GraphImage, Pass, PassFrame};
-/// use oxydoras_vulkan::toolkit::pipeline::Pipeline;
+/// use oxydoras_ext_vulkan::toolkit::pipeline::Pipeline;
 ///
 /// struct TrianglePass {
 ///     /// Créé avec `color.format()`.

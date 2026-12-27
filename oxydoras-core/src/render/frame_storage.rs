@@ -1,16 +1,16 @@
 use std::cell::{Cell, OnceCell};
 use bytemuck::NoUninit;
-use oxydoras_vulkan::errors::vk_error::VkError;
-use oxydoras_vulkan::toolkit::buffer::{Buffer, BufferDescription};
-use oxydoras_vulkan::toolkit::context::device::Device;
-use oxydoras_vulkan::toolkit::descriptor_set::descriptor_set_linkable::{DescriptorResource, DescriptorSetLinkable};
-use oxydoras_vulkan::toolkit::memory::MemoryAccess;
-use oxydoras_vulkan::toolkit::vk::VkBufferUsageFlags;
+use oxydoras_ext_vulkan::errors::vk_error::VkError;
+use oxydoras_ext_vulkan::toolkit::buffer::{Buffer, BufferDescription};
+use oxydoras_ext_vulkan::toolkit::context::device::Device;
+use oxydoras_ext_vulkan::toolkit::descriptor_set::descriptor_set_linkable::{DescriptorResource, DescriptorSetLinkable};
+use oxydoras_ext_vulkan::toolkit::memory::MemoryAccess;
+use oxydoras_ext_vulkan::toolkit::vk::VkBufferUsageFlags;
 use tracing::trace;
 
 /// Des données écrites dans [`FrameArena`](crate::render::FrameArena) ou [`Staging`](crate::render::Staging). Valable pendant cette frame seulement, et le compilateur le vérifie.
 ///
-/// Celles de l'arène se donnent à [`DescriptorSet::link`](oxydoras_vulkan::toolkit::descriptor_set::DescriptorSet::link) comme un buffer. Pour des sommets ou
+/// Celles de l'arène se donnent à [`DescriptorSet::link`](oxydoras_ext_vulkan::toolkit::descriptor_set::DescriptorSet::link) comme un buffer. Pour des sommets ou
 /// des indices, passer `buffer` et `offset` au command buffer.
 #[derive(Debug, Clone, Copy)]
 pub struct FrameSlice<'a> {

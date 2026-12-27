@@ -1,9 +1,9 @@
 use std::collections::BTreeMap;
 use bytemuck::NoUninit;
 use glam::Vec3;
-use oxydoras_vulkan::errors::vk_error::VkError;
-use oxydoras_vulkan::toolkit::buffer::Buffer;
-use oxydoras_vulkan::toolkit::vk::{VkAccessFlags, VkBufferUsageFlags, VkPipelineStageFlags};
+use oxydoras_ext_vulkan::errors::vk_error::VkError;
+use oxydoras_ext_vulkan::toolkit::buffer::Buffer;
+use oxydoras_ext_vulkan::toolkit::vk::{VkAccessFlags, VkBufferUsageFlags, VkPipelineStageFlags};
 use crate::asset::{Handle, Material, MaterialUpdate, MaterialUpdates};
 use crate::render::shared_buffer::{Access, SharedBuffer};
 use crate::render::{GpuTextures, RenderContext, RenderFrame};
@@ -32,7 +32,7 @@ use crate::render::{GpuTextures, RenderContext, RenderFrame};
 /// ```no_run
 /// use oxydoras_core::error::GameError;
 /// use oxydoras_core::render::{GpuMaterials, GpuTextures, RenderFrame};
-/// use oxydoras_vulkan::toolkit::descriptor_set::DescriptorSet;
+/// use oxydoras_ext_vulkan::toolkit::descriptor_set::DescriptorSet;
 ///
 /// fn prepare(materials: &mut GpuMaterials, textures: &GpuTextures, frame: &RenderFrame, frame_set: &DescriptorSet) -> Result<(), GameError> {
 ///     materials.update(frame, textures)?; // avant `begin_rendering`, et après `GpuTextures::update`

@@ -1,6 +1,6 @@
 use std::time::Duration;
-use oxydoras_vulkan::errors::vk_error::VkError;
-use oxydoras_vulkan::toolkit::timestamp_pool::TimestampPool;
+use oxydoras_ext_vulkan::errors::vk_error::VkError;
+use oxydoras_ext_vulkan::toolkit::timestamp_pool::TimestampPool;
 use crate::render::{RenderContext, RenderFrame};
 
 /// Le temps que prend chaque passe sur le GPU.

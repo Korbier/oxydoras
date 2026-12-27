@@ -8,7 +8,7 @@ Dessiner des milliers d'objets avec quelques commandes, puis laisser le GPU déc
 
 ## Ce qu'on a déjà
 
-- [`draw_indexed_indirect`](../../oxydoras-vulkan/src/toolkit/command/command_buffer.rs) et `VkDrawIndexedIndirectCommand`, avec le test [`026_indirect_draw.rs`](../../oxydoras-vulkan/tests/026_indirect_draw.rs).
+- [`draw_indexed_indirect`](../../oxydoras-ext-vulkan/src/toolkit/command/command_buffer.rs) et `VkDrawIndexedIndirectCommand`, avec le test [`026_indirect_draw.rs`](../../oxydoras-ext-vulkan/tests/026_indirect_draw.rs).
 - `use_multi_draw_indirect` et `use_draw_indirect_first_instance` dans `DeviceDescription`.
 - Les choix de la [fiche 07](07-ressources-et-materiaux.md) : géométrie partagée, matériaux et textures par index. **Ils ont été faits pour cette fiche.**
 

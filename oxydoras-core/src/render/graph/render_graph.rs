@@ -1,7 +1,7 @@
 use std::fmt::{Debug, Formatter};
-use oxydoras_vulkan::errors::vk_error::VkError;
-use oxydoras_vulkan::toolkit::image::Image;
-use oxydoras_vulkan::toolkit::vk::{VkAttachmentLoadOp, VkFormat, VkImageLayout, VkRenderingAttachmentInfo};
+use oxydoras_ext_vulkan::errors::vk_error::VkError;
+use oxydoras_ext_vulkan::toolkit::image::Image;
+use oxydoras_ext_vulkan::toolkit::vk::{VkAttachmentLoadOp, VkFormat, VkImageLayout, VkRenderingAttachmentInfo};
 use crate::error::{CoreError, GameError};
 use crate::render::graph::gpu_timers::GpuTimers;
 use crate::render::graph::images::Images;
@@ -19,7 +19,7 @@ use crate::render::{RenderContext, RenderFrame};
 /// use oxydoras_core::render::graph::{Pass, RenderGraph};
 /// use oxydoras_core::render::passes::FullScreenPass;
 /// use oxydoras_core::render::{RenderContext, RenderFrame, Renderer};
-/// use oxydoras_vulkan::toolkit::vk::VkFormat;
+/// use oxydoras_ext_vulkan::toolkit::vk::VkFormat;
 /// # use oxydoras_core::render::graph::{GraphImage, PassFrame};
 /// # struct ScenePass(GraphImage);
 /// # impl ScenePass { fn new(_: &RenderContext, color: GraphImage) -> Result<Self, GameError> { Ok(Self(color)) } }

@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use std::process::ExitCode;
 
 use oxydoras_example::print_controls;
-use oxydoras_music::{Atom, Event, Fraction, SyntaxError, Pattern, Span, mini};
+use oxydoras_ext_strudel::{Atom, Event, Fraction, SyntaxError, Pattern, Span, mini};
 
 /// Combien de cycles afficher.
 const CYCLES: i64 = 4;

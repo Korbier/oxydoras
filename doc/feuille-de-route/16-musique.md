@@ -2,13 +2,13 @@
 
 [Sommaire](README.md) · Précédent : [Ensuite](15-ensuite.md)
 
-Écrite le 27 décembre 2026. Stéphane a choisi le nom du crate et le [sous-ensemble du langage](#les-choix) ; les autres choix sont des conseils, à discuter avant leur étape. Les étapes M1 à M4 sont écrites, et les effets aussi.
+Écrite le 27 décembre 2026. Stéphane a choisi le [sous-ensemble du langage](#les-choix) ; les autres choix sont des conseils, à discuter avant leur étape. Les étapes M1 à M4 sont écrites, et les effets aussi.
 
 ## But
 
 Écrire la musique d'un jeu comme on écrit ses shaders : dans un fichier texte, que le moteur lit, exécute et recharge pendant que le jeu tourne. Le langage est celui de [Strudel](https://strudel.cc), un outil de *live coding* (de la musique programmée en direct).
 
-Le crate `oxydoras-music` doit savoir :
+Le crate `oxydoras-ext-strudel` doit savoir :
 
 1. charger un fichier de code Strudel ;
 2. le jouer ;
@@ -99,9 +99,9 @@ player.set_param("tension", 0.8);   // le filtre s'ouvre
 
 Un nom inconnu ne fait pas planter le jeu : il est signalé une fois, avec les noms qui existent. Détruire `player` éteint la musique en douceur.
 
-Le code est dans [`live`](../../oxydoras-music/src/live/mod.rs), un fichier par thread : `controls.rs` pour le jeu, `sequencer.rs`, puis `engine.rs` pour l'audio. `device.rs` est le seul à parler à Windows.
+Le code est dans [`live`](../../oxydoras-ext-strudel/src/live/mod.rs), un fichier par thread : `controls.rs` pour le jeu, `sequencer.rs`, puis `engine.rs` pour l'audio. `device.rs` est le seul à parler à Windows.
 
-`oxydoras-music` ne dépend ni de Vulkan ni de `oxydoras-core` : il sert aussi hors du moteur, et ses tests n'ont pas besoin de GPU.
+`oxydoras-ext-strudel` ne dépend ni de Vulkan ni de `oxydoras-core` : il sert aussi hors du moteur, et ses tests n'ont pas besoin de GPU.
 
 ## Les choix
 
@@ -116,7 +116,7 @@ Le code est dans [`live`](../../oxydoras-music/src/live/mod.rs), un fichier par 
 ## Licence et nom
 
 - **Le code.** Strudel est sous AGPL : en reprendre ou en traduire le code obligerait à publier Oxydoras, une fois distribué, sous une licence compatible. On part donc de sa [documentation](https://strudel.cc/learn/mini-notation), jamais de ses sources. Le faire tourner à côté pour comparer les résultats reste possible.
-- **Le nom.** Le crate s'appelle `oxydoras-music`, décidé par Stéphane le 27 décembre 2026 : la [FAQ de Strudel](https://strudel.cc/learn/faq/) demande de ne pas mettre « strudel » dans le nom d'un projet, pour qu'on ne le croie pas officiel.
+- **Le nom.** Le crate s'appelait `oxydoras-music`, car la [FAQ de Strudel](https://strudel.cc/learn/faq/) demande de ne pas mettre « strudel » dans le nom d'un projet, pour qu'on ne le croie pas officiel. Stéphane l'a renommé `oxydoras-ext-strudel` le 27 décembre 2026, pour le ranger avec les autres technologies, « pour l'instant ». À revoir avant de le publier.
 
 ## Les étapes
 
@@ -144,7 +144,7 @@ Claude écrit chaque étape, après l'avoir expliquée. M1 est vérifiée contre
 | Fonction de Strudel | Ici |
 | --- | --- |
 | `s` : `sine`, `triangle`, `square`, `sawtooth`, `white` | Une onde, qui dure autant que la note |
-| `s` : `bd`, `sd`, `hh`, `oh`, `cp`, `rim` | Un coup de batterie, calculé. Les recettes sont en haut de [`drum.rs`](../../oxydoras-music/src/synth/drum.rs) |
+| `s` : `bd`, `sd`, `hh`, `oh`, `cp`, `rim` | Un coup de batterie, calculé. Les recettes sont en haut de [`drum.rs`](../../oxydoras-ext-strudel/src/synth/drum.rs) |
 | `note` | `c4`, `eb2`, `c#4`, ou un numéro MIDI |
 | `gain`, `pan` | Le volume, et la place entre les deux oreilles |
 | `attack`, `decay`, `sustain`, `release` | L'enveloppe |

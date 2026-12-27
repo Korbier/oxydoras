@@ -12,7 +12,7 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use oxydoras_example::print_controls;
-use oxydoras_music::{Song, write_wav};
+use oxydoras_ext_strudel::{Song, write_wav};
 
 const SONG: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/3002_song_file/song.strudel");
 /// `target` est ignoré par git.

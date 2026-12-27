@@ -1,5 +1,5 @@
-use oxydoras_vulkan::errors::vk_error::VkError;
-use oxydoras_vulkan::toolkit::pipeline::PipelineDescription;
+use oxydoras_ext_vulkan::errors::vk_error::VkError;
+use oxydoras_ext_vulkan::toolkit::pipeline::PipelineDescription;
 use crate::render::RenderContext;
 use crate::render::graph::GraphImage;
 use crate::render::passes::FullScreenPass;

@@ -6,12 +6,12 @@ use oxydoras_core::asset::{AssetUpdates, Assets};
 use oxydoras_core::error::{CoreError, GameError};
 use oxydoras_core::render::{Presenter, PresenterDescription, RenderContext, RenderFrame, Renderer};
 use oxydoras_core::scene::{ObjectView, SceneView};
-use oxydoras_vulkan::errors::vk_error::VkError;
-use oxydoras_vulkan::toolkit::buffer::{Buffer, BufferDescription};
-use oxydoras_vulkan::toolkit::context::device::DeviceDescription;
-use oxydoras_vulkan::toolkit::image::{Image, ImageDescription};
-use oxydoras_vulkan::toolkit::memory::MemoryAccess;
-use oxydoras_vulkan::toolkit::vk::{
+use oxydoras_ext_vulkan::errors::vk_error::VkError;
+use oxydoras_ext_vulkan::toolkit::buffer::{Buffer, BufferDescription};
+use oxydoras_ext_vulkan::toolkit::context::device::DeviceDescription;
+use oxydoras_ext_vulkan::toolkit::image::{Image, ImageDescription};
+use oxydoras_ext_vulkan::toolkit::memory::MemoryAccess;
+use oxydoras_ext_vulkan::toolkit::vk::{
     VkAccessFlags, VkBufferImageCopy, VkBufferUsageFlags, VkExtent2D, VkExtent3D, VkFormat, VkHandle, VkImageAspectFlags, VkImageLayout, VkImageSubresourceLayers, VkImageUsageFlags, VkPipelineStageFlags, VkRenderingAttachmentInfo, VkVulkan,
 };
 

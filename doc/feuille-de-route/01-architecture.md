@@ -8,7 +8,7 @@ Poser les frontières avant d'écrire : qui dépend de qui, quel thread fait quo
 
 ## Ce qu'on a déjà
 
-- [`toolkit`](../../oxydoras-vulkan/src/toolkit/mod.rs) : `Context`, `SwapChain`, `Buffer`, `Image`, `Pipeline`, `DescriptorSet`, `CommandBuffer`, `Queue`.
+- [`toolkit`](../../oxydoras-ext-vulkan/src/toolkit/mod.rs) : `Context`, `SwapChain`, `Buffer`, `Image`, `Pipeline`, `DescriptorSet`, `CommandBuffer`, `Queue`.
 - Des objets qui se détruisent seuls et gardent leurs parents en vie. Il reste **une seule règle à la charge de core** : attendre que le GPU ait fini avant de laisser partir un objet.
 - Des handles Vulkan ni `Send` ni `Sync` : le compilateur interdit de les envoyer dans un autre thread.
 - L'exemple [`2001_triangle_toolkit`](../../oxydoras-example/examples/2001_triangle_toolkit/renderer.rs), dont le `Renderer` est le brouillon de celui de core.
@@ -20,7 +20,7 @@ flowchart TD
     alpha["alpha : le jeu"] --> core["oxydoras-core : le moteur"]
     example["oxydoras-example"] --> core
     example --> vulkan
-    core --> vulkan["oxydoras-vulkan : toolkit"]
+    core --> vulkan["oxydoras-ext-vulkan : toolkit"]
     vulkan --> vma["oxydoras-ext-vma"]
 ```
 
@@ -34,16 +34,16 @@ oxydoras-core/src/
   scene/      composants, hiérarchie, caméra, lumières         (bevy_ecs)
   snapshot/   ce que la simulation donne au rendu              (ni l'un ni l'autre)
   asset/      handles, lecture de fichiers, thread de chargement
-  render/     Renderer, frames, graphe, passes, matériaux      (oxydoras-vulkan)
+  render/     Renderer, frames, graphe, passes, matériaux      (oxydoras-ext-vulkan)
   gui/        imgui
   error.rs
 ```
 
-**La règle qui compte :** `render` n'importe jamais `scene`, et `scene` n'importe jamais `render`. Les deux connaissent `snapshot` et les handles d'`asset`. Une vérification simple : `use bevy_ecs` ne doit apparaître nulle part dans `render/`, ni `use oxydoras_vulkan` hors de `render/`, `asset/` et `gui/`.
+**La règle qui compte :** `render` n'importe jamais `scene`, et `scene` n'importe jamais `render`. Les deux connaissent `snapshot` et les handles d'`asset`. Une vérification simple : `use bevy_ecs` ne doit apparaître nulle part dans `render/`, ni `use oxydoras_ext_vulkan` hors de `render/`, `asset/` et `gui/`.
 
-`core` ne voit que `toolkit` : les wrappers sont privés hors d'`oxydoras-vulkan`, et les types de Vulkan viennent de `toolkit::vk`. La CI doit donc compiler `core` seul : ajouter `-p oxydoras-core` à l'étape « Vérifier sans l'accès aux wrappers ».
+`core` ne voit que `toolkit` : les wrappers sont privés hors d'`oxydoras-ext-vulkan`, et les types de Vulkan viennent de `toolkit::vk`. La CI doit donc compiler `core` seul : ajouter `-p oxydoras-core` à l'étape « Vérifier sans l'accès aux wrappers ».
 
-`asset` a besoin d'`oxydoras_vulkan` pour une seule chose, nommer les formats (`VkFormat`). C'est une simple valeur, qui passe d'un thread à l'autre.
+`asset` a besoin d'`oxydoras_ext_vulkan` pour une seule chose, nommer les formats (`VkFormat`). C'est une simple valeur, qui passe d'un thread à l'autre.
 
 ## Setup et cleanup
 

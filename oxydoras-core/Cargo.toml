@@ -6,7 +6,7 @@ description = "Le moteur, bâti sur toolkit : fenêtre, boucle de jeu, entrées,
 publish = false
 
 [dependencies]
-oxydoras-vulkan = { path = "../oxydoras-vulkan" }
+oxydoras-ext-vulkan = { path = "../oxydoras-ext-vulkan" }
 bevy_ecs.workspace = true
 bytemuck = { version = "1", features = ["derive"] }
 # L'interface de débogage. Compile du C++, comme `oxydoras-ext-vma`. Sa version change souvent, donc elle est fixée.
@@ -29,6 +29,6 @@ features = ["std"]
 [dev-dependencies]
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt"] }
 
-# Comme dans `oxydoras-vulkan` : les objets Vulkan ne sortent pas du thread de rendu, même dans un `Arc`.
+# Comme dans `oxydoras-ext-vulkan` : les objets Vulkan ne sortent pas du thread de rendu, même dans un `Arc`.
 [lints.clippy]
 arc_with_non_send_sync = "allow"

@@ -1,5 +1,5 @@
-use oxydoras_vulkan::errors::vk_error::VkError;
-use oxydoras_vulkan::toolkit::vk::VkDrawIndexedIndirectCommand;
+use oxydoras_ext_vulkan::errors::vk_error::VkError;
+use oxydoras_ext_vulkan::toolkit::vk::VkDrawIndexedIndirectCommand;
 use crate::render::{MeshRange, RenderFrame};
 
 /// Les dessins d'une passe. En indirect, le GPU les lit tous lui-même dans un buffer ; sinon, le CPU les lance un par un.

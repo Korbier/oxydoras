@@ -13,7 +13,7 @@ use oxydoras_core::error::{CoreError, GameError};
 use oxydoras_core::glam::Vec3;
 use oxydoras_core::render::{Presenter, PresenterDescription, RenderFrame, Renderer};
 use oxydoras_core::scene::{Camera, Cameras, SceneView};
-use oxydoras_vulkan::toolkit::vk::{VkImageLayout, VkRenderingAttachmentInfo};
+use oxydoras_ext_vulkan::toolkit::vk::{VkImageLayout, VkRenderingAttachmentInfo};
 
 const BACKGROUND: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
 const DESCRIPTION: PresenterDescription = PresenterDescription { width: 64, height: 48, vsync: true, frames_in_flight: 2 };

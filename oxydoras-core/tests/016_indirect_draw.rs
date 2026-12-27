@@ -15,16 +15,16 @@ use oxydoras_core::glam::{Mat4, Vec2, Vec3};
 use oxydoras_core::mesh::{Mesh, Vertex};
 use oxydoras_core::render::{GpuMeshes, RenderContext, RenderFrame, Renderer};
 use oxydoras_core::scene::ObjectView;
-use oxydoras_vulkan::toolkit::context::device::DeviceDescription;
-use oxydoras_vulkan::toolkit::pipeline::pipeline_layout::{PipelineLayout, PipelineLayoutDescription};
-use oxydoras_vulkan::toolkit::pipeline::{Pipeline, PipelineDescription};
-use oxydoras_vulkan::toolkit::vk::{VkFormat, VkShaderStageFlags, VkVertexInputAttributeDescription, VkVertexInputBindingDescription, VkVertexInputRate};
+use oxydoras_ext_vulkan::toolkit::context::device::DeviceDescription;
+use oxydoras_ext_vulkan::toolkit::pipeline::pipeline_layout::{PipelineLayout, PipelineLayoutDescription};
+use oxydoras_ext_vulkan::toolkit::pipeline::{Pipeline, PipelineDescription};
+use oxydoras_ext_vulkan::toolkit::vk::{VkFormat, VkShaderStageFlags, VkVertexInputAttributeDescription, VkVertexInputBindingDescription, VkVertexInputRate};
 use picture::{FORMAT, Picture, draw_picture};
 
-/// Une position et une couleur. Partagés avec les tests d'`oxydoras-vulkan`.
+/// Une position et une couleur. Partagés avec les tests d'`oxydoras-ext-vulkan`.
 const SHADERS: [(&str, VkShaderStageFlags); 2] = [
-    (concat!(env!("CARGO_MANIFEST_DIR"), "/../oxydoras-vulkan/tests/shaders/triangle.vert.spv"), VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT),
-    (concat!(env!("CARGO_MANIFEST_DIR"), "/../oxydoras-vulkan/tests/shaders/triangle.frag.spv"), VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT),
+    (concat!(env!("CARGO_MANIFEST_DIR"), "/../oxydoras-ext-vulkan/tests/shaders/triangle.vert.spv"), VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT),
+    (concat!(env!("CARGO_MANIFEST_DIR"), "/../oxydoras-ext-vulkan/tests/shaders/triangle.frag.spv"), VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT),
 ];
 
 /// Une colonne d'un pixel par mesh.

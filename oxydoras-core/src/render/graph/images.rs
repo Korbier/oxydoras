@@ -1,9 +1,9 @@
-use oxydoras_vulkan::errors::vk_error::VkError;
-use oxydoras_vulkan::toolkit::context::device::Device;
-use oxydoras_vulkan::toolkit::image::image_resource::ImageResource;
-use oxydoras_vulkan::toolkit::image::{Image, ImageDescription};
-use oxydoras_vulkan::toolkit::memory::MemoryAccess;
-use oxydoras_vulkan::toolkit::vk::{VkExtent2D, VkExtent3D, VkFormat, VkImageUsageFlags, VkNonDispatchableHandle};
+use oxydoras_ext_vulkan::errors::vk_error::VkError;
+use oxydoras_ext_vulkan::toolkit::context::device::Device;
+use oxydoras_ext_vulkan::toolkit::image::image_resource::ImageResource;
+use oxydoras_ext_vulkan::toolkit::image::{Image, ImageDescription};
+use oxydoras_ext_vulkan::toolkit::memory::MemoryAccess;
+use oxydoras_ext_vulkan::toolkit::vk::{VkExtent2D, VkExtent3D, VkFormat, VkImageUsageFlags, VkNonDispatchableHandle};
 use tracing::trace;
 use crate::render::{RenderContext, RenderFrame};
 

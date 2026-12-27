@@ -3,7 +3,7 @@
 //!
 //! Un champ mal recopié ne donne pas d'erreur à la compilation : VMA lirait ou écrirait au mauvais endroit.
 //!
-//! Ne demande ni Vulkan ni GPU. Les fonctions sont essayées pour de vrai dans `oxydoras-vulkan/tests`.
+//! Ne demande ni Vulkan ni GPU. Les fonctions sont essayées pour de vrai dans `oxydoras-ext-vulkan/tests`.
 
 use std::ffi::{CStr, c_char};
 use std::slice;

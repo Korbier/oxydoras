@@ -2,7 +2,7 @@
 
 [Sommaire](README.md) · Précédent : [Ressources](06-ressources.md) · Suivant : [Render graph](08-render-graph.md)
 
-Cette page parle à Vulkan, par la couche `toolkit`. Si un nom t'est inconnu, cherche-le dans la [documentation d'`oxydoras-vulkan`](../oxydoras-vulkan/README.md#trouver-un-objet).
+Cette page parle à Vulkan, par la couche `toolkit`. Si un nom t'est inconnu, cherche-le dans la [documentation d'`oxydoras-ext-vulkan`](../oxydoras-ext-vulkan/README.md#trouver-un-objet).
 
 ## Renderer
 
@@ -84,7 +84,7 @@ use bytemuck::NoUninit;
 use oxydoras_core::error::GameError;
 use oxydoras_core::glam::Vec3;
 use oxydoras_core::render::RenderFrame;
-use oxydoras_vulkan::toolkit::descriptor_set::DescriptorSet;
+use oxydoras_ext_vulkan::toolkit::descriptor_set::DescriptorSet;
 
 /// En GLSL, un `vec3` commence à un multiple de 16 octets : `padding` remplit le vide.
 #[repr(C)]

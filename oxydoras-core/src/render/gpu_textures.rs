@@ -1,14 +1,14 @@
-use oxydoras_vulkan::errors::vk_error::VkError;
-use oxydoras_vulkan::toolkit::command::BufferImageRegion;
-use oxydoras_vulkan::toolkit::context::device::Device;
-use oxydoras_vulkan::toolkit::descriptor_set::DescriptorSet;
-use oxydoras_vulkan::toolkit::descriptor_set::descriptor_pool::{DescriptorPool, DescriptorPoolDescription};
-use oxydoras_vulkan::toolkit::descriptor_set::descriptor_set_layout::DescriptorSetLayout;
-use oxydoras_vulkan::toolkit::descriptor_set::descriptor_set_linkable::DescriptorResource;
-use oxydoras_vulkan::toolkit::image::sampler::{Sampler, SamplerDescription};
-use oxydoras_vulkan::toolkit::image::{Image, ImageDescription};
-use oxydoras_vulkan::toolkit::memory::MemoryAccess;
-use oxydoras_vulkan::toolkit::vk::{VkDescriptorPoolSize, VkDescriptorSetLayoutBinding, VkDescriptorType, VkExtent3D, VkFormat, VkImageLayout, VkImageUsageFlags, VkShaderStageFlags};
+use oxydoras_ext_vulkan::errors::vk_error::VkError;
+use oxydoras_ext_vulkan::toolkit::command::BufferImageRegion;
+use oxydoras_ext_vulkan::toolkit::context::device::Device;
+use oxydoras_ext_vulkan::toolkit::descriptor_set::DescriptorSet;
+use oxydoras_ext_vulkan::toolkit::descriptor_set::descriptor_pool::{DescriptorPool, DescriptorPoolDescription};
+use oxydoras_ext_vulkan::toolkit::descriptor_set::descriptor_set_layout::DescriptorSetLayout;
+use oxydoras_ext_vulkan::toolkit::descriptor_set::descriptor_set_linkable::DescriptorResource;
+use oxydoras_ext_vulkan::toolkit::image::sampler::{Sampler, SamplerDescription};
+use oxydoras_ext_vulkan::toolkit::image::{Image, ImageDescription};
+use oxydoras_ext_vulkan::toolkit::memory::MemoryAccess;
+use oxydoras_ext_vulkan::toolkit::vk::{VkDescriptorPoolSize, VkDescriptorSetLayoutBinding, VkDescriptorType, VkExtent3D, VkFormat, VkImageLayout, VkImageUsageFlags, VkShaderStageFlags};
 use tracing::error;
 use crate::asset::{Handle, Texture, TextureUpdate, TextureUpdates};
 use crate::render::{RenderContext, RenderFrame};
@@ -33,8 +33,8 @@ use crate::render::{RenderContext, RenderFrame};
 /// ```no_run
 /// use oxydoras_core::error::GameError;
 /// use oxydoras_core::render::{GpuMaterials, GpuTextures, RenderFrame};
-/// use oxydoras_vulkan::toolkit::descriptor_set::DescriptorSet;
-/// use oxydoras_vulkan::toolkit::pipeline::pipeline_layout::PipelineLayout;
+/// use oxydoras_ext_vulkan::toolkit::descriptor_set::DescriptorSet;
+/// use oxydoras_ext_vulkan::toolkit::pipeline::pipeline_layout::PipelineLayout;
 ///
 /// fn prepare(textures: &mut GpuTextures, materials: &mut GpuMaterials, frame: &RenderFrame) -> Result<(), GameError> {
 ///     textures.update(frame)?; // avant `begin_rendering`, et avant les matériaux

@@ -13,12 +13,12 @@ use oxydoras_core::error::{CoreError, GameError};
 use oxydoras_core::glam::{Mat4, Vec3};
 use oxydoras_core::render::{FrameArena, FrameSlice, Presenter, PresenterDescription, RenderFrame, Renderer};
 use oxydoras_core::scene::SceneView;
-use oxydoras_vulkan::toolkit::buffer::{Buffer, BufferDescription};
-use oxydoras_vulkan::toolkit::context::Context;
-use oxydoras_vulkan::toolkit::descriptor_set::descriptor_pool::{DescriptorPool, DescriptorPoolDescription};
-use oxydoras_vulkan::toolkit::descriptor_set::descriptor_set_layout::DescriptorSetLayout;
-use oxydoras_vulkan::toolkit::memory::MemoryAccess;
-use oxydoras_vulkan::toolkit::vk::{VkAccessFlags, VkBufferCopy, VkBufferUsageFlags, VkDescriptorSetLayoutBinding, VkDescriptorType, VkPipelineStageFlags, VkShaderStageFlags};
+use oxydoras_ext_vulkan::toolkit::buffer::{Buffer, BufferDescription};
+use oxydoras_ext_vulkan::toolkit::context::Context;
+use oxydoras_ext_vulkan::toolkit::descriptor_set::descriptor_pool::{DescriptorPool, DescriptorPoolDescription};
+use oxydoras_ext_vulkan::toolkit::descriptor_set::descriptor_set_layout::DescriptorSetLayout;
+use oxydoras_ext_vulkan::toolkit::memory::MemoryAccess;
+use oxydoras_ext_vulkan::toolkit::vk::{VkAccessFlags, VkBufferCopy, VkBufferUsageFlags, VkDescriptorSetLayoutBinding, VkDescriptorType, VkPipelineStageFlags, VkShaderStageFlags};
 
 const FRAMES_IN_FLIGHT: usize = 2;
 const DESCRIPTION: PresenterDescription = PresenterDescription { width: 64, height: 48, vsync: false, frames_in_flight: FRAMES_IN_FLIGHT as u32 };

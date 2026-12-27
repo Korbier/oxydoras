@@ -1,8 +1,8 @@
 use std::ops::Range;
-use oxydoras_vulkan::errors::vk_error::VkError;
-use oxydoras_vulkan::toolkit::buffer::Buffer;
-use oxydoras_vulkan::toolkit::command::command_buffer::CommandBuffer;
-use oxydoras_vulkan::toolkit::vk::{VkAccessFlags, VkBufferUsageFlags, VkIndexType, VkPipelineStageFlags};
+use oxydoras_ext_vulkan::errors::vk_error::VkError;
+use oxydoras_ext_vulkan::toolkit::buffer::Buffer;
+use oxydoras_ext_vulkan::toolkit::command::command_buffer::CommandBuffer;
+use oxydoras_ext_vulkan::toolkit::vk::{VkAccessFlags, VkBufferUsageFlags, VkIndexType, VkPipelineStageFlags};
 use crate::asset::{Handle, MeshUpdate, MeshUpdates};
 use crate::mesh::{Mesh, Vertex};
 use crate::render::draw_list::DrawList;
