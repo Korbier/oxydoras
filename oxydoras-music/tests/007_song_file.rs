@@ -80,7 +80,7 @@ fn accepts_different_layouts() {
 
 #[test]
 fn explains_a_mistake() {
-    assert_eq!(error("bass: note(\"c2\")\n  .room(.5)"), "ligne 2, colonne 4 : `room` n'existe pas, ou n'est pas encore pris en charge");
+    assert_eq!(error("bass: note(\"c2\")\n  .vowel(.5)"), "ligne 2, colonne 4 : `vowel` n'existe pas, ou n'est pas encore pris en charge");
     // Dans la mini-notation aussi, la place est celle du fichier.
     assert_eq!(error("bass: note(\"c2 [e2\")"), "ligne 1, colonne 16 : ce groupe n'est pas fermé, il manque `]`");
     assert_eq!(error("bass: note(`c2\n  e2 ]`)"), "ligne 2, colonne 6 : `]` ne ferme aucun groupe ouvert");

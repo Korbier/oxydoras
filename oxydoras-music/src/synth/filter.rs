@@ -17,6 +17,7 @@ pub enum FilterKind {
 #[derive(Debug, Clone)]
 pub struct Filter {
     kind: FilterKind,
+    sample_rate: f32,
     damping: f32,
     a1: f32,
     a2: f32,
@@ -28,15 +29,20 @@ pub struct Filter {
 impl Filter {
     /// `resonance` est en décibels : ce qu'on ajoute autour de `frequency`. À 0, rien ne ressort.
     pub fn new(kind: FilterKind, frequency: f32, resonance: f32, sample_rate: f32) -> Self {
-        // Les limites évitent un filtre bloqué sur 0, ou instable tout près de la moitié de la fréquence d'échantillonnage.
-        let frequency = frequency.clamp(10.0, sample_rate * 0.45);
         let quality = FRAC_1_SQRT_2 * 10.0f32.powf(resonance / 20.0);
+        let mut filter = Self { kind, sample_rate, damping: 1.0 / quality, a1: 0.0, a2: 0.0, a3: 0.0, memory: [0.0; 2] };
+        filter.set_frequency(frequency);
+        filter
+    }
 
-        let gain = (PI * frequency / sample_rate).tan();
-        let damping = 1.0 / quality;
-        let a1 = 1.0 / (1.0 + gain * (gain + damping));
-        let a2 = gain * a1;
-        Self { kind, damping, a1, a2, a3: gain * a2, memory: [0.0; 2] }
+    /// Change la limite sans saut dans le son.
+    pub fn set_frequency(&mut self, frequency: f32) {
+        // Les limites évitent un filtre bloqué sur 0, ou instable tout près de la moitié de la fréquence d'échantillonnage.
+        let frequency = frequency.clamp(10.0, self.sample_rate * 0.45);
+        let gain = (PI * frequency / self.sample_rate).tan();
+        self.a1 = 1.0 / (1.0 + gain * (gain + self.damping));
+        self.a2 = gain * self.a1;
+        self.a3 = gain * self.a2;
     }
 
     pub fn process(&mut self, input: f32) -> f32 {

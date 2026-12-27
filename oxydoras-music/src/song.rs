@@ -80,7 +80,8 @@ impl Song {
         let mut output = Vec::new();
         let length = to_sample(whole_song.end);
 
-        while output.len() < length || !mixer.is_silent() {
+        // Une minute : la plus longue extinction d'une note. Un écho presque sans fin s'arrête là aussi.
+        while output.len() < length || (!mixer.is_silent() && output.len() < length + 60 * sample_rate as usize) {
             let begin = output.len();
             while let Some((event, seed)) = events.next_if(|(event, _)| to_sample(event.whole.begin) < begin + BLOCK) {
                 let duration = (event.whole.duration() / self.cycles_per_second).to_f64() as f32;

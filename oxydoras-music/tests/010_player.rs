@@ -44,7 +44,7 @@ fn reloads_the_file() {
     player.set_track("drums", false);
 
     // Une faute : l'ancien morceau reste. Un fichier effacé aussi.
-    fs::write(&file.0, r#"drums: s("bd*4").room(1)"#).unwrap();
+    fs::write(&file.0, r#"drums: s("bd*4").vowel("a")"#).unwrap();
     sleep(Duration::from_millis(500));
     assert_eq!(track_names(&player), ["drums"]);
     fs::remove_file(&file.0).unwrap();

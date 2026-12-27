@@ -2,7 +2,7 @@
 
 [Sommaire](README.md) · Précédent : [Ensuite](15-ensuite.md)
 
-Écrite le 27 décembre 2026. Stéphane a choisi le nom du crate et le [sous-ensemble du langage](#les-choix) ; les autres choix sont des conseils, à discuter avant leur étape. Les étapes M1 à M4 sont écrites.
+Écrite le 27 décembre 2026. Stéphane a choisi le nom du crate et le [sous-ensemble du langage](#les-choix) ; les autres choix sont des conseils, à discuter avant leur étape. Les étapes M1 à M4 sont écrites, et les effets aussi.
 
 ## But
 
@@ -128,9 +128,10 @@ Une branche, des tests et, dès que possible, quelque chose à écouter à chaqu
 | **M2. Le son** (fait) | Oscillateurs, enveloppe, filtre, batterie, mélange des pistes | L'exemple `3001_first_song` : un premier fichier WAV à écouter | M |
 | **M3. Le fichier** (fait) | Analyse du code, étiquettes, constantes, erreurs avec ligne et colonne | L'exemple `3002_song_file` : un `.strudel` devient un WAV | M |
 | **M4. En direct** (fait) | Carte son, séquenceur, pistes, paramètres, rechargement | L'exemple `3003_live` : on édite le fichier, et la musique change | L |
+| **Les effets** (fait) | Ondes larges, filtre qui bouge, écho, réverbération, saturation, pompage | L'exemple `3004_modern_song` : un son électro d'aujourd'hui, et non de vieille console | M |
 | **M5. Dans le jeu** | Le casse-briques pilote son morceau | Le filtre s'ouvre quand il reste peu de briques | S |
 
-Après : écho et réverbération, nos propres fichiers WAV, gammes et accords, un panneau imgui avec un curseur par paramètre et une case par piste.
+M5 attend que Stéphane en soit là dans le casse-briques. Après : nos propres fichiers WAV, gammes et accords, un panneau imgui avec un curseur par paramètre et une case par piste.
 
 Claude écrit chaque étape, après l'avoir expliquée. M1 est vérifiée contre le vrai Strudel : 83 motifs donnent les mêmes événements, aux mêmes instants. Le hasard (`?` et `|`) suit les mêmes règles, mais pas les mêmes tirages.
 
@@ -147,7 +148,15 @@ Claude écrit chaque étape, après l'avoir expliquée. M1 est vérifiée contre
 | `note` | `c4`, `eb2`, `c#4`, ou un numéro MIDI |
 | `gain`, `pan` | Le volume, et la place entre les deux oreilles |
 | `attack`, `decay`, `sustain`, `release` | L'enveloppe |
+| `s("supersaw")` | Plusieurs dents de scie presque à la même hauteur : un son large et épais. `unison` en donne le nombre, `detune` l'écart et `spread` la place entre les oreilles |
 | `lpf`, `lpq`, `hpf` | Les filtres |
+| `ftype` | La pente du filtre passe-bas : `12db`, ou `24db`, plus raide. `ladder` donne `24db` |
+| `lpenv`, `lpa`, `lpd`, `lps`, `lpr` | Le mouvement du filtre à chaque note : sa hauteur en octaves, puis son enveloppe |
+| `distort` | La saturation : `.distort("2:.8")` donne sa force, puis le volume |
+| `delay`, `delaytime`, `delayfeedback` | L'écho. `.delay(".5:.25:.6")` règle les trois : le volume, le temps en secondes, et ce qui reste d'un écho au suivant |
+| `room`, `roomsize` | La réverbération, et sa durée |
+| `orbit` | Le groupe de pistes qui partagent un écho et une réverbération, de 1 à 12 |
+| `duck`, `duckdepth`, `duckattack` | Le pompage : la note fait baisser d'autres orbites, `.duck("2:3")`, puis les laisse revenir |
 | `adsr` | Les quatre réglages de l'enveloppe à la fois : `.adsr(".01:.1:.5:.2")` |
 
 **Ce qui transforme un motif** :
@@ -164,7 +173,9 @@ Claude écrit chaque étape, après l'avoir expliquée. M1 est vérifiée contre
 | `sine`, `cosine`, `saw`, `isaw`, `tri`, `square`, `rand` | Des courbes, pour faire varier un réglage : `.lpf(sine.range(200, 2000).slow(4))` |
 | `slider` | Un paramètre, s'il est rangé dans une constante |
 
-Le reste, comme `room`, `delay` ou `bank`, donne une erreur avec sa place.
+Le reste, comme `vowel`, `phaser` ou `bank`, donne une erreur avec sa place.
+
+**Pourquoi des orbites ?** Un écho et une réverbération par note coûteraient trop cher. Les notes d'une orbite sont donc additionnées d'abord, et l'effet n'est calculé qu'une fois, comme un post-process sur une passe entière. Deux pistes qui veulent un écho différent ont besoin de deux orbites.
 
 Les valeurs par défaut de l'enveloppe et les niveaux sont les nôtres : un morceau aura les mêmes notes que sur le site, mais pas tout à fait le même son.
 

@@ -1,9 +1,13 @@
 //! L'addition de toutes les notes.
 
+use crate::synth::orbit::{BLOCK, Orbit};
 use crate::synth::{Frame, Voice};
 
 /// Le nombre de pistes qu'un [`Mixer`] sait couper séparément.
 pub const MAX_TRACKS: usize = 64;
+
+/// Le nombre d'orbites. Chacune réserve environ un mégaoctet pour son écho.
+pub const MAX_ORBITS: usize = 12;
 
 /// Le temps de couper ou de rendre une piste, en secondes. Un arrêt net s'entendrait comme un clic.
 const FADE: f32 = 0.01;
@@ -32,6 +36,8 @@ struct Slot {
     track: usize,
     /// Descend quand la voix est arrêtée avant sa fin.
     level: Level,
+    /// Son départ a réglé les effets de son orbite.
+    started: bool,
 }
 
 impl Slot {
@@ -40,13 +46,16 @@ impl Slot {
     }
 }
 
-/// Additionne les voix en cours. Le nombre de voix est fixé à la création, donc rien n'est alloué ensuite.
+/// Additionne les voix en cours, orbite par orbite. Tout est réservé à la création, donc rien n'est alloué ensuite.
 pub struct Mixer {
     slots: Vec<Slot>,
     max_voices: usize,
+    orbits: Vec<Orbit>,
     tracks: [Level; MAX_TRACKS],
+    master: Level,
     /// Ce dont un volume change à chaque échantillon.
     step: f32,
+    sample_rate: f32,
 }
 
 impl Mixer {
@@ -54,8 +63,11 @@ impl Mixer {
         Self {
             slots: Vec::with_capacity(max_voices),
             max_voices,
+            orbits: (0..MAX_ORBITS).map(|_| Orbit::new(sample_rate)).collect(),
             tracks: [Level::FULL; MAX_TRACKS],
+            master: Level::FULL,
             step: 1.0 / (FADE * sample_rate as f32),
+            sample_rate: sample_rate as f32,
         }
     }
 
@@ -68,14 +80,19 @@ impl Mixer {
         // Sans cette limite, `push` allouerait une plus grande mémoire.
         let has_room = self.slots.len() < self.max_voices;
         if has_room {
-            self.slots.push(Slot { delay, voice, track, level: Level::FULL });
+            self.slots.push(Slot { delay, voice, track, level: Level::FULL, started: false });
         }
         has_room
     }
 
-    /// Coupe une piste, ou la rend. Ses voix continuent en silence : au retour, elles sont toujours à leur place.
+    /// Coupe une piste, ou la rend. Ses voix continuent en silence : au retour, elles sont toujours à leur place. Son écho, lui, finit de sonner.
     pub fn set_audible(&mut self, track: usize, audible: bool) {
         self.tracks[track].target = if audible { 1.0 } else { 0.0 };
+    }
+
+    /// Éteint tout, échos compris, avant de fermer la sortie son.
+    pub fn fade_out(&mut self) {
+        self.master.target = 0.0;
     }
 
     /// Les pistes prennent tout de suite le volume demandé. À n'appeler que dans le silence, comme avant la première note.
@@ -92,35 +109,71 @@ impl Mixer {
         }
     }
 
+    /// Plus aucune note, ni aucun écho.
     pub fn is_silent(&self) -> bool {
-        self.slots.is_empty()
+        self.slots.is_empty() && self.orbits.iter().all(Orbit::is_silent)
     }
 
     /// Remplit `output` avec la suite du son.
     pub fn fill(&mut self, output: &mut [Frame]) {
         output.fill(Frame::default());
 
+        let mut rest = output;
+        while !rest.is_empty() {
+            // Un bloc s'arrête juste avant la prochaine note : elle peut alors changer les réglages de son orbite à l'échantillon près.
+            let next_start = self.slots.iter().map(|slot| slot.delay).filter(|delay| *delay > 0).min().unwrap_or(BLOCK);
+            let (block, others) = rest.split_at_mut(rest.len().min(BLOCK).min(next_start));
+            self.fill_block(block);
+            rest = others;
+        }
+    }
+
+    /// Ici, une voix joue pendant tout le bloc, ou pas du tout.
+    fn fill_block(&mut self, output: &mut [Frame]) {
         for slot in &mut self.slots {
-            let begin = slot.delay.min(output.len());
-            slot.delay -= begin;
-            for (index, frame) in output.iter_mut().enumerate().skip(begin) {
-                if slot.voice.is_finished() {
-                    break;
+            if slot.delay > 0 {
+                slot.delay -= output.len();
+            } else {
+                if !slot.started {
+                    slot.started = true;
+                    // Une piste coupée ne se fait pas entendre par son effet sur les autres.
+                    if self.tracks[slot.track].target > 0.0 {
+                        start_effects(&mut self.orbits, &slot.voice, self.sample_rate);
+                    }
                 }
-                let next = slot.voice.next_frame();
-                let level = self.tracks[slot.track].after(index, self.step) * slot.level.after(index, self.step);
-                frame.left += next.left * level;
-                frame.right += next.right * level;
+
+                let effects = *slot.voice.effects();
+                let orbit = &mut self.orbits[effects.orbit - 1];
+                for index in 0..output.len() {
+                    if slot.voice.is_finished() {
+                        break;
+                    }
+                    let level = self.tracks[slot.track].after(index, self.step) * slot.level.after(index, self.step);
+                    orbit.add(index, slot.voice.next_frame() * level, &effects);
+                }
             }
             slot.level.current = slot.level.after(output.len(), self.step);
         }
         self.slots.retain(|slot| !slot.is_finished());
 
-        for level in &mut self.tracks {
+        for orbit in &mut self.orbits {
+            orbit.drain(output);
+        }
+        for (index, frame) in output.iter_mut().enumerate() {
+            let level = self.master.after(index, self.step);
+            *frame = Frame { left: soften(frame.left), right: soften(frame.right) } * level;
+        }
+        for level in self.tracks.iter_mut().chain([&mut self.master]) {
             level.current = level.after(output.len(), self.step);
         }
-        for frame in output {
-            *frame = Frame { left: soften(frame.left), right: soften(frame.right) };
+    }
+}
+
+fn start_effects(orbits: &mut [Orbit], voice: &Voice, sample_rate: f32) {
+    orbits[voice.effects().orbit - 1].configure(voice.effects());
+    for (index, orbit) in orbits.iter_mut().enumerate() {
+        if voice.duck().orbits >> index & 1 == 1 {
+            orbit.duck(voice.duck(), sample_rate);
         }
     }
 }
