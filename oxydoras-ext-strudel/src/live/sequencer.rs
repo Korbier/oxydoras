@@ -18,8 +18,8 @@ const LOOKAHEAD: u32 = 10;
 /// Les notes et les ordres en attente. Les 100 ms d'avance en contiennent rarement plus de quelques dizaines.
 const QUEUE_LENGTH: usize = 2048;
 
-/// Avance dans le morceau, et envoie ses notes à un [`Engine`]. [`Player`](crate::live::Player) s'en occupe ; seul, il sert aux tests, ou à une
-/// autre sortie que la carte son.
+/// Avance dans le morceau, et envoie ses notes à un [`Engine`]. `oxydoras_core::audio` s'en occupe pour un jeu ; seul, il
+/// sert aux tests, ou à une autre sortie que la carte son.
 pub struct Sequencer {
     song: Song,
     controls: Controls,

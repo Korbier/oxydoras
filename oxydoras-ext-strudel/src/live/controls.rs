@@ -16,7 +16,6 @@ pub struct Controls {
 struct Shared {
     /// Une case par piste, lue par le thread audio : couper une piste ne passe donc pas par la file des notes, et agit tout de suite.
     audible: [AtomicBool; MAX_TRACKS],
-    finishing: AtomicBool,
     /// Pris par le jeu et le séquenceur, jamais par le thread audio, et jamais longtemps.
     names: Mutex<Names>,
 }
@@ -48,13 +47,7 @@ pub struct TrackState {
 
 impl Controls {
     pub(super) fn new() -> Self {
-        Self {
-            shared: Arc::new(Shared {
-                audible: [const { AtomicBool::new(true) }; MAX_TRACKS],
-                finishing: AtomicBool::new(false),
-                names: Mutex::default(),
-            }),
-        }
+        Self { shared: Arc::new(Shared { audible: [const { AtomicBool::new(true) }; MAX_TRACKS], names: Mutex::default() }) }
     }
 
     /// Coupe une piste avec `false`, ou la rend avec `true`. Un nom inconnu est signalé une fois dans les messages, sans autre effet.
@@ -83,15 +76,6 @@ impl Controls {
     /// Pour les afficher. À redemander après une relecture du fichier, qui en crée de nouveaux.
     pub fn params(&self) -> Vec<Param> {
         self.names().params.clone()
-    }
-
-    /// Demande au thread audio de tout éteindre, avant de fermer la sortie son.
-    pub(super) fn finish(&self) {
-        self.shared.finishing.store(true, Ordering::Relaxed);
-    }
-
-    pub(super) fn is_finishing(&self) -> bool {
-        self.shared.finishing.load(Ordering::Relaxed)
     }
 
     /// Le verrou n'est jamais tenu pendant un calcul qui pourrait paniquer, et les noms restent bons dans tous les cas.

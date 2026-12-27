@@ -30,6 +30,7 @@ Chaque test est aussi un exemple : il montre comment se servir d'une partie du m
 | `023_stats.rs` | Mesurer où passe le temps d'une image : chaque étape sur le CPU, et chaque passe sur le GPU |
 | `024_scene_inspector.rs` | Montrer l'arbre des entités dans l'inspecteur, et les modifier pendant que le jeu tourne |
 | `025_pass_switches.rs` | Couper des passes du render graph pendant que le jeu tourne |
+| `026_audio.rs` | Jouer un morceau, le faire évoluer, le relire quand il change, et passer à un autre |
 
 Les numéros vont du plus simple au plus évolué. Un nouveau fichier prend le numéro suivant.
 

@@ -52,7 +52,6 @@ pub struct Mixer {
     max_voices: usize,
     orbits: Vec<Orbit>,
     tracks: [Level; MAX_TRACKS],
-    master: Level,
     /// Ce dont un volume change à chaque échantillon.
     step: f32,
     sample_rate: f32,
@@ -65,7 +64,6 @@ impl Mixer {
             max_voices,
             orbits: (0..MAX_ORBITS).map(|_| Orbit::new(sample_rate)).collect(),
             tracks: [Level::FULL; MAX_TRACKS],
-            master: Level::FULL,
             step: 1.0 / (FADE * sample_rate as f32),
             sample_rate: sample_rate as f32,
         }
@@ -88,11 +86,6 @@ impl Mixer {
     /// Coupe une piste, ou la rend. Ses voix continuent en silence : au retour, elles sont toujours à leur place. Son écho, lui, finit de sonner.
     pub fn set_audible(&mut self, track: usize, audible: bool) {
         self.tracks[track].target = if audible { 1.0 } else { 0.0 };
-    }
-
-    /// Éteint tout, échos compris, avant de fermer la sortie son.
-    pub fn fade_out(&mut self) {
-        self.master.target = 0.0;
     }
 
     /// Les pistes prennent tout de suite le volume demandé. À n'appeler que dans le silence, comme avant la première note.
@@ -159,11 +152,10 @@ impl Mixer {
         for orbit in &mut self.orbits {
             orbit.drain(output);
         }
-        for (index, frame) in output.iter_mut().enumerate() {
-            let level = self.master.after(index, self.step);
-            *frame = Frame { left: soften(frame.left), right: soften(frame.right) } * level;
+        for frame in &mut *output {
+            *frame = Frame { left: soften(frame.left), right: soften(frame.right) };
         }
-        for level in self.tracks.iter_mut().chain([&mut self.master]) {
+        for level in &mut self.tracks {
             level.current = level.after(output.len(), self.step);
         }
     }

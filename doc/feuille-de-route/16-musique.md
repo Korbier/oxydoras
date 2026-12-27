@@ -86,20 +86,21 @@ La carte son appelle notre code toutes les quelques millisecondes, dans son prop
 - **Un paramètre** est lu au départ de chaque note, comme dans Strudel. Il s'entend donc avec un retard d'environ 100 ms : bien pour une ambiance, trop pour un bruitage.
 - **Un fichier rechargé avec une erreur** ne coupe pas la musique : l'ancien morceau continue, et le message donne la ligne et la colonne.
 - **Un fichier rechargé sans erreur** prend la suite au même endroit du cycle. Une piste ou un paramètre garde ce que le jeu en a fait, sauf si sa valeur dans le fichier vient de changer.
-- **Sans carte son**, le jeu tourne sans musique, et un message le signale. `Player` réessaie chaque seconde : brancher un casque suffit. Il en va de même quand Windows change de sortie.
+- **Sans carte son**, le jeu tourne sans musique, et un message le signale. `core::audio` réessaie chaque seconde : brancher un casque suffit. Il en va de même quand Windows change de sortie.
 
 ## Côté jeu
 
 ```rust
-let player = Player::open("music/breakout.strudel")?;
+let audio = Audio::new();
+let music = audio.play_music("music/breakout.strudel")?;
 
-player.set_track("lead", true);     // la mélodie entre
-player.set_param("tension", 0.8);   // le filtre s'ouvre
+music.set_track("lead", true);      // la mélodie entre
+music.set_param("tension", 0.8);    // le filtre s'ouvre
 ```
 
-Un nom inconnu ne fait pas planter le jeu : il est signalé une fois, avec les noms qui existent. Détruire `player` éteint la musique en douceur.
+Un nom inconnu ne fait pas planter le jeu : il est signalé une fois, avec les noms qui existent. Détruire `music` éteint le morceau en douceur.
 
-Le code est dans [`live`](../../oxydoras-ext-strudel/src/live/mod.rs), un fichier par thread : `controls.rs` pour le jeu, `sequencer.rs`, puis `engine.rs` pour l'audio. `device.rs` est le seul à parler à Windows.
+Le calcul est dans [`live`](../../oxydoras-ext-strudel/src/live/mod.rs), un fichier par thread : `controls.rs` pour le jeu, `sequencer.rs`, puis `engine.rs` pour l'audio. La carte son, le mélange et la relecture des fichiers sont dans le moteur : voir la page [Audio](../oxydoras-core/12-audio.md).
 
 `oxydoras-ext-strudel` ne dépend ni de Vulkan ni de `oxydoras-core` : il sert aussi hors du moteur, et ses tests n'ont pas besoin de GPU.
 
@@ -127,8 +128,8 @@ Une branche, des tests et, dès que possible, quelque chose à écouter à chaqu
 | **M1. Les motifs** (fait) | Fractions, `Pattern`, mini-notation | L'exemple `3000_patterns` : un rythme affiché dans la console | M |
 | **M2. Le son** (fait) | Oscillateurs, enveloppe, filtre, batterie, mélange des pistes | L'exemple `3001_first_song` : un premier fichier WAV à écouter | M |
 | **M3. Le fichier** (fait) | Analyse du code, étiquettes, constantes, erreurs avec ligne et colonne | L'exemple `3002_song_file` : un `.strudel` devient un WAV | M |
-| **M4. En direct** (fait) | Carte son, séquenceur, pistes, paramètres, rechargement | L'exemple `3003_live` : on édite le fichier, et la musique change | L |
-| **Les effets** (fait) | Ondes larges, filtre qui bouge, écho, réverbération, saturation, pompage | L'exemple `3004_modern_song` : un son électro d'aujourd'hui, et non de vieille console | M |
+| **M4. En direct** (fait) | Carte son, séquenceur, pistes, paramètres, rechargement | L'exemple `1016_music` : on édite le fichier, et la musique change | L |
+| **Les effets** (fait) | Ondes larges, filtre qui bouge, écho, réverbération, saturation, pompage | L'exemple `3003_modern_song` : un son électro d'aujourd'hui, et non de vieille console | M |
 | **M5. Dans le jeu** | Le casse-briques pilote son morceau | Le filtre s'ouvre quand il reste peu de briques | S |
 
 M5 attend que Stéphane en soit là dans le casse-briques. Après : nos propres fichiers WAV, gammes et accords, un panneau imgui avec un curseur par paramètre et une case par piste.

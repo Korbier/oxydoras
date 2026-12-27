@@ -3,7 +3,7 @@
 //! Le langage est celui de [Strudel](https://strudel.cc), dont ce crate lit une partie. Il est écrit d'après sa documentation, jamais d'après
 //! son code, qui est sous AGPL. Le plan complet est dans `doc/feuille-de-route/16-musique.md`.
 //!
-//! Pour un jeu, [`Player`] suffit : il lit un fichier et le joue. Le reste, du plus simple au plus évolué :
+//! Ce crate ne fait que calculer du son. Pour un jeu, `oxydoras_core::audio` l'envoie à la carte son. Du plus simple au plus évolué :
 //!
 //! - [`fraction`] : le temps, sans erreur d'arrondi ;
 //! - [`pattern`] : le motif, une fonction du temps qui rend des événements ;
@@ -12,7 +12,7 @@
 //! - [`synth`] : le calcul du son, des oscillateurs au mélange final ;
 //! - [`param`] : les paramètres que le jeu change pendant la lecture ;
 //! - [`song`] : le morceau, fait de plusieurs pistes et lu dans un fichier ;
-//! - [`live`] : la lecture en direct, et ses trois threads ;
+//! - [`live`] : le calcul au fur et à mesure, pendant que le jeu change le morceau ;
 //! - [`error`] : les fautes d'un morceau, et leur place ;
 //! - [`wav`] : l'écriture du résultat dans un fichier.
 //!
@@ -42,7 +42,6 @@ pub mod wav;
 
 pub use error::{LoadError, Place, SyntaxError};
 pub use fraction::Fraction;
-pub use live::Player;
 pub use mini::Atom;
 pub use note::{Control, Duck, Effects, Instrument, Note, Sweep, Unison};
 pub use param::Param;

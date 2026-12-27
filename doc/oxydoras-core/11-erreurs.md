@@ -1,6 +1,6 @@
 # 11. Erreurs et dépannage
 
-[Sommaire](README.md) · Précédent : [Outils de débogage](10-debogage.md)
+[Sommaire](README.md) · Précédent : [Outils de débogage](10-debogage.md) · Suivant : [Audio](12-audio.md)
 
 ## Trois types
 
@@ -39,6 +39,8 @@ fn reload(scene: &mut Scene, assets: &Assets) {
 | `MeshInvalid` | Aucun triangle, un nombre d'indices qui n'est pas un multiple de 3, ou un indice trop grand | Corriger le `Mesh` |
 | `TextureInvalid` | Plus de 4096 pixels de côté, ou un nombre de pixels qui ne va pas avec la taille | Corriger la `Texture` |
 | `RenderGraphInvalid` | Un graphe qui ne peut pas marcher | Voir [Les refus](08-render-graph.md#les-refus) |
+| `MusicFileError` | Morceau illisible, ou fichier absent | La cause précise |
+| `MusicInvalid` | Une faute dans le morceau | La cause donne la ligne et la colonne |
 | `SceneFileError`, `SceneInvalidToml` | Fichier de scène illisible, ou TOML incorrect | La cause précise |
 | `SceneInvalidContent` | Nom en double, parent inconnu, boucle de parents ou valeur impossible | La cause nomme l'entité |
 | `SceneUnknownEntity` | `SpawnedScene::entity` avec un nom absent du fichier | Vérifier le nom |

@@ -10,6 +10,8 @@ flowchart TD
     game --> ecs["bevy_ecs<br/>entités et systèmes"]
     core["oxydoras-core<br/>le moteur"] --> ecs
     core --> vulkan["oxydoras-ext-vulkan<br/>accès à Vulkan"]
+    core --> strudel["oxydoras-ext-strudel<br/>calcul de la musique"]
+    core --> cpal["cpal<br/>carte son"]
     core --> winit["winit<br/>fenêtre et événements"]
     core --> imgui["dear-imgui-rs<br/>panneaux de débogage"]
     game -. "pour son Renderer" .-> vulkan
@@ -54,6 +56,7 @@ Chaque domaine a son module à la racine de `core`. Un nouveau fichier va dans l
 | `rendering::graph` | L'enchaînement des passes | [08](08-render-graph.md) |
 | `rendering::passes` | Les passes fournies : effets et interface | [09](09-effets.md), [10](10-debogage.md) |
 | `rendering::debug` | Les fenêtres de débogage prêtes à l'emploi | [10](10-debogage.md) |
+| **`audio`** | La carte son, le mélange et la musique | [12](12-audio.md) |
 | **`error`** | `CoreError` et `ErrorReport` | [11](11-erreurs.md) |
 
 ## Les répertoires
@@ -70,6 +73,7 @@ oxydoras-core/
 │   │   ├── frame_clock.rs
 │   │   ├── game_state/       GameState, GameStateManager, GameStateCommands
 │   │   └── stats/            StatService, Stats
+│   ├── audio/                Audio, Music
 │   ├── input/                Input, InputView
 │   ├── scene/                Scene, Transform, Camera, SceneFile, SceneView
 │   └── rendering/            Renderer

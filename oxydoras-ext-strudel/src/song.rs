@@ -56,7 +56,7 @@ impl Song {
         self.params.iter().find(|param| param.name() == name)
     }
 
-    /// Calcule tout le son des premiers cycles, et laisse les dernières notes s'éteindre. Pour un fichier ou un test : en direct, [`Player`](crate::Player)
+    /// Calcule tout le son des premiers cycles, et laisse les dernières notes s'éteindre. Pour un fichier ou un test : en direct, [`live`](crate::live)
     /// calcule au fur et à mesure.
     ///
     /// # Panics
