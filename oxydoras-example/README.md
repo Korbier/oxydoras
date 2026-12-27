@@ -22,6 +22,7 @@ De petits programmes complets, pour apprendre à se servir du moteur. Chacun mon
 | `2001_triangle_toolkit` | toolkit | Un triangle avec `Context`, `SwapChain` et `Pipeline` : deux frames en vol, `acquire`, `submit`, `present`, changement de taille et fenêtre réduite |
 | `3000_patterns` | music | Des rythmes écrits en mini-notation, affichés dans la console : ce qui se joue, et quand. Donne ton propre motif avec ` -- "bd(3,8), hh*8"`. |
 | `3001_first_song` | music | Un premier morceau à six pistes, dont tous les sons sont calculés, écrit dans un fichier WAV à écouter |
+| `3002_song_file` | music | Un morceau lu dans un fichier Strudel, `song.strudel`. Avec ` -- tension=1 +lead -hats`, on change un paramètre, et on ajoute ou coupe des pistes |
 
 Le chiffre des milliers donne le module : 1 pour `oxydoras-core`, 2 pour `oxydoras-vulkan`, 3 pour `oxydoras-music`. Dans un module, les numéros vont du plus simple au plus évolué.
 

@@ -20,8 +20,8 @@
 mod node;
 mod parser;
 
-use std::error::Error;
 use std::fmt::{Display, Formatter};
+use crate::error::SyntaxError;
 use crate::fraction::Fraction;
 use crate::pattern::Pattern;
 
@@ -52,25 +52,24 @@ impl Display for Atom {
     }
 }
 
-/// Une faute dans la mini-notation, et sa place.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct MiniError {
-    pub reason: String,
-    /// À partir de 1, comme dans un éditeur.
-    pub line: usize,
-    /// À partir de 1, en caractères.
-    pub column: usize,
-}
-
-impl Display for MiniError {
-    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        write!(f, "ligne {}, colonne {} : {}", self.line, self.column, self.reason)
-    }
-}
-
-impl Error for MiniError {}
-
 /// Lit un texte en mini-notation. Un texte vide est un silence.
-pub fn parse(text: &str) -> Result<Pattern<Atom>, MiniError> {
+pub fn parse(text: &str) -> Result<Pattern<Atom>, SyntaxError> {
     Ok(parser::parse(text)?.into_pattern())
+}
+
+/// Ce qu'on sait d'un motif avant de le jouer.
+pub(crate) struct Parsed {
+    pub pattern: Pattern<Atom>,
+    /// Toutes les valeurs du texte, pour vérifier que chacune a un sens.
+    pub atoms: Vec<Atom>,
+    /// Le nombre de notes d'un cycle, à peu près.
+    pub density: f64,
+}
+
+pub(crate) fn parse_with_details(text: &str) -> Result<Parsed, SyntaxError> {
+    let node = parser::parse(text)?;
+    let mut atoms = Vec::new();
+    node.for_each_atom(&mut |atom| atoms.push(atom.clone()));
+    let density = node.cost().density.max(1.0);
+    Ok(Parsed { pattern: node.into_pattern(), atoms, density })
 }

@@ -1,0 +1,115 @@
+cps 0.55
+pad 0 1 note=60 s=triangle attack=0.2 decay=0.1 sustain=0.8 release=0.5 gain=0.5
+pad 0 1 note=63 s=triangle attack=0.2 decay=0.1 sustain=0.8 release=0.5 gain=0.5
+pad 0 1 note=67 s=triangle attack=0.2 decay=0.1 sustain=0.8 release=0.5 gain=0.5
+pad 1 2 note=58 s=triangle attack=0.2 decay=0.1 sustain=0.8 release=0.5 gain=0.8
+pad 1 2 note=62 s=triangle attack=0.2 decay=0.1 sustain=0.8 release=0.5 gain=0.8
+pad 1 2 note=65 s=triangle attack=0.2 decay=0.1 sustain=0.8 release=0.5 gain=0.8
+pad 2 3 note=60 s=triangle attack=0.2 decay=0.1 sustain=0.8 release=0.5 gain=0.5000000000000001
+pad 2 3 note=63 s=triangle attack=0.2 decay=0.1 sustain=0.8 release=0.5 gain=0.5000000000000001
+pad 2 3 note=67 s=triangle attack=0.2 decay=0.1 sustain=0.8 release=0.5 gain=0.5000000000000001
+pad 3 4 note=58 s=triangle attack=0.2 decay=0.1 sustain=0.8 release=0.5 gain=0.2
+pad 3 4 note=62 s=triangle attack=0.2 decay=0.1 sustain=0.8 release=0.5 gain=0.2
+pad 3 4 note=65 s=triangle attack=0.2 decay=0.1 sustain=0.8 release=0.5 gain=0.2
+pad 4 5 note=60 s=triangle attack=0.2 decay=0.1 sustain=0.8 release=0.5 gain=0.5
+pad 4 5 note=63 s=triangle attack=0.2 decay=0.1 sustain=0.8 release=0.5 gain=0.5
+pad 4 5 note=67 s=triangle attack=0.2 decay=0.1 sustain=0.8 release=0.5 gain=0.5
+pad 5 6 note=58 s=triangle attack=0.2 decay=0.1 sustain=0.8 release=0.5 gain=0.8
+pad 5 6 note=62 s=triangle attack=0.2 decay=0.1 sustain=0.8 release=0.5 gain=0.8
+pad 5 6 note=65 s=triangle attack=0.2 decay=0.1 sustain=0.8 release=0.5 gain=0.8
+arp 0 1/8 note=72 s=square cutoff=300 hcutoff=0 pan=1
+arp 1 9/8 note=72 s=square cutoff=1650 hcutoff=0 pan=1
+arp 1/2 5/8 note=72 s=square cutoff=975 hcutoff=200 pan=0
+arp 1/4 3/8 note=79 s=square cutoff=637.5 hcutoff=100 pan=0.5000000000000001
+arp 1/8 1/4 note=75 s=square cutoff=468.75 hcutoff=50 pan=0.8535533905932737
+arp 11/2 45/8 note=72 s=square cutoff=2325 hcutoff=200 pan=0
+arp 11/4 23/8 note=79 s=square cutoff=1312.5 hcutoff=100 pan=0.4999999999999996
+arp 11/8 3/2 note=82 s=square cutoff=2156.25 hcutoff=150 pan=0.14644660940672605
+arp 13/4 27/8 note=79 s=square cutoff=1987.5 hcutoff=100 pan=0.5000000000000004
+arp 13/8 7/4 note=75 s=square cutoff=2493.75 hcutoff=150 pan=0.14644660940672577
+arp 15/4 31/8 note=79 s=square cutoff=2662.5 hcutoff=100 pan=0.4999999999999995
+arp 15/8 2 note=82 s=square cutoff=2831.25 hcutoff=50 pan=0.853553390593274
+arp 17/4 35/8 note=79 s=square cutoff=637.5 hcutoff=100 pan=0.5000000000000006
+arp 17/8 9/4 note=75 s=square cutoff=468.75 hcutoff=50 pan=0.8535533905932743
+arp 19/4 39/8 note=79 s=square cutoff=1312.5 hcutoff=100 pan=0.4999999999999994
+arp 19/8 5/2 note=82 s=square cutoff=806.25 hcutoff=150 pan=0.14644660940672616
+arp 2 17/8 note=72 s=square cutoff=300 hcutoff=0 pan=1
+arp 21/4 43/8 note=79 s=square cutoff=1987.5 hcutoff=100 pan=0.5000000000000024
+arp 21/8 11/4 note=75 s=square cutoff=1143.75 hcutoff=150 pan=0.14644660940672566
+arp 23/4 47/8 note=79 s=square cutoff=2662.5 hcutoff=100 pan=0.4999999999999993
+arp 23/8 3 note=82 s=square cutoff=1481.25 hcutoff=50 pan=0.8535533905932738
+arp 25/8 13/4 note=75 s=square cutoff=1818.75 hcutoff=50 pan=0.8535533905932744
+arp 27/8 7/2 note=82 s=square cutoff=2156.25 hcutoff=150 pan=0.1464466094067262
+arp 29/8 15/4 note=75 s=square cutoff=2493.75 hcutoff=150 pan=0.1464466094067256
+arp 3 25/8 note=72 s=square cutoff=1650 hcutoff=0 pan=1
+arp 3/2 13/8 note=72 s=square cutoff=2325 hcutoff=200 pan=0
+arp 3/4 7/8 note=79 s=square cutoff=1312.5 hcutoff=100 pan=0.4999999999999999
+arp 3/8 1/2 note=82 s=square cutoff=806.25 hcutoff=150 pan=0.14644660940672627
+arp 31/8 4 note=82 s=square cutoff=2831.25 hcutoff=50 pan=0.8535533905932737
+arp 33/8 17/4 note=75 s=square cutoff=468.75 hcutoff=50 pan=0.8535533905932744
+arp 35/8 9/2 note=82 s=square cutoff=806.25 hcutoff=150 pan=0.14644660940672632
+arp 37/8 19/4 note=75 s=square cutoff=1143.75 hcutoff=150 pan=0.1464466094067255
+arp 39/8 5 note=82 s=square cutoff=1481.25 hcutoff=50 pan=0.8535533905932724
+arp 4 33/8 note=72 s=square cutoff=300 hcutoff=0 pan=1
+arp 41/8 21/4 note=75 s=square cutoff=1818.75 hcutoff=50 pan=0.8535533905932746
+arp 43/8 11/2 note=82 s=square cutoff=2156.25 hcutoff=150 pan=0.14644660940672644
+arp 45/8 23/4 note=75 s=square cutoff=2493.75 hcutoff=150 pan=0.14644660940672666
+arp 47/8 6 note=82 s=square cutoff=2831.25 hcutoff=50 pan=0.8535533905932723
+arp 5 41/8 note=72 s=square cutoff=1650 hcutoff=0 pan=1
+arp 5/2 21/8 note=72 s=square cutoff=975 hcutoff=200 pan=0
+arp 5/4 11/8 note=79 s=square cutoff=1987.5 hcutoff=100 pan=0.5000000000000002
+arp 5/8 3/4 note=75 s=square cutoff=1143.75 hcutoff=150 pan=0.14644660940672616
+arp 7/2 29/8 note=72 s=square cutoff=2325 hcutoff=200 pan=0
+arp 7/4 15/8 note=79 s=square cutoff=2662.5 hcutoff=100 pan=0.4999999999999998
+arp 7/8 1 note=82 s=square cutoff=1481.25 hcutoff=50 pan=0.8535533905932737
+arp 9/2 37/8 note=72 s=square cutoff=975 hcutoff=200 pan=0
+arp 9/4 19/8 note=79 s=square cutoff=637.5 hcutoff=100 pan=0.5000000000000003
+arp 9/8 5/4 note=75 s=square cutoff=1818.75 hcutoff=50 pan=0.8535533905932742
+noise 0 1/8 s=white gain=0 pan=1
+noise 1 9/8 s=white gain=0 pan=1
+noise 1/2 5/8 s=white gain=0.3 pan=1
+noise 1/4 3/8 s=white gain=0 pan=0.5
+noise 1/8 1/4 s=white gain=0 pan=0.75
+noise 11/2 45/8 s=white gain=0.3 pan=1
+noise 11/4 23/8 s=white gain=0.3 pan=0.5
+noise 11/8 3/2 s=white gain=0 pan=0.25
+noise 13/4 27/8 s=white gain=0 pan=0.5
+noise 13/8 7/4 s=white gain=0.3 pan=0.75
+noise 15/4 31/8 s=white gain=0.3 pan=0.5
+noise 15/8 2 s=white gain=0.3 pan=0.25
+noise 17/4 35/8 s=white gain=0 pan=0.5
+noise 17/8 9/4 s=white gain=0 pan=0.75
+noise 19/4 39/8 s=white gain=0.3 pan=0.5
+noise 19/8 5/2 s=white gain=0 pan=0.25
+noise 2 17/8 s=white gain=0 pan=1
+noise 21/4 43/8 s=white gain=0 pan=0.5
+noise 21/8 11/4 s=white gain=0.3 pan=0.75
+noise 23/4 47/8 s=white gain=0.3 pan=0.5
+noise 23/8 3 s=white gain=0.3 pan=0.25
+noise 25/8 13/4 s=white gain=0 pan=0.75
+noise 27/8 7/2 s=white gain=0 pan=0.25
+noise 29/8 15/4 s=white gain=0.3 pan=0.75
+noise 3 25/8 s=white gain=0 pan=1
+noise 3/2 13/8 s=white gain=0.3 pan=1
+noise 3/4 7/8 s=white gain=0.3 pan=0.5
+noise 3/8 1/2 s=white gain=0 pan=0.25
+noise 31/8 4 s=white gain=0.3 pan=0.25
+noise 33/8 17/4 s=white gain=0 pan=0.75
+noise 35/8 9/2 s=white gain=0 pan=0.25
+noise 37/8 19/4 s=white gain=0.3 pan=0.75
+noise 39/8 5 s=white gain=0.3 pan=0.25
+noise 4 33/8 s=white gain=0 pan=1
+noise 41/8 21/4 s=white gain=0 pan=0.75
+noise 43/8 11/2 s=white gain=0 pan=0.25
+noise 45/8 23/4 s=white gain=0.3 pan=0.75
+noise 47/8 6 s=white gain=0.3 pan=0.25
+noise 5 41/8 s=white gain=0 pan=1
+noise 5/2 21/8 s=white gain=0.3 pan=1
+noise 5/4 11/8 s=white gain=0 pan=0.5
+noise 5/8 3/4 s=white gain=0.3 pan=0.75
+noise 7/2 29/8 s=white gain=0.3 pan=1
+noise 7/4 15/8 s=white gain=0.3 pan=0.5
+noise 7/8 1 s=white gain=0.3 pan=0.25
+noise 9/2 37/8 s=white gain=0.3 pan=1
+noise 9/4 19/8 s=white gain=0 pan=0.5
+noise 9/8 5/4 s=white gain=0 pan=0.75

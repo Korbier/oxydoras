@@ -150,9 +150,34 @@ impl<T: 'static> Pattern<T> {
         Self::new(move |span| self.query(span.map(|time| time * factor)).into_iter().map(|event| event.map_time(|time| time / factor)).collect())
     }
 
+    /// Comme [`fast`](Self::fast), avec une vitesse qui peut changer au fil du morceau.
+    pub fn fast_by(self, factor: Pattern<Fraction>) -> Self {
+        factor.map(move |factor| self.clone().fast(factor)).flatten()
+    }
+
+    /// Décale tout : `offset` cycles plus tard, ou plus tôt s'il est négatif.
+    pub fn late(self, offset: Fraction) -> Self {
+        Self::new(move |span| self.query(span.map(|time| time - offset)).into_iter().map(|event| event.map_time(|time| time + offset)).collect())
+    }
+
+    /// Joue chaque cycle à l'envers.
+    pub fn rev(self) -> Self {
+        Self::new(move |span| {
+            // Le miroir échange aussi le début et la fin.
+            let cycle = Span::cycle(span.begin.floor());
+            let mirror = |span: Span| Span::new(cycle.begin + cycle.end - span.end, cycle.begin + cycle.end - span.begin);
+            self.query(mirror(span)).into_iter().map(|event| Event { whole: mirror(event.whole), part: mirror(event.part), value: event.value }).collect()
+        })
+    }
+
     /// Transforme chaque valeur, sans toucher au temps.
     pub fn map<U: 'static>(self, change: impl Fn(T) -> U + Send + Sync + 'static) -> Pattern<U> {
-        Pattern::new(move |span| self.query(span).into_iter().map(|event| Event { whole: event.whole, part: event.part, value: change(event.value) }).collect())
+        self.filter_map(move |value| Some(change(value)))
+    }
+
+    /// Transforme chaque valeur, et retire les événements qui donnent `None`.
+    pub fn filter_map<U: 'static>(self, change: impl Fn(T) -> Option<U> + Send + Sync + 'static) -> Pattern<U> {
+        Pattern::new(move |span| self.query(span).into_iter().filter_map(|event| Some(Event { whole: event.whole, part: event.part, value: change(event.value)? })).collect())
     }
 
     /// Un des motifs au hasard, tiré à chaque cycle. Une autre `seed` donne d'autres tirages : voir [`random`].
@@ -192,12 +217,29 @@ impl<T: 'static> Pattern<T> {
 
     /// Joue les valeurs de ce motif au rythme d'un autre : une note par `true`.
     pub fn with_rhythm(self, rhythm: Pattern<bool>) -> Self {
-        let beats = Self::beats(rhythm);
-        beats.combine(self, |(), value| value)
+        rhythm.filter_map(|beat| beat.then_some(())).combine(self, |(), value| value)
     }
 
-    fn beats(rhythm: Pattern<bool>) -> Pattern<()> {
-        Pattern::new(move |span| rhythm.query(span).into_iter().filter(|beat| beat.value).map(|beat| Event { whole: beat.whole, part: beat.part, value: () }).collect())
+    /// Garde les notes qui partent pendant un `true`, et retire les autres.
+    pub fn mask(self, mask: Pattern<bool>) -> Self
+    where
+        T: Clone,
+    {
+        self.combine(mask, |value, keep| keep.then(|| value.clone())).filter_map(|value| value)
+    }
+
+    /// Joue ce motif sur un rythme euclidien, dont les réglages peuvent changer. Voir [`euclid`].
+    pub fn euclid(self, pulses: Pattern<Fraction>, steps: Pattern<Fraction>, rotation: Pattern<Fraction>) -> Self {
+        let rhythm = |pulses: Fraction, steps: Fraction, rotation: Fraction| {
+            let count = |number: Fraction| number.floor().clamp(0, 1024) as usize;
+            let beats = euclid(count(pulses), count(steps), rotation.floor());
+            Pattern::sequence(beats.into_iter().map(|beat| (Fraction::ONE, Pattern::pure(beat))).collect())
+        };
+        let rhythm = pulses.map(move |pulses| {
+            let rotation = rotation.clone();
+            steps.clone().map(move |steps| rotation.clone().map(move |rotation| rhythm(pulses, steps, rotation))).flatten()
+        });
+        self.with_rhythm(rhythm.flatten().flatten())
     }
 }
 
@@ -213,6 +255,13 @@ impl<T: 'static> Pattern<Pattern<T>> {
     pub fn flatten(self) -> Pattern<T> {
         Pattern::new(move |span| self.query(span).into_iter().flat_map(|outer| outer.value.query(outer.part)).collect())
     }
+}
+
+/// Un motif sans notes, qui a une valeur à chaque instant : une courbe, comme `sin(time)` dans un shader. `curve` reçoit le temps, en cycles.
+///
+/// Il sert à faire varier un réglage. Chaque note prend sa valeur au moment où elle part.
+pub fn signal(curve: impl Fn(Fraction) -> f64 + Send + Sync + 'static) -> Pattern<f64> {
+    Pattern::new(move |span| vec![Event { whole: span, part: span, value: curve(span.begin) }])
 }
 
 /// Un rythme euclidien : `pulses` coups répartis le plus également possible sur `steps` parts, comme 3 sur 8, très courant en électro.

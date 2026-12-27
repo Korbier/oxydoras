@@ -1,7 +1,13 @@
 //! Un morceau : des pistes jouées ensemble, au même tempo.
 
+use std::fs;
+use std::path::Path;
+use std::str::FromStr;
+use crate::error::{LoadError, SyntaxError};
 use crate::fraction::Fraction;
+use crate::language;
 use crate::note::Note;
+use crate::param::Param;
 use crate::pattern::{Event, Pattern, Span};
 use crate::synth::{Frame, Mixer, Voice};
 
@@ -10,17 +16,21 @@ use crate::synth::{Frame, Mixer, Voice};
 pub struct Track {
     pub name: String,
     pub notes: Pattern<Note>,
+    /// Une piste coupée reste dans le morceau, prête à revenir. Dans le fichier, son nom commence par `_`.
+    pub muted: bool,
 }
 
 impl Track {
     pub fn new(name: impl Into<String>, notes: Pattern<Note>) -> Self {
-        Self { name: name.into(), notes }
+        Self { name: name.into(), notes, muted: false }
     }
 }
 
 #[derive(Debug, Clone)]
 pub struct Song {
     pub tracks: Vec<Track>,
+    /// Ce que le jeu peut changer pendant la lecture.
+    pub params: Vec<Param>,
     /// Le tempo. Un cycle contient souvent quatre temps : 1/2 donne alors 120 temps par minute.
     pub cycles_per_second: Fraction,
 }
@@ -28,7 +38,22 @@ pub struct Song {
 impl Song {
     /// Un cycle dure deux secondes par défaut, comme dans Strudel.
     pub fn new(tracks: Vec<Track>) -> Self {
-        Self { tracks, cycles_per_second: Fraction::new(1, 2) }
+        Self { tracks, params: Vec::new(), cycles_per_second: Fraction::new(1, 2) }
+    }
+
+    /// Lit un morceau écrit en Strudel.
+    pub fn load(path: impl AsRef<Path>) -> Result<Self, LoadError> {
+        let path = path.as_ref();
+        let text = fs::read_to_string(path).map_err(|cause| LoadError::File { path: path.into(), cause })?;
+        text.parse().map_err(|cause| LoadError::Syntax { path: path.into(), cause })
+    }
+
+    pub fn track_mut(&mut self, name: &str) -> Option<&mut Track> {
+        self.tracks.iter_mut().find(|track| track.name == name)
+    }
+
+    pub fn param(&self, name: &str) -> Option<&Param> {
+        self.params.iter().find(|param| param.name() == name)
     }
 
     /// Calcule tout le son des premiers cycles, et laisse les dernières notes s'éteindre. Pour un fichier ou un test : le jeu, lui, calculera au
@@ -47,7 +72,7 @@ impl Song {
         let to_sample = |time: Fraction| (time / self.cycles_per_second * Fraction::from(i64::from(sample_rate))).floor().max(0) as usize;
 
         let whole_song = Span::new(Fraction::ZERO, i64::from(cycles).into());
-        let mut events: Vec<Event<Note>> = self.tracks.iter().flat_map(|track| track.notes.query(whole_song)).filter(Event::has_onset).collect();
+        let mut events: Vec<Event<Note>> = self.tracks.iter().filter(|track| !track.muted).flat_map(|track| track.notes.query(whole_song)).filter(Event::has_onset).collect();
         events.sort_by_key(|event| event.whole.begin);
 
         let mut events = events.into_iter().zip(1u32..).peekable();
@@ -65,5 +90,14 @@ impl Song {
             mixer.fill(&mut output[begin..]);
         }
         output
+    }
+}
+
+/// Lit le texte d'un morceau, sans passer par un fichier.
+impl FromStr for Song {
+    type Err = SyntaxError;
+
+    fn from_str(text: &str) -> Result<Self, SyntaxError> {
+        language::run(text)
     }
 }

@@ -2,7 +2,7 @@
 
 [Sommaire](README.md) · Précédent : [Ensuite](15-ensuite.md)
 
-Écrite le 27 décembre 2026. Stéphane a choisi le nom du crate et le [sous-ensemble du langage](#les-choix) ; les autres choix sont des conseils, à discuter avant leur étape. Les étapes M1 et M2 sont écrites.
+Écrite le 27 décembre 2026. Stéphane a choisi le nom du crate et le [sous-ensemble du langage](#les-choix) ; les autres choix sont des conseils, à discuter avant leur étape. Les étapes M1, M2 et M3 sont écrites.
 
 ## But
 
@@ -122,7 +122,7 @@ Une branche, des tests et, dès que possible, quelque chose à écouter à chaqu
 | --- | --- | --- | --- |
 | **M1. Les motifs** (fait) | Fractions, `Pattern`, mini-notation | L'exemple `3000_patterns` : un rythme affiché dans la console | M |
 | **M2. Le son** (fait) | Oscillateurs, enveloppe, filtre, batterie, mélange des pistes | L'exemple `3001_first_song` : un premier fichier WAV à écouter | M |
-| **M3. Le fichier** | Analyse du code, étiquettes, constantes, erreurs avec ligne et colonne | Un `.strudel` devient un WAV | M |
+| **M3. Le fichier** (fait) | Analyse du code, étiquettes, constantes, erreurs avec ligne et colonne | L'exemple `3002_song_file` : un `.strudel` devient un WAV | M |
 | **M4. En direct** | Carte son, séquenceur, pistes, paramètres, rechargement | Un exemple où l'on édite le fichier, et la musique change | L |
 | **M5. Dans le jeu** | Le casse-briques pilote son morceau | Le filtre s'ouvre quand il reste peu de briques | S |
 
@@ -130,7 +130,11 @@ Après : écho et réverbération, nos propres fichiers WAV, gammes et accords, 
 
 Claude écrit chaque étape, après l'avoir expliquée. M1 est vérifiée contre le vrai Strudel : 83 motifs donnent les mêmes événements, aux mêmes instants. Le hasard (`?` et `|`) suit les mêmes règles, mais pas les mêmes tirages.
 
-## Ce que M2 sait jouer
+## Ce que le module comprend
+
+**Le langage** : les pistes (`bass:`, `_bass:`, `$:`), les constantes (`const`, `let`), les nombres et leurs calculs, les commentaires, `setcpm` et `setcps`. Pas de fonction à écrire soi-même (`x => ...`), donc pas de `every` ni de `sometimes`.
+
+**Les sons et leurs réglages** :
 
 | Fonction de Strudel | Ici |
 | --- | --- |
@@ -140,6 +144,23 @@ Claude écrit chaque étape, après l'avoir expliquée. M1 est vérifiée contre
 | `gain`, `pan` | Le volume, et la place entre les deux oreilles |
 | `attack`, `decay`, `sustain`, `release` | L'enveloppe |
 | `lpf`, `lpq`, `hpf` | Les filtres |
+| `adsr` | Les quatre réglages de l'enveloppe à la fois : `.adsr(".01:.1:.5:.2")` |
+
+**Ce qui transforme un motif** :
+
+| Fonction de Strudel | Effet |
+| --- | --- |
+| `fast`, `slow` | Plus vite, plus lentement |
+| `early`, `late` | Plus tôt, plus tard |
+| `rev` | À l'envers |
+| `struct`, `mask`, `euclid`, `euclidRot` | Donne un rythme, ou retire des notes |
+| `degrade`, `degradeBy` | Retire des notes au hasard |
+| `stack`, `cat`, `seq` | Ensemble, un par cycle, ou à la suite dans un cycle |
+| `add`, `sub`, `mul`, `div`, `range` | Calcule avec les nombres d'un motif |
+| `sine`, `cosine`, `saw`, `isaw`, `tri`, `square`, `rand` | Des courbes, pour faire varier un réglage : `.lpf(sine.range(200, 2000).slow(4))` |
+| `slider` | Un paramètre, s'il est rangé dans une constante |
+
+Le reste, comme `room`, `delay` ou `bank`, donne une erreur avec sa place.
 
 Les valeurs par défaut de l'enveloppe et les niveaux sont les nôtres : un morceau aura les mêmes notes que sur le site, mais pas tout à fait le même son.
 

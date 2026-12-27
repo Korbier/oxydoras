@@ -11,6 +11,8 @@ Chaque test est aussi un exemple : il montre comment se servir d'une partie du c
 | `004_notes.rs` | Transformer des motifs en notes, et leur ajouter des réglages comme le volume ou le filtre |
 | `005_synth.rs` | Calculer un son échantillon par échantillon : ondes, enveloppe, filtres, batterie et mélange |
 | `006_song.rs` | Réunir des pistes dans un morceau, et l'écrire dans un fichier WAV |
+| `007_song_file.rs` | Lire un morceau écrit en Strudel, couper ses pistes, changer ses paramètres, et comprendre une faute |
+| `008_strudel_songs.rs` | Vérifier que des morceaux entiers, dans [`strudel/songs`](strudel/songs), donnent les mêmes notes et les mêmes réglages que le vrai Strudel |
 
 Les numéros vont du plus simple au plus évolué. Un nouveau fichier prend le numéro suivant.
 
@@ -18,4 +20,4 @@ Les numéros vont du plus simple au plus évolué. Un nouveau fichier prend le n
 cargo test -p oxydoras-music
 ```
 
-Ils n'ont besoin ni de GPU, ni de carte son, ni de Strudel : ses réponses sont enregistrées dans `strudel/expected.txt`. Pour comparer un motif de plus, ajoute-le à `patterns.txt`, puis suis le mode d'emploi au début de [`strudel/generate.mjs`](strudel/generate.mjs).
+Ils n'ont besoin ni de GPU, ni de carte son, ni de Strudel : ses réponses sont enregistrées à côté des motifs et des morceaux. Pour comparer un motif de plus, ajoute-le à `patterns.txt`, puis suis le mode d'emploi au début de [`strudel/generate.mjs`](strudel/generate.mjs). Pour un morceau, c'est [`strudel/generate-songs.mjs`](strudel/generate-songs.mjs).

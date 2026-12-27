@@ -1,0 +1,13 @@
+// Les calculs, sur des nombres et sur des motifs, et ce qui réunit plusieurs motifs.
+const root = 36 + 2 * (6 - 4) / 4
+const steps = "0 3 7 10"
+const melody = note(steps.add(root)).s('sawtooth')
+
+$: melody
+$: note(steps.add("<12 24>").add(root).sub(1)).gain(".5 1".mul(.5))
+$: note(cat("c3", "e3 g3", 50)).pan("1 2 4".div(4));
+$: stack(s("bd*2"), note("c1").s("sine"), s("~ cp"))
+$: seq(s("bd"), s("sd sd")).gain(.7)
+$: "c4 e4".note().lpf("<400 800>").lpq(5).release(.2).attack(.05)
+same: s("bd")
+same: s("sd")

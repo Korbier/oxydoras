@@ -2,7 +2,7 @@
 
 use crate::fraction::Fraction;
 use crate::mini::Atom;
-use crate::pattern::{Pattern, euclid};
+use crate::pattern::Pattern;
 
 /// Un morceau de la mini-notation.
 #[derive(Debug, Clone)]
@@ -164,11 +164,7 @@ impl Builder {
             Node::Slow(node, factor) => self.build_speed(*node, *factor, |factor| Fraction::ONE / factor),
             Node::Euclid { node, pulses, steps, rotation } => {
                 let (pulses, steps, rotation) = (self.build_numbers(*pulses), self.build_numbers(*steps), self.build_numbers(*rotation));
-                let rhythm = pulses.map(move |pulses| {
-                    let rotation = rotation.clone();
-                    steps.clone().map(move |steps| rotation.clone().map(move |rotation| rhythm(pulses, steps, rotation))).flatten()
-                });
-                self.build(*node).with_rhythm(rhythm.flatten().flatten())
+                self.build(*node).euclid(pulses, steps, rotation)
             }
             Node::Degrade(node, amount) => {
                 let seed = self.seed();
@@ -188,7 +184,7 @@ impl Builder {
     /// La vitesse est elle-même un motif, puisqu'elle peut changer.
     fn build_speed(&mut self, node: Node, factor: Node, to_speed: impl Fn(Fraction) -> Fraction + Send + Sync + 'static) -> Pattern<Atom> {
         let pattern = self.build(node);
-        self.build_numbers(factor).map(move |factor| pattern.clone().fast(to_speed(factor))).flatten()
+        pattern.fast_by(self.build_numbers(factor).map(to_speed))
     }
 
     /// Un réglage. La lecture a déjà refusé tout ce qui n'est pas un nombre.
@@ -203,10 +199,4 @@ impl Builder {
         self.next_seed += 1;
         self.next_seed
     }
-}
-
-/// Un cycle de rythme euclidien. La lecture garantit des nombres entiers, positifs sauf la rotation.
-fn rhythm(pulses: Fraction, steps: Fraction, rotation: Fraction) -> Pattern<bool> {
-    let beats = euclid(pulses.floor() as usize, steps.floor() as usize, rotation.floor());
-    Pattern::sequence(beats.into_iter().map(|beat| (Fraction::ONE, Pattern::pure(beat))).collect())
 }

@@ -26,6 +26,12 @@ impl Fraction {
         Self::reduce(numerator.into(), denominator.into())
     }
 
+    /// La fraction la plus proche, au millionième près. Pour les nombres qui ne sont pas des instants, comme la valeur d'un paramètre.
+    pub fn from_f64(value: f64) -> Self {
+        const PRECISION: i64 = 1_000_000;
+        Self::new((value * PRECISION as f64).round() as i64, PRECISION)
+    }
+
     pub fn numerator(self) -> i64 {
         self.numerator
     }

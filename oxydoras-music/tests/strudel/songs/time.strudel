@@ -1,0 +1,12 @@
+// Tout ce qui change le temps.
+a: s("bd sd hh").fast(2)
+b: s("bd sd hh").slow(1.5)
+c: note("c2 e2 g2 [a2 b2]").rev()
+d: s("bd sd").early(.25)
+e: s("bd sd").late(1/8)
+f: s("hh").euclid(5, 8).gain("1 .5")
+g: s("hh").euclidRot("<3 5>", 8, 2)
+h: note("c3 e3").struct("x ~ x x")
+i: note("c3 e3 g3 b3").mask("1 0 <1 0>")
+j: s("bd sd").fast("<1 2 3>")
+k: s("hh*8").rev().slow(2).late(.125).fast(1.5)
