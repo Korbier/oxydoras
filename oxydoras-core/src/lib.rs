@@ -1,5 +1,7 @@
 //! Le moteur : tout ce qu'un jeu utilise, bâti sur `oxydoras_vulkan::toolkit`.
 //!
+//! La documentation complète, avec les effets et leur fonctionnement, est dans `doc/oxydoras-core`.
+//!
 //! Il s'écrit morceau par morceau. Pour l'instant :
 //!
 //! - [`application`] : la fenêtre et la boucle de jeu. C'est par là qu'on commence ;
@@ -31,3 +33,7 @@ pub mod scene;
 pub mod stats;
 
 pub use glam;
+
+// Les exemples de doc/oxydoras-core, compilés par `cargo test`.
+#[cfg(doctest)]
+mod documentation;

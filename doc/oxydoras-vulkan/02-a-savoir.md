@@ -87,7 +87,7 @@ Les objets ne sont ni `Send` ni `Sync` : le compilateur refuse de les donner à 
 | Sujet | Convention |
 | --- | --- |
 | Coordonnées de l'écran | `x` va de -1 à gauche à 1 à droite. `y` va de **-1 en haut à 1 en bas**, à l'inverse d'OpenGL |
-| Profondeur | De 0, tout près, à 1, au loin. Le plus proche l'emporte |
+| Profondeur | Inversée : 1 tout près, 0 au plus loin. Le plus proche l'emporte |
 | Face avant | Celle dont les sommets tournent, à l'écran, dans le sens **inverse des aiguilles d'une montre**. L'autre n'est pas dessinée par défaut |
 | Couleurs | Le swapchain est en sRGB si possible : le shader calcule en linéaire, et le GPU convertit. Les textures de couleur sont en `_SRGB`, les autres (normales, rugosité) en `_UNORM` |
 | Tailles et décalages | En octets |
@@ -112,7 +112,6 @@ Ce que toolkit ne propose pas encore, pour ne pas le chercher :
 | Disposition par niveau de mipmap ou par couche | `transition_image_layout` s'applique à toute l'image |
 | Copie d'une image vers un buffer | Les tests chargent eux-mêmes la fonction, voir `tests/common/image.rs` |
 | MSAA, stencil, images 3D | Les pipelines ont un échantillon par pixel et pas de stencil, les images sont en 2D |
-| Mesure du temps du GPU | Les fonctions sont dans le binding, voir le test `008_timestamp.rs` |
 | Surface sous Linux et macOS | `Surface::from_handle` accepte une surface créée autrement |
 | Render passes | Volontaire : le moteur utilise le [dynamic rendering](https://docs.vulkan.org/tutorial/latest/03_Drawing_a_triangle/02_Graphics_pipeline_basics/03_Dynamic_rendering.html) |
 

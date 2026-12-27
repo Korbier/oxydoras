@@ -6,8 +6,9 @@
 
 ```mermaid
 flowchart TD
-    example["oxydoras-example<br/>programmes d'exemple"] --> vulkan
-    core["oxydoras-core<br/>à venir"] -.-> vulkan
+    example["oxydoras-example<br/>programmes d'exemple"] --> core
+    example --> vulkan
+    core["oxydoras-core<br/>le moteur"] --> vulkan
     vulkan["oxydoras-vulkan<br/>accès à Vulkan"] --> vma["oxydoras-ext-vma<br/>mémoire du GPU"]
     vulkan --> loader["Vulkan installé sur le PC"]
 ```

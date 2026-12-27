@@ -58,6 +58,7 @@ Pour utiliser le crate, les pages 02 à 09 suffisent. Les pages 10 et 11 servent
 - **La référence de chaque méthode** est dans le code, sous forme de commentaires. `cargo doc -p oxydoras-vulkan --no-deps --open` l'ouvre dans le navigateur.
 - **Les [tests](../../oxydoras-vulkan/tests/README.md)** montrent chaque fonctionnalité en action, résultat vérifié à l'appui.
 - **Les [exemples](../../oxydoras-example/README.md)** sont de petits programmes complets, avec une fenêtre.
+- **La [documentation d'`oxydoras-core`](../oxydoras-core/README.md)** présente le moteur bâti sur ce crate.
 - **La [feuille de route](../feuille-de-route/README.md)** décrit ce qui viendra au-dessus de ce crate.
 
 ## Les exemples de code

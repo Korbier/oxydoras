@@ -11,7 +11,8 @@ fn tone_settings(view: &SceneView) -> Settings {
     [view.tone_mapping.light_factor().to_bits(), view.tone_mapping.curve as u32]
 }
 
-/// Les effets prêts à l'emploi. Leurs shaders sont inclus dans le programme.
+/// Les effets prêts à l'emploi. Leurs shaders sont inclus dans le programme. `doc/oxydoras-core/09-effets.md` les montre en images et explique
+/// comment ils marchent.
 ///
 /// Chacun lit `source` et écrit `target`. Pour en enchaîner deux, créer une image entre les deux :
 ///

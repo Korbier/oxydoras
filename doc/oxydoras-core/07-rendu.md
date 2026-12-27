@@ -1,0 +1,183 @@
+# 07. Rendu
+
+[Sommaire](README.md) · Précédent : [Ressources](06-ressources.md) · Suivant : [Render graph](08-render-graph.md)
+
+Cette page parle à Vulkan, par la couche `toolkit`. Si un nom t'est inconnu, cherche-le dans la [documentation d'`oxydoras-vulkan`](../oxydoras-vulkan/README.md#trouver-un-objet).
+
+## Renderer
+
+Un trait à une seule fonction, `render`, appelée à chaque frame. Le moteur a déjà demandé une image à la fenêtre et ouvert le command buffer. Après `render`, il ferme, envoie et présente.
+
+| Le moteur s'occupe de | Il te reste |
+| --- | --- |
+| La fenêtre, le swapchain et les changements de taille | Les pipelines et les shaders |
+| Les fences, les sémaphores, les frames en vol | Les descriptor sets, un par frame en vol |
+| L'image de profondeur | L'ordre des passes |
+| Attendre le GPU avant de détruire le `Renderer` | Ne pas détruire en cours de jeu ce qu'une frame précédente lit encore |
+
+Le `Renderer` se crée avec un `RenderContext`, qui donne le `device`, les formats de la fenêtre et de la profondeur, et `frames_in_flight`. Ensuite, chaque frame reçoit un `RenderFrame` :
+
+| Champ | Sert à |
+| --- | --- |
+| `view` | La [`SceneView`](05-scene.md#sceneview) à dessiner |
+| `commands` | Le command buffer, déjà ouvert |
+| `image`, `depth`, `size` | L'image de la fenêtre, la profondeur, et leur taille. Le [render graph](08-render-graph.md) s'en sert pour toi |
+| `arena` | Envoyer des données pour cette frame seulement |
+| `staging` | Copier des données qui resteront sur le GPU |
+| `stats` | Ajouter des [mesures de temps](10-debogage.md#les-mesures-de-temps) |
+| `index` | L'exemplaire à utiliser, de 0 à `frames_in_flight - 1` |
+
+## Un Renderer habituel
+
+Il possède les ressources, que toutes les passes se partagent, et un render graph. À chaque frame, il met les ressources à jour, puis exécute le graphe :
+
+```rust
+use oxydoras_core::asset::AssetUpdates;
+use oxydoras_core::error::GameError;
+use oxydoras_core::render::graph::RenderGraph;
+use oxydoras_core::render::{GpuMaterials, GpuMeshes, GpuTextures, RenderContext, RenderFrame, Renderer};
+
+/// Ce que les passes se partagent.
+struct Resources {
+    meshes: GpuMeshes,
+    textures: GpuTextures,
+    materials: GpuMaterials,
+}
+
+struct GameRenderer {
+    resources: Resources,
+    graph: RenderGraph<Resources>,
+}
+
+impl GameRenderer {
+    fn new(context: &RenderContext, updates: AssetUpdates) -> Result<Self, GameError> {
+        let resources = Resources {
+            meshes: GpuMeshes::new(context, updates.meshes)?,
+            textures: GpuTextures::new(context, updates.textures)?,
+            materials: GpuMaterials::new(context, updates.materials)?,
+        };
+        let graph = RenderGraph::new(context);
+        // ... ici, les `graph.add_pass(...)?`
+        Ok(Self { resources, graph })
+    }
+}
+
+impl Renderer for GameRenderer {
+    fn render(&mut self, frame: &RenderFrame) -> Result<(), GameError> {
+        // Avant tout dessin, et les textures avant les matériaux, qui les citent.
+        self.resources.meshes.update(frame)?;
+        self.resources.textures.update(frame)?;
+        self.resources.materials.update(frame, &self.resources.textures)?;
+        self.graph.execute(frame, &self.resources)
+    }
+}
+```
+
+La passe qui dessine la scène est écrite dans [`oxydoras-alpha`](../../oxydoras-alpha/src/scene_pass.rs), prête à copier. La suite de cette page explique de quoi elle est faite.
+
+## FrameArena
+
+Pour ce qui change à chaque frame : la caméra, la place des objets, les lampes. `push` copie les valeurs et dit où elles sont. Rien à créer, rien à libérer.
+
+```rust
+use bytemuck::NoUninit;
+use oxydoras_core::error::GameError;
+use oxydoras_core::glam::Vec3;
+use oxydoras_core::render::RenderFrame;
+use oxydoras_vulkan::toolkit::descriptor_set::DescriptorSet;
+
+/// En GLSL, un `vec3` commence à un multiple de 16 octets : `padding` remplit le vide.
+#[repr(C)]
+#[derive(Clone, Copy, NoUninit)]
+struct Lamp {
+    position: Vec3,
+    padding: f32,
+    light: Vec3,
+    padding_2: f32,
+}
+
+/// `frame_sets` contient un descriptor set par frame en vol.
+fn send(frame: &RenderFrame, frame_sets: &[DescriptorSet], lamps: &[Lamp]) -> Result<(), GameError> {
+    let clip_from_world = frame.view.cameras.main().clip_from_world(frame.aspect_ratio());
+    let frame_set = &frame_sets[frame.index];
+    frame_set.link(0, &frame.arena.push(&[clip_from_world])?)?;
+    frame_set.link(1, &frame.arena.push(lamps)?)?;
+    Ok(())
+}
+```
+
+- **Un seul `push` pour ce qui va ensemble.** Mille matrices en un appel se suivent ; en mille appels, chacune occupe au moins 256 octets.
+- `NoUninit` refuse à la compilation un type qui contiendrait des trous. C'est lui qui rappelle d'ajouter `padding`.
+
+## Staging
+
+Pour ce qui reste sur le GPU. `GpuMeshes`, `GpuTextures` et `GpuMaterials` s'en servent tout seuls. Tu n'en as besoin que pour remplir un buffer à toi : la référence de `Staging` donne un exemple.
+
+## GpuMeshes
+
+Tous les meshes sont dans deux grands buffers, un pour les sommets et un pour les indices. Les lier une seule fois suffit pour dessiner n'importe quel mesh.
+
+`draw` dessine un objet par mesh de la liste. Si le GPU le permet, **une seule commande** dessine le tout : c'est le dessin indirect. Le shader retrouve l'objet par son numéro, `gl_InstanceIndex` :
+
+```glsl
+struct Object {
+    mat4 world_from_object;
+    uint material;
+};
+
+layout(std430, set = 0, binding = 1) readonly buffer Objects {
+    Object objects[];
+};
+
+void main() {
+    Object object = objects[gl_InstanceIndex];
+    // ...
+}
+```
+
+La liste des objets envoyée au shader et celle donnée à `draw` doivent donc être **dans le même ordre**. Trie-les par mesh : ceux qui partagent le même se dessinent ensemble.
+
+## GpuTextures
+
+Toutes les textures sont dans un seul tableau, que le fragment shader lit par un numéro. C'est ce qu'on appelle le **bindless** : changer de texture ne demande aucune commande.
+
+```glsl
+#extension GL_EXT_nonuniform_qualifier : require
+
+layout(set = 1, binding = 0) uniform sampler2D textures[];
+
+// Avec `surface`, un matériau, et `uv`, la place dans la texture :
+vec4 color = texture(textures[nonuniformEXT(surface.base_color_texture)], uv);
+```
+
+`set_layout()` va au `PipelineLayout`, et `set()` se lie avant de dessiner. Le tableau a 4096 places. Un matériau sans texture lit une texture blanche : le shader n'a pas de cas à part.
+
+## GpuMaterials
+
+Tous les matériaux sont dans un seul storage buffer, avec cette disposition :
+
+```glsl
+struct Material {
+    vec3 base_color;
+    float metallic;
+    vec3 emissive;
+    float roughness;
+    uint base_color_texture;
+};
+
+layout(std430, set = 0, binding = 2) readonly buffer Materials {
+    Material materials[];
+};
+```
+
+- `index(handle)` donne le numéro à envoyer avec chaque objet.
+- `buffer()` est à lier **à chaque frame** : le buffer change quand il grandit.
+
+## Presenter
+
+C'est lui qui fait passer les images du `Renderer` à la fenêtre. `Application` s'en sert toute seule. Il ne connaît que la surface, pas la fenêtre : les tests l'utilisent pour dessiner sans écran. Voir [`005_presenter.rs`](../../oxydoras-core/tests/005_presenter.rs).
+
+## Voir aussi
+
+- Exemples [`002_triangle_core`](../../oxydoras-example/examples/002_triangle_core/renderer.rs), sans render graph, et [`007_indirect_draw`](../../oxydoras-example/examples/007_indirect_draw/main.rs), pour mesurer le dessin indirect.
+- Tests [`009_frame_arena.rs`](../../oxydoras-core/tests/009_frame_arena.rs), [`010_depth.rs`](../../oxydoras-core/tests/010_depth.rs), [`016_indirect_draw.rs`](../../oxydoras-core/tests/016_indirect_draw.rs), [`018_staging.rs`](../../oxydoras-core/tests/018_staging.rs).

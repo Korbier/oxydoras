@@ -21,7 +21,7 @@ De petits programmes complets, pour apprendre à se servir du moteur. Chacun ouv
 | `014_scene_inspector` | core | Le mech de `005`, avec la fenêtre du moteur qui montre l'arbre des entités et permet de les modifier pendant que le jeu tourne |
 | `015_pass_switches` | core | Le village de `010`, avec une case à cocher par passe du render graph, pour voir ce que chaque effet apporte et ce qu'il coûte |
 
-Les numéros vont du plus simple au plus évolué. Pour écrire ton propre programme, pars du dernier. La [documentation d'`oxydoras-vulkan`](../doc/oxydoras-vulkan/README.md) explique chaque objet.
+Les numéros vont du plus simple au plus évolué. Pour écrire ton propre programme, pars du dernier. La [documentation d'`oxydoras-vulkan`](../doc/oxydoras-vulkan/README.md) explique chaque objet, et celle d'[`oxydoras-core`](../doc/oxydoras-core/README.md) le moteur et ses effets.
 
 ## Lancer un exemple
 
