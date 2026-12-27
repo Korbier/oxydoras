@@ -11,14 +11,11 @@ use oxydoras_vulkan::errors::vk_error::VkError;
 use oxydoras_vulkan::toolkit::context::Context;
 use oxydoras_vulkan::toolkit::swap_chain::{SwapChain, SwapChainDescription};
 
-const FRAMES_IN_FLIGHT: usize = 2;
-
 fn create_swap_chain(context: &Context, width: u32, height: u32) -> Result<SwapChain, VkError> {
     let description = SwapChainDescription {
         width,
         height,
         vsync: true,
-        frame_count: FRAMES_IN_FLIGHT as u32,
         old_swap_chain: None,
     };
     SwapChain::new(context.device(), context.surface(), &description)
@@ -32,9 +29,9 @@ fn create_swap_chain(context: &Context, width: u32, height: u32) -> Result<SwapC
 | Format | sRGB si possible. `swap_chain.format()` le donne : crée les pipelines avec lui |
 | Présentation | Avec `vsync`, `FIFO`. Sans, `MAILBOX`, sinon `IMMEDIATE`, sinon `FIFO` |
 | Taille | Celle de la fenêtre. Utilise `extent2d()`, qui peut différer de la taille demandée |
-| Nombre d'images | Au moins trois de plus que les frames en vol, si la surface le permet |
+| Nombre d'images | Une de plus que le minimum de la surface. Davantage ajouterait du retard entre le clavier et l'écran |
 
-**Deux nombres à ne pas confondre.** Les *frames en vol* sont celles que le CPU prépare en avance, en général deux. Les *images du swapchain* sont plus nombreuses, et leur ordre n'est pas garanti. Ce que tu crées une fois par frame se compte avec le premier.
+**Deux nombres à ne pas confondre.** Les *frames en vol* sont celles que le CPU prépare en avance, en général deux. Les *images du swapchain* dépendent de la fenêtre, et leur ordre n'est pas garanti. Ce que tu crées une fois par frame se compte avec le premier.
 
 ## Une frame
 

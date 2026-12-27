@@ -71,15 +71,15 @@ impl SwapChainSelector {
         .unwrap_or(VkCompositeAlphaFlagsKHR::VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR)
     }
 
-    pub fn select_image_count(swap_chain_support_details: &SwapChainSupportDetails, requested_frame_count: u32) -> u32 {
-        // Request frames_in_flight + 3 images: the WSI/DWM layer on Windows holds
-        // several images internally (display queue + compositor), so +1 is not enough.
-        // Empirically, +3 ensures the pre-acquire always finds a free image immediately.
-        let desired = (requested_frame_count + 3).max(swap_chain_support_details.capabilities.min_image_count + 3);
-        if swap_chain_support_details.capabilities.max_image_count > 0 && desired > swap_chain_support_details.capabilities.max_image_count {
-            swap_chain_support_details.capabilities.max_image_count
-        } else {
-            desired
-        }
+    /// Une de plus que le minimum de la surface : de quoi dessiner pendant que l'écran garde les siennes.
+    ///
+    /// Pas davantage. En `FIFO`, les images prêtes attendent leur tour dans une file. Quand le GPU va plus vite que l'écran, elle se remplit, et
+    /// chaque image de plus ajoute un rafraîchissement de retard entre le clavier et l'écran.
+    pub fn select_image_count(swap_chain_support_details: &SwapChainSupportDetails) -> u32 {
+        let capabilities = &swap_chain_support_details.capabilities;
+        let desired = capabilities.min_image_count + 1;
+
+        // 0 : pas de limite.
+        if capabilities.max_image_count > 0 { desired.min(capabilities.max_image_count) } else { desired }
     }
 }
