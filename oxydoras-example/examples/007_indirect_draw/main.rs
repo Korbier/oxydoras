@@ -33,6 +33,7 @@ use oxydoras_core::mesh::{Mesh, Shape};
 use oxydoras_core::render::{RenderContext, Renderer};
 use oxydoras_core::scene::{Appearance, Camera, Cameras, FreeCameraController, Scene, SceneView, Transform};
 use oxydoras_core::stats::Stats;
+use oxydoras_example::{FREE_CAMERA, QUIT, print_controls};
 use tracing::{info, warn};
 
 use crate::renderer::ObjectsRenderer;
@@ -124,6 +125,8 @@ impl GameState for Ring {
 
 fn main() -> Result<(), ErrorReport> {
     tracing_subscriber::fmt().init();
+    print_controls(&[FREE_CAMERA, QUIT]);
+    println!("Au lancement, ajouter ` -- direct` à la fin de la ligne pour comparer avec une commande de dessin par rocher.\n");
 
     let enable_indirect_draw = env::args().nth(1).as_deref() != Some("direct");
     let config = EngineConfig {

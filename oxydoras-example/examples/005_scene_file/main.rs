@@ -24,6 +24,7 @@ use oxydoras_core::game_state::{FrameContext, GameState, GameStateCommands};
 use oxydoras_core::glam::Quat;
 use oxydoras_core::input::KeyCode;
 use oxydoras_core::scene::{Cameras, FreeCameraController, Scene, SceneFile, SceneView, SimulationStep, SpawnedScene, Transform};
+use oxydoras_example::{FREE_CAMERA, QUIT, print_controls};
 
 use crate::renderer::ObjectsRenderer;
 
@@ -115,6 +116,7 @@ impl GameState for Level {
 
 fn main() -> Result<(), ErrorReport> {
     tracing_subscriber::fmt().init();
+    print_controls(&[&[("R", "relire mech.toml, après l'avoir modifié et enregistré")], FREE_CAMERA, QUIT]);
 
     let config = EngineConfig {
         window: WindowConfig { title: "Oxydoras : scène dans un fichier".to_string(), width: 1280, height: 720, ..Default::default() },

@@ -31,6 +31,8 @@ Il faut Windows, car le binding ne sait pas encore créer de surface ailleurs, e
 cargo run -p oxydoras-example --example 015_pass_switches
 ```
 
+Au démarrage, chaque exemple affiche ses commandes dans la console : les touches, la souris et les options de lancement.
+
 Les exemples activent les validation layers, fournies par le [SDK Vulkan](https://vulkan.lunarg.com/). Sans le SDK, ajoute `--release` : tous s'en passent alors, sauf `000_triangle_binding`.
 
 ## Ajouter un exemple
@@ -39,7 +41,8 @@ Règle du projet : une nouvelle fonctionnalité du moteur, un nouvel exemple. Le
 
 1. Crée un dossier avec le numéro suivant, comme `examples/002_my_topic/main.rs` : cargo le trouve tout seul. Les exemples existants gardent leur numéro.
 2. Mets ses shaders dans le même dossier, `.spv` compris, pour qu'il se lise sans chercher ailleurs. Seule exception : si le `Renderer` d'un autre exemple convient sans rien changer, comme dans `005_scene_file`.
-3. Ajoute une ligne au tableau ci-dessus.
+3. Au début de `main`, affiche ses commandes avec `print_controls`, de [`src/lib.rs`](src/lib.rs).
+4. Ajoute une ligne au tableau ci-dessus.
 
 Après une modification des shaders, régénère les `.spv` (SDK Vulkan, ou paquet `glslang-tools`) :
 

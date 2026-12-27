@@ -37,6 +37,7 @@ use oxydoras_core::error::{ErrorReport, GameError};
 use oxydoras_core::game_state::{FrameContext, GameState, GameStateCommands};
 use oxydoras_core::input::KeyCode;
 use oxydoras_core::scene::{Cameras, FreeCameraController, Scene, SceneView, ToneMapping};
+use oxydoras_example::{FREE_CAMERA, QUIT, print_controls};
 
 use crate::panels::{GalleryCommand, GuiFocus};
 use crate::renderer::GuiRenderer;
@@ -94,6 +95,7 @@ impl GameState for Gallery {
 
 fn main() -> Result<(), ErrorReport> {
     tracing_subscriber::fmt().init();
+    print_controls(&[&[("F1", "montrer ou cacher l'interface"), ("Panneau « Rendu »", "choisir la courbe et l'exposition, ouvrir la démo de Dear ImGui")], FREE_CAMERA, QUIT]);
 
     let config = EngineConfig {
         window: WindowConfig { title: "Oxydoras : interface de débogage".to_string(), width: 1280, height: 720, ..Default::default() },

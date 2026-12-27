@@ -13,6 +13,7 @@ use oxydoras_core::config::{EngineConfig, WindowConfig};
 use oxydoras_core::error::{ErrorReport, GameError};
 use oxydoras_core::game_state::{FrameContext, GameState, GameStateCommands};
 use oxydoras_core::input::KeyCode;
+use oxydoras_example::{QUIT, print_controls};
 
 use crate::renderer::TriangleRenderer;
 
@@ -30,6 +31,7 @@ impl GameState for Triangle {
 fn main() -> Result<(), ErrorReport> {
     // Le moteur et les validation layers parlent avec `tracing` : ceci affiche leurs messages dans la console.
     tracing_subscriber::fmt().init();
+    print_controls(&[QUIT]);
 
     // Un jeu lirait plutôt ces réglages dans un fichier, avec `EngineConfig::load_or_create`.
     let config = EngineConfig {

@@ -5,7 +5,8 @@ edition = "2024"
 description = "Les exemples du moteur : un par fonctionnalité, du plus simple au plus évolué"
 publish = false
 
-[dependencies]
+# Seuls les exemples s'en servent, pas `src/lib.rs`.
+[dev-dependencies]
 bevy_ecs.workspace = true
 bytemuck = { version = "1", features = ["derive"] }
 oxydoras-core = { path = "../oxydoras-core" }
@@ -17,7 +18,7 @@ tracing = { version = "0.1", default-features = false, features = ["std"] }
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "tracing-log"] }
 
 # Ouvre les fenêtres.
-[target.'cfg(windows)'.dependencies]
+[target.'cfg(windows)'.dev-dependencies]
 winit = "0.30"
 
 # Comme dans `oxydoras-vulkan` : les objets Vulkan ne sortent pas du thread de rendu, même dans un `Arc`.

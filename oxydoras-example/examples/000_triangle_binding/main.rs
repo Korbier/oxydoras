@@ -14,6 +14,7 @@ mod window;
 
 #[cfg(windows)]
 fn main() {
+    oxydoras_example::print_controls(&[&[("Bord de la fenêtre", "changer sa taille"), ("Croix de la fenêtre", "quitter")]]);
     window::open();
 }
 

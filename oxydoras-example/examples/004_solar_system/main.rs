@@ -30,6 +30,7 @@ use oxydoras_core::glam::{Quat, Vec3};
 use oxydoras_core::input::KeyCode;
 use oxydoras_core::mesh::Shape;
 use oxydoras_core::scene::{Appearance, Camera, Cameras, FreeCameraController, Hidden, Scene, SceneView, SimulationStep, Transform};
+use oxydoras_example::{FREE_CAMERA, QUIT, print_controls};
 
 use crate::renderer::ObjectsRenderer;
 
@@ -129,6 +130,7 @@ impl GameState for SolarSystem {
 
 fn main() -> Result<(), ErrorReport> {
     tracing_subscriber::fmt().init();
+    print_controls(&[&[("H", "cacher ou montrer la planète et sa lune")], FREE_CAMERA, QUIT]);
 
     let config = EngineConfig {
         window: WindowConfig { title: "Oxydoras : système solaire".to_string(), width: 1280, height: 720, ..Default::default() },

@@ -26,6 +26,7 @@ use oxydoras_core::glam::Vec3;
 use oxydoras_core::input::KeyCode;
 use oxydoras_core::mesh::{Mesh, Shape};
 use oxydoras_core::scene::{Appearance, Camera, Cameras, FreeCameraController, Scene, SceneView, Transform};
+use oxydoras_example::{FREE_CAMERA, QUIT, print_controls};
 
 use crate::renderer::ObjectsRenderer;
 
@@ -108,6 +109,7 @@ impl GameState for Hills {
 
 fn main() -> Result<(), ErrorReport> {
     tracing_subscriber::fmt().init();
+    print_controls(&[&[("Espace", "changer de terrain")], FREE_CAMERA, QUIT]);
 
     let config = EngineConfig {
         window: WindowConfig { title: "Oxydoras : meshes".to_string(), width: 1280, height: 720, ..Default::default() },
