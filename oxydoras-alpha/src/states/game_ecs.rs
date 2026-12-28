@@ -2,7 +2,7 @@ use bevy_ecs::prelude::*;
 use oxydoras_core::glam::Vec3;
 use oxydoras_core::scene::{PreviousTransform, SimulationStep, Transform};
 
-pub const FIELD_WIDTH: f32 = 30.0;
+pub const FIELD_WIDTH: f32 = 28.0;
 pub const FIELD_HEIGHT: f32 = 16.0;
 pub const FIELD_DEPTH: f32 = 1.0;
 
@@ -23,7 +23,7 @@ pub const BALL_MAX_ANGLE: f32 = 60.0_f32.to_radians();
 pub const BALL_LOST_Y: f32 = -FIELD_HEIGHT / 2.0 - BALL_RADIUS;
 
 pub const BRICK_COUNT_X: u32 = 30;
-pub const BRICK_COUNT_Y: u32 = 7;
+pub const BRICK_COUNT_Y: u32 = 3;
 pub const BRICK_WIDTH: f32 = FIELD_WIDTH / BRICK_COUNT_X as f32;
 pub const BRICK_HEIGHT: f32 = 1.0;
 pub const BRICK_GAP: f32 = 0.05;

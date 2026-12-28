@@ -1,9 +1,7 @@
-use std::sync::mpsc::Sender;
+use std::{rc::Rc, sync::mpsc::Sender};
 
 use oxydoras_core::{
-    application::game_state::{FrameContext, GameState, GameStateCommands},
-    error::GameError,
-    input::KeyCode,
+    application::game_state::{FrameContext, GameState, GameStateCommands}, audio::Audio, error::GameError, input::KeyCode,
 };
 
 use crate::states::game::Hud;
@@ -11,6 +9,7 @@ use crate::states::game::Hud;
 pub struct Pause {
     pub sender: Sender<Hud>,
     pub hud: Hud,
+    pub audio: Rc<Audio>
 }
 
 impl GameState for Pause {
@@ -23,7 +22,13 @@ impl GameState for Pause {
     }
 
     fn on_enter(&mut self) -> Result<(), GameError> {
+        self.audio.set_volume(0.3);
         let _ = self.sender.send(self.hud);
+        Ok(())
+    }
+
+    fn on_exit(&mut self) -> Result<(), GameError> {
+        self.audio.set_volume(1.0);
         Ok(())
     }
 }

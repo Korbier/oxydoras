@@ -1,8 +1,11 @@
+use std::path::Path;
+use std::rc::Rc;
 use std::sync::mpsc::Sender;
 use std::time::Duration;
 
 use bevy_ecs::prelude::IntoScheduleConfigs;
 use bevy_ecs::query::With;
+use oxydoras_core::audio::{Audio, Music};
 use oxydoras_core::rendering::asset::Assets;
 use oxydoras_core::error::GameError;
 use oxydoras_core::application::game_state::{FrameContext, GameState, GameStateCommands};
@@ -20,6 +23,9 @@ use crate::states::pause::Pause;
 
 /// La distance de la caméra au plan du jeu. À 15 m, on voit environ 17 m de haut et, dans une fenêtre en 16/9, 30 m de large.
 const CAMERA_DISTANCE: f32 = 15.0;
+
+pub const SONG: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/res/music/song.strudel");
+
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Status {
@@ -45,10 +51,12 @@ pub struct Game {
     cameras: Cameras,
     assets: Assets,
     hud: Sender<Hud>,
+    audio: Rc<Audio>,
+    music: Option<Music>
 }
 
 impl Game {
-    pub fn new(assets: Assets, hud: Sender<Hud>) -> Self {
+    pub fn new(assets: Assets, hud: Sender<Hud>, audio: Rc<Audio>) -> Self {
         let mut scene = Scene::new();
         insert_resources(&mut scene);
         insert_systems(&mut scene);
@@ -59,7 +67,7 @@ impl Game {
 
         // Sans rotation, une caméra regarde vers -Z : droit sur le plan du jeu.
         let cameras = Cameras::new(Camera::new(Vec3::Z * CAMERA_DISTANCE));
-        Self { scene, cameras, hud, assets }
+        Self { scene, cameras, hud, assets, audio, music: None }
     }
 }
 
@@ -112,6 +120,12 @@ impl Game {
 }
 
 impl GameState for Game {
+
+    fn on_enter(&mut self) -> Result<(), GameError> {
+        self.music = Some(self.audio.play_music(SONG)?);
+        Ok(())
+    }
+
     /// Une fois par image : retenir ce que le joueur demande.
     fn input(&mut self, frame: &FrameContext, commands: &mut GameStateCommands) -> Result<(), GameError> {
         if frame.input.is_key_pressed(KeyCode::Escape) {
@@ -119,7 +133,11 @@ impl GameState for Game {
         }
 
         if frame.input.is_key_pressed(KeyCode::KeyP) {
-            commands.push(Box::new(Pause { hud: self.hud_values(Status::Paused), sender: self.hud.clone() }));
+            commands.push(Box::new(Pause { 
+                hud: self.hud_values(Status::Paused), 
+                sender: self.hud.clone(),
+                audio: self.audio.clone()
+            }));
         }
 
         let right = frame.input.is_key_down(KeyCode::ArrowRight) as i8;
@@ -150,11 +168,22 @@ impl GameState for Game {
 
         _ = self.hud.send(self.hud_values(status));
 
+        if let Some(music) = &self.music {
+            let progress = 1.0 - remaining_bricks as f32 / (BRICK_COUNT_X * BRICK_COUNT_Y) as f32;
+            music.set_param("energy", progress);          // le son s'ouvre peu à peu
+            music.set_track("pluck", progress > 0.25);    // la mélodie entre au quart du mur
+        }
+        
         if status == Status::Lost || status == Status::Won {
-            commands.push(Box::new(GameOver { assets: self.assets.clone(), hud: self.hud.clone() }));
+            commands.push(Box::new(GameOver { 
+                assets: self.assets.clone(), 
+                hud: self.hud.clone(),
+                audio: self.audio.clone() 
+            }));
         }
 
         Ok(())
+
     }
 
     /// Une fois par image : montrer la scène au rendu.

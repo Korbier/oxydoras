@@ -1,0 +1,39 @@
+// Un morceau électro qui utilise tous les effets. À lire à côté de l'exemple 3002, qui n'en a aucun.
+//
+// Une orbite est un groupe de pistes qui partagent leur écho et leur réverbération :
+//   1 : la batterie, 2 : la basse, 3 : les nappes, 4 : la mélodie.
+
+setcpm(122/4)
+
+const energy = slider(0.5, 0, 1) // plus il y en a, plus les filtres s'ouvrent
+
+// `duck` : à chaque coup, les orbites 2, 3 et 4 s'effacent, puis reviennent. C'est le « pompage ».
+kick: s("bd*4").distort(1.5).duck("2:3:4").duckattack(.28).duckdepth(.85)
+
+hats: s("[~ hh]*4, hh*16").gain("<1 .65>*16").pan(sine.range(.3, .7).fast(2)).room(.08)
+
+clap: s("~ cp ~ cp").gain(1).room(".35:1.5")
+
+// Le filtre s'ouvre et se referme à chaque note (`lpenv`), et la saturation épaissit le tout.
+bass: note("<c2 c2 ab1 bb1>*16").mask("[0 1 1 1]*4")
+  .s("supersaw").unison(3).detune(.12).spread(.3)
+  .lpf(energy.range(150, 800)).lpenv(3).lpd(.12).lps(.15).lpq(6).ftype("24db")
+  .decay(.2).sustain(.6).release(.05)
+  .distort("2:.8").orbit(2)
+
+// Le même grave, tout simple, une octave dessous : il se sent plus qu'il ne s'entend.
+sub: note("<c1 c1 ab0 bb0>").s("sine").gain(.55).attack(.02).orbit(2)
+
+// Sept ondes par note, très larges, dans une grande pièce.
+pads: note("<[c3,eb4,g4,bb4] [c3,eb4,g4,d5] [ab2,c4,eb4,g4] [bb2,d4,f4,a4]>")
+  .s("supersaw").unison(7).detune(.3).spread(.9)
+  .lpf(energy.range(800, 9000)).hpf(180)
+  .attack(.15).release(.6).gain(.55)
+  .room(".5:4").orbit(3)
+
+// Chaque note revient en écho, trois doubles croches plus tard.
+pluck: note("<[c5 ~ g4 bb4 ~ eb5 ~ d5] [~ c5 ~ g5 ~ f5 eb5 ~]>")
+  .s("supersaw").detune(.15)
+  .lpf(energy.range(700, 4000)).lpenv(2.5).lpd(.1).lpq(4)
+  .decay(.15).sustain(0).release(.1).gain(1.2)
+  .delay(".45:.3689:.55").room(".3:3").orbit(4)

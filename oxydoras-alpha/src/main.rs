@@ -11,7 +11,10 @@
 mod states;
 mod rendering;
 
+use std::rc::Rc;
+
 use oxydoras_core::application::Application;
+use oxydoras_core::audio::Audio;
 use oxydoras_core::rendering::asset::Assets;
 use oxydoras_core::application::config::{EngineConfig, RendererConfig, WindowConfig};
 use oxydoras_core::error::ErrorReport;
@@ -31,7 +34,9 @@ fn main() -> Result<(), ErrorReport> {
     let (assets, updates) = Assets::new();
     let (hud_sender, hud_receiver) = std::sync::mpsc::channel();
 
-    Application::new(config, Box::new(Game::new(assets, hud_sender)), |context| Ok(Box::new(GameRenderer::new(context, updates, hud_receiver)?))).run()?;
+    let audio = Rc::new(Audio::new());
+    
+    Application::new(config, Box::new(Game::new(assets, hud_sender, audio)), |context| Ok(Box::new(GameRenderer::new(context, updates, hud_receiver)?))).run()?;
 
     Ok(())
 }
