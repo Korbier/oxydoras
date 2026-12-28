@@ -1,6 +1,6 @@
 use std::f32::consts::{PI, TAU};
 
-use glam::{Vec2, Vec3};
+use glam::{Vec2, Vec3, Vec4};
 use serde::Deserialize;
 use crate::rendering::mesh::{Mesh, Vertex};
 
@@ -31,7 +31,7 @@ impl Shape {
 impl Mesh {
     /// Un triangle d'un mètre de large et de haut, tourné vers +Z. Ses sommets, dans l'ordre : en haut, à gauche, à droite.
     pub fn triangle() -> Self {
-        let vertex = |x, y| Vertex { position: Vec3::new(x, y, 0.0), normal: Vec3::Z, uv: Vec2::new(x + 0.5, 0.5 - y) };
+        let vertex = |x, y| Vertex { position: Vec3::new(x, y, 0.0), normal: Vec3::Z, uv: Vec2::new(x + 0.5, 0.5 - y), ..Default::default() };
         Self { vertices: vec![vertex(0.0, 0.5), vertex(-0.5, -0.5), vertex(0.5, -0.5)], indices: vec![0, 1, 2] }
     }
 
@@ -68,7 +68,7 @@ impl Mesh {
                 let (longitude_sin, longitude_cos) = (uv.x * TAU - PI).sin_cos();
                 let (ring_radius, height) = (uv.y * PI).sin_cos();
                 let normal = Vec3::new(ring_radius * longitude_sin, height, ring_radius * longitude_cos);
-                mesh.vertices.push(Vertex { position: normal / 2.0, normal, uv });
+                mesh.vertices.push(Vertex { position: normal / 2.0, normal, uv, ..Default::default() });
             }
         }
 
@@ -110,7 +110,13 @@ impl Mesh {
                 let (x, z) = ((uv.x - 0.5) * size, (uv.y - 0.5) * size);
                 let slope_x = (height(x + step, z) - height(x - step, z)) / (2.0 * step);
                 let slope_z = (height(x, z + step) - height(x, z - step)) / (2.0 * step);
-                mesh.vertices.push(Vertex { position: Vec3::new(x, height(x, z), z), normal: Vec3::new(-slope_x, 1.0, -slope_z).normalize(), uv });
+                mesh.vertices.push(Vertex {
+                    position: Vec3::new(x, height(x, z), z),
+                    normal: Vec3::new(-slope_x, 1.0, -slope_z).normalize(),
+                    uv,
+                    // La droite de la texture est vers +X, en suivant la pente. La donner ici évite un long calcul pour un grand terrain.
+                    tangent: Vec4::new(1.0, slope_x, 0.0, 0.0).normalize().with_w(1.0),
+                });
             }
         }
 
@@ -128,7 +134,7 @@ impl Mesh {
     fn push_square(&mut self, center: Vec3, normal: Vec3, up: Vec3) {
         let right = up.cross(normal);
         let first = self.vertices.len() as u32;
-        let vertex = |x: f32, y: f32| Vertex { position: center + right * x + up * y, normal, uv: Vec2::new(x + 0.5, 0.5 - y) };
+        let vertex = |x: f32, y: f32| Vertex { position: center + right * x + up * y, normal, uv: Vec2::new(x + 0.5, 0.5 - y), ..Default::default() };
         self.vertices.extend([vertex(-0.5, -0.5), vertex(0.5, -0.5), vertex(0.5, 0.5), vertex(-0.5, 0.5)]);
         self.indices.extend([0, 1, 2, 2, 3, 0].map(|index| first + index));
     }

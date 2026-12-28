@@ -42,6 +42,17 @@ struct Surface {
     float roughness;
 };
 
+// La normale d'une surface qui a une normal map, à mettre dans `Surface`. Tout est dans le repère du monde, sauf `texel`, la couleur lue dans la
+// normal map : elle est écrite par rapport à la texture.
+vec3 mapped_normal(vec3 normal, vec4 tangent, vec3 texel) {
+    // De 0..1 à -1..1. 128 sur 255 donne exactement zéro.
+    vec3 tilt = texel * (255.0 / 127.0) - 128.0 / 127.0;
+    // La droite de la texture, son haut, et l'extérieur. On ne leur rend pas leur longueur de 1 ici : Blender ne le fait pas non plus quand il crée
+    // la normal map, et ces deux calculs doivent s'annuler.
+    vec3 up = cross(normal, tangent.xyz) * tangent.w;
+    return normalize(tangent.xyz * tilt.x + up * tilt.y + normal * tilt.z);
+}
+
 // La lumière qui arrive en un point. `to_light` reçoit la direction d'où elle vient.
 vec3 incoming_light(Light light, vec3 position, out vec3 to_light) {
     if (light.is_directional != 0) {

@@ -9,8 +9,8 @@ use oxydoras_ext_vulkan::toolkit::image::sampler::{Sampler, SamplerDescription};
 use oxydoras_ext_vulkan::toolkit::image::{Image, ImageDescription};
 use oxydoras_ext_vulkan::toolkit::memory::MemoryAccess;
 use oxydoras_ext_vulkan::toolkit::vk::{VkDescriptorPoolSize, VkDescriptorSetLayoutBinding, VkDescriptorType, VkExtent3D, VkFormat, VkImageLayout, VkImageUsageFlags, VkShaderStageFlags};
-use tracing::error;
-use crate::rendering::asset::{Handle, Texture, TextureUpdate, TextureUpdates};
+use tracing::{error, warn};
+use crate::rendering::asset::{Handle, Texture, TextureKind, TextureUpdate, TextureUpdates};
 use crate::rendering::{RenderContext, RenderFrame};
 
 /// Toutes les textures, dans un seul tableau que lit le fragment shader. Chaque matériau y donne le numéro de la sienne : changer de texture ne
@@ -61,7 +61,7 @@ pub struct GpuTextures {
     /// Les images enlevées que le GPU lit peut-être encore, avec leur numéro, par frame en vol. Voir `GpuMeshes::retired`.
     retired: Vec<Vec<(u32, Image)>>,
 
-    /// Les textures `WHITE` et `MISSING`, vides jusqu'à la première frame.
+    /// Les textures `WHITE`, `MISSING` et `FLAT`, vides jusqu'à la première frame.
     defaults: Vec<Image>,
 
     sampler: Sampler,
@@ -73,7 +73,7 @@ pub struct GpuTextures {
 enum Place {
     /// Pas encore reçue : avec plusieurs threads, un matériau peut arriver avant sa texture.
     Waiting,
-    Ready(u32, Image),
+    Ready(u32, TextureKind, Image),
     Removed,
 }
 
@@ -87,7 +87,10 @@ impl GpuTextures {
     /// Une texture magenta, à la place de celles qui ont été enlevées.
     const MISSING: u32 = 1;
 
-    const DEFAULT_COLORS: [[u8; 4]; 2] = [[255; 4], [255, 0, 255, 255]];
+    /// Une normal map sans relief, pour les matériaux qui n'en ont pas.
+    const FLAT: u32 = 2;
+
+    const DEFAULTS: [([u8; 4], TextureKind); 3] = [([255; 4], TextureKind::Color), ([255, 0, 255, 255], TextureKind::Color), ([128, 128, 255, 255], TextureKind::Data)];
 
     /// Le GPU doit avoir été choisi avec `use_bindless_descriptor`, ce que fait [`Application`](crate::application::Application).
     pub fn new(context: &RenderContext, updates: TextureUpdates) -> Result<Self, VkError> {
@@ -102,7 +105,7 @@ impl GpuTextures {
             places: Vec::new(),
             changed: Vec::new(),
             free: Vec::new(),
-            next: Self::DEFAULT_COLORS.len() as u32,
+            next: Self::DEFAULTS.len() as u32,
             retired: (0..context.frames_in_flight).map(|_| Vec::new()).collect(),
             defaults: Vec::new(),
             // Filtrée, avec les mipmaps, et répétée quand les coordonnées sortent de 0 à 1.
@@ -121,8 +124,8 @@ impl GpuTextures {
         self.changed.clear();
 
         if self.defaults.is_empty() {
-            for (index, color) in (0..).zip(Self::DEFAULT_COLORS) {
-                let image = self.upload(frame, index, &[Texture { width: 1, height: 1, pixels: vec![color] }])?;
+            for (index, (color, kind)) in (0..).zip(Self::DEFAULTS) {
+                let image = self.upload(frame, index, &[Texture { width: 1, height: 1, pixels: vec![color], kind }])?;
                 self.defaults.push(image);
             }
         }
@@ -131,7 +134,7 @@ impl GpuTextures {
             match update {
                 TextureUpdate::Add(handle, levels) => {
                     let place = match self.allocate() {
-                        Some(index) => Place::Ready(index, self.upload(frame, index, &levels)?),
+                        Some(index) => Place::Ready(index, levels[0].kind, self.upload(frame, index, &levels)?),
                         None => {
                             error!("{handle:?} n'a pas de place : {} textures au plus, à libérer avec `Textures::remove`", Self::MAX_TEXTURES);
                             Place::Removed
@@ -145,7 +148,7 @@ impl GpuTextures {
                 }
                 TextureUpdate::Remove(handle) => {
                     if let Some(place) = self.places.get_mut(handle.index())
-                        && let Place::Ready(index, image) = std::mem::replace(place, Place::Removed)
+                        && let Place::Ready(index, _, image) = std::mem::replace(place, Place::Removed)
                     {
                         self.retired[frame.index].push((index, image));
                         self.changed.push(handle);
@@ -170,9 +173,24 @@ impl GpuTextures {
     pub fn index(&self, texture: Option<Handle<Texture>>) -> u32 {
         let Some(texture) = texture else { return Self::WHITE };
         match self.places.get(texture.index()) {
-            Some(Place::Ready(index, _)) => *index,
+            Some(Place::Ready(index, ..)) => *index,
             Some(Place::Removed) => Self::MISSING,
             Some(Place::Waiting) | None => Self::WHITE,
+        }
+    }
+
+    /// Comme [`index`](Self::index), pour une normal map : `None` donne une surface sans relief.
+    pub fn normal_map_index(&self, texture: Option<Handle<Texture>>) -> u32 {
+        let Some(texture) = texture else { return Self::FLAT };
+        match self.places.get(texture.index()) {
+            Some(Place::Ready(index, kind, _)) => {
+                if *kind == TextureKind::Color {
+                    warn!("{texture:?} sert de normal map, mais contient des couleurs : son relief sera faux. Lui donner `TextureKind::Data`");
+                }
+                *index
+            }
+            Some(Place::Removed) => Self::MISSING,
+            Some(Place::Waiting) | None => Self::FLAT,
         }
     }
 
@@ -207,7 +225,10 @@ impl GpuTextures {
 
 fn create_image(device: &Device, levels: &[Texture]) -> Result<Image, VkError> {
     let description = ImageDescription {
-        format: VkFormat::VK_FORMAT_R8G8B8A8_SRGB,
+        format: match levels[0].kind {
+            TextureKind::Color => VkFormat::VK_FORMAT_R8G8B8A8_SRGB,
+            TextureKind::Data => VkFormat::VK_FORMAT_R8G8B8A8_UNORM,
+        },
         extent: VkExtent3D::new(levels[0].width, levels[0].height, 1),
         usage: VkImageUsageFlags::VK_IMAGE_USAGE_SAMPLED_BIT | VkImageUsageFlags::VK_IMAGE_USAGE_TRANSFER_DST_BIT,
         mip_levels: levels.len() as u32,

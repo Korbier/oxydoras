@@ -73,7 +73,7 @@ const NOTHING: Vec3 = Vec3::ZERO;
 /// pour peser plus lourd. Le shader affiche la normale comme une couleur : chaque mesh a ainsi la sienne.
 fn column(index: u32, color: Vec3, padding: usize) -> Mesh {
     let left = index as f32 / 2.0 - 1.0;
-    let vertex = |x, y| Vertex { position: Vec3::new(x, y, 0.0), normal: color, uv: Vec2::ZERO };
+    let vertex = |x, y| Vertex { position: Vec3::new(x, y, 0.0), normal: color, uv: Vec2::ZERO, ..Default::default() };
     let mut vertices = vec![vertex(left, -1.0), vertex(left + 0.5, -1.0), vertex(left + 0.5, 1.0), vertex(left, 1.0)];
     vertices.resize(4 + padding, vertex(0.0, 0.0));
     Mesh { vertices, indices: vec![0, 1, 2, 2, 3, 0, 0, 2, 1, 2, 0, 3] } // visible des deux côtés

@@ -20,6 +20,7 @@ use crate::rendering::{GpuTextures, RenderContext, RenderFrame};
 ///     vec3 emissive;
 ///     float roughness;
 ///     uint base_color_texture; // sa place dans le tableau de `GpuTextures`
+///     uint normal_map;         // de même
 /// };
 ///
 /// layout(std430, set = 0, binding = 2) readonly buffer Materials {
@@ -66,18 +67,20 @@ struct MaterialData {
     emissive: Vec3,
     roughness: f32,
     base_color_texture: u32,
-    padding: [u32; 3],
+    normal_map: u32,
+    padding: [u32; 2],
 }
 
 impl MaterialData {
-    fn new(Material { base_color, base_color_texture, metallic, roughness, emissive }: Material, textures: &GpuTextures) -> Self {
+    fn new(Material { base_color, base_color_texture, normal_map, metallic, roughness, emissive }: Material, textures: &GpuTextures) -> Self {
         Self {
             base_color,
             metallic,
             emissive,
             roughness,
             base_color_texture: textures.index(base_color_texture),
-            padding: [0; 3],
+            normal_map: textures.normal_map_index(normal_map),
+            padding: [0; 2],
         }
     }
 }
@@ -141,7 +144,7 @@ impl GpuMaterials {
         }
         // Une texture enlevée rend son numéro, qui servira à une autre : plus aucun matériau ne doit le citer.
         if !textures.changed().is_empty() {
-            let cites_a_change = |material: &Material| material.base_color_texture.is_some_and(|texture| textures.changed().contains(&texture));
+            let cites_a_change = |material: &Material| [material.base_color_texture, material.normal_map].iter().flatten().any(|texture| textures.changed().contains(texture));
             self.changes.extend(self.placed.iter().flatten().copied().filter(|(_, material)| cites_a_change(material)));
         }
         if self.changes.is_empty() {

@@ -8,11 +8,12 @@
 //! Rien ici ne touche au GPU. Pour dessiner un mesh, le donner à [`Meshes`](crate::rendering::asset::Meshes).
 
 mod shapes;
+mod tangents;
 
 pub use shapes::Shape;
 
 use bytemuck::{Pod, Zeroable};
-use glam::{Vec2, Vec3};
+use glam::{Vec2, Vec3, Vec4};
 use crate::error::CoreError;
 
 /// Une forme, dans le repère de [`scene`](crate::scene).
@@ -42,9 +43,10 @@ impl Mesh {
     }
 }
 
-/// Un sommet, tel que le GPU le lit : trois champs qui se suivent, sans trou.
+/// Un sommet, tel que le GPU le lit : quatre champs qui se suivent, sans trou. Finir par `..Default::default()` laisse le moteur
+/// calculer la tangente.
 #[repr(C)]
-#[derive(Debug, Clone, Copy, PartialEq, Pod, Zeroable)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Pod, Zeroable)]
 pub struct Vertex {
     pub position: Vec3,
 
@@ -53,4 +55,12 @@ pub struct Vertex {
 
     /// La place dans la texture, comme dans glTF : (0, 0) en haut à gauche, (1, 1) en bas à droite.
     pub uv: Vec2,
+
+    /// La direction de la droite de la texture, posée sur la surface : une normal map en a besoin. De longueur 1 dans `x`, `y` et `z`. `w` vaut 1,
+    /// ou -1 si la texture est vue comme dans un miroir. Le shader en déduit la direction du haut de la texture : `cross(normal, tangent.xyz) *
+    /// tangent.w`.
+    ///
+    /// Zéro par défaut. S'il en manque une, [`Meshes::add`](crate::rendering::asset::Meshes::add) les
+    /// [calcule](Mesh::compute_tangents) toutes.
+    pub tangent: Vec4,
 }

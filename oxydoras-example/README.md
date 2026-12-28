@@ -23,6 +23,7 @@ De petits programmes complets, pour apprendre à se servir du moteur. Chacun mon
 | `1018_sounds` | core | Cinq bruitages de casse-briques, joués quand on écrit leur nom dans la console. `combo` joue huit briques de plus en plus aiguës. Un fichier `.strudel` modifié s'entend au prochain appel |
 | `1019_lights` | core | Le soleil, deux ampoules et le phare d'un robot, sur des boules de plastique et d'or de plus en plus rugueuses. Un panneau règle chaque lumière. Son shader inclut `lighting.glsl`, l'éclairage du moteur |
 | `1020_night_scene` | core | Une rue la nuit, décrite dans `night.toml` avec ses lampadaires, sa lune et le phare d'un robot. R relit le fichier, et l'inspecteur règle chaque lumière |
+| `1021_normal_maps` | core | Un mur de briques plat, une boule, et une lampe qui passe devant. Une normal map leur donne du relief, et R la coupe. Ses textures sont calculées |
 | `2000_triangle_binding` | binding | Un triangle avec les fonctions de Vulkan seules, pour voir tout ce que le moteur fait à ta place |
 | `2001_triangle_toolkit` | toolkit | Un triangle avec `Context`, `SwapChain` et `Pipeline` : deux frames en vol, `acquire`, `submit`, `present`, changement de taille et fenêtre réduite |
 | `3000_patterns` | strudel | Des rythmes écrits en mini-notation, affichés dans la console : ce qui se joue, et quand. Donne ton propre motif avec ` -- "bd(3,8), hh*8"`. |

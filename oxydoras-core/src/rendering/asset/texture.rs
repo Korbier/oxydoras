@@ -1,4 +1,6 @@
 use std::sync::LazyLock;
+
+use glam::Vec3;
 use crate::error::CoreError;
 
 /// Une image à poser sur un mesh. Le jeu la donne à [`Textures`](crate::rendering::asset::Textures), et met le handle reçu dans un
@@ -15,24 +17,66 @@ pub struct Texture {
     pub width: u32,
     pub height: u32,
 
-    /// Rouge, vert, bleu et opacité, ligne par ligne en partant du haut. Les couleurs sont en sRGB, comme dans un PNG ou un sélecteur de
-    /// couleurs : le GPU les convertit en les lisant.
+    /// Rouge, vert, bleu et opacité, ligne par ligne en partant du haut.
     pub pixels: Vec<[u8; 4]>,
+
+    pub kind: TextureKind,
+}
+
+/// Ce que veulent dire les nombres d'une [`Texture`]. Se tromper donne une image un peu fausse, difficile à expliquer.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum TextureKind {
+    /// Des couleurs en sRGB, comme dans un PNG ou un sélecteur de couleurs. Le GPU les convertit en quantités de lumière en les lisant.
+    #[default]
+    Color,
+
+    /// Des nombres à lire tels quels, comme ceux d'une [normal map](Texture::normal_map).
+    Data,
 }
 
 impl Texture {
     /// Ce que tout GPU accepte.
     pub const MAX_SIZE: u32 = 4096;
 
-    /// Une texture calculée. `color` reçoit la colonne et la ligne de chaque pixel, à partir d'en haut à gauche.
+    /// Une texture de couleur, calculée. `color` reçoit la colonne et la ligne de chaque pixel, à partir d'en haut à gauche.
     pub fn from_fn(width: u32, height: u32, color: impl Fn(u32, u32) -> [u8; 4]) -> Self {
         let color = &color;
-        Self { width, height, pixels: (0..height).flat_map(|y| (0..width).map(move |x| color(x, y))).collect() }
+        Self {
+            width,
+            height,
+            pixels: (0..height).flat_map(|y| (0..width).map(move |x| color(x, y))).collect(),
+            kind: TextureKind::Color,
+        }
+    }
+
+    /// Une normal map, calculée à partir d'un relief. `height` reçoit la colonne et la ligne d'un pixel, et donne sa hauteur, dans la même unité :
+    /// 1 pour un creux ou une bosse aussi haut qu'un pixel est large. À mettre dans [`Material::normal_map`](crate::rendering::asset::Material::normal_map).
+    ///
+    /// Les bords opposés se rejoignent, car une texture se répète.
+    ///
+    /// ```
+    /// use oxydoras_core::rendering::asset::Texture;
+    ///
+    /// // Une grille de rainures, profondes de 3 pixels.
+    /// let grooves = Texture::normal_map(256, 256, |x, y| if x % 32 < 4 || y % 32 < 4 { -3.0 } else { 0.0 });
+    /// ```
+    pub fn normal_map(width: u32, height: u32, relief: impl Fn(u32, u32) -> f32) -> Self {
+        let normals = Self::from_fn(width, height, |x, y| {
+            // La pente se mesure entre les deux voisins, de chaque côté.
+            let slope_right = (relief((x + 1) % width, y) - relief((x + width - 1) % width, y)) / 2.0;
+            let slope_down = (relief(x, (y + 1) % height) - relief(x, (y + height - 1) % height)) / 2.0;
+            // La normale s'écarte de la montée. Le vert compte vers le haut de l'image, et les lignes vers le bas.
+            let normal = Vec3::new(-slope_right, slope_down, 1.0).normalize();
+            // De -1 à 1, rangé de 1 à 255. Zéro tombe juste sur 128.
+            let [red, green, blue] = (normal * 127.0 + 128.0).round().to_array().map(|value| value as u8);
+            [red, green, blue, 255]
+        });
+        Self { kind: TextureKind::Data, ..normals }
     }
 
     /// Refuse une texture que le GPU ne pourrait pas lire. [`Textures::add`](crate::rendering::asset::Textures::add) l'appelle.
     pub fn validate(&self) -> Result<(), CoreError> {
-        let Self { width, height, pixels } = self;
+        let Self { width, height, pixels, .. } = self;
         let sizes = 1..=Self::MAX_SIZE;
         if !sizes.contains(width) || !sizes.contains(height) {
             return Err(CoreError::TextureInvalid { reason: format!("{width} × {height} pixels : il en faut de 1 à {} de chaque côté", Self::MAX_SIZE) });
@@ -56,23 +100,30 @@ impl Texture {
         // Les pixels à réunir : deux de chaque côté, ou trois si la taille est impaire, pour n'en oublier aucun.
         let covered = |index: u32, size: u32, smaller: u32| index * size / smaller..((index + 1) * size).div_ceil(smaller);
 
-        Some(Self::from_fn(width, height, |x, y| {
-            let mut light = [0.0; 3];
+        let smaller = Self::from_fn(width, height, |x, y| {
+            let mut sums = [0.0; 3];
             let mut opacity = 0;
             let mut count = 0;
             for row in covered(y, self.height, height) {
                 for column in covered(x, self.width, width) {
                     let [red, green, blue, alpha] = self.pixels[(row * self.width + column) as usize];
-                    for (sum, color) in light.iter_mut().zip([red, green, blue]) {
-                        *sum += SRGB.light[color as usize];
+                    for (sum, color) in sums.iter_mut().zip([red, green, blue]) {
+                        *sum += match self.kind {
+                            TextureKind::Color => SRGB.light[color as usize],
+                            TextureKind::Data => f32::from(color),
+                        };
                     }
                     opacity += u32::from(alpha);
                     count += 1;
                 }
             }
-            let [red, green, blue] = light.map(|sum| SRGB.color(sum / count as f32));
+            let [red, green, blue] = sums.map(|sum| match self.kind {
+                TextureKind::Color => SRGB.color(sum / count as f32),
+                TextureKind::Data => (sum / count as f32).round() as u8,
+            });
             [red, green, blue, ((opacity + count / 2) / count) as u8]
-        }))
+        });
+        Some(Self { kind: self.kind, ..smaller })
     }
 }
 

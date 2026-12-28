@@ -54,7 +54,7 @@ use oxydoras_core::rendering::mesh::{Mesh, Vertex};
 
 /// Un panneau de `width` sur `height` mètres, tourné vers +Z et posé sur le sol.
 fn create_panel(assets: &Assets, width: f32, height: f32) -> Result<Handle<Mesh>, CoreError> {
-    let vertex = |x: f32, y: f32| Vertex { position: Vec3::new((x - 0.5) * width, y * height, 0.0), normal: Vec3::Z, uv: Vec2::new(x, 1.0 - y) };
+    let vertex = |x: f32, y: f32| Vertex { position: Vec3::new((x - 0.5) * width, y * height, 0.0), normal: Vec3::Z, uv: Vec2::new(x, 1.0 - y), ..Default::default() };
     let mesh = Mesh {
         vertices: vec![vertex(0.0, 0.0), vertex(1.0, 0.0), vertex(1.0, 1.0), vertex(0.0, 1.0)],
         indices: vec![0, 1, 2, 2, 3, 0], // dans le sens inverse des aiguilles d'une montre
@@ -64,6 +64,7 @@ fn create_panel(assets: &Assets, width: f32, height: f32) -> Result<Handle<Mesh>
 ```
 
 - `add` vérifie le mesh, et renvoie `CoreError::MeshInvalid` si un indice dépasse.
+- `add` calcule aussi la **tangente** de chaque sommet, s'il en manque une : `..Default::default()` suffit. Elle sert aux [normal maps](#les-normal-maps). Compte environ 2 ms pour 1 000 triangles, et 15 sans `--release` : pour un gros mesh, donne les tangentes toi-même, ou fais-le dans un chargement. `Mesh::terrain` donne déjà les siennes.
 - Le moteur ne garde pas de copie. Pour changer une forme, ajoute la nouvelle, remplace le handle, puis enlève l'ancienne avec `remove`.
 
 ## Texture
@@ -71,6 +72,8 @@ fn create_panel(assets: &Assets, width: f32, height: f32) -> Result<Handle<Mesh>
 Une image en mémoire : une largeur, une hauteur, et des pixels rouge, vert, bleu, opacité, ligne par ligne en partant du haut. `Texture::from_fn` calcule chaque pixel. La taille va jusqu'à 4096 de chaque côté.
 
 `Textures::add` calcule aussi les **mipmaps**, des versions de plus en plus petites que le GPU lit de loin pour éviter le scintillement. Cela se passe sur le CPU, dans le thread qui appelle : pour de grandes textures, fais-le dans un chargement.
+
+`kind` dit ce que veulent dire les nombres. `TextureKind::Color`, par défaut, contient des couleurs en sRGB, que le GPU convertit. `TextureKind::Data` contient des nombres à lire tels quels, comme ceux d'une normal map.
 
 Le moteur ne lit pas encore les fichiers PNG ou JPEG. L'opacité est gardée, mais rien ne dessine encore de transparence.
 
@@ -82,6 +85,7 @@ L'aspect d'une surface. Finis toujours par `..Default::default()` : ton code n'a
 | --- | --- | --- |
 | `base_color` | Blanc | La couleur, de 0 à 1 |
 | `base_color_texture` | `None` | Une texture, multipliée par `base_color` |
+| `normal_map` | `None` | Une [normal map](#les-normal-maps), pour donner du relief |
 | `emissive` | Noir | La lumière émise. Peut dépasser 1 dans une image [HDR](09-effets.md#pourquoi-le-hdr) |
 | `metallic` | 0 | 0 pour du plastique ou du bois, 1 pour un métal |
 | `roughness` | 0,5 | 0 pour un miroir, 1 pour une surface mate |
@@ -104,6 +108,32 @@ fn switch_lamps(assets: &Assets, lamp: Handle<Material>, on: bool) {
 
 `materials.shared(matériau)` fait la même chose avec un matériau complet. `SceneFile` s'en sert : relire un niveau ne crée pas de nouveaux matériaux.
 
+## Les normal maps
+
+![Un mur de briques : à gauche sans normal map, à droite avec](images/relief.png)
+
+Ce mur n'a que deux triangles. À droite du trait, une normal map penche la normale de chaque pixel : la lumière accroche les joints. La forme ne change pas, et de profil le mur reste plat.
+
+`Texture::normal_map` la calcule à partir d'une hauteur, en pixels :
+
+```rust
+use oxydoras_core::error::CoreError;
+use oxydoras_core::rendering::asset::{Assets, Handle, Material, Texture};
+
+/// Des planches, séparées par des rainures profondes de 3 pixels.
+fn planks(assets: &Assets) -> Result<Handle<Material>, CoreError> {
+    let relief = Texture::normal_map(256, 256, |x, _| if x % 64 < 4 { -3.0 } else { 0.0 });
+    let normal_map = Some(assets.textures.add(relief)?);
+    Ok(assets.materials.add(Material { normal_map, ..Default::default() }))
+}
+```
+
+Pour des pixels venus d'ailleurs, donne `kind: TextureKind::Data` à la texture. Avec des couleurs, le relief serait faux, et le moteur l'écrit dans les traces.
+
+- **Les couleurs** : rouge vers la droite de l'image, vert vers le haut, bleu vers l'extérieur, comme dans glTF et Blender. Avec une normal map faite pour DirectX, les bosses deviennent des creux : son vert est à l'envers.
+- **La tangente** d'un sommet est la direction de la droite de la texture, sur le mesh. Sans elle, le shader ne saurait pas dans quel sens pencher la normale. Le moteur la calcule avec MikkTSpace, comme Blender : une autre méthode ferait apparaître des coutures.
+- **Le shader** doit s'en servir : voir [Rendu](07-rendu.md#le-relief). L'exemple [`1021_normal_maps`](../../oxydoras-example/examples/1021_normal_maps/main.rs) est complet.
+
 ## Libérer
 
 | Après `remove` | Les entités qui l'utilisent encore |
@@ -116,5 +146,5 @@ La mémoire n'est rendue que lorsque le GPU a fini : `remove` ne présente aucun
 
 ## Voir aussi
 
-- Exemples [`1006_meshes`](../../oxydoras-example/examples/1006_meshes/main.rs), [`1008_materials`](../../oxydoras-example/examples/1008_materials/main.rs), [`1009_textures`](../../oxydoras-example/examples/1009_textures/main.rs).
-- Tests [`011_meshes.rs`](../../oxydoras-core/tests/011_meshes.rs), [`015_meshes.rs`](../../oxydoras-core/tests/015_meshes.rs), [`017_materials.rs`](../../oxydoras-core/tests/017_materials.rs), [`019_textures.rs`](../../oxydoras-core/tests/019_textures.rs).
+- Exemples [`1006_meshes`](../../oxydoras-example/examples/1006_meshes/main.rs), [`1008_materials`](../../oxydoras-example/examples/1008_materials/main.rs), [`1009_textures`](../../oxydoras-example/examples/1009_textures/main.rs), [`1021_normal_maps`](../../oxydoras-example/examples/1021_normal_maps/main.rs).
+- Tests [`011_meshes.rs`](../../oxydoras-core/tests/011_meshes.rs), [`015_meshes.rs`](../../oxydoras-core/tests/015_meshes.rs), [`017_materials.rs`](../../oxydoras-core/tests/017_materials.rs), [`019_textures.rs`](../../oxydoras-core/tests/019_textures.rs), [`030_normal_maps.rs`](../../oxydoras-core/tests/030_normal_maps.rs).

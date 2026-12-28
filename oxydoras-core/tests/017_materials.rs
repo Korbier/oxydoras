@@ -58,7 +58,7 @@ const ROWS: u32 = 3;
 fn column(index: u32) -> Mesh {
     let left = index as f32 / COLUMNS as f32 * 2.0 - 1.0;
     let right = left + 2.0 / COLUMNS as f32;
-    let vertex = |x, y| Vertex { position: Vec3::new(x, y, 0.0), normal: Vec3::Z, uv: Vec2::ZERO };
+    let vertex = |x, y| Vertex { position: Vec3::new(x, y, 0.0), normal: Vec3::Z, uv: Vec2::ZERO, ..Default::default() };
     Mesh {
         vertices: vec![vertex(left, -1.0), vertex(right, -1.0), vertex(right, 1.0), vertex(left, 1.0)],
         indices: vec![0, 1, 2, 2, 3, 0, 0, 2, 1, 2, 0, 3],

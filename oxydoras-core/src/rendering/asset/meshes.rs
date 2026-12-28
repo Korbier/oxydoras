@@ -55,7 +55,9 @@ impl Meshes {
 
     /// Envoie un mesh au GPU. Il est prêt dès la prochaine frame.
     ///
-    /// Il est vérifié ici, car un indice trop grand ferait lire au GPU les sommets d'un autre mesh. Le moteur n'en garde pas de copie : si le
+    /// Ses tangentes sont calculées ici, s'il en manque. Cela se passe sur le CPU, dans le thread qui appelle.
+    ///
+    /// Il est vérifié ici aussi, car un indice trop grand ferait lire au GPU les sommets d'un autre mesh. Le moteur n'en garde pas de copie : si le
     /// jeu en a encore besoin, il garde la sienne.
     pub fn add(&self, mesh: Mesh) -> Result<Handle<Mesh>, CoreError> {
         mesh.validate()?;
@@ -76,7 +78,10 @@ impl Meshes {
         self.push(MeshUpdate::Remove(mesh));
     }
 
-    fn send(&self, mesh: Mesh) -> Handle<Mesh> {
+    fn send(&self, mut mesh: Mesh) -> Handle<Mesh> {
+        if !mesh.has_tangents() {
+            mesh.compute_tangents();
+        }
         let handle = Handle::new(self.shared.next_id.fetch_add(1, Ordering::Relaxed));
         self.push(MeshUpdate::Add(handle, mesh));
         handle
