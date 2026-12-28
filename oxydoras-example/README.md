@@ -30,6 +30,7 @@ De petits programmes complets, pour apprendre à se servir du moteur. Chacun mon
 | `1025_streaming` | core | Une barre de chargement, puis un mur de tableaux calculés. N en ajoute un, qui apparaît quand sa texture est arrivée en entier. Un panneau montre l'état de chaque ressource en route |
 | `1026_endless_world` | core | Un monde sans fin, calculé par le thread de chargement pendant qu'on le survole, avec des robots posés avant que leur fichier soit lu. Espace saute 500 mètres plus loin. Son `Renderer` est celui de `1025` |
 | `1027_level` | core | Un niveau complet : un hall derrière un écran de chargement, des pièces préparées pendant qu'on marche, puis un jardin de 120 menhirs que le dessin réclame, le plus proche d'abord. C fait passer un colosse devant tout le monde, 1 à 4 sautent d'une pièce à l'autre, R recommence. Son `Renderer` est celui de `1025` |
+| `1028_retro_effects` | core | Le village de `1010` comme sur une vieille console : P coupe les gros pixels, C coupe l'écran cathodique |
 | `2000_triangle_binding` | binding | Un triangle avec les fonctions de Vulkan seules, pour voir tout ce que le moteur fait à ta place |
 | `2001_triangle_toolkit` | toolkit | Un triangle avec `Context`, `SwapChain` et `Pipeline` : deux frames en vol, `acquire`, `submit`, `present`, changement de taille et fenêtre réduite |
 | `3000_patterns` | strudel | Des rythmes écrits en mini-notation, affichés dans la console : ce qui se joue, et quand. Donne ton propre motif avec ` -- "bd(3,8), hh*8"` |
@@ -57,7 +58,7 @@ Les exemples activent les validation layers, fournies par le [SDK Vulkan](https:
 
 Règle du projet : une nouvelle fonctionnalité du moteur, un nouvel exemple. Le code est en anglais, les commentaires et la documentation en français.
 
-1. Crée un dossier avec le numéro suivant de son module, comme `examples/1028_my_topic/main.rs` pour core : cargo le trouve tout seul. Les exemples existants gardent leur numéro.
+1. Crée un dossier avec le numéro suivant de son module, comme `examples/1029_my_topic/main.rs` pour core : cargo le trouve tout seul. Les exemples existants gardent leur numéro.
 2. Mets ses shaders dans le même dossier, `.spv` compris, pour qu'il se lise sans chercher ailleurs. Seule exception : si le `Renderer` d'un autre exemple convient sans rien changer, comme dans `1005_scene_file`.
 3. Au début de `main`, affiche ses commandes avec `print_controls`, de [`src/lib.rs`](src/lib.rs).
 4. Ajoute une ligne au tableau ci-dessus.

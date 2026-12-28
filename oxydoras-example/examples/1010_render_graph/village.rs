@@ -1,4 +1,4 @@
-//! Le village, partagé avec l'exemple 1015.
+//! Le village, partagé avec les exemples 1015 et 1028.
 
 use oxydoras_core::rendering::asset::Assets;
 use oxydoras_core::glam::{Quat, Vec3};
