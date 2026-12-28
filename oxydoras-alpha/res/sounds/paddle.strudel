@@ -1,0 +1,4 @@
+// La balle sur la raquette : un coup sourd (`a`) et un petit claquement (`b`).
+setcpm(60)
+a: note("g3").s("sine").decay(.07).sustain(0).release(.02).gain(2.4)
+b: s("rim").gain(1)

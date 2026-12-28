@@ -31,6 +31,13 @@ pub const BRICK_SCORE: u32 = 10;
 
 pub const LIVE_INITIAL_VALUE: u32 = 5;
 
+/// La musique laisse de la place aux bruitages. De 0 à 1.
+pub const MUSIC_VOLUME: f32 = 0.4;
+/// Pendant un son important, comme la balle perdue.
+pub const MUSIC_LOW_VOLUME: f32 = 0.15;
+/// Le temps que met la musique à remonter, en secondes.
+pub const MUSIC_FADE: f32 = 0.5;
+
 #[derive(Component)]
 pub struct Paddle;
 
@@ -52,6 +59,17 @@ pub struct Score(pub u32);
 #[derive(Resource)]
 pub struct Lives(pub u32);
 
+/// Ce qui s'entend. Les règles le notent ici sans jouer de son, et `Game` s'en charge après chaque pas.
+pub enum GameEvent {
+    PaddleHit,
+    WallHit,
+    BrickBroken,
+    BallLost,
+}
+
+#[derive(Resource)]
+pub struct GameEvents(pub Vec<GameEvent>);
+
 //Move paddle system
 pub fn move_paddle(step: Res<SimulationStep>, input: Res<PaddleInput>, mut paddles: Query<&mut Transform, With<Paddle>>) {
     for mut transform in &mut paddles {
@@ -67,8 +85,10 @@ pub fn move_ball(step: Res<SimulationStep>, mut balls: Query<(&mut Transform, &V
     }
 }
 
-pub fn bounce_on_walls(mut balls: Query<(&Transform, &mut Velocity), With<Ball>>) {
+pub fn bounce_on_walls(mut events: ResMut<GameEvents>, mut balls: Query<(&Transform, &mut Velocity), With<Ball>>) {
     for (transform, mut velocity) in &mut balls {
+        let before = velocity.0;
+
         if transform.translation.x < -BALL_LIMIT_X {
             velocity.0.x = velocity.0.x.abs();
         }
@@ -78,11 +98,15 @@ pub fn bounce_on_walls(mut balls: Query<(&Transform, &mut Velocity), With<Ball>>
         if transform.translation.y > BALL_LIMIT_Y {
             velocity.0.y = -velocity.0.y.abs();
         }
+
+        if velocity.0 != before {
+            events.0.push(GameEvent::WallHit);
+        }
     }
 }
 
 /// Le joueur vise avec la raquette : au centre, la balle repart tout droit, et plus elle touche près d'un bord, plus elle part de ce côté.
-pub fn bounce_on_paddle(mut balls: Query<(&Transform, &mut Velocity), With<Ball>>, paddles: Query<&Transform, With<Paddle>>) {
+pub fn bounce_on_paddle(mut events: ResMut<GameEvents>, mut balls: Query<(&Transform, &mut Velocity), With<Ball>>, paddles: Query<&Transform, With<Paddle>>) {
     let Ok(paddle) = paddles.single() else { return };
 
     for (ball, mut velocity) in &mut balls {
@@ -92,6 +116,10 @@ pub fn bounce_on_paddle(mut balls: Query<(&Transform, &mut Velocity), With<Ball>
 
         if overlap_x > 0.0 && overlap_y > 0.0 {
             if offset.y > 0.0 {
+                // Le contact peut durer deux pas. Au second, la balle remonte déjà : un seul son.
+                if velocity.0.y < 0.0 {
+                    events.0.push(GameEvent::PaddleHit);
+                }
                 // -1 au bord gauche, 0 au centre, 1 au bord droit.
                 let impact = (offset.x / (PADDLE_WIDTH / 2.0)).clamp(-1.0, 1.0);
                 let angle = impact * BALL_MAX_ANGLE;
@@ -105,7 +133,7 @@ pub fn bounce_on_paddle(mut balls: Query<(&Transform, &mut Velocity), With<Ball>
     }
 }
 
-pub fn bounce_on_bricks(mut commands: Commands, mut score: ResMut<Score>, mut balls: Query<(&Transform, &mut Velocity), With<Ball>>, bricks: Query<(Entity, &Transform), With<Brick>>) {
+pub fn bounce_on_bricks(mut events: ResMut<GameEvents>, mut commands: Commands, mut score: ResMut<Score>, mut balls: Query<(&Transform, &mut Velocity), With<Ball>>, bricks: Query<(Entity, &Transform), With<Brick>>) {
     for (ball, mut velocity) in &mut balls {
         for (entity, brick) in &bricks {
             let offset = ball.translation - brick.translation; // de la brique vers la balle
@@ -115,6 +143,7 @@ pub fn bounce_on_bricks(mut commands: Commands, mut score: ResMut<Score>, mut ba
             if overlap_x > 0.0 && overlap_y > 0.0 {
                 score.0 += BRICK_SCORE;
                 commands.entity(entity).despawn();
+                events.0.push(GameEvent::BrickBroken);
                 if overlap_x < overlap_y {
                     velocity.0.x = velocity.0.x.abs() * offset.x.signum();
                 } else {
@@ -127,9 +156,10 @@ pub fn bounce_on_bricks(mut commands: Commands, mut score: ResMut<Score>, mut ba
 }
 
 /// Remet au centre une balle perdue.
-pub fn respawn_lost_ball(mut lives: ResMut<Lives>, mut balls: Query<(&mut Transform, &mut PreviousTransform, &mut Velocity), With<Ball>>) {
+pub fn respawn_lost_ball(mut events: ResMut<GameEvents>, mut lives: ResMut<Lives>, mut balls: Query<(&mut Transform, &mut PreviousTransform, &mut Velocity), With<Ball>>) {
     for (mut transform, mut previous, mut velocity) in &mut balls {
         if transform.translation.y < BALL_LOST_Y {
+            events.0.push(GameEvent::BallLost);
             lives.0 = lives.0.saturating_sub(1);
             transform.translation = BALL_INITIAL_POS;
             velocity.0 = BALL_INITIAL_SPEED;

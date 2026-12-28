@@ -1,0 +1,4 @@
+// Une brique cassée : une note claire dans une petite pièce (`room`), avec un souffle de charleston au départ.
+setcpm(60)
+a: note("c5").s("triangle").decay(.09).sustain(0).release(.03).gain(2.2).room(".15:.6")
+b: s("hh").gain(.8)

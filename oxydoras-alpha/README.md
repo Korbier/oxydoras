@@ -10,7 +10,7 @@ Il faut Windows, car le moteur ne sait pas encore ouvrir de fenêtre ailleurs, e
 cargo run --release -p oxydoras-alpha
 ```
 
-L'exécutable lit ses shaders et sa musique dans ce dossier : copié seul sur un autre PC, il ne marche pas.
+L'exécutable lit ses shaders, sa musique et ses bruitages dans ce dossier : copié seul sur un autre PC, il ne marche pas.
 
 ## Jouer
 
@@ -25,6 +25,7 @@ L'exécutable lit ses shaders et sa musique dans ce dossier : copié seul sur un
 - La balle perdue repart du centre, et coûte une des cinq vies.
 - On vise avec la raquette : au centre, la balle repart tout droit. Plus elle touche près d'un bord, plus elle part de ce côté, jusqu'à 60°. Sa vitesse ne change pas.
 - La musique suit la partie : elle s'ouvre à mesure que les briques tombent, la mélodie entre au quart du mur, et la pause baisse le volume.
+- Chaque choc a son bruitage : mur, raquette, brique. La musique s'efface un instant quand la balle est perdue.
 
 ## Comment c'est fait
 
@@ -41,6 +42,7 @@ src/
     └── scene_pass.rs    dessine tous les objets de la scène
 res/
 ├── music/               le morceau, écrit en Strudel
+├── sounds/              les bruitages, écrits de la même façon
 └── shaders/             les shaders des objets, `.spv` compris
 ```
 
@@ -57,6 +59,8 @@ cargo run --release -p oxydoras-alpha
 
 **Le jeu dirige la musique.** `main` crée un `Audio`, la carte son, que les états se partagent. `Game` lance le morceau en entrant, et garde la `Music` : la détruire l'éteint, donc « rejouer » repart du début. À chaque pas, il règle le paramètre `energy` et la piste `pluck`.
 
+**Les règles ne jouent aucun son.** Elles notent ce qui arrive dans la ressource `GameEvents` : un mur touché, une brique cassée. Après chaque pas, `Game` vide cette liste et joue le bruitage de chaque événement.
+
 ## Changer les réglages
 
 Ils sont en haut de [`game_ecs.rs`](src/states/game_ecs.rs) :
@@ -68,8 +72,9 @@ Ils sont en haut de [`game_ecs.rs`](src/states/game_ecs.rs) :
 | `BALL_MAX_ANGLE` | L'angle au bord de la raquette. Plus grand, on vise plus loin sur les côtés |
 | `PADDLE_WIDTH`, `PADDLE_SPEED` | La taille et la vitesse de la raquette |
 | `LIVE_INITIAL_VALUE` | Le nombre de vies |
+| `MUSIC_VOLUME`, `MUSIC_LOW_VOLUME` | Le volume de la musique, en temps normal et quand la balle est perdue |
 
-La musique est dans [`song.strudel`](res/music/song.strudel). Le jeu la relit dès qu'elle est enregistrée, même en pleine partie. Une faute n'arrête rien : l'ancien morceau continue, et la console donne la ligne.
+La musique est dans [`song.strudel`](res/music/song.strudel). Le jeu la relit dès qu'elle est enregistrée, même en pleine partie. Une faute n'arrête rien : l'ancien morceau continue, et la console donne la ligne. Les bruitages sont dans [`res/sounds`](res/sounds) : `gain` règle leur volume. Eux ne sont relus qu'au début d'une partie.
 
 Après une modification des shaders, régénère les `.spv` (SDK Vulkan, ou paquet `glslang-tools`) :
 
