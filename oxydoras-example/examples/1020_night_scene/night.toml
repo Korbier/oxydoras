@@ -1,0 +1,118 @@
+# La scène de l'exemple 1020 : une rue, la nuit. Modifie ce fichier pendant que l'exemple tourne, puis appuie sur R.
+#
+# Une lumière est à la place de son entité. Sans rotation, elle éclaire vers -Z : [-90, 0, 0] la tourne vers le sol.
+# `intensity` est la lumière reçue à un mètre. À quatre mètres, il en reste un seizième.
+
+# La lumière qui a rebondi partout. À zéro, les ombres sont noires.
+ambient_light = [0.02, 0.025, 0.04]
+
+[camera]
+position = [4.5, 4.5, 9.5]
+target = [0, 0.8, 0]
+
+# La lune : loin, donc sans place ni portée.
+[[entities]]
+name = "moon"
+rotation = [-50, -40, 0]
+light = { kind = "directional", color = [0.6, 0.75, 1], intensity = 0.2 }
+
+[[entities]]
+name = "ground"
+translation = [0, -0.1, 0]
+scale = [20, 0.2, 14]
+shape = "cube"
+color = [0.3, 0.3, 0.32]
+roughness = 0.55 # un peu humide : les lampes s'y reflètent
+
+# Un lampadaire : un point d'attache, un mât et une lampe. Le déplacer déplace tout.
+[[entities]]
+name = "left_lamp"
+translation = [-5, 0, -2]
+
+[[entities]]
+parent = "left_lamp"
+translation = [0, 1.6, 0]
+scale = [0.12, 3.2, 0.12]
+shape = "cube"
+color = [0.1, 0.1, 0.1]
+metallic = 1
+roughness = 0.4
+
+# Une seule entité pour l'ampoule et sa lumière. `emissive` montre l'ampoule, `light` éclaire la rue.
+[[entities]]
+name = "left_bulb"
+parent = "left_lamp"
+translation = [0, 3.4, 0]
+scale = [0.4, 0.4, 0.4]
+shape = "sphere"
+color = [0, 0, 0]
+emissive = [6, 3.6, 1.5]
+light = { kind = "point", color = [1, 0.6, 0.25], intensity = 16, range = 12 }
+
+[[entities]]
+name = "right_lamp"
+translation = [4, 0, -3]
+
+[[entities]]
+parent = "right_lamp"
+translation = [0, 1.6, 0]
+scale = [0.12, 3.2, 0.12]
+shape = "cube"
+color = [0.1, 0.1, 0.1]
+metallic = 1
+roughness = 0.4
+
+[[entities]]
+name = "right_bulb"
+parent = "right_lamp"
+translation = [0, 3.4, 0]
+scale = [0.4, 0.4, 0.4]
+shape = "sphere"
+color = [0, 0, 0]
+emissive = [6, 3.6, 1.5]
+light = { kind = "point", color = [1, 0.6, 0.25], intensity = 16, range = 12 }
+
+# Deux boules : la même forme, deux matières.
+[[entities]]
+name = "gold_ball"
+translation = [-1.1, 0.8, -0.3]
+scale = [1.6, 1.6, 1.6]
+shape = "sphere"
+color = [1, 0.71, 0.29]
+metallic = 1
+roughness = 0.35
+
+[[entities]]
+name = "red_ball"
+translation = [1.1, 0.8, -0.9]
+scale = [1.6, 1.6, 1.6]
+shape = "sphere"
+color = [0.7, 0.04, 0.03]
+roughness = 0.25
+
+# Le centre du cercle que suit le robot. Le jeu le fait tourner.
+[[entities]]
+name = "patrol"
+
+[[entities]]
+name = "robot"
+parent = "patrol"
+translation = [0, 0, 3.5]
+rotation = [0, -90, 0]
+
+[[entities]]
+parent = "robot"
+translation = [0, 0.5, 0]
+scale = [0.8, 0.7, 1.1]
+shape = "cube"
+color = [0.1, 0.35, 0.3]
+metallic = 0.6
+roughness = 0.4
+
+# Le phare n'a pas de forme : seule sa lumière se voit. Il suit le robot, et penche vers le sol, un peu à gauche.
+[[entities]]
+name = "headlight"
+parent = "robot"
+translation = [0, 0.8, -0.6]
+rotation = [-14, 25, 0]
+light = { kind = "spot", color = [0.8, 0.95, 1], intensity = 30, range = 12, angle = 24 }

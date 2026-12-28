@@ -1,9 +1,9 @@
 use std::collections::BTreeMap;
 use bevy_ecs::prelude::Entity;
-use dear_imgui_rs::{Condition, StyleColor, TreeNodeId, Ui};
+use dear_imgui_rs::{ColorDataType, Condition, StyleColor, TreeNodeId, Ui};
 use glam::{EulerRot, Quat, Vec3};
 use crate::rendering::asset::{Handle, Material};
-use crate::scene::{EntityView, SceneEdit, SceneView};
+use crate::scene::{EntityView, Light, LightKind, SceneEdit, SceneView};
 
 /// Une fenêtre avec l'arbre des entités. Un clic sur une entité montre ses composants, à modifier en faisant glisser les nombres, ou en tapant
 /// dedans après un Ctrl+clic.
@@ -54,9 +54,11 @@ impl SceneInspector {
         let entities = view.entities.as_ref()?;
         let window = ui.window("Scène").position([20.0, 20.0], Condition::FirstUseEver).size([360.0, 520.0], Condition::FirstUseEver);
         window.build(|| {
-            ui.text(format!("Entités : {}, objets dessinés : {}", entities.len(), view.objects.len()));
+            ui.text(format!("Entités : {}, objets dessinés : {}, lumières : {}", entities.len(), view.objects.len(), view.lights.len()));
+            let selected = entities.iter().find(|entity| Some(entity.entity) == self.selected);
             // L'arbre a sa propre barre de défilement : les composants restent visibles dessous.
-            let height = (ui.content_region_avail()[1] - 175.0).max(80.0);
+            let components = if selected.is_some_and(|entity| entity.light.is_some()) { 295.0 } else { 175.0 };
+            let height = (ui.content_region_avail()[1] - components).max(80.0);
             ui.child_window("arbre").size([0.0, height]).border(true).build(|| {
                 let mut rest = &entities[..];
                 while !rest.is_empty() {
@@ -129,6 +131,12 @@ impl SceneInspector {
             }
             ui.text(format!("{:?}", appearance.mesh));
         }
+
+        if let Some(light) = view.light
+            && let Some(light) = edit_light(ui, light)
+        {
+            edit = Some(SceneEdit::SetLight(entity, light));
+        }
         edit
     }
 
@@ -156,6 +164,38 @@ fn label(view: &EntityView) -> String {
 fn drag(ui: &Ui, label: &str, value: Vec3, speed: f32) -> Option<Vec3> {
     let mut values = value.to_array();
     ui.drag_float_config(label).speed(speed).build_array(&mut values).then(|| values.into())
+}
+
+/// Les réglages d'une lumière, avec les mêmes unités que dans un fichier de scène. `None` si rien n'a changé.
+fn edit_light(ui: &Ui, mut light: Light) -> Option<Light> {
+    let name = match light.kind {
+        LightKind::Directional => "directionnelle",
+        LightKind::Point { .. } => "ponctuelle",
+        LightKind::Spot { .. } => "projecteur",
+    };
+    ui.text(format!("lumière : {name}"));
+
+    let mut color = light.color.to_array();
+    // De 0 à 1, comme dans le fichier, et non de 0 à 255.
+    let mut changed = ui.color_edit3_config("couleur", &mut color).data_type(ColorDataType::Float).build();
+    light.color = color.into();
+    changed |= ui.drag_float_config("intensité").speed(0.05).range(0.0, f32::MAX).build(&mut light.intensity);
+    // Un nombre tapé avec Ctrl+clic échappe aux limites du curseur.
+    light.intensity = light.intensity.max(0.0);
+
+    if let LightKind::Point { range } | LightKind::Spot { range, .. } = &mut light.kind {
+        changed |= ui.drag_float_config("portée").speed(0.05).range(0.01, f32::MAX).build(range);
+        *range = range.max(0.01);
+    }
+    if let LightKind::Spot { inner_angle, outer_angle, .. } = &mut light.kind {
+        let (mut inner, mut outer) = (inner_angle.to_degrees(), outer_angle.to_degrees());
+        // Deux nombres, dont le premier ne peut pas dépasser le second.
+        if ui.drag_float_range2_config("cône").speed(0.2).range(0.0, 90.0).build(&mut inner, &mut outer) {
+            (*inner_angle, *outer_angle) = (inner.clamp(0.0, 90.0).to_radians(), outer.clamp(0.0, 90.0).to_radians());
+            changed = true;
+        }
+    }
+    changed.then_some(light)
 }
 
 /// Les matériaux portés dans la scène. Ils n'ont pas de nom : chacun est montré avec une des entités qui le portent.

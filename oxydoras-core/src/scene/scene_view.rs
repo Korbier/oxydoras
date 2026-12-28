@@ -4,7 +4,7 @@ use glam::{Mat4, Vec3};
 use crate::rendering::asset::{Handle, Material};
 use crate::application::game_state::FrameContext;
 use crate::rendering::mesh::Mesh;
-use crate::scene::{Appearance, Cameras, LightView, ToneMapping, Transform};
+use crate::scene::{Appearance, Cameras, Light, LightView, ToneMapping, Transform};
 
 /// Une photo de la scène : tout ce que le [`Renderer`](crate::rendering::Renderer) sait du jeu pour dessiner une frame.
 ///
@@ -64,6 +64,7 @@ pub struct EntityView {
     /// Par rapport au parent, au dernier pas de simulation.
     pub transform: Option<Transform>,
     pub appearance: Option<Appearance>,
+    pub light: Option<Light>,
 
     /// Cachée elle-même. Elle peut aussi l'être par un de ses parents.
     pub hidden: bool,

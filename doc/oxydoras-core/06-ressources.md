@@ -102,6 +102,8 @@ fn switch_lamps(assets: &Assets, lamp: Handle<Material>, on: bool) {
 
 `materials.color(couleur)` rend toujours le même matériau pour la même couleur. **Attention** : `set` sur ce handle change tous les objets qui ont demandé cette couleur. Pour un objet à part, crée son matériau avec `add`.
 
+`materials.shared(matériau)` fait la même chose avec un matériau complet. `SceneFile` s'en sert : relire un niveau ne crée pas de nouveaux matériaux.
+
 ## Libérer
 
 | Après `remove` | Les entités qui l'utilisent encore |

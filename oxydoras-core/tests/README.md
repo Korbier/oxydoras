@@ -18,7 +18,7 @@ Chaque test est aussi un exemple : il montre comment se servir d'une partie du m
 | `011_meshes.rs` | Créer les formes de base (triangle, carré, cube et sphère) et un terrain |
 | `012_scene.rs` | Créer des entités qui se suivent, les faire avancer avec des systèmes, et les afficher entre deux pas de simulation |
 | `013_objects.rs` | Donner une forme et une couleur à une entité, la cacher avec ses enfants, et retrouver les objets dans la vue |
-| `014_scene_file.rs` | Décrire une scène dans un fichier TOML, retrouver ses entités par leur nom, et comprendre un refus |
+| `014_scene_file.rs` | Décrire une scène et ses lumières dans un fichier TOML, retrouver ses entités par leur nom, et comprendre un refus |
 | `015_meshes.rs` | Envoyer des meshes au GPU, les désigner par des handles, et en changer pendant que le GPU dessine |
 | `016_indirect_draw.rs` | Dessiner des objets de formes différentes en un seul appel, avec ou sans dessin indirect |
 | `017_materials.rs` | Donner des matériaux au rendu, les partager entre des objets, et les changer pendant que le GPU dessine |
@@ -28,7 +28,7 @@ Chaque test est aussi un exemple : il montre comment se servir d'une partie du m
 | `021_tone_mapping.rs` | Dessiner une scène en HDR, puis choisir la courbe et l'exposition qui la ramènent à l'écran |
 | `022_debug_gui.rs` | Afficher une interface de débogage par-dessus le jeu, avec les bonnes couleurs, et envoyer des commandes au jeu par un canal |
 | `023_stats.rs` | Mesurer où passe le temps d'une image : chaque étape sur le CPU, et chaque passe sur le GPU |
-| `024_scene_inspector.rs` | Montrer l'arbre des entités dans l'inspecteur, et les modifier pendant que le jeu tourne |
+| `024_scene_inspector.rs` | Montrer l'arbre des entités dans l'inspecteur, et les modifier, lumières comprises, pendant que le jeu tourne |
 | `025_pass_switches.rs` | Couper des passes du render graph pendant que le jeu tourne |
 | `026_audio.rs` | Jouer un morceau, le faire évoluer, le relire quand il change, et passer à un autre |
 | `027_gui_channels.rs` | Faire communiquer le jeu et son interface dans les deux sens, et suivre leurs échanges dans les traces |

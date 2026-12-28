@@ -174,7 +174,9 @@ fn update_enemies(stats: &StatService) {
 2. dans `build_view`, appeler `scene.list_entities(view)`, seulement quand l'inspecteur est ouvert, car tout est recopié ;
 3. dans `input`, donner chaque changement reçu à `scene.apply(edit)`.
 
-Il ne montre que les composants du moteur. Si un système change la même valeur à chaque pas, c'est lui qui gagne. L'exemple [`1014_scene_inspector`](../../oxydoras-example/examples/1014_scene_inspector/main.rs) est complet.
+Pour une lumière, il règle la couleur, l'intensité, la portée et le cône, en degrés : le premier nombre est l'angle où la lumière commence à faiblir, le second le bord. Rien n'est enregistré : recopie les valeurs qui te plaisent dans ton [fichier de scène](05-scene.md#scenefile), qui a les mêmes unités.
+
+Il ne montre que les composants du moteur. Si un système change la même valeur à chaque pas, c'est lui qui gagne. L'exemple [`1014_scene_inspector`](../../oxydoras-example/examples/1014_scene_inspector/main.rs) est complet, et [`1020_night_scene`](../../oxydoras-example/examples/1020_night_scene/main.rs) a des lumières à régler.
 
 ## Couper des passes
 
