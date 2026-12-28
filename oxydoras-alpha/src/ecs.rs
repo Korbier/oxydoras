@@ -22,7 +22,9 @@ pub const BALL_LOST_Y: f32 = -FIELD_HEIGHT / 2.0 - BALL_RADIUS;
 
 pub const BRICK_COUNT_X: u32 = 10;
 pub const BRICK_COUNT_Y: u32 = 5;
+pub const BRICK_WIDTH: f32 = FIELD_WIDTH / BRICK_COUNT_X as f32;
 pub const BRICK_HEIGHT: f32 = 1.0;
+pub const BRICK_GAP: f32 = 0.1;
 
 #[derive(Component)]
 pub struct Paddle;
@@ -79,6 +81,28 @@ pub fn bounce_on_paddle(mut balls: Query<(&Transform, &mut Velocity), With<Ball>
             velocity.0.y = velocity.0.y.abs(); // toujours vers le haut
         }
     }
+}
+
+pub fn bounce_on_bricks(mut commands: Commands, mut balls: Query<(&Transform, &mut Velocity), With<Ball>>, bricks: Query<(Entity, &Transform), With<Brick>>) {
+    
+    for (ball, mut velocity) in &mut balls {
+        for (entity, brick) in &bricks {
+            // même test `touches` que pour la raquette, avec BRICK_WIDTH et BRICK_HEIGHT
+            // si elle touche : commands.entity(entity).despawn(), rebond, puis break
+            let distance = (ball.translation - brick.translation).abs();   
+            let touche_x = distance.x < PADDLE_WIDTH / 2.0 + BRICK_WIDTH / 2.0;
+            let touche_y = distance.y < PADDLE_HEIGHT / 2.0 + BRICK_HEIGHT / 2.0;
+            let touches = touche_x && touche_y;
+
+            if touches {
+                commands.entity(entity).despawn();
+                velocity.0.y = -1.0 * velocity.0.y.abs();
+                break;
+            }
+
+        }
+    }
+
 }
 
 /// Remet au centre une balle perdue.

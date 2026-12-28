@@ -1,5 +1,3 @@
-use std::sync::mpsc::Sender;
-
 use oxydoras_core::rendering::asset::AssetUpdates;
 use oxydoras_core::error::GameError;
 use oxydoras_core::rendering::debug::{Ui, stats_window};
