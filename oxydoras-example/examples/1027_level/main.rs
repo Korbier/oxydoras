@@ -29,10 +29,7 @@ mod images;
 mod level;
 mod loading_screen;
 mod panels;
-// La passe de l'exemple 1024 et le `Renderer` de l'exemple 1025 dessinent n'importe quelle `SceneView` éclairée.
-#[path = "../1025_streaming/renderer.rs"]
 mod renderer;
-#[path = "../1024_transparency/scene_pass.rs"]
 mod scene_pass;
 
 use oxydoras_core::application::Application;

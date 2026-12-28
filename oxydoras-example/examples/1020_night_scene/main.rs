@@ -14,10 +14,7 @@
 //!
 //! Il a besoin de Windows, seul système dont le binding sait créer les surfaces.
 
-// La passe éclairée est celle de l'exemple 1019, et les panneaux ceux de l'exemple 1014.
-#[path = "../1019_lights/light_pass.rs"]
 mod light_pass;
-#[path = "../1014_scene_inspector/panels.rs"]
 mod panels;
 mod renderer;
 

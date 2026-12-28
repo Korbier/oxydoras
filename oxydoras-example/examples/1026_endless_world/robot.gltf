@@ -1,0 +1,53 @@
+{
+  "asset": {"version": "2.0", "generator": "écrit pour Oxydoras"},
+  "scene": 0,
+  "scenes": [{"nodes": [0]}],
+  "nodes": [
+    {"name": "robot", "children": [1, 6, 8, 10, 11]},
+    {"name": "torso", "translation": [0, 1.15, 0], "scale": [0.8, 0.8, 0.5], "mesh": 0},
+    {"name": "head", "translation": [0, 0.35, 0], "children": [3, 4, 5]},
+    {"name": "skull", "scale": [0.55, 0.42, 0.45], "mesh": 0},
+    {"name": "left eye", "translation": [-0.13, 0.03, 0.23], "scale": [0.1, 0.1, 0.04], "mesh": 2},
+    {"name": "right eye", "translation": [0.13, 0.03, 0.23], "scale": [0.1, 0.1, 0.04], "mesh": 2},
+    {"name": "neck", "translation": [0, 1.55, 0], "children": [2, 7]},
+    {"name": "collar", "translation": [0, 0.07, 0], "scale": [0.2, 0.16, 0.2], "mesh": 1},
+    {"name": "left arm", "translation": [-0.52, 1.5, 0], "rotation": [-0.30071, -0.0, -0.0, 0.95372], "children": [9]},
+    {"name": "left forearm", "translation": [0, -0.35, 0], "scale": [0.2, 0.75, 0.2], "mesh": 1},
+    {"name": "right arm", "translation": [0.52, 1.5, 0], "rotation": [0.0, 0.0, 0.96593, 0.25882], "children": [12]},
+    {"name": "legs", "children": [13, 14]},
+    {"name": "right forearm", "translation": [0, -0.35, 0], "scale": [0.2, 0.75, 0.2], "mesh": 1},
+    {"name": "left leg", "translation": [-0.22, 0.375, 0], "scale": [0.24, 0.75, 0.26], "mesh": 1},
+    {"name": "right leg", "translation": [0.22, 0.375, 0], "scale": [0.24, 0.75, 0.26], "mesh": 1}
+  ],
+  "meshes": [
+    {"name": "painted box", "primitives": [{"attributes": {"POSITION": 0, "NORMAL": 1, "TEXCOORD_0": 2}, "indices": 3, "material": 0}]},
+    {"name": "steel box", "primitives": [{"attributes": {"POSITION": 0, "NORMAL": 1, "TEXCOORD_0": 2}, "indices": 3, "material": 1}]},
+    {"name": "lamp box", "primitives": [{"attributes": {"POSITION": 0, "NORMAL": 1, "TEXCOORD_0": 2}, "indices": 3, "material": 2}]}
+  ],
+  "materials": [
+    {"name": "paint", "pbrMetallicRoughness": {"baseColorFactor": [0.9, 0.35, 0.12, 1], "metallicFactor": 0, "roughnessFactor": 0.45, "baseColorTexture": {"index": 0}}},
+    {"name": "steel", "pbrMetallicRoughness": {"baseColorFactor": [0.45, 0.5, 0.55, 1], "metallicFactor": 0.6, "roughnessFactor": 0.4}},
+    {"name": "lamp", "pbrMetallicRoughness": {"baseColorFactor": [0, 0, 0, 1], "metallicFactor": 0, "roughnessFactor": 1.0}, "emissiveFactor": [0.35, 0.9, 1.0]}
+  ],
+  "textures": [
+    {"source": 0}
+  ],
+  "images": [
+    {"uri": "panels.png"}
+  ],
+  "accessors": [
+    {"bufferView": 0, "componentType": 5126, "count": 24, "type": "VEC3", "min": [-0.5, -0.5, -0.5], "max": [0.5, 0.5, 0.5]},
+    {"bufferView": 1, "componentType": 5126, "count": 24, "type": "VEC3"},
+    {"bufferView": 2, "componentType": 5126, "count": 24, "type": "VEC2"},
+    {"bufferView": 3, "componentType": 5123, "count": 36, "type": "SCALAR"}
+  ],
+  "bufferViews": [
+    {"buffer": 0, "byteOffset": 0, "byteLength": 288},
+    {"buffer": 0, "byteOffset": 288, "byteLength": 288},
+    {"buffer": 0, "byteOffset": 576, "byteLength": 192},
+    {"buffer": 0, "byteOffset": 768, "byteLength": 72}
+  ],
+  "buffers": [
+    {"byteLength": 840, "uri": "data:application/octet-stream;base64,AAAAPwAAAL8AAAA/AAAAPwAAAL8AAAC/AAAAPwAAAD8AAAC/AAAAPwAAAD8AAAA/AAAAvwAAAL8AAAC/AAAAvwAAAL8AAAA/AAAAvwAAAD8AAAA/AAAAvwAAAD8AAAC/AAAAvwAAAD8AAAA/AAAAPwAAAD8AAAA/AAAAPwAAAD8AAAC/AAAAvwAAAD8AAAC/AAAAvwAAAL8AAAC/AAAAPwAAAL8AAAC/AAAAPwAAAL8AAAA/AAAAvwAAAL8AAAA/AAAAvwAAAL8AAAA/AAAAPwAAAL8AAAA/AAAAPwAAAD8AAAA/AAAAvwAAAD8AAAA/AAAAPwAAAL8AAAC/AAAAvwAAAL8AAAC/AAAAvwAAAD8AAAC/AAAAPwAAAD8AAAC/AACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAgD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAAAAAAAAAAACAPwAAgD8AAIA/AACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAAAAAAAAgD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAAAAAAAAAAACAPwAAgD8AAIA/AACAPwAAAAAAAAAAAAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAAABAAIAAgADAAAABAAFAAYABgAHAAQACAAJAAoACgALAAgADAANAA4ADgAPAAwAEAARABIAEgATABAAFAAVABYAFgAXABQA"}
+  ]
+}

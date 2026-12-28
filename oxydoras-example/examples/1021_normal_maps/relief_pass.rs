@@ -37,7 +37,8 @@ const SHADERS: [(&str, VkShaderStageFlags); 2] = [
     (concat!(env!("CARGO_MANIFEST_DIR"), "/examples/1021_normal_maps/shaders/relief.frag.spv"), VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT),
 ];
 
-/// La `LightPass` de l'exemple 1019, avec les normal maps. Seule la ligne avec `tangent` est nouvelle : le reste se passe dans les shaders.
+/// Dessine les objets de la `SceneView`, avec l'éclairage du moteur et les normal maps. Pour elles, il suffit ici de la ligne avec `tangent` : le
+/// reste se passe dans les shaders.
 pub struct ReliefPass {
     color: GraphImage,
     depth: GraphImage,

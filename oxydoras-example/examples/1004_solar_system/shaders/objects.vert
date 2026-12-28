@@ -31,7 +31,7 @@ void main() {
     // Suffit tant qu'un objet est agrandi autant dans toutes les directions. Sinon, il faudrait la transposée de l'inverse.
     vec3 world_normal = normalize(mat3(object.world_from_object) * normal);
 
-    // La même lumière très simple que dans l'exemple 1003.
+    // Une lumière très simple, qui vient toujours du même côté.
     light = 0.6 + 0.4 * dot(world_normal, normalize(vec3(0.3, 0.8, 0.5)));
     material = object.material;
     texture_position = uv;

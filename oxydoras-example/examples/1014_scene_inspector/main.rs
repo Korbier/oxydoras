@@ -1,4 +1,4 @@
-//! Le mech de l'exemple 1005, avec l'inspecteur de scène du moteur : `cargo run -p oxydoras-example --example 1014_scene_inspector`
+//! Un mech, avec l'inspecteur de scène du moteur : `cargo run -p oxydoras-example --example 1014_scene_inspector`
 //!
 //! - un clic sur une entité de l'arbre montre ses composants ; faire glisser un nombre le change, Ctrl+clic permet de le taper ;
 //! - F2 pour ouvrir ou fermer l'inspecteur ;
@@ -16,8 +16,6 @@
 //!
 //! Il a besoin de Windows, seul système dont le binding sait créer les surfaces.
 
-// La passe qui dessine la scène est celle de l'exemple 1011.
-#[path = "../1011_hdr/lit_scene_pass.rs"]
 mod lit_scene_pass;
 mod panels;
 mod renderer;
@@ -40,7 +38,7 @@ use crate::lit_scene_pass::Lamp;
 use crate::panels::{GuiFocus, LevelCommand};
 use crate::renderer::InspectorRenderer;
 
-const LEVEL: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/1005_scene_file/mech.toml");
+const LEVEL: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/1014_scene_inspector/mech.toml");
 
 /// Fait tourner une entité autour de son axe vertical, en radians par seconde.
 #[derive(Component)]

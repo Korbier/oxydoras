@@ -1,6 +1,6 @@
 //! Un morceau joué en direct, que l'on change pendant qu'il tourne : `cargo run -p oxydoras-example --example 1016_music`
 //!
-//! - dans un éditeur, ouvre `examples/3002_song_file/song.strudel`, change une ligne et enregistre : la musique suit aussitôt ;
+//! - dans un éditeur, ouvre `examples/1016_music/song.strudel`, change une ligne et enregistre : la musique suit aussitôt ;
 //! - dans la console, écris `+lead`, `-hats` ou `tension=0.8`, puis Entrée : c'est ce que ferait le jeu.
 //!
 //! Le jeu crée un `Audio`, qui possède la carte son, puis lui demande une `Music`. Il la garde, et lui parle pendant la partie.
@@ -13,8 +13,8 @@ use oxydoras_example::print_controls;
 use oxydoras_core::audio::{Audio, Music};
 use oxydoras_core::error::ErrorReport;
 
-/// Le morceau de l'exemple `3002_song_file`.
-const SONG: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/3002_song_file/song.strudel");
+/// Le morceau joué quand la ligne de commande n'en donne pas d'autre.
+const SONG: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/1016_music/song.strudel");
 
 fn main() -> Result<(), ErrorReport> {
     // Le moteur signale ainsi une faute dans le fichier, un nom inconnu ou l'absence de carte son.

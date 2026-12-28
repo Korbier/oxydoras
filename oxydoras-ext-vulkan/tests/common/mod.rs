@@ -30,7 +30,7 @@ use oxydoras_ext_vulkan::binding::vk_vulkan_1_0::vk_constants::VkResult;
 /// Charge la bibliothèque Vulkan du système et les fonctions du binding.
 ///
 /// La variable d'environnement `OXYDORAS_VULKAN` donne le chemin d'une autre bibliothèque, pour essayer une autre
-/// version de Vulkan. Elle ne sert qu'aux tests et à l'exemple.
+/// version de Vulkan. Elle ne sert qu'aux tests et à l'exemple `2000_triangle_binding`.
 pub fn load_vulkan() -> VkVulkan {
     let library = match std::env::var("OXYDORAS_VULKAN") {
         // SAFETY: celui qui lance les tests a choisi cette bibliothèque.

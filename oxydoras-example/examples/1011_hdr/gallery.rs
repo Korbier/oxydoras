@@ -1,4 +1,4 @@
-//! Un mur, quatre lampes et des boules de couleur. Partagé avec l'exemple 1012.
+//! Un mur, quatre lampes et des boules de couleur.
 
 use oxydoras_core::rendering::asset::{Assets, Material};
 use oxydoras_core::glam::Vec3;

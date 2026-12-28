@@ -15,7 +15,7 @@ use crate::images;
 use crate::loading_screen::LoadingScreen;
 use crate::panels::{LevelReport, RoomReport};
 
-const ROBOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/1022_models/robot.gltf");
+const ROBOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/1027_level/robot.gltf");
 
 /// Les pièces se suivent vers -Z. La première commence à `z = 0`. Le jardin, le dernier, n'a pas de murs.
 const NAMES: [&str; 4] = ["Hall", "Galerie", "Atelier", "Jardin"];

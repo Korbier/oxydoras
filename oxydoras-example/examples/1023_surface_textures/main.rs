@@ -18,10 +18,7 @@
 //! Il a besoin de Windows, seul système dont le binding sait créer les surfaces.
 
 mod plates;
-// Le `Renderer` de l'exemple 1021 lit déjà tout le matériau : il convient tel quel.
-#[path = "../1021_normal_maps/relief_pass.rs"]
 mod relief_pass;
-#[path = "../1021_normal_maps/renderer.rs"]
 mod renderer;
 
 use std::f32::consts::FRAC_PI_4;

@@ -37,7 +37,7 @@ const SHADERS: [(&str, VkShaderStageFlags); 2] = [
     (concat!(env!("CARGO_MANIFEST_DIR"), "/examples/1019_lights/shaders/lit.frag.spv"), VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT),
 ];
 
-/// La `ScenePass` de l'exemple 1010, avec l'éclairage du moteur. Seules les lignes avec `LIGHTING` sont nouvelles.
+/// Dessine les objets de la `SceneView`, avec l'éclairage du moteur. Les lignes avec `LIGHTING` donnent les lumières au shader.
 pub struct LightPass {
     color: GraphImage,
     depth: GraphImage,

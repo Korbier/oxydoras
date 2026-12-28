@@ -15,8 +15,6 @@
 //!
 //! Il a besoin de Windows, seul système dont le binding sait créer les surfaces.
 
-// La passe qui dessine la scène est celle de l'exemple 1011.
-#[path = "../1011_hdr/lit_scene_pass.rs"]
 mod lit_scene_pass;
 mod panels;
 mod renderer;

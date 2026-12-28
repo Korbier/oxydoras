@@ -20,10 +20,7 @@
 //!
 //! Sans `--release`, un gros modèle met longtemps à arriver. Il a besoin de Windows, seul système dont le binding sait créer les surfaces.
 
-// Le `Renderer` de l'exemple 1024 dessine n'importe quelle `SceneView` éclairée, normal maps et transparence comprises : il convient tel quel.
-#[path = "../1024_transparency/renderer.rs"]
 mod renderer;
-#[path = "../1024_transparency/scene_pass.rs"]
 mod scene_pass;
 mod showroom;
 

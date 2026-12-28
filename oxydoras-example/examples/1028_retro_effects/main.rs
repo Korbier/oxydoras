@@ -1,4 +1,4 @@
-//! Le village de l'exemple 1010, comme sur une vieille console : `cargo run -p oxydoras-example --example 1028_retro_effects`
+//! Un village, comme sur une vieille console : `cargo run -p oxydoras-example --example 1028_retro_effects`
 //!
 //! - P pour enlever les gros pixels, et les remettre ;
 //! - C pour enlever l'écran cathodique, et le remettre ;
@@ -12,10 +12,7 @@
 //! Il a besoin de Windows, seul système dont le binding sait créer les surfaces.
 
 mod renderer;
-// La scène et sa passe sont celles de l'exemple 1010.
-#[path = "../1010_render_graph/scene_pass.rs"]
 mod scene_pass;
-#[path = "../1010_render_graph/village.rs"]
 mod village;
 
 use std::collections::BTreeSet;
