@@ -1,4 +1,3 @@
-use std::path::Path;
 use std::rc::Rc;
 use std::sync::mpsc::Sender;
 use std::time::Duration;
@@ -24,8 +23,8 @@ use crate::states::pause::Pause;
 /// La distance de la caméra au plan du jeu. À 15 m, on voit environ 17 m de haut et, dans une fenêtre en 16/9, 30 m de large.
 const CAMERA_DISTANCE: f32 = 15.0;
 
-pub const SONG: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/res/music/song.strudel");
-
+/// Le morceau de la partie. Il est relu dès qu'on l'enregistre, sans fermer le jeu.
+const SONG: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/res/music/song.strudel");
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Status {
@@ -52,7 +51,7 @@ pub struct Game {
     assets: Assets,
     hud: Sender<Hud>,
     audio: Rc<Audio>,
-    music: Option<Music>
+    music: Option<Music>,
 }
 
 impl Game {
@@ -120,7 +119,6 @@ impl Game {
 }
 
 impl GameState for Game {
-
     fn on_enter(&mut self) -> Result<(), GameError> {
         self.music = Some(self.audio.play_music(SONG)?);
         Ok(())
@@ -133,11 +131,7 @@ impl GameState for Game {
         }
 
         if frame.input.is_key_pressed(KeyCode::KeyP) {
-            commands.push(Box::new(Pause { 
-                hud: self.hud_values(Status::Paused), 
-                sender: self.hud.clone(),
-                audio: self.audio.clone()
-            }));
+            commands.push(Box::new(Pause { hud: self.hud_values(Status::Paused), sender: self.hud.clone(), audio: self.audio.clone() }));
         }
 
         let right = frame.input.is_key_down(KeyCode::ArrowRight) as i8;
@@ -170,20 +164,15 @@ impl GameState for Game {
 
         if let Some(music) = &self.music {
             let progress = 1.0 - remaining_bricks as f32 / (BRICK_COUNT_X * BRICK_COUNT_Y) as f32;
-            music.set_param("energy", progress);          // le son s'ouvre peu à peu
-            music.set_track("pluck", progress > 0.25);    // la mélodie entre au quart du mur
+            music.set_param("energy", progress); // le son s'ouvre peu à peu
+            music.set_track("pluck", progress > 0.25); // la mélodie entre au quart du mur
         }
-        
+
         if status == Status::Lost || status == Status::Won {
-            commands.push(Box::new(GameOver { 
-                assets: self.assets.clone(), 
-                hud: self.hud.clone(),
-                audio: self.audio.clone() 
-            }));
+            commands.push(Box::new(GameOver { assets: self.assets.clone(), hud: self.hud.clone(), audio: self.audio.clone() }));
         }
 
         Ok(())
-
     }
 
     /// Une fois par image : montrer la scène au rendu.

@@ -1,4 +1,6 @@
-// Un morceau électro qui utilise tous les effets. À lire à côté de l'exemple 3002, qui n'en a aucun.
+// La musique du casse-briques, copiée de l'exemple 3003. Enregistre ce fichier pendant une partie : le changement s'entend aussitôt.
+//
+// Le jeu change `energy`, de 0 à 1 selon les briques cassées, et fait entrer `pluck` au quart du mur.
 //
 // Une orbite est un groupe de pistes qui partagent leur écho et leur réverbération :
 //   1 : la batterie, 2 : la basse, 3 : les nappes, 4 : la mélodie.

@@ -4,7 +4,8 @@
 //!
 //! - `states/` : les états du jeu. `game.rs` crée la partie, `game_ecs.rs` contient ses composants et ses règles, puis viennent la pause et la
 //!   fin de partie ;
-//! - `rendering/` : le rendu. Il dessine tout ce que la scène contient, et affiche le score reçu du jeu par un canal.
+//! - `rendering/` : le rendu. Il dessine tout ce que la scène contient, et affiche le score reçu du jeu par un canal ;
+//! - `res/music/` : la musique, un fichier Strudel que l'on peut modifier pendant que le jeu tourne.
 //!
 //! Il a besoin de Windows, seul système dont le binding sait créer les surfaces.
 
@@ -35,7 +36,7 @@ fn main() -> Result<(), ErrorReport> {
     let (hud_sender, hud_receiver) = std::sync::mpsc::channel();
 
     let audio = Rc::new(Audio::new());
-    
+
     Application::new(config, Box::new(Game::new(assets, hud_sender, audio)), |context| Ok(Box::new(GameRenderer::new(context, updates, hud_receiver)?))).run()?;
 
     Ok(())
