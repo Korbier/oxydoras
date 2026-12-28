@@ -141,9 +141,11 @@ fn show(scene: &mut Scene, interpolation: f32, view: &mut SceneView) {
 
 ## SceneFile
 
-Un niveau peut se décrire dans un fichier TOML. Le fichier dit où sont les choses, et le jeu leur ajoute ses propres composants.
+Un niveau peut se décrire dans un fichier TOML. Le fichier dit où sont les choses et ce qui les éclaire, et le jeu leur ajoute ses propres composants.
 
 ```toml
+ambient_light = [0.03, 0.03, 0.03]
+
 [camera]
 position = [0, 6, 12]
 target = [0, 0, 0]
@@ -159,6 +161,7 @@ translation = [0, 1.5, 0]
 rotation = [0, 90, 0]   # en degrés
 shape = "cube"
 color = [0.8, 0.2, 0.2]
+light = { kind = "spot", color = [1, 0.9, 0.7], intensity = 40, range = 15, angle = 20 }
 ```
 
 ```rust
@@ -189,9 +192,24 @@ fn load_level(scene: &mut Scene, assets: &Assets) -> Result<(Cameras, Entity), C
 | `translation`, `rotation`, `scale` | En mètres, en degrés, et une taille par axe | `[0, 0, 0]`, `[0, 0, 0]`, `[1, 1, 1]` |
 | `shape` | `triangle`, `square`, `cube` ou `sphere` | Rien à dessiner |
 | `color` | De 0 à 1 | Blanc |
+| `metallic`, `roughness`, `emissive` | Comme dans un [`Material`](06-ressources.md#material) | `0`, `0.5`, `[0, 0, 0]` |
+| `light` | Une [lumière](#les-lumières), à la place de l'entité et tournée comme elle | Aucune |
 | `hidden` | Cache l'entité et ses enfants | `false` |
 
 `[camera]` accepte aussi `vertical_fov`, en degrés, `near` et `far`. Une erreur dans le fichier dit quelle entité corriger, et la scène en cours reste intacte.
+
+| Clé de `light` | Sens | Si absente |
+| --- | --- | --- |
+| `kind` | `directional`, `point` ou `spot` | Obligatoire |
+| `color` | De 0 à 1 | Blanc |
+| `intensity` | La lumière reçue à un mètre | `1` |
+| `range` | En mètres, pour `point` et `spot` | Obligatoire pour ces deux-là |
+| `angle` | De l'axe au bord du cône, en degrés, pour `spot` | Obligatoire pour lui |
+| `inner_angle` | De l'axe à l'endroit où la lumière commence à faiblir, en degrés, pour `spot` | 80 % de `angle` |
+
+Une clé qui ne sert à rien, comme `range` pour une lumière directionnelle, est refusée : c'est sans doute une erreur de `kind`.
+
+`ambient_light` se place en haut du fichier, avant `[camera]`. Comme la caméra, elle n'est pas une entité : le jeu la demande avec `file.ambient_light()`, puis la met dans la vue, dans `build_view`. L'exemple [`1020_night_scene`](../../oxydoras-example/examples/1020_night_scene/main.rs) le fait, et relit son fichier quand on appuie sur R.
 
 ## Les caméras
 
@@ -257,5 +275,5 @@ Ce que le jeu montre au rendu. `build_view` la remplit, et elle repart de zéro 
 
 ## Voir aussi
 
-- Exemples [`1003_cubes`](../../oxydoras-example/examples/1003_cubes/main.rs), [`1004_solar_system`](../../oxydoras-example/examples/1004_solar_system/main.rs), [`1005_scene_file`](../../oxydoras-example/examples/1005_scene_file/main.rs), [`1019_lights`](../../oxydoras-example/examples/1019_lights/main.rs).
+- Exemples [`1003_cubes`](../../oxydoras-example/examples/1003_cubes/main.rs), [`1004_solar_system`](../../oxydoras-example/examples/1004_solar_system/main.rs), [`1005_scene_file`](../../oxydoras-example/examples/1005_scene_file/main.rs), [`1019_lights`](../../oxydoras-example/examples/1019_lights/main.rs), [`1020_night_scene`](../../oxydoras-example/examples/1020_night_scene/main.rs).
 - Tests [`006_camera.rs`](../../oxydoras-core/tests/006_camera.rs), [`007_scene_view.rs`](../../oxydoras-core/tests/007_scene_view.rs), [`008_cameras.rs`](../../oxydoras-core/tests/008_cameras.rs), [`012_scene.rs`](../../oxydoras-core/tests/012_scene.rs), [`013_objects.rs`](../../oxydoras-core/tests/013_objects.rs), [`014_scene_file.rs`](../../oxydoras-core/tests/014_scene_file.rs), [`029_lights.rs`](../../oxydoras-core/tests/029_lights.rs).

@@ -1,20 +1,22 @@
 use std::collections::HashMap;
 use std::error::Error;
-use std::f32::consts::PI;
+use std::f32::consts::{FRAC_PI_2, PI};
 use std::fmt::{Display, Formatter};
 use std::fs;
 use std::path::Path;
 use bevy_ecs::prelude::{ChildOf, Entity, Name, World};
 use glam::{EulerRot, Quat, Vec3};
 use serde::Deserialize;
-use crate::rendering::asset::Assets;
+use crate::rendering::asset::{Assets, Material};
 use crate::error::CoreError;
 use crate::rendering::mesh::Shape;
-use crate::scene::{Appearance, Camera, Hidden, Projection, Transform};
+use crate::scene::{Appearance, Camera, Hidden, Light, LightKind, Projection, Transform};
 
-/// Une scène lue dans un fichier TOML : une caméra de départ et des entités.
+/// Une scène lue dans un fichier TOML : une caméra de départ, une lumière ambiante et des entités.
 ///
 /// ```toml
+/// ambient_light = [0.03, 0.03, 0.03]
+///
 /// [camera]
 /// position = [0, 6, 12]
 /// target = [0, 0, 0]      # le point qu'elle regarde
@@ -30,6 +32,11 @@ use crate::scene::{Appearance, Camera, Hidden, Projection, Transform};
 /// rotation = [0, 90, 0]   # en degrés
 /// shape = "cube"
 /// color = [0.8, 0.2, 0.2]
+///
+/// [[entities]]
+/// parent = "turret"
+/// translation = [0, 0.5, 0]
+/// light = { kind = "spot", color = [1, 0.9, 0.7], intensity = 40, range = 15, angle = 20 }
 /// ```
 ///
 /// Tout est facultatif, sauf `position` et `target` dans `[camera]`. Un nom inconnu est refusé, comme dans la
@@ -44,7 +51,18 @@ use crate::scene::{Appearance, Camera, Hidden, Projection, Transform};
 /// | `scale` | Une taille par axe | `[1, 1, 1]` |
 /// | `shape` | `triangle`, `square`, `cube` ou `sphere` | Rien à dessiner |
 /// | `color` | Rouge, vert, bleu, de 0 à 1 | Blanc |
+/// | `metallic`, `roughness`, `emissive` | Comme dans [`Material`] | `0`, `0.5`, `[0, 0, 0]` |
+/// | `light` | Une [`Light`], à la place de l'entité et tournée comme elle | Aucune |
 /// | `hidden` | Cache l'entité et ses enfants | `false` |
+///
+/// | Dans `light` | Sens | Si absent |
+/// | --- | --- | --- |
+/// | `kind` | `directional`, `point` ou `spot` | Obligatoire |
+/// | `color` | Rouge, vert, bleu, de 0 à 1 | Blanc |
+/// | `intensity` | Multiplie la couleur | `1` |
+/// | `range` | En mètres. Pour `point` et `spot` | Obligatoire pour ces deux-là |
+/// | `angle` | Entre l'axe du cône et son bord, en degrés. Pour `spot` | Obligatoire pour lui |
+/// | `inner_angle` | Entre l'axe et l'endroit où la lumière commence à faiblir, en degrés. Pour `spot` | 80 % de `angle` |
 ///
 /// Dans `[camera]`, `vertical_fov` (en degrés), `near` et `far` règlent la [`Projection`].
 ///
@@ -66,6 +84,7 @@ use crate::scene::{Appearance, Camera, Hidden, Projection, Transform};
 #[derive(Debug, Clone, PartialEq)]
 pub struct SceneFile {
     camera: Option<Camera>,
+    ambient_light: Vec3,
     entities: Vec<EntityDescription>,
 }
 
@@ -76,8 +95,8 @@ struct EntityDescription {
     /// Sa place dans `SceneFile::entities`.
     parent: Option<usize>,
     transform: Transform,
-    /// Avec sa couleur.
-    shape: Option<(Shape, Vec3)>,
+    shape: Option<(Shape, Material)>,
+    light: Option<Light>,
     hidden: bool,
 }
 
@@ -95,7 +114,12 @@ impl SceneFile {
         self.camera
     }
 
-    /// Crée les entités. Celles de même couleur partagent un matériau. Un même fichier peut servir plusieurs fois : chaque appel crée les siennes.
+    /// La lumière ambiante, à mettre dans [`SceneView::ambient_light`](crate::scene::SceneView::ambient_light). Noire si le fichier n'en parle pas.
+    pub fn ambient_light(&self) -> Vec3 {
+        self.ambient_light
+    }
+
+    /// Crée les entités. Celles de même aspect partagent un matériau. Un même fichier peut servir plusieurs fois : chaque appel crée les siennes.
     pub fn spawn(&self, world: &mut World, assets: &Assets) -> SpawnedScene {
         let root = world.spawn(Name::new("scene")).id();
         // D'abord toutes les entités : un parent peut venir après son enfant.
@@ -106,8 +130,11 @@ impl SceneFile {
             let parent = description.parent.map_or(root, |parent| entities[parent]);
             let mut entity = world.entity_mut(entity);
             entity.insert((description.transform, ChildOf(parent)));
-            if let Some((shape, color)) = description.shape {
-                entity.insert(Appearance::new(assets.meshes.shape(shape), assets.materials.color(color)));
+            if let Some((shape, material)) = description.shape {
+                entity.insert(Appearance::new(assets.meshes.shape(shape), assets.materials.shared(material)));
+            }
+            if let Some(light) = description.light {
+                entity.insert(light);
             }
             if description.hidden {
                 entity.insert(Hidden);
@@ -131,9 +158,11 @@ impl SceneFile {
         }
 
         let camera = toml.camera.map(CameraToml::check).transpose()?;
+        let ambient_light = toml.ambient_light;
+        require(is_bright(ambient_light), || "scène".to_string(), "ambient_light", NOT_BRIGHT)?;
         let entities = toml.entities.into_iter().enumerate().map(|(index, entity)| entity.check(index, &names)).collect::<Result<Vec<_>, _>>()?;
         refuse_loops(&entities)?;
-        Ok(Self { camera, entities })
+        Ok(Self { camera, ambient_light: ambient_light.into(), entities })
     }
 }
 
@@ -189,7 +218,7 @@ pub enum SceneProblem {
         entity: String,
     },
     InvalidValue {
-        /// L'entité, ou la caméra.
+        /// L'entité, la caméra ou la scène.
         owner: String,
         field: &'static str,
         reason: &'static str,
@@ -222,6 +251,8 @@ fn label(name: Option<&str>, index: usize) -> String {
 #[serde(deny_unknown_fields)]
 struct SceneToml {
     camera: Option<CameraToml>,
+    #[serde(default)]
+    ambient_light: [f32; 3],
     #[serde(default)]
     entities: Vec<EntityToml>,
 }
@@ -274,6 +305,10 @@ struct EntityToml {
     scale: [f32; 3],
     shape: Option<Shape>,
     color: Option<[f32; 3]>,
+    metallic: Option<f32>,
+    roughness: Option<f32>,
+    emissive: Option<[f32; 3]>,
+    light: Option<LightToml>,
     #[serde(default)]
     hidden: bool,
 }
@@ -289,10 +324,22 @@ impl EntityToml {
         require(is_finite(self.translation), "translation", NOT_FINITE)?;
         require(is_finite(self.rotation), "rotation", NOT_FINITE)?;
         require(is_finite(self.scale), "scale", NOT_FINITE)?;
-        if let Some(color) = self.color {
-            require(color.iter().all(|value| (0.0..=1.0).contains(value)), "color", "chaque valeur va de 0 à 1, et non de 0 à 255")?;
-            require(self.shape.is_some(), "color", "ne sert à rien sans shape")?;
+        for (field, is_set) in [("color", self.color.is_some()), ("metallic", self.metallic.is_some()), ("roughness", self.roughness.is_some()), ("emissive", self.emissive.is_some())] {
+            require(!is_set || self.shape.is_some(), field, "ne sert à rien sans shape")?;
         }
+        let default = Material::default();
+        let material = Material {
+            base_color: self.color.map_or(default.base_color, Vec3::from),
+            metallic: self.metallic.unwrap_or(default.metallic),
+            roughness: self.roughness.unwrap_or(default.roughness),
+            emissive: self.emissive.map_or(default.emissive, Vec3::from),
+            ..default
+        };
+        require(is_color(material.base_color.into()), "color", NOT_A_COLOR)?;
+        require((0.0..=1.0).contains(&material.metallic), "metallic", "doit être entre 0 et 1")?;
+        require((0.0..=1.0).contains(&material.roughness), "roughness", "doit être entre 0 et 1")?;
+        require(is_bright(material.emissive.into()), "emissive", NOT_BRIGHT)?;
+        let light = self.light.as_ref().map(|light| light.check(owner)).transpose()?;
 
         let parent = match &self.parent {
             Some(parent) => Some(*names.get(parent).ok_or_else(|| SceneProblem::UnknownParent { entity: owner(), parent: parent.clone() })?),
@@ -304,9 +351,77 @@ impl EntityToml {
             rotation: Quat::from_euler(EulerRot::XYZ, x, y, z),
             scale: self.scale.into(),
         };
-        let shape = self.shape.map(|shape| (shape, self.color.map_or(Vec3::ONE, Vec3::from)));
-        Ok(EntityDescription { parent, transform, shape, hidden: self.hidden, name: self.name })
+        let shape = self.shape.map(|shape| (shape, material));
+        Ok(EntityDescription { parent, transform, shape, light, hidden: self.hidden, name: self.name })
     }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct LightToml {
+    kind: LightKindToml,
+    color: Option<[f32; 3]>,
+    intensity: Option<f32>,
+    range: Option<f32>,
+    /// En degrés, comme `inner_angle`.
+    angle: Option<f32>,
+    inner_angle: Option<f32>,
+}
+
+#[derive(Deserialize, Clone, Copy, PartialEq)]
+#[serde(rename_all = "snake_case")]
+enum LightKindToml {
+    Directional,
+    Point,
+    Spot,
+}
+
+impl LightToml {
+    fn check(&self, owner: impl Fn() -> String) -> Result<Light, SceneProblem> {
+        let require = |valid, field, reason| require(valid, &owner, field, reason);
+        let color = self.color.unwrap_or([1.0; 3]);
+        let intensity = self.intensity.unwrap_or(1.0);
+        require(is_color(color), "light.color", NOT_A_COLOR)?;
+        require(intensity >= 0.0 && intensity.is_finite(), "light.intensity", "doit être un vrai nombre, 0 ou plus")?;
+
+        // Une valeur sans effet est sans doute une erreur de `kind` : le dire, au lieu de l'ignorer.
+        let has_range = self.kind != LightKindToml::Directional;
+        let has_cone = self.kind == LightKindToml::Spot;
+        require(has_range || self.range.is_none(), "light.range", "ne sert à rien pour directional, qui éclaire partout")?;
+        require(has_cone || self.angle.is_none(), "light.angle", "ne sert que pour spot")?;
+        require(has_cone || self.inner_angle.is_none(), "light.inner_angle", "ne sert que pour spot")?;
+
+        // Obligatoire quand elle sert : aucune portée ne convient à toutes les lumières.
+        let range = self.range.unwrap_or(0.0);
+        require(!has_range || (range > 0.0 && range.is_finite()), "light.range", "obligatoire pour point et spot : une distance en mètres, plus grande que 0")?;
+        let angle = self.angle.unwrap_or(0.0).to_radians();
+        require(!has_cone || (angle > 0.0 && angle <= FRAC_PI_2), "light.angle", "obligatoire pour spot : plus de 0, et 90 degrés au plus")?;
+
+        let color = color.into();
+        let mut light = match self.kind {
+            LightKindToml::Directional => Light::directional(color, intensity),
+            LightKindToml::Point => Light::point(color, intensity, range),
+            LightKindToml::Spot => Light::spot(color, intensity, range, angle),
+        };
+        if let (LightKind::Spot { inner_angle, .. }, Some(degrees)) = (&mut light.kind, self.inner_angle) {
+            *inner_angle = degrees.to_radians();
+            require((0.0..=angle).contains(inner_angle), "light.inner_angle", "doit être entre 0 et angle")?;
+        }
+        Ok(light)
+    }
+}
+
+const NOT_A_COLOR: &str = "chaque valeur va de 0 à 1, et non de 0 à 255";
+
+fn is_color(values: [f32; 3]) -> bool {
+    values.iter().all(|value| (0.0..=1.0).contains(value))
+}
+
+/// Une quantité de lumière peut dépasser 1.
+const NOT_BRIGHT: &str = "doit être faite de vrais nombres, 0 ou plus";
+
+fn is_bright(values: [f32; 3]) -> bool {
+    is_finite(values) && values.iter().all(|value| *value >= 0.0)
 }
 
 /// TOML accepte `nan` et `inf`.

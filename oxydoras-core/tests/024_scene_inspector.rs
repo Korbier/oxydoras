@@ -23,7 +23,7 @@ use oxydoras_core::rendering::mesh::Shape;
 use oxydoras_core::rendering::graph::{GraphImage, RenderGraph};
 use oxydoras_core::rendering::passes::{FullScreenPass, GuiPass};
 use oxydoras_core::rendering::{RenderContext, RenderFrame, Renderer};
-use oxydoras_core::scene::{Appearance, EntityView, Hidden, Scene, SceneEdit, SceneView, Transform};
+use oxydoras_core::scene::{Appearance, EntityView, Hidden, Light, LightKind, Scene, SceneEdit, SceneView, Transform};
 use oxydoras_ext_vulkan::toolkit::context::device::DeviceDescription;
 use picture::{FORMAT, Picture, draw_views};
 use winit::dpi::PhysicalPosition;
@@ -58,7 +58,18 @@ fn lists_the_hierarchy() {
     let expected = ["mech", "-tourelle", "--?", "-jambe", "sol"];
     assert_eq!(outline(&mut scene), expected);
     let list = entities(&mut scene);
-    assert_eq!(list[0], EntityView { entity: mech, depth: 0, name: Some("mech".into()), transform: Some(place), appearance: None, hidden: false });
+    assert_eq!(
+        list[0],
+        EntityView {
+            entity: mech,
+            depth: 0,
+            name: Some("mech".into()),
+            transform: Some(place),
+            appearance: None,
+            light: None,
+            hidden: false
+        }
+    );
     assert_eq!((list[3].appearance, list[3].hidden), (Some(cube), true));
 
     // Les lignes ne bougent pas quand une entité gagne un composant.
@@ -75,6 +86,7 @@ fn applies_the_edits() {
     let mut scene = Scene::new();
     let cube = scene.world_mut().spawn(Appearance::new(assets.meshes.shape(Shape::Cube), red)).id();
     let group = scene.world_mut().spawn(Name::new("groupe")).id();
+    let bulb = scene.world_mut().spawn(Light::point(Vec3::ONE, 1.0, 5.0)).id();
     scene.update(STEP);
 
     let rotation = Quat::from_rotation_y(1.0);
@@ -82,14 +94,19 @@ fn applies_the_edits() {
     scene.apply(SceneEdit::SetRotation(cube, rotation));
     scene.apply(SceneEdit::SetScale(cube, Vec3::splat(2.0)));
     scene.apply(SceneEdit::SetMaterial(cube, blue));
+    let brighter = Light::point(Vec3::X, 3.0, 8.0);
+    scene.apply(SceneEdit::SetLight(bulb, brighter));
     // Rien de tout cela ne peut se faire : la scène ne change pas.
     scene.apply(SceneEdit::SetTranslation(cube, Vec3::splat(f32::INFINITY)));
     scene.apply(SceneEdit::SetScale(group, Vec3::ZERO));
     scene.apply(SceneEdit::SetMaterial(group, red));
+    scene.apply(SceneEdit::SetLight(bulb, Light::point(Vec3::X, f32::NAN, 8.0)));
+    scene.apply(SceneEdit::SetLight(group, brighter));
 
     let expected = Transform { translation: Vec3::X, rotation, scale: Vec3::splat(2.0) };
     assert_eq!(scene.world().get::<Transform>(cube), Some(&expected));
     assert!(scene.world().get::<Transform>(group).is_none());
+    assert_eq!((scene.world().get::<Light>(bulb), scene.world().get::<Light>(group)), (Some(&brighter), None));
 
     // Affiché tout de suite à sa nouvelle place, sans attendre un pas de simulation.
     let objects = |scene: &mut Scene| {
@@ -152,7 +169,8 @@ fn edits_with_the_mouse() -> Result<(), CoreError> {
     let mesh = assets.meshes.shape(Shape::Cube);
     let [red, blue] = [Vec3::X, Vec3::Z].map(|color| assets.materials.color(color));
     let mut scene = Scene::new();
-    let mech = scene.world_mut().spawn((Name::new("mech"), Appearance::new(mesh, red))).id();
+    let headlight = Light::spot(Vec3::ONE, 2.0, 10.0, 0.5);
+    let mech = scene.world_mut().spawn((Name::new("mech"), Appearance::new(mesh, red), headlight)).id();
     let turret = scene.world_mut().spawn((Name::new("tourelle"), Appearance::new(mesh, blue), ChildOf(mech))).id();
 
     let (sender, edits) = channel();
@@ -190,7 +208,13 @@ fn edits_with_the_mouse() -> Result<(), CoreError> {
         drag((145.0, 440.0), (385.0, 440.0))?; // sa rotation autour de Y
         drag((150.0, 486.0), (150.0, 486.0))?; // la liste des matériaux
         drag((100.0, 510.0), (100.0, 510.0))?; // le premier
-        drag((38.0, 394.0), (38.0, 394.0)) // cachée
+        drag((38.0, 394.0), (38.0, 394.0))?; // cachée
+
+        // Le mech porte une lumière : ses réglages sont sous les autres.
+        drag((100.0, 79.0), (100.0, 79.0))?;
+        drag((60.0, 446.0), (160.0, 446.0))?; // son intensité
+        drag((60.0, 469.0), (20.0, 469.0))?; // sa portée
+        drag((200.0, 492.0), (225.0, 492.0)) // le bord du cône
     })?;
     if drawn.is_none() {
         return Ok(());
@@ -198,7 +222,11 @@ fn edits_with_the_mouse() -> Result<(), CoreError> {
 
     let list = entities(&mut scene);
     let [mech_view, turret_view] = &list[..] else { panic!("{list:?}") };
-    assert_eq!((mech_view.transform, mech_view.hidden), (Some(Transform::default()), false), "seule la tourelle a changé");
+    assert_eq!((mech_view.transform, mech_view.hidden), (Some(Transform::default()), false), "seule la tourelle a bougé");
+    let light = mech_view.light.unwrap();
+    let LightKind::Spot { range, inner_angle, outer_angle } = light.kind else { panic!("{light:?}") };
+    assert!(light.color == Vec3::ONE && light.intensity > 5.0 && range > 5.0 && range < 9.5, "{light:?}");
+    assert!((inner_angle - 0.4).abs() < 1e-4 && outer_angle > 0.53, "{light:?}");
     assert_eq!((turret_view.entity, turret_view.hidden), (turret, true));
     assert_eq!(turret_view.appearance, Some(Appearance::new(mesh, red)));
     let transform = turret_view.transform.unwrap();

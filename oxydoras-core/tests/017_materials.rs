@@ -32,6 +32,12 @@ fn a_color_is_a_shared_material() {
     assert_ne!(materials.color(Vec3::Y), red);
     assert_ne!(materials.add(Material::color(Vec3::X)), red, "`add` crée toujours un nouveau matériau");
 
+    // `shared` fait de même pour un matériau complet.
+    let gold = Material { base_color: Vec3::new(1.0, 0.7, 0.3), metallic: 1.0, ..Default::default() };
+    assert_eq!(materials.shared(gold), materials.shared(gold));
+    assert_ne!(materials.shared(gold), materials.shared(Material { roughness: 0.1, ..gold }));
+    assert_eq!(materials.shared(Material::color(Vec3::X)), red);
+
     // Repeindre ce matériau ne doit pas changer ce que « rouge » veut dire pour la suite.
     materials.set(red, Material::color(Vec3::Z));
     let new_red = materials.color(Vec3::X);

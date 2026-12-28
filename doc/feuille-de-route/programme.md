@@ -130,7 +130,7 @@ Avancé avant J5 par Stéphane le 26 décembre 2026 : imgui devient une passe de
 | Morceau | Ce qu'on ajoute | Repris de l'ancien moteur | Ce qui change |
 | --- | --- | --- | --- |
 | **1. Les lumières** (fait) | `Light`, `push_lighting`, `lighting.glsl`, et l'exemple `1019_lights` | Les trois sortes de lumières, Blinn-Phong, la conversion du métal et de la rugosité | Un composant et un buffer au lieu de trois. Un seul ambiant pour la scène, au lieu d'un par lumière. Le reflet d'une surface lisse est plus fort |
-| **2. Les outils** | Les lumières dans le fichier de scène et dans l'inspecteur | `Lights` dans `scene_file.rs`, les tableaux de l'inspecteur | |
+| **2. Les outils** (fait) | Les lumières dans le fichier de scène et dans l'inspecteur, et l'exemple `1020_night_scene` | `Lights` dans `scene_file.rs`, les tableaux de l'inspecteur | Une lumière s'écrit dans son entité, au lieu de trois listes à part. Une valeur inutile est refusée |
 | **3. Le relief** | Les normal maps : une tangente par sommet, et des textures qui ne sont pas des couleurs | La matrice `tbn` du shader | |
 
 Décidé par Stéphane le 28 décembre 2026, pour le premier morceau :
@@ -138,6 +138,12 @@ Décidé par Stéphane le 28 décembre 2026, pour le premier morceau :
 - **La place d'une lumière** est celle de son entité, dans `Transform`, au lieu d'être dans le composant. Un phare suit ainsi son mech.
 - **L'atténuation** suit `1 / distance²`, avec une portée, au lieu de trois coefficients.
 - **Le calcul** est dans un fichier GLSL de core, que le shader du jeu inclut. Le jeu garde sa passe.
+
+Et pour le deuxième :
+
+- **Dans le fichier**, une lumière s'écrit dans son entité, et l'ambiant en haut du fichier.
+- **L'inspecteur** règle tout, sans rien enregistrer.
+- **Le métal, la rugosité et la lumière émise** s'écrivent aussi dans le fichier, pour que les lumières aient quelque chose à montrer.
 
 ## Ensuite
 

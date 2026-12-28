@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, MutexGuard};
 use glam::Vec3;
-use crate::rendering::asset::{Handle, Material};
+use crate::rendering::asset::{Handle, Material, Texture};
 
 /// Les matériaux du jeu, côté jeu. Comme [`Meshes`](crate::rendering::asset::Meshes), se clone pour servir à plusieurs endroits et dans d'autres threads.
 ///
@@ -28,11 +28,20 @@ pub struct Materials {
 #[derive(Debug, Default)]
 struct Shared {
     next_id: AtomicU32,
-    colors: Mutex<Colors>,
+    descriptions: Mutex<Descriptions>,
 }
 
-/// Les couleurs déjà demandées. Un nombre à virgule ne peut pas servir de clé, mais ses bits le peuvent.
-type Colors = HashMap<[u32; 3], Handle<Material>>;
+/// Les descriptions déjà demandées.
+type Descriptions = HashMap<Key, Handle<Material>>;
+
+/// Une description de matériau, comparable. Un nombre à virgule ne peut pas servir de clé, mais ses bits le peuvent.
+type Key = ([[u32; 3]; 2], [u32; 2], Option<Handle<Texture>>);
+
+fn key(material: &Material) -> Key {
+    // Sans `..` : un nouveau champ de `Material` doit être ajouté ici, et le compilateur le rappelle.
+    let Material { base_color, base_color_texture, metallic, roughness, emissive } = *material;
+    ([base_color, emissive].map(|color| color.to_array().map(f32::to_bits)), [metallic, roughness].map(f32::to_bits), base_color_texture)
+}
 
 /// Les matériaux en route vers le GPU. Il n'y en a qu'un par [`Materials`] : il va au `Renderer`, qui le donne à
 /// [`GpuMaterials`](crate::rendering::GpuMaterials).
@@ -59,31 +68,37 @@ impl Materials {
         handle
     }
 
-    /// Une simple couleur. La même couleur donne toujours le même matériau, tant qu'il n'est ni changé ni enlevé.
+    /// Comme [`add`](Self::add), mais la même description donne toujours le même matériau, tant qu'il n'est ni changé ni enlevé. Un niveau relu
+    /// dix fois ne remplit donc pas la mémoire du GPU.
+    pub fn shared(&self, material: Material) -> Handle<Material> {
+        *self.descriptions().entry(key(&material)).or_insert_with(|| self.add(material))
+    }
+
+    /// Une simple couleur, partagée elle aussi : la même couleur donne toujours le même matériau.
     pub fn color(&self, color: Vec3) -> Handle<Material> {
-        *self.colors().entry(color.to_array().map(f32::to_bits)).or_insert_with(|| self.add(Material::color(color)))
+        self.shared(Material::color(color))
     }
 
     /// Remplace un matériau, pour toutes les entités qui le portent. Sans effet s'il a été enlevé.
     pub fn set(&self, handle: Handle<Material>, material: Material) {
-        self.forget_color(handle);
+        self.forget_description(handle);
         self.push(MaterialUpdate::Set(handle, material));
     }
 
     /// Libère la place du matériau sur le GPU. Les entités qui le portent encore deviennent magenta, pour que l'oubli se voie. Sans effet
     /// s'il est déjà enlevé.
     pub fn remove(&self, handle: Handle<Material>) {
-        self.forget_color(handle);
+        self.forget_description(handle);
         self.push(MaterialUpdate::Remove(handle));
     }
 
-    /// Ce matériau n'est plus celui de sa couleur : elle en aura un nouveau à la prochaine demande.
-    fn forget_color(&self, handle: Handle<Material>) {
-        self.colors().retain(|_, color| *color != handle);
+    /// Ce matériau ne correspond plus à sa description : elle en aura un nouveau à la prochaine demande.
+    fn forget_description(&self, handle: Handle<Material>) {
+        self.descriptions().retain(|_, shared| *shared != handle);
     }
 
-    fn colors(&self) -> MutexGuard<'_, Colors> {
-        self.shared.colors.lock().expect("aucune panique possible pendant que le verrou est tenu")
+    fn descriptions(&self) -> MutexGuard<'_, Descriptions> {
+        self.shared.descriptions.lock().expect("aucune panique possible pendant que le verrou est tenu")
     }
 
     fn push(&self, update: MaterialUpdate) {
