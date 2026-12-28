@@ -10,7 +10,7 @@ use oxydoras_core::rendering::mesh::Shape;
 use oxydoras_core::scene::{Appearance, Camera, Cameras, Scene, SceneView, Transform};
 
 use crate::ecs::{
-    BALL_INITIAL_POS, BALL_INITIAL_SPEED, Ball, FIELD_DEPTH, FIELD_HEIGHT, FIELD_WIDTH, PADDLE_HEIGHT, PADDLE_WIDTH, Paddle, PaddleInput, Velocity, WALL_WIDTH, bounce_on_paddle, bounce_on_walls, move_ball, move_paddle, respawn_lost_ball,
+    BALL_INITIAL_POS, BALL_INITIAL_SPEED, BRICK_COUNT_X, BRICK_COUNT_Y, BRICK_HEIGHT, Ball, FIELD_DEPTH, FIELD_HEIGHT, FIELD_WIDTH, PADDLE_HEIGHT, PADDLE_WIDTH, Paddle, PaddleInput, Velocity, WALL_WIDTH, bounce_on_paddle, bounce_on_walls, move_ball, move_paddle, respawn_lost_ball,
 };
 
 /// La distance de la caméra au plan du jeu. À 15 m, on voit environ 17 m de haut et, dans une fenêtre en 16/9, 30 m de large.
@@ -32,6 +32,7 @@ impl Breakout {
         spawn_paddle(&mut scene, &assets);
         spawn_ball(&mut scene, &assets);
         spawn_walls(&mut scene, &assets);
+        spawn_bricks(&mut scene, &assets);
 
         // Sans rotation, une caméra regarde vers -Z : droit sur le plan du jeu.
         let cameras = Cameras::new(Camera::new(Vec3::Z * CAMERA_DISTANCE));
@@ -63,6 +64,26 @@ fn spawn_walls(scene: &mut Scene, assets: &Assets) {
     scene.world_mut().spawn((wall, Transform::from_translation(Vec3::new(-FIELD_WIDTH / 2.0 - WALL_WIDTH / 2.0, 0.0, 0.0)).with_scale(Vec3::new(WALL_WIDTH, FIELD_HEIGHT + 2.0, FIELD_DEPTH))));
     scene.world_mut().spawn((wall, Transform::from_translation(Vec3::new(FIELD_WIDTH / 2.0 + WALL_WIDTH / 2.0, 0.0, 0.0)).with_scale(Vec3::new(WALL_WIDTH, FIELD_HEIGHT + 2.0, FIELD_DEPTH))));
     scene.world_mut().spawn((wall, Transform::from_translation(Vec3::new(0.0, FIELD_HEIGHT / 2.0 + WALL_WIDTH / 2.0, 0.0)).with_scale(Vec3::new(FIELD_WIDTH + 2.0, WALL_WIDTH, FIELD_DEPTH))));
+}
+
+fn spawn_bricks(scene: &mut Scene, assets: &Assets) {
+    
+    let brick = Appearance::new(assets.meshes.shape(Shape::Cube), assets.materials.color(Vec3::new(1.0, 0.0, 1.0)));
+    let brick_width = FIELD_WIDTH / BRICK_COUNT_X as f32;
+    let brick_height = BRICK_HEIGHT;
+
+    for i in 0..BRICK_COUNT_X {
+        for j in 0..BRICK_COUNT_Y {
+            let x = -FIELD_WIDTH / 2.0 + i as f32 * brick_width + brick_width / 2.0;
+            let y = FIELD_HEIGHT / 2.0 - j as f32 * brick_height - brick_height / 2.0;
+            scene.world_mut().spawn((
+                brick, 
+                Transform::from_translation(Vec3::new(x, y, 0.0))
+                    .with_scale(Vec3::new(brick_width, brick_height, FIELD_DEPTH))
+            ));
+        }
+    }
+
 }
 
 impl GameState for Breakout {

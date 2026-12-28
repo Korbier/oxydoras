@@ -18,14 +18,26 @@ pub const BALL_INITIAL_SPEED: Vec3 = Vec3::new(10.0, 10.0, 0.0);
 pub const BALL_INITIAL_POS: Vec3 = Vec3::ZERO;
 pub const BALL_LIMIT_X: f32 = FIELD_WIDTH / 2.0 - BALL_RADIUS;
 pub const BALL_LIMIT_Y: f32 = FIELD_HEIGHT / 2.0 - BALL_RADIUS;
-/// Plus bas, la balle est entièrement sous le terrain : elle est perdue.
 pub const BALL_LOST_Y: f32 = -FIELD_HEIGHT / 2.0 - BALL_RADIUS;
+
+pub const BRICK_COUNT_X: u32 = 10;
+pub const BRICK_COUNT_Y: u32 = 5;
+pub const BRICK_HEIGHT: f32 = 1.0;
 
 #[derive(Component)]
 pub struct Paddle;
 
 #[derive(Resource)]
 pub struct PaddleInput(pub f32);
+
+#[derive(Component)]
+pub struct Ball;
+
+#[derive(Component)]
+pub struct Velocity(pub Vec3);
+
+#[derive(Component)]
+pub struct Brick;
 
 //Move paddle system
 pub fn move_paddle(step: Res<SimulationStep>, input: Res<PaddleInput>, mut paddles: Query<&mut Transform, With<Paddle>>) {
@@ -34,12 +46,6 @@ pub fn move_paddle(step: Res<SimulationStep>, input: Res<PaddleInput>, mut paddl
         transform.translation.x = x.clamp(-PADDLE_LIMIT, PADDLE_LIMIT);
     }
 }
-
-#[derive(Component)]
-pub struct Ball;
-
-#[derive(Component)]
-pub struct Velocity(pub Vec3);
 
 //Move ball system
 pub fn move_ball(step: Res<SimulationStep>, mut balls: Query<(&mut Transform, &Velocity), With<Ball>>) {

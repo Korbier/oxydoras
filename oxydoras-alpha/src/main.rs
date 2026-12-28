@@ -25,10 +25,20 @@ fn main() -> Result<(), ErrorReport> {
 
     let config = EngineConfig {
         window: WindowConfig { title: "Oxydoras : casse-briques".to_string(), width: 1280, height: 720, ..Default::default() },
-        renderer: RendererConfig { enable_vsync: true, ..Default::default() },
+        renderer: RendererConfig { 
+            enable_debugging: false,
+            enable_vsync: false, 
+            enable_indirect_draw: true,
+            ..Default::default() 
+        },
     };
+    
     // Le jeu remplit `assets`, le `Renderer` vide `updates`.
     let (assets, updates) = Assets::new();
-    Application::new(config, Box::new(Breakout::new(assets)), |context| Ok(Box::new(GameRenderer::new(context, updates)?))).run()?;
+    Application::new(
+        config, 
+        Box::new(Breakout::new(assets)), 
+        |context| Ok(Box::new(GameRenderer::new(context, updates)?))
+    ).run()?;
     Ok(())
 }

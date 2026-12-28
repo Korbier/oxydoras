@@ -1,7 +1,13 @@
+use std::sync::mpsc::Sender;
+
 use oxydoras_core::rendering::asset::AssetUpdates;
 use oxydoras_core::error::GameError;
+use oxydoras_core::rendering::debug::{Ui, stats_window};
 use oxydoras_core::rendering::graph::RenderGraph;
+use oxydoras_core::rendering::passes::{FullScreenPass, GuiPass};
 use oxydoras_core::rendering::{GpuMaterials, GpuMeshes, GpuTextures, RenderContext, RenderFrame, Renderer};
+use oxydoras_core::scene::SceneView;
+use oxydoras_ext_vulkan::toolkit::vk::VkFormat;
 
 use crate::scene_pass::ScenePass;
 
@@ -28,8 +34,14 @@ impl GameRenderer {
 
         let mut graph = RenderGraph::new(context);
         let (window, depth) = (graph.window(), graph.depth());
-        graph.set_background(window, [0.01, 0.01, 0.03, 1.0]);
-        graph.add_pass(ScenePass::new(context, &resources, window, depth)?)?;
+       
+        let scene = graph.create_image("scène", VkFormat::VK_FORMAT_R8G8B8A8_SRGB);
+       
+        graph.set_background(scene, [0.01, 0.01, 0.03, 1.0]);
+        graph.add_pass(ScenePass::new(context, &resources, scene, depth)?)?;
+        graph.add_pass(FullScreenPass::outline(context, scene, window)?)?;
+        graph.add_pass(GuiPass::new(context, window, panels())?)?;
+
         Ok(Self { resources, graph })
     }
 }
@@ -41,4 +53,10 @@ impl Renderer for GameRenderer {
         self.resources.materials.update(frame, &self.resources.textures)?;
         self.graph.execute(frame, &self.resources)
     }
+}
+
+pub fn panels() -> impl FnMut(&Ui, &SceneView) {
+    move |ui, view| {
+        stats_window(ui, &view.frame.stats);
+    }    
 }
