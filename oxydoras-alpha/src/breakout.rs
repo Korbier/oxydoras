@@ -45,7 +45,7 @@ fn insert_resources(scene: &mut Scene) {
 }
 
 fn insert_systems(scene: &mut Scene) {
-    scene.add_systems((move_paddle, move_ball, bounce_on_walls, bounce_on_paddle, respawn_lost_ball, bounce_on_bricks).chain());
+    scene.add_systems((move_paddle, move_ball, bounce_on_walls, bounce_on_paddle, bounce_on_bricks, respawn_lost_ball).chain());
 }
 
 fn spawn_paddle(scene: &mut Scene, assets: &Assets) {
