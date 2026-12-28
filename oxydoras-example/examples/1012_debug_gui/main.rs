@@ -27,11 +27,11 @@ mod lit_scene_pass;
 mod panels;
 mod renderer;
 
-use std::sync::mpsc::{Receiver, channel};
 use std::time::Duration;
 
 use oxydoras_core::application::Application;
 use oxydoras_core::rendering::asset::Assets;
+use oxydoras_core::rendering::debug::{CommandReader, command_channel};
 use oxydoras_core::application::config::{EngineConfig, WindowConfig};
 use oxydoras_core::error::{ErrorReport, GameError};
 use oxydoras_core::application::game_state::{FrameContext, GameState, GameStateCommands};
@@ -48,12 +48,12 @@ struct Gallery {
     controller: FreeCameraController,
     tone_mapping: ToneMapping,
     /// Ce que les panneaux demandent.
-    commands: Receiver<GalleryCommand>,
+    commands: CommandReader<GalleryCommand>,
     gui_focus: GuiFocus,
 }
 
 impl Gallery {
-    fn new(assets: &Assets, commands: Receiver<GalleryCommand>) -> Self {
+    fn new(assets: &Assets, commands: CommandReader<GalleryCommand>) -> Self {
         let mut scene = Scene::new();
         gallery::spawn(&mut scene, assets);
         let cameras = Cameras::new(gallery::camera());
@@ -64,7 +64,7 @@ impl Gallery {
 
 impl GameState for Gallery {
     fn input(&mut self, frame: &FrameContext, commands: &mut GameStateCommands) -> Result<(), GameError> {
-        for command in self.commands.try_iter() {
+        for command in self.commands.read() {
             match command {
                 GalleryCommand::SetToneMapping(tone_mapping) => self.tone_mapping = tone_mapping,
                 GalleryCommand::SetGuiFocus(focus) => self.gui_focus = focus,
@@ -104,7 +104,7 @@ fn main() -> Result<(), ErrorReport> {
     // Le jeu remplit `assets`, le `Renderer` vide `updates`.
     let (assets, updates) = Assets::new();
     // Les panneaux envoient, l'état reçoit.
-    let (sender, receiver) = channel();
+    let (sender, receiver) = command_channel();
     Application::new(config, Box::new(Gallery::new(&assets, receiver)), |context| Ok(Box::new(GuiRenderer::new(context, updates, gallery::lamps(), sender)?))).run()?;
     Ok(())
 }

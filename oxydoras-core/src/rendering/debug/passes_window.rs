@@ -9,18 +9,18 @@ use crate::scene::SceneView;
 ///
 /// ```
 /// use std::collections::BTreeSet;
-/// use std::sync::mpsc::Sender;
-/// use oxydoras_core::rendering::debug::{Ui, passes_window};
+/// use oxydoras_core::rendering::debug::{CommandSender, Ui, passes_window};
 /// use oxydoras_core::scene::SceneView;
 ///
+/// #[derive(Debug)]
 /// enum LevelCommand {
 ///     SetDisabledPasses(BTreeSet<String>),
 /// }
 ///
-/// fn panels(commands: Sender<LevelCommand>, pass_names: Vec<String>) -> impl FnMut(&Ui, &SceneView) {
+/// fn panels(commands: CommandSender<LevelCommand>, pass_names: Vec<String>) -> impl FnMut(&Ui, &SceneView) {
 ///     move |ui, view| {
 ///         if let Some(disabled) = passes_window(ui, view, &pass_names) {
-///             let _ = commands.send(LevelCommand::SetDisabledPasses(disabled));
+///             commands.send(LevelCommand::SetDisabledPasses(disabled));
 ///         }
 ///     }
 /// }

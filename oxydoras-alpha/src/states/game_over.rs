@@ -1,18 +1,18 @@
-use std::{rc::Rc, sync::mpsc::Sender};
+use std::rc::Rc;
 
 use oxydoras_core::{
     application::game_state::{FrameContext, GameState, GameStateCommands},
     audio::Audio,
     error::GameError,
     input::KeyCode,
-    rendering::asset::Assets,
+    rendering::{asset::Assets, debug::ValueSender},
 };
 
 use crate::states::game::{Game, Hud};
 
 pub struct GameOver {
     pub assets: Assets,
-    pub hud: Sender<Hud>,
+    pub hud: ValueSender<Hud>,
     pub audio: Rc<Audio>,
 }
 

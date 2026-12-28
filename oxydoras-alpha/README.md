@@ -48,7 +48,12 @@ res/
 
 **Les règles sont des systèmes** de bevy_ecs, de petites fonctions appelées 60 fois par seconde, toujours dans cet ordre : la raquette et la balle bougent, la balle rebondit sur les murs, la raquette et les briques, puis une balle perdue est remise au centre.
 
-**Le jeu envoie son score par un canal.** À chaque pas, `Game` envoie un `Hud` (score, vies, statut), et le panneau affiche le dernier reçu.
+**Le jeu envoie son score par un canal**, un `value_channel` du moteur. À chaque pas, `Game` envoie un `Hud` (score, vies, statut), et le panneau affiche le dernier reçu. Pour voir dans la console chaque changement envoyé, sous PowerShell :
+
+```powershell
+$env:RUST_LOG = "info,gui=debug"
+cargo run --release -p oxydoras-alpha
+```
 
 **Le jeu dirige la musique.** `main` crée un `Audio`, la carte son, que les états se partagent. `Game` lance le morceau en entrant, et garde la `Music` : la détruire l'éteint, donc « rejouer » repart du début. À chaque pas, il règle le paramètre `energy` et la piste `pluck`.
 

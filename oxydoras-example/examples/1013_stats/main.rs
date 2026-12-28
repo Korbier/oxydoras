@@ -21,12 +21,12 @@ mod lit_scene_pass;
 mod panels;
 mod renderer;
 
-use std::sync::mpsc::{Receiver, channel};
 use std::time::Duration;
 
 use bevy_ecs::prelude::{Component, Entity, Query, Res};
 use oxydoras_core::application::Application;
 use oxydoras_core::rendering::asset::{Assets, Handle, Material};
+use oxydoras_core::rendering::debug::{CommandReader, command_channel};
 use oxydoras_core::application::config::{EngineConfig, WindowConfig};
 use oxydoras_core::error::{ErrorReport, GameError};
 use oxydoras_core::application::game_state::{FrameContext, GameState, GameStateCommands};
@@ -67,14 +67,14 @@ struct Crowd {
 
     cameras: Cameras,
     controller: FreeCameraController,
-    commands: Receiver<CrowdCommand>,
+    commands: CommandReader<CrowdCommand>,
     mouse_on_panel: bool,
     /// Le même que celui du moteur.
     stats: StatService,
 }
 
 impl Crowd {
-    fn new(assets: &Assets, commands: Receiver<CrowdCommand>, stats: StatService) -> Self {
+    fn new(assets: &Assets, commands: CommandReader<CrowdCommand>, stats: StatService) -> Self {
         let mut scene = Scene::new();
         scene.add_systems(move_balls);
         let ground = Appearance::new(assets.meshes.shape(Shape::Cube), assets.materials.color(Vec3::new(0.25, 0.25, 0.27)));
@@ -119,7 +119,7 @@ impl GameState for Crowd {
     fn input(&mut self, frame: &FrameContext, commands: &mut GameStateCommands) -> Result<(), GameError> {
         // Un curseur qu'on déplace envoie beaucoup de nombres : seul le dernier compte.
         let mut ball_count = None;
-        for command in self.commands.try_iter() {
+        for command in self.commands.read() {
             match command {
                 CrowdCommand::SetBallCount(count) => ball_count = Some(count),
                 CrowdCommand::SetMouseOnPanel(mouse_on_panel) => self.mouse_on_panel = mouse_on_panel,
@@ -162,7 +162,7 @@ fn main() -> Result<(), ErrorReport> {
     };
     // Le jeu remplit `assets`, le `Renderer` vide `updates`. Les panneaux envoient des commandes, l'état les reçoit.
     let (assets, updates) = Assets::new();
-    let (sender, receiver) = channel();
+    let (sender, receiver) = command_channel();
     // Une copie désigne le même service : le jeu et le moteur y mettent leurs mesures.
     let stats = StatService::default();
     let state = Crowd::new(&assets, receiver, stats.clone());

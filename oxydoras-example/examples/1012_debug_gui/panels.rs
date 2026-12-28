@@ -1,13 +1,12 @@
 //! Les panneaux. Ils ne connaissent pas l'état du jeu : ils lisent la `SceneView`, et envoient des commandes.
 
-use std::sync::mpsc::Sender;
-
-use oxydoras_core::rendering::debug::Ui;
+use oxydoras_core::rendering::debug::{CommandSender, Ui};
 use oxydoras_core::rendering::debug::imgui::Condition;
 use oxydoras_core::input::KeyCode;
 use oxydoras_core::scene::{SceneView, ToneCurve, ToneMapping};
 
 /// Tout ce que les panneaux peuvent demander au jeu.
+#[derive(Debug)]
 pub enum GalleryCommand {
     SetToneMapping(ToneMapping),
     /// L'interface se sert de la souris ou du clavier : au jeu de ne pas réagir en même temps.
@@ -21,9 +20,7 @@ pub struct GuiFocus {
 }
 
 /// La fonction à donner à `GuiPass::new`. Ce qui ne concerne que l'interface, comme un panneau ouvert ou fermé, reste ici.
-pub fn panels(commands: Sender<GalleryCommand>) -> impl FnMut(&Ui, &SceneView) {
-    // Si le jeu ne lit plus le canal, c'est qu'il se ferme : l'erreur ne compte pas.
-    let send = move |command| _ = commands.send(command);
+pub fn panels(commands: CommandSender<GalleryCommand>) -> impl FnMut(&Ui, &SceneView) {
     let mut show_gui = true;
     let mut show_demo = false;
     let mut focus = GuiFocus::default();
@@ -32,7 +29,7 @@ pub fn panels(commands: Sender<GalleryCommand>) -> impl FnMut(&Ui, &SceneView) {
         let new_focus = GuiFocus { mouse: ui.io().want_capture_mouse(), keyboard: ui.io().want_capture_keyboard() };
         if new_focus != focus {
             focus = new_focus;
-            send(GalleryCommand::SetGuiFocus(focus));
+            commands.send(GalleryCommand::SetGuiFocus(focus));
         }
 
         if view.frame.input.is_key_pressed(KeyCode::F1) {
@@ -57,7 +54,7 @@ pub fn panels(commands: Sender<GalleryCommand>) -> impl FnMut(&Ui, &SceneView) {
                 tone_mapping = ToneMapping::default();
             }
             if tone_mapping != view.tone_mapping {
-                send(GalleryCommand::SetToneMapping(tone_mapping));
+                commands.send(GalleryCommand::SetToneMapping(tone_mapping));
             }
 
             ui.separator();

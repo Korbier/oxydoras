@@ -15,19 +15,19 @@ use crate::scene::{EntityView, SceneEdit, SceneView};
 /// [`Scene::apply`](crate::scene::Scene::apply) :
 ///
 /// ```
-/// use std::sync::mpsc::Sender;
-/// use oxydoras_core::rendering::debug::{SceneInspector, Ui};
+/// use oxydoras_core::rendering::debug::{CommandSender, SceneInspector, Ui};
 /// use oxydoras_core::scene::{SceneEdit, SceneView};
 ///
+/// #[derive(Debug)]
 /// enum LevelCommand {
 ///     EditScene(SceneEdit), // l'état appelle `self.scene.apply(edit)`
 /// }
 ///
-/// fn panels(commands: Sender<LevelCommand>) -> impl FnMut(&Ui, &SceneView) {
+/// fn panels(commands: CommandSender<LevelCommand>) -> impl FnMut(&Ui, &SceneView) {
 ///     let mut inspector = SceneInspector::default(); // garde l'entité choisie
 ///     move |ui, view| {
 ///         if let Some(edit) = inspector.show(ui, view) {
-///             let _ = commands.send(LevelCommand::EditScene(edit));
+///             commands.send(LevelCommand::EditScene(edit));
 ///         }
 ///     }
 /// }

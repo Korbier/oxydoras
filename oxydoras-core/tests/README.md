@@ -31,6 +31,7 @@ Chaque test est aussi un exemple : il montre comment se servir d'une partie du m
 | `024_scene_inspector.rs` | Montrer l'arbre des entités dans l'inspecteur, et les modifier pendant que le jeu tourne |
 | `025_pass_switches.rs` | Couper des passes du render graph pendant que le jeu tourne |
 | `026_audio.rs` | Jouer un morceau, le faire évoluer, le relire quand il change, et passer à un autre |
+| `027_gui_channels.rs` | Faire communiquer le jeu et son interface dans les deux sens, et suivre leurs échanges dans les traces |
 
 Les numéros vont du plus simple au plus évolué. Un nouveau fichier prend le numéro suivant.
 

@@ -21,11 +21,11 @@ mod scene_pass;
 mod village;
 
 use std::collections::BTreeSet;
-use std::sync::mpsc::{Receiver, channel};
 use std::time::Duration;
 
 use oxydoras_core::application::Application;
 use oxydoras_core::rendering::asset::Assets;
+use oxydoras_core::rendering::debug::{CommandReader, command_channel};
 use oxydoras_core::application::config::{EngineConfig, WindowConfig};
 use oxydoras_core::error::{ErrorReport, GameError};
 use oxydoras_core::application::game_state::{FrameContext, GameState, GameStateCommands};
@@ -40,14 +40,14 @@ struct Village {
     scene: Scene,
     cameras: Cameras,
     controller: FreeCameraController,
-    commands: Receiver<VillageCommand>,
+    commands: CommandReader<VillageCommand>,
     /// Gardées ici, et recopiées dans la vue à chaque frame. Une touche ou un menu du jeu pourrait aussi les changer.
     disabled_passes: BTreeSet<String>,
     mouse_on_panel: bool,
 }
 
 impl Village {
-    fn new(assets: &Assets, commands: Receiver<VillageCommand>) -> Self {
+    fn new(assets: &Assets, commands: CommandReader<VillageCommand>) -> Self {
         let mut scene = Scene::new();
         village::spawn(&mut scene, assets);
 
@@ -59,7 +59,7 @@ impl Village {
 
 impl GameState for Village {
     fn input(&mut self, frame: &FrameContext, commands: &mut GameStateCommands) -> Result<(), GameError> {
-        for command in self.commands.try_iter() {
+        for command in self.commands.read() {
             match command {
                 VillageCommand::SetDisabledPasses(disabled) => self.disabled_passes = disabled,
                 VillageCommand::SetMouseOnPanel(mouse_on_panel) => self.mouse_on_panel = mouse_on_panel,
@@ -98,7 +98,7 @@ fn main() -> Result<(), ErrorReport> {
     };
     // Le jeu remplit `assets`, le `Renderer` vide `updates`. Les panneaux envoient des commandes, l'état les reçoit.
     let (assets, updates) = Assets::new();
-    let (sender, receiver) = channel();
+    let (sender, receiver) = command_channel();
     Application::new(config, Box::new(Village::new(&assets, receiver)), |context| Ok(Box::new(SwitchRenderer::new(context, updates, sender)?))).run()?;
     Ok(())
 }

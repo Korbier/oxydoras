@@ -1,9 +1,8 @@
-use std::sync::mpsc::Sender;
-
-use oxydoras_core::rendering::debug::{SceneInspector, Ui};
+use oxydoras_core::rendering::debug::{CommandSender, SceneInspector, Ui};
 use oxydoras_core::scene::{SceneEdit, SceneView};
 
 /// Ce que les panneaux peuvent demander au jeu.
+#[derive(Debug)]
 pub enum LevelCommand {
     /// Écrit par l'inspecteur du moteur : le jeu ne fait que le transmettre à sa scène.
     EditScene(SceneEdit),
@@ -18,9 +17,7 @@ pub struct GuiFocus {
 }
 
 /// La fonction à donner à `GuiPass::new`.
-pub fn panels(commands: Sender<LevelCommand>) -> impl FnMut(&Ui, &SceneView) {
-    // Si le jeu ne lit plus le canal, c'est qu'il se ferme : l'erreur ne compte pas.
-    let send = move |command| _ = commands.send(command);
+pub fn panels(commands: CommandSender<LevelCommand>) -> impl FnMut(&Ui, &SceneView) {
     let mut focus = GuiFocus::default();
     let mut inspector = SceneInspector::default();
 
@@ -28,11 +25,11 @@ pub fn panels(commands: Sender<LevelCommand>) -> impl FnMut(&Ui, &SceneView) {
         let new_focus = GuiFocus { mouse: ui.io().want_capture_mouse(), keyboard: ui.io().want_capture_keyboard() };
         if new_focus != focus {
             focus = new_focus;
-            send(LevelCommand::SetGuiFocus(focus));
+            commands.send(LevelCommand::SetGuiFocus(focus));
         }
 
         if let Some(edit) = inspector.show(ui, view) {
-            send(LevelCommand::EditScene(edit));
+            commands.send(LevelCommand::EditScene(edit));
         }
     }
 }

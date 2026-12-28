@@ -22,12 +22,12 @@ mod lit_scene_pass;
 mod panels;
 mod renderer;
 
-use std::sync::mpsc::{Receiver, channel};
 use std::time::Duration;
 
 use bevy_ecs::prelude::{Component, Query, Res};
 use oxydoras_core::application::Application;
 use oxydoras_core::rendering::asset::Assets;
+use oxydoras_core::rendering::debug::{CommandReader, command_channel};
 use oxydoras_core::application::config::{EngineConfig, WindowConfig};
 use oxydoras_core::error::{CoreError, ErrorReport, GameError};
 use oxydoras_core::application::game_state::{FrameContext, GameState, GameStateCommands};
@@ -56,13 +56,13 @@ struct Level {
     scene: Scene,
     cameras: Cameras,
     controller: FreeCameraController,
-    commands: Receiver<LevelCommand>,
+    commands: CommandReader<LevelCommand>,
     gui_focus: GuiFocus,
     inspector_open: bool,
 }
 
 impl Level {
-    fn new(assets: &Assets, commands: Receiver<LevelCommand>) -> Result<Self, CoreError> {
+    fn new(assets: &Assets, commands: CommandReader<LevelCommand>) -> Result<Self, CoreError> {
         let mut scene = Scene::new();
         scene.add_systems(spin);
         let file = SceneFile::load(LEVEL)?;
@@ -79,7 +79,7 @@ impl Level {
 
 impl GameState for Level {
     fn input(&mut self, frame: &FrameContext, commands: &mut GameStateCommands) -> Result<(), GameError> {
-        for command in self.commands.try_iter() {
+        for command in self.commands.read() {
             match command {
                 LevelCommand::EditScene(edit) => self.scene.apply(edit),
                 LevelCommand::SetGuiFocus(focus) => self.gui_focus = focus,
@@ -123,7 +123,7 @@ fn main() -> Result<(), ErrorReport> {
     };
     // Le jeu remplit `assets`, le `Renderer` vide `updates`. Les panneaux envoient des commandes, l'état les reçoit.
     let (assets, updates) = Assets::new();
-    let (sender, receiver) = channel();
+    let (sender, receiver) = command_channel();
     let state = Level::new(&assets, receiver)?;
 
     let lamps = vec![Lamp::new(Vec3::new(3.0, 7.0, 5.0), Vec3::splat(70.0)), Lamp::new(Vec3::new(-6.0, 5.0, -2.0), Vec3::new(20.0, 25.0, 40.0))];

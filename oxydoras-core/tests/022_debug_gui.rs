@@ -9,7 +9,6 @@ mod image_copy;
 #[path = "common/picture.rs"]
 mod picture;
 
-use std::sync::mpsc::channel;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
@@ -17,7 +16,7 @@ use image_copy::ImageCopy;
 use oxydoras_core::error::{CoreError, GameError};
 use oxydoras_core::application::game_state::FrameContext;
 use oxydoras_core::rendering::debug::imgui::{Condition, WindowFlags};
-use oxydoras_core::rendering::debug::Ui;
+use oxydoras_core::rendering::debug::{Ui, command_channel};
 use oxydoras_core::input::{ElementState, Input, KeyCode, MouseButton};
 use oxydoras_core::rendering::graph::{GraphImage, RenderGraph};
 use oxydoras_core::rendering::passes::{FullScreenPass, GuiPass};
@@ -147,21 +146,21 @@ fn sends_commands_to_the_game() -> Result<(), CoreError> {
     }
 
     let _guard = one_at_a_time();
-    let (sender, receiver) = channel();
+    let (sender, receiver) = command_channel();
     let mut name = String::new();
     let panels = move |ui: &Ui, view: &SceneView| {
         ui.window("jeu").position([0.0, 0.0], Condition::Always).size([64.0, 32.0], Condition::Always).flags(WindowFlags::NO_DECORATION).build(|| {
             ui.set_cursor_pos([0.0, 0.0]);
             if ui.button_with_size("saut", [32.0, 32.0]) {
-                sender.send(Command::Jump).unwrap();
+                sender.send(Command::Jump);
             }
             ui.set_cursor_pos([34.0, 0.0]);
             if ui.input_text("##nom", &mut name).build() {
-                sender.send(Command::Rename(name.clone())).unwrap();
+                sender.send(Command::Rename(name.clone()));
             }
         });
         if ui.io().want_capture_mouse() && view.frame.input.is_mouse_button_pressed(MouseButton::Left) {
-            sender.send(Command::MouseOnPanel).unwrap();
+            sender.send(Command::MouseOnPanel);
         }
     };
 
@@ -189,7 +188,7 @@ fn sends_commands_to_the_game() -> Result<(), CoreError> {
         return Ok(());
     }
     let expected = [Command::MouseOnPanel, Command::Jump, Command::MouseOnPanel, Command::Rename("éa".into()), Command::Rename("é".into())];
-    assert_eq!(receiver.try_iter().collect::<Vec<_>>(), expected);
+    assert_eq!(receiver.read().collect::<Vec<_>>(), expected);
     Ok(())
 }
 
@@ -197,7 +196,7 @@ fn sends_commands_to_the_game() -> Result<(), CoreError> {
 #[test]
 fn follows_the_scale_of_the_screen() -> Result<(), CoreError> {
     let _guard = one_at_a_time();
-    let (sender, receiver) = channel();
+    let (sender, receiver) = std::sync::mpsc::channel();
     let mut input = Input::default();
     move_cursor(&mut input, 30.0, 10.0);
     let frame = FrameContext { input: input.take_view(), scale_factor: 2.0, ..Default::default() };
