@@ -69,8 +69,8 @@ pub fn panels(hud: Receiver<Hud>) -> impl FnMut(&Ui, &SceneView) {
         ui.window("Partie").position([20.0, 480.0], Condition::FirstUseEver).size([200.0, 90.0], Condition::FirstUseEver).build(|| {
             ui.text(format!("Score : {}", last.score));
             ui.text(format!("Vies : {}", last.lives));
+            ui.text(format!("Statut : {:?}", last.status));
         });
 
-        //stats_window(ui, &view.frame.stats);
     }    
 }

@@ -20,10 +20,20 @@ use crate::states::pause::Pause;
 /// La distance de la caméra au plan du jeu. À 15 m, on voit environ 17 m de haut et, dans une fenêtre en 16/9, 30 m de large.
 const CAMERA_DISTANCE: f32 = 15.0;
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Status {
+    #[default]
+    Playing,
+    Paused,
+    Won,
+    Lost,
+}
+
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Hud {
     pub score: u32,
     pub lives: u32,
+    pub status: Status
 }
 
 /// La partie en cours.
@@ -32,7 +42,8 @@ pub struct Hud {
 pub struct Game {
     scene: Scene,
     cameras: Cameras,
-    hud: Sender<Hud>
+    assets: Assets,
+    hud: Sender<Hud>,
 }
 
 impl Game {
@@ -47,7 +58,7 @@ impl Game {
 
         // Sans rotation, une caméra regarde vers -Z : droit sur le plan du jeu.
         let cameras = Cameras::new(Camera::new(Vec3::Z * CAMERA_DISTANCE));
-        Self { scene, cameras, hud }
+        Self { scene, cameras, hud, assets }
     }
 }
 
@@ -108,7 +119,13 @@ impl GameState for Game {
         }
 
         if frame.input.is_key_pressed(KeyCode::KeyP) {
-            commands.push(Box::new(Pause));
+            commands.push(Box::new(Pause {
+                hud: Hud {
+                    status: Status::Paused,
+                    ..Default::default()
+                },
+                sender: self.hud.clone()
+            }));
         }
 
         let right = frame.input.is_key_down(KeyCode::ArrowRight) as i8;
@@ -125,12 +142,28 @@ impl GameState for Game {
 
         //On envoie les données de l'ecs au hud
         let world = self.scene.world_mut();
-        let hud = Hud { score: world.resource::<Score>().0, lives: world.resource::<Lives>().0 };
+        let remaining_lives = world.resource::<Lives>().0;
+        let remaining_bricks = world.query_filtered::<(), With<Brick>>().iter(world).count();
+
+        let mut status = Status::Playing;        
+      
+        if remaining_lives == 0 {
+            status = Status::Lost
+        }
+
+        if remaining_bricks == 0 {
+            status = Status::Won
+        }
+
+        let hud = Hud { 
+            score: world.resource::<Score>().0, 
+            lives: world.resource::<Lives>().0,
+            status 
+        };
         _ = self.hud.send(hud);
 
-        let bricks_left = world.query_filtered::<(), With<Brick>>().iter(world).count();
-        if hud.lives == 0 || bricks_left == 0 {
-            commands.push(Box::new(GameOver));
+        if status == Status::Lost || status == Status::Won {
+            commands.push(Box::new(GameOver{ assets: self.assets.clone(), hud: self.hud.clone() }));
         }
 
         Ok(())
