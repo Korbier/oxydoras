@@ -110,6 +110,16 @@ fn spawn_bricks(scene: &mut Scene, assets: &Assets) {
 
 }
 
+impl Game {
+
+    /// Ce que le panneau doit afficher.
+    fn hud_values(&self, status: Status) -> Hud {
+        let world = self.scene.world();
+        Hud { score: world.resource::<Score>().0, lives: world.resource::<Lives>().0, status }
+    }
+
+}
+
 impl GameState for Game {
     /// Une fois par image : retenir ce que le joueur demande.
     fn input(&mut self, frame: &FrameContext, commands: &mut GameStateCommands) -> Result<(), GameError> {
@@ -120,10 +130,7 @@ impl GameState for Game {
 
         if frame.input.is_key_pressed(KeyCode::KeyP) {
             commands.push(Box::new(Pause {
-                hud: Hud {
-                    status: Status::Paused,
-                    ..Default::default()
-                },
+                hud: self.hud_values(Status::Paused),
                 sender: self.hud.clone()
             }));
         }
@@ -155,12 +162,7 @@ impl GameState for Game {
             status = Status::Won
         }
 
-        let hud = Hud { 
-            score: world.resource::<Score>().0, 
-            lives: world.resource::<Lives>().0,
-            status 
-        };
-        _ = self.hud.send(hud);
+        _ = self.hud.send(self.hud_values(status));
 
         if status == Status::Lost || status == Status::Won {
             commands.push(Box::new(GameOver{ assets: self.assets.clone(), hud: self.hud.clone() }));

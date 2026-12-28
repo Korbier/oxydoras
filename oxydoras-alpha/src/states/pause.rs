@@ -21,7 +21,7 @@ impl GameState for Pause {
 
     }
 
-    fn update(&mut self, _step: std::time::Duration, _commands: &mut GameStateCommands) -> Result<(), GameError> {
+    fn on_enter(&mut self) -> Result<(), GameError> {
         let _ = self.sender.send(self.hud);
         Ok(())
     }
