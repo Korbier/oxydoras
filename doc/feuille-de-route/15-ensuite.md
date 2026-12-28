@@ -57,7 +57,7 @@ Un détail à connaître sous Windows : winit refuse de donner le handle de la f
 - **Repères de débogage** : lignes, boîtes, axes. Demande la topologie en lignes dans `PipelineDescription`.
 - **Autres systèmes** : le binding ne crée de surface que sous Windows. Linux demande `VK_KHR_xlib_surface` et `VK_KHR_wayland_surface`. Peu de code, si le besoin existe.
 - **Physique** : le crate `rapier3d`, dans `FixedUpdate`, avec deux systèmes pour recopier les positions.
-- **Son** : `kira` ou `rodio` pour jouer des fichiers. La musique programmée a sa fiche : [16](16-musique.md). Ne touche pas au rendu.
+- **Son** : la musique et les bruitages écrits en Strudel sont **faits** : voir la [fiche 16](16-musique.md). Il reste à lire des sons enregistrés, en WAV.
 - **Cache de pipelines** (issue 88) : quand le démarrage devient lent. `vk_create_graphics_pipelines` prend déjà le paramètre.
 - **Interface du jeu** : pas imgui. Du texte et des images dans une passe 2D suffisent longtemps.
 

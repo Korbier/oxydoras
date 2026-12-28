@@ -2,7 +2,7 @@
 
 [Sommaire](README.md) · Précédent : [Erreurs et dépannage](11-erreurs.md) · Suivant : [Modèles 3D](13-modeles.md)
 
-Le son du jeu : la **musique**, et les **bruitages** qui répondent à ce qui se passe. Les deux s'écrivent en Strudel, un langage qui décrit un morceau comme un shader décrit une image. Le langage et ses fonctions sont dans la [fiche Musique](../feuille-de-route/16-musique.md).
+Le son du jeu : la **musique**, et les **bruitages** qui répondent à ce qui se passe. Les deux s'écrivent en Strudel, un langage qui décrit un morceau comme un shader décrit une image. Cette page montre comment le jeu les joue. Pour les écrire, voir la [documentation d'`oxydoras-ext-strudel`](../oxydoras-ext-strudel/README.md) : le [langage](../oxydoras-ext-strudel/01-ecrire-un-morceau.md), puis les [sons et les effets](../oxydoras-ext-strudel/02-sons-et-effets.md).
 
 ## Jouer un morceau
 

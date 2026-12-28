@@ -90,7 +90,7 @@ fn main() -> Result<(), ErrorReport> {
 }
 ```
 
-**La suite** : pour dessiner de vrais objets, pars d'[`oxydoras-alpha`](../../oxydoras-alpha/src/main.rs). Ses fichiers `renderer.rs`, `scene_pass.rs` et `shaders/` se copient tels quels dans un autre jeu. Il ne reste qu'à remplir la [scène](05-scene.md).
+**La suite** : pour dessiner de vrais objets, pars d'[`oxydoras-alpha`](../../oxydoras-alpha/src/main.rs). Ses dossiers `src/rendering` et `res/shaders` se copient tels quels dans un autre jeu. Il ne reste qu'à remplir la [scène](05-scene.md). Pour des lumières, du relief ou du verre, pars plutôt de l'exemple [`1024_transparency`](../../oxydoras-example/examples/1024_transparency/main.rs) : son vertex shader est celui de `1021_normal_maps`.
 
 ## Application
 

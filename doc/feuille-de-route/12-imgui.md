@@ -2,7 +2,7 @@
 
 [Sommaire](README.md) · Précédent : [Render graph](11-render-graph.md) · Suivant : [Animation](13-animation.md)
 
-> Fait en partie le 26 décembre 2026 : voir [J5](programme.md#j5--un-tableau-de-bord-fait) et les exemples `1012_debug_gui` à `1015_pass_switches`. Restent les panneaux de la mémoire, avec J8, et des lumières, avec J6.
+> Fait en partie le 26 décembre 2026 : voir [J5](programme.md#j5--un-tableau-de-bord-fait) et les exemples `1012_debug_gui` à `1015_pass_switches`. Depuis, l'inspecteur règle aussi les lumières, et `loading_window` montre les chargements. Reste le panneau de la mémoire.
 
 ## But
 

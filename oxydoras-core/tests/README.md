@@ -50,4 +50,4 @@ cargo test -p oxydoras-core
 
 Aucun n'ouvre de fenêtre. Seuls `005`, `009`, `010`, `015`, `016`, `017`, `018`, `019`, `020`, `021`, `022`, `023`, `024`, `025`, `029`, `030`, `031`, `032`, `033`, `034`, `035` et `036` ont besoin d'un pilote Vulkan et des validation layers : voir le [mode d'emploi](../../oxydoras-ext-vulkan/tests/README.md) d'`oxydoras-ext-vulkan`. Ils sont ignorés si le pilote ne propose pas `VK_EXT_headless_surface`.
 
-La fenêtre et la boucle, dans `application`, s'essaient avec les [exemples](../../oxydoras-example/README.md) `1002_triangle_core`, `1003_cubes`, `1004_solar_system`, `1005_scene_file`, `1006_meshes`, `1007_indirect_draw` et `1008_materials`.
+La fenêtre et la boucle, dans `application`, s'essaient avec les [exemples](../../oxydoras-example/README.md) de core, à partir de `1002_triangle_core`.

@@ -62,7 +62,7 @@ Pendant que le CPU prépare une frame, le GPU dessine encore les précédentes. 
 
 ## Les threads
 
-`Application::run` occupe le thread principal, et tout Vulkan y reste. Les `Assets`, eux, se clonent et marchent dans n'importe quel thread : et le moteur a son propre [thread de chargement](06-ressources.md#le-thread-de-chargement), pour lire un fichier ou calculer une texture sans arrêter le jeu.
+`Application::run` occupe le thread principal, et tout Vulkan y reste. Les `Assets`, eux, se clonent et marchent dans n'importe quel thread. Le moteur a aussi son propre [thread de chargement](06-ressources.md#le-thread-de-chargement), pour lire un fichier ou calculer une texture sans arrêter le jeu.
 
 ## Les limites actuelles
 
@@ -70,12 +70,13 @@ Ce que core ne propose pas encore, pour ne pas le chercher :
 
 | Absent | En attendant |
 | --- | --- |
-| Une passe toute faite pour dessiner la scène | Copier `scene_pass.rs` et ses shaders depuis [`oxydoras-alpha`](../../oxydoras-alpha/src/rendering/scene_pass.rs) : elle dessine n'importe quelle `Scene` |
-| Des lumières | Les mettre dans son propre shader, comme l'exemple `1011_hdr` |
-| Lire une image seule, un PNG par exemple | La mettre dans un [modèle glTF](13-modeles.md), ou calculer la texture avec `Texture::from_fn` |
+| Une passe toute faite pour dessiner la scène | Copier celle du [casse-briques](../../oxydoras-alpha/src/rendering/scene_pass.rs), la plus simple, ou celle de [`1024_transparency`](../../oxydoras-example/examples/1024_transparency/scene_pass.rs), avec les lumières, le relief et le verre. Les deux dessinent n'importe quelle `Scene` |
+| Des squelettes et des animations | Bouger les nœuds d'un [modèle](13-modeles.md#les-nœuds-deviennent-des-entités) par leur `Transform` |
 | Ombres, flou, bloom, anticrénelage | Rien de prêt. Un effet qui ne lit qu'une image s'[écrit en quelques lignes](09-effets.md#écrire-ton-effet) |
 | Images d'une autre taille que la fenêtre dans le render graph | Rien : elles viendront avec les ombres |
-| Du son, une interface pour le joueur | Rien : `GuiPass` est faite pour le débogage |
-| Une fenêtre ailleurs que sous Windows | Les tests tournent sous Linux, sans fenêtre |
+| Libérer tout seul ce qui ne sert plus | Appeler [`remove`](06-ressources.md#libérer) |
+| Une interface pour le joueur | Rien : `GuiPass` est faite pour le débogage |
+| Des bruitages enregistrés, un WAV par exemple | Les écrire en [Strudel](../oxydoras-ext-strudel/02-sons-et-effets.md#écrire-un-bruitage) |
+| Une fenêtre et du son ailleurs que sous Windows | Les tests tournent sous Linux, sans fenêtre et en silence |
 
 Le [programme](../feuille-de-route/programme.md) dit dans quel ordre le reste arrive.
