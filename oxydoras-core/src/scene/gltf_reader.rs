@@ -1,0 +1,414 @@
+//! Du fichier glTF vers un [`ModelFile`]. Rien ici ne touche au GPU ni à la scène.
+//!
+//! Le crate `gltf` lit le JSON et décode les nombres, mais fait confiance aux tailles écrites dans le fichier : des données trop courtes le font
+//! paniquer. [`check_accessor`] passe donc toujours avant lui.
+//!
+//! Un piège de vocabulaire : un « mesh » de glTF contient plusieurs « primitives », une par matériau. C'est la primitive qui correspond à notre
+//! [`Mesh`].
+
+use std::collections::{BTreeSet, HashMap};
+use std::path::{Path, PathBuf};
+use std::{fs, mem};
+use glam::{Quat, Vec2, Vec3, Vec4};
+use gltf::accessor::{DataType, Dimensions};
+use gltf::image::Source;
+use gltf::material::AlphaMode;
+use gltf::mesh::Mode;
+use gltf::texture::{MagFilter, MinFilter, WrappingMode};
+use gltf::{Accessor, Gltf, Primitive, Semantic, buffer};
+use tracing::warn;
+use crate::error::CoreError;
+use crate::rendering::asset::{Material, Texture, TextureKind};
+use crate::rendering::mesh::{Mesh, Vertex};
+use crate::scene::model::{FileMaterial, ModelFile, ModelNode, ModelProblem, Part};
+use crate::scene::Transform;
+
+pub(super) fn read(path: &Path) -> Result<ModelFile, CoreError> {
+    let content = fs::read(path).map_err(|cause| CoreError::ModelFileError { path: path.to_path_buf(), cause })?;
+    let refuse = |cause| CoreError::ModelInvalidContent { path: path.to_path_buf(), cause };
+    let invalid = |cause| CoreError::ModelInvalidGltf { path: path.to_path_buf(), cause: Box::new(cause) };
+
+    // Vérifié ici d'abord, pour un message plus clair que celui du crate.
+    let Gltf { document, blob } = Gltf::from_slice_without_validation(&content).map_err(invalid)?;
+    if let Some(name) = document.extensions_required().next() {
+        return Err(refuse(ModelProblem::UnsupportedExtension { name: name.to_string() }));
+    }
+    let mut json = document.into_json();
+    // Le crate panique sur une image incomplète. Le format est deviné plus tard, d'après les données ; un nom vide donnera une image illisible.
+    for image in &mut json.images {
+        if image.buffer_view.is_some() {
+            image.mime_type.get_or_insert_with(|| gltf::json::image::MimeType("image/png".to_string()));
+        } else {
+            image.uri.get_or_insert_default();
+        }
+    }
+    // La vérification du crate panique elle-même sur ce cas précis.
+    for (index, mesh) in json.meshes.iter().enumerate() {
+        let mut attributes = mesh.primitives.iter().flat_map(|primitive| primitive.attributes.values());
+        if attributes.any(|accessor| accessor.value() >= json.accessors.len()) {
+            return Err(refuse(ModelProblem::InvalidMesh {
+                mesh: label("mesh", mesh.name.as_deref(), index),
+                reason: "ses données ne sont pas dans le fichier".to_string(),
+            }));
+        }
+    }
+    let document = gltf::Document::from_json(json).map_err(invalid)?;
+
+    let folder = path.parent().unwrap_or(Path::new(""));
+    let mut reader = Reader {
+        path,
+        folder,
+        buffers: read_buffers(path, folder, &document, blob)?,
+        file: ModelFile::empty(path),
+        meshes: HashMap::new(),
+        materials: HashMap::new(),
+        textures: HashMap::new(),
+        ignored: BTreeSet::new(),
+    };
+    reader.read_nodes(&document).map_err(refuse)?;
+    reader.warn_about_ignored(&document);
+    Ok(reader.file)
+}
+
+impl ModelFile {
+    fn empty(path: &Path) -> Self {
+        let name = path.file_stem().map_or_else(|| "model".to_string(), |name| name.to_string_lossy().into_owned());
+        Self { name, nodes: Vec::new(), meshes: Vec::new(), textures: Vec::new(), materials: Vec::new() }
+    }
+}
+
+/// Les données des meshes : dans le `.glb`, dans des fichiers à côté, ou écrites en base64 dans le JSON.
+fn read_buffers(path: &Path, folder: &Path, document: &gltf::Document, mut blob: Option<Vec<u8>>) -> Result<Vec<Vec<u8>>, CoreError> {
+    document
+        .buffers()
+        .map(|buffer| {
+            let data = buffer::Data::from_source_and_blob(buffer.source(), Some(folder), &mut blob).map_err(|cause| match (cause, buffer.source()) {
+                (gltf::Error::Io(cause), buffer::Source::Uri(uri)) => CoreError::ModelFileError { path: folder.join(uri), cause },
+                (cause, _) => CoreError::ModelInvalidGltf { path: path.to_path_buf(), cause: Box::new(cause) },
+            })?;
+            let (expected, actual) = (buffer.length(), data.len());
+            if actual < expected {
+                return Err(CoreError::ModelInvalidContent { path: path.to_path_buf(), cause: ModelProblem::BufferTooShort { buffer: buffer.index(), expected, actual } });
+            }
+            Ok(data.0)
+        })
+        .collect()
+}
+
+/// Ne lit que ce que les nœuds utilisent, et une seule fois : dix nœuds peuvent montrer le même mesh.
+struct Reader<'a> {
+    path: &'a Path,
+    folder: &'a Path,
+    buffers: Vec<Vec<u8>>,
+    file: ModelFile,
+
+    // Du numéro dans le fichier à la place dans `file`.
+    meshes: HashMap<usize, Vec<Part>>,
+    /// `None` pour les primitives sans matériau.
+    materials: HashMap<Option<usize>, usize>,
+    /// Une même image peut servir de couleur et de donnée : il en faut alors deux.
+    textures: HashMap<(usize, TextureKind), Option<usize>>,
+
+    /// Ce que le modèle contient et que le moteur ne montre pas encore.
+    ignored: BTreeSet<&'static str>,
+}
+
+impl Reader<'_> {
+    fn read_nodes(&mut self, document: &gltf::Document) -> Result<(), ModelProblem> {
+        let mut has_parent = vec![false; document.nodes().len()];
+        document.nodes().flat_map(|node| node.children()).for_each(|child| has_parent[child.index()] = true);
+        // Un fichier peut contenir plusieurs scènes, ou aucune s'il sert de bibliothèque.
+        let mut stack: Vec<_> = match document.default_scene().or_else(|| document.scenes().next()) {
+            Some(scene) => scene.nodes().map(|node| (node, None)).collect(),
+            None => document.nodes().filter(|node| !has_parent[node.index()]).map(|node| (node, None)).collect(),
+        };
+        stack.reverse();
+
+        let mut seen = vec![false; has_parent.len()];
+        while let Some((node, parent)) = stack.pop() {
+            let label = label("nœud", node.name(), node.index());
+            // Le crate ne le vérifie pas, et une boucle ne finirait jamais.
+            if mem::replace(&mut seen[node.index()], true) {
+                return Err(ModelProblem::NotATree { node: label });
+            }
+            let transform = read_transform(&node).ok_or_else(|| ModelProblem::InvalidNode { node: label, reason: "sa place n'est pas faite de vrais nombres".to_string() })?;
+            if transform.scale.element_product() < 0.0 {
+                self.ignored.insert("échelles négatives");
+            }
+            let parts = match node.mesh() {
+                Some(mesh) => self.read_mesh(&mesh)?,
+                None => Vec::new(),
+            };
+            let place = self.file.nodes.len();
+            self.file.nodes.push(ModelNode { name: node.name().map(str::to_string), parent, transform, parts });
+            // À l'envers : le dernier empilé est lu en premier.
+            let children: Vec<_> = node.children().map(|child| (child, Some(place))).collect();
+            stack.extend(children.into_iter().rev());
+        }
+        Ok(())
+    }
+
+    fn read_mesh(&mut self, mesh: &gltf::Mesh) -> Result<Vec<Part>, ModelProblem> {
+        if let Some(parts) = self.meshes.get(&mesh.index()) {
+            return Ok(parts.clone());
+        }
+        let mut parts = Vec::new();
+        for primitive in mesh.primitives() {
+            let read = self.read_primitive(&primitive).map_err(|reason| ModelProblem::InvalidMesh { mesh: label("mesh", mesh.name(), mesh.index()), reason })?;
+            self.file.meshes.push(read);
+            parts.push(Part { mesh: self.file.meshes.len() - 1, material: self.read_material(&primitive.material()) });
+        }
+        self.meshes.insert(mesh.index(), parts.clone());
+        Ok(parts)
+    }
+
+    fn read_primitive(&mut self, primitive: &Primitive) -> Result<Mesh, String> {
+        if primitive.mode() != Mode::Triangles {
+            return Err(format!("dessiné en {:?}, alors que le moteur ne lit que des triangles séparés", primitive.mode()));
+        }
+        for (semantic, accessor) in primitive.attributes() {
+            let (dimensions, types): (_, &[DataType]) = match semantic {
+                Semantic::Positions | Semantic::Normals => (Dimensions::Vec3, &[DataType::F32]),
+                Semantic::Tangents => (Dimensions::Vec4, &[DataType::F32]),
+                Semantic::TexCoords(0) => (Dimensions::Vec2, &[DataType::F32, DataType::U8, DataType::U16]),
+                Semantic::Colors(_) => {
+                    self.ignored.insert("couleurs des sommets");
+                    continue;
+                }
+                _ => continue,
+            };
+            check_accessor(&accessor, dimensions, types, &self.buffers).map_err(|reason| format!("{semantic:?}, {reason}"))?;
+        }
+        if let Some(indices) = primitive.indices() {
+            check_accessor(&indices, Dimensions::Scalar, &[DataType::U8, DataType::U16, DataType::U32], &self.buffers).map_err(|reason| format!("indices, {reason}"))?;
+        }
+        if primitive.morph_targets().len() > 0 {
+            self.ignored.insert("déformations (morph targets)");
+        }
+
+        let reader = primitive.reader(|buffer| self.buffers.get(buffer.index()).map(Vec::as_slice));
+        let positions: Vec<_> = reader.read_positions().ok_or("aucune position")?.map(Vec3::from).collect();
+        let normals: Option<Vec<_>> = reader.read_normals().map(|normals| normals.map(Vec3::from).collect());
+        let uvs: Option<Vec<_>> = reader.read_tex_coords(0).map(|uvs| uvs.into_f32().map(Vec2::from).collect());
+        let tangents: Option<Vec<_>> = reader.read_tangents().map(|tangents| tangents.map(Vec4::from).collect());
+        // Sans indices, les sommets se suivent.
+        let indices = reader.read_indices().map_or_else(|| (0..positions.len() as u32).collect(), |indices| indices.into_u32().collect());
+
+        let counts = [normals.as_ref().map(Vec::len), uvs.as_ref().map(Vec::len), tangents.as_ref().map(Vec::len)];
+        if counts.into_iter().flatten().any(|count| count != positions.len()) {
+            return Err(format!("tous ses sommets n'ont pas les mêmes données : {} positions", positions.len()));
+        }
+        let vertices = positions
+            .iter()
+            .enumerate()
+            .map(|(index, &position)| Vertex {
+                position,
+                normal: normals.as_ref().map_or(Vec3::ZERO, |normals| normals[index].normalize_or_zero()),
+                uv: uvs.as_ref().map_or(Vec2::ZERO, |uvs| uvs[index]),
+                tangent: tangents.as_ref().map_or(Vec4::ZERO, |tangents| read_tangent(tangents[index])),
+            })
+            .collect();
+        let mesh = Mesh { vertices, indices };
+        if mesh.vertices.iter().any(|vertex| !vertex.position.is_finite() || !vertex.uv.is_finite()) {
+            return Err("un sommet n'est pas fait de vrais nombres".to_string());
+        }
+        mesh.validate().map_err(|error| match error {
+            CoreError::MeshInvalid { reason } => reason,
+            other => other.to_string(),
+        })?;
+        Ok(if normals.is_some() { mesh } else { with_flat_normals(&mesh) })
+    }
+
+    fn read_material(&mut self, material: &gltf::Material) -> usize {
+        if let Some(place) = self.materials.get(&material.index()) {
+            return *place;
+        }
+        let surface = material.pbr_metallic_roughness();
+        let [red, green, blue, _] = surface.base_color_factor();
+        let mut read = Material {
+            base_color: Vec3::new(red, green, blue),
+            metallic: surface.metallic_factor(),
+            roughness: surface.roughness_factor(),
+            emissive: material.emissive_factor().into(),
+            ..Default::default()
+        };
+        // Ces nombres multiplient une texture que le moteur ne lit pas encore. Sans elle, tout serait métallique, ou lumineux.
+        if surface.metallic_roughness_texture().is_some() {
+            self.ignored.insert("textures de métal et de rugosité");
+            Material { metallic: read.metallic, roughness: read.roughness, .. } = Material::default();
+        }
+        if material.emissive_texture().is_some() {
+            self.ignored.insert("textures d'émission");
+            read.emissive = Vec3::ZERO;
+        }
+        if material.occlusion_texture().is_some() {
+            self.ignored.insert("textures d'occlusion");
+        }
+        if material.alpha_mode() != AlphaMode::Opaque {
+            self.ignored.insert("transparence");
+        }
+        if material.double_sided() {
+            self.ignored.insert("matériaux à deux faces");
+        }
+
+        let base_color_texture = surface.base_color_texture().and_then(|info| self.read_texture(&info.texture(), info.tex_coord(), TextureKind::Color));
+        let normal_map = material.normal_texture().and_then(|info| {
+            if info.scale() != 1.0 {
+                self.ignored.insert("force des normal maps");
+            }
+            self.read_texture(&info.texture(), info.tex_coord(), TextureKind::Data)
+        });
+        self.file.materials.push(FileMaterial { material: read, base_color_texture, normal_map });
+        let place = self.file.materials.len() - 1;
+        self.materials.insert(material.index(), place);
+        place
+    }
+
+    /// `None` pour une normal map illisible : du magenta y donnerait un faux relief, et une surface plate vaut mieux.
+    fn read_texture(&mut self, texture: &gltf::Texture, uv_set: u32, kind: TextureKind) -> Option<usize> {
+        if uv_set != 0 {
+            self.ignored.insert("secondes coordonnées de texture");
+        }
+        let sampler = texture.sampler();
+        let repeats = [sampler.wrap_s(), sampler.wrap_t()] == [WrappingMode::Repeat; 2];
+        let is_smooth = sampler.mag_filter() != Some(MagFilter::Nearest) && !matches!(sampler.min_filter(), Some(MinFilter::Nearest | MinFilter::NearestMipmapNearest | MinFilter::NearestMipmapLinear));
+        if !repeats || !is_smooth {
+            self.ignored.insert("réglages de lecture des textures");
+        }
+
+        let image = texture.source();
+        if let Some(place) = self.textures.get(&(image.index(), kind)) {
+            return *place;
+        }
+        let read = match self.read_image(&image) {
+            Ok(texture) => Some(Texture { kind, ..texture }),
+            Err(reason) => {
+                warn!("[Model] {}, {} illisible : {reason}", self.path.display(), label("image", image.name(), image.index()));
+                (kind == TextureKind::Color).then(|| Texture::from_fn(1, 1, |_, _| [255, 0, 255, 255]))
+            }
+        };
+        let place = read.map(|texture| {
+            self.file.textures.push(texture);
+            self.file.textures.len() - 1
+        });
+        self.textures.insert((image.index(), kind), place);
+        place
+    }
+
+    fn read_image(&self, image: &gltf::Image) -> Result<Texture, String> {
+        let outside_file;
+        let encoded = match image.source() {
+            Source::View { view, .. } => view_bytes(&view, &self.buffers).ok_or("ses données dépassent la fin du fichier")?,
+            // La même fonction que pour les données des meshes : elle connaît les fichiers voisins et le base64.
+            Source::Uri { uri, .. } => {
+                outside_file = buffer::Data::from_source(buffer::Source::Uri(uri), Some(self.folder)).map_err(|error| {
+                    let place = if uri.starts_with("data:") { PathBuf::from("base64") } else { self.folder.join(uri) };
+                    format!("{} : {error}", place.display())
+                })?;
+                &outside_file.0
+            }
+        };
+        let image = image::load_from_memory(encoded).map_err(|error| error.to_string())?.into_rgba8();
+        let (width, height) = image.dimensions();
+        let mut texture = Texture { width, height, pixels: image.into_raw().as_chunks::<4>().0.to_vec(), kind: TextureKind::Color };
+        while texture.width.max(texture.height) > Texture::MAX_SIZE
+            && let Some(smaller) = texture.next_mip_level()
+        {
+            texture = smaller;
+        }
+        if (texture.width, texture.height) != (width, height) {
+            warn!("[Model] {} : une image de {width} × {height} pixels est réduite à {} × {}", self.path.display(), texture.width, texture.height);
+        }
+        texture.validate().map_err(|error| error.to_string())?;
+        Ok(texture)
+    }
+
+    /// Un seul message, pour ne pas noyer les autres.
+    fn warn_about_ignored(&mut self, document: &gltf::Document) {
+        if document.animations().len() > 0 {
+            self.ignored.insert("animations");
+        }
+        if document.skins().len() > 0 {
+            self.ignored.insert("squelettes");
+        }
+        let ignored: Vec<_> = self.ignored.iter().copied().chain(document.extensions_used()).collect();
+        if !ignored.is_empty() {
+            warn!("[Model] {} : pas encore géré, donc ignoré : {}", self.path.display(), ignored.join(", "));
+        }
+    }
+}
+
+/// De quoi retrouver l'élément dans le fichier, même sans nom. Les numéros partent de 0, comme dans le JSON.
+fn label(kind: &str, name: Option<&str>, index: usize) -> String {
+    match name {
+        Some(name) => format!("{kind} n° {index} « {name} »"),
+        None => format!("{kind} n° {index}"),
+    }
+}
+
+/// `None` si un nombre est infini. Le repère du moteur est celui de glTF : il n'y a rien à convertir.
+fn read_transform(node: &gltf::Node) -> Option<Transform> {
+    let (translation, rotation, scale) = node.transform().decomposed();
+    // Une matrice d'échelle nulle n'a pas de rotation : le calcul donne alors autre chose qu'un nombre.
+    let rotation = Quat::from_array(rotation);
+    let rotation = if rotation.is_finite() && rotation.length_squared() > 0.0 { rotation.normalize() } else { Quat::IDENTITY };
+    let transform = Transform { translation: translation.into(), rotation, scale: scale.into() };
+    (transform.translation.is_finite() && transform.scale.is_finite()).then_some(transform)
+}
+
+/// Zéro si elle est inutilisable : `Meshes::add` les recalculera.
+fn read_tangent(tangent: Vec4) -> Vec4 {
+    match tangent.truncate().try_normalize() {
+        Some(direction) => direction.extend(if tangent.w < 0.0 { -1.0 } else { 1.0 }),
+        None => Vec4::ZERO,
+    }
+}
+
+/// Le mesh a des facettes, comme le demande glTF quand le fichier ne donne pas de normales. Chaque triangle a alors ses propres sommets. Le mesh doit
+/// être valide.
+fn with_flat_normals(mesh: &Mesh) -> Mesh {
+    let vertices: Vec<_> = mesh
+        .indices
+        .as_chunks::<3>()
+        .0
+        .iter()
+        .flat_map(|triangle| {
+            let corners = triangle.map(|index| mesh.vertices[index as usize]);
+            let [a, b, c] = corners.map(|corner| corner.position);
+            let normal = (b - a).cross(c - a).normalize_or(Vec3::Y);
+            // Les tangentes du fichier dépendaient de normales qu'il ne donne pas.
+            corners.map(|corner| Vertex { normal, tangent: Vec4::ZERO, ..corner })
+        })
+        .collect();
+    Mesh { indices: (0..vertices.len() as u32).collect(), vertices }
+}
+
+/// Un « accessor » décrit une liste de nombres : leur type, leur place et leur quantité. Refuse ceux que le crate ne pourrait pas lire sans paniquer.
+fn check_accessor(accessor: &Accessor, dimensions: Dimensions, types: &[DataType], buffers: &[Vec<u8>]) -> Result<(), String> {
+    if accessor.dimensions() != dimensions || !types.contains(&accessor.data_type()) {
+        return Err(format!("type inattendu : {:?} de {:?}", accessor.dimensions(), accessor.data_type()));
+    }
+    let fits = |view: &buffer::View, offset: usize, count: usize, size: usize| {
+        let stride = view.stride().unwrap_or(size);
+        let end = count.checked_sub(1).and_then(|last| last.checked_mul(stride)).and_then(|start| start.checked_add(offset)?.checked_add(size));
+        stride >= size && matches!((end, view_bytes(view, buffers)), (Some(end), Some(bytes)) if end <= bytes.len())
+    };
+    let is_readable = match (accessor.view(), accessor.sparse()) {
+        (None, None) => false,
+        (view, sparse) => {
+            view.is_none_or(|view| fits(&view, accessor.offset(), accessor.count(), accessor.size()))
+                // « Sparse » : une liste de changements, appliqués aux nombres d'une autre ou à des zéros.
+                && sparse.is_none_or(|sparse| {
+                    let (indices, values) = (sparse.indices(), sparse.values());
+                    fits(&indices.view(), indices.offset(), sparse.count(), indices.index_type().size()) && fits(&values.view(), values.offset(), sparse.count(), accessor.size())
+                })
+        }
+    };
+    if is_readable { Ok(()) } else { Err("ses données sont vides, ou dépassent la fin du fichier".to_string()) }
+}
+
+/// `None` si elle dépasse.
+fn view_bytes<'a>(view: &buffer::View, buffers: &'a [Vec<u8>]) -> Option<&'a [u8]> {
+    let end = view.offset().checked_add(view.length())?;
+    buffers.get(view.buffer().index())?.get(view.offset()..end)
+}

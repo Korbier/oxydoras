@@ -184,11 +184,11 @@ fn refuse_loops(entities: &[EntityDescription]) -> Result<(), SceneProblem> {
     Ok(())
 }
 
-/// Les entités créées par [`SceneFile::spawn`].
+/// Les entités créées par [`SceneFile::spawn`] ou [`Model::spawn`](crate::scene::Model::spawn).
 #[derive(Debug, Clone)]
 pub struct SpawnedScene {
-    root: Entity,
-    names: HashMap<String, Entity>,
+    pub(super) root: Entity,
+    pub(super) names: HashMap<String, Entity>,
 }
 
 impl SpawnedScene {

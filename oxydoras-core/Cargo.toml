@@ -15,6 +15,9 @@ bytemuck = { version = "1", features = ["derive"] }
 # L'interface de débogage. Compile du C++, comme `oxydoras-ext-vma`. Sa version change souvent, donc elle est fixée.
 dear-imgui-rs = "=0.24.0"
 glam = { version = "0.34", features = ["bytemuck"] }
+# Lit les modèles glTF. Leurs images passent par `image`, avec les deux seuls formats que glTF autorise.
+gltf = { version = "1.4.1", default-features = false, features = ["import", "names", "utils"] }
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png"] }
 # Les files entre les threads du son : ni verrou, ni allocation une fois créées.
 rtrb = "0.4.1"
 serde = { version = "1", features = ["derive"] }

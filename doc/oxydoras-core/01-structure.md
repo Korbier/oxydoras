@@ -13,6 +13,7 @@ flowchart TD
     core --> strudel["oxydoras-ext-strudel<br/>calcul de la musique"]
     core --> cpal["cpal<br/>carte son"]
     core --> winit["winit<br/>fenêtre et événements"]
+    core --> gltf["gltf et image<br/>modèles et images"]
     core --> imgui["dear-imgui-rs<br/>panneaux de débogage"]
     game -. "pour son Renderer" .-> vulkan
 ```
@@ -49,7 +50,7 @@ Chaque domaine a son module à la racine de `core`. Un nouveau fichier va dans l
 | `application::frame_clock` | L'horloge à pas fixe | [04](04-boucle-et-etats.md#le-pas-fixe) |
 | `application::stats` | Les mesures de temps | [10](10-debogage.md#les-mesures-de-temps) |
 | **`input`** | Le clavier et la souris | [04](04-boucle-et-etats.md#les-entrées) |
-| **`scene`** | Les entités, les caméras, et la `SceneView` | [05](05-scene.md) |
+| **`scene`** | Les entités, les caméras, les modèles, et la `SceneView` | [05](05-scene.md), [13](13-modeles.md) |
 | **`rendering`** | Ce que le GPU reçoit et dessine | [07](07-rendu.md) |
 | `rendering::mesh` | Les formes, côté CPU | [06](06-ressources.md#mesh) |
 | `rendering::asset` | Ce que le jeu envoie au GPU, désigné par des handles | [06](06-ressources.md) |

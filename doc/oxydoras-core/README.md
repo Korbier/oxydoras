@@ -20,8 +20,9 @@ Tu veux d'abord voir une fenêtre ? La page [Démarrage](03-demarrage.md) contie
 | [10. Outils de débogage](10-debogage.md) | `GuiPass`, les mesures de temps, l'inspecteur de scène, couper une passe |
 | [11. Erreurs et dépannage](11-erreurs.md) | `CoreError`, `ErrorReport`, et que faire quand rien ne s'affiche |
 | [12. Audio](12-audio.md) | `Audio`, `Music`, `Sound` : jouer un morceau et le faire évoluer, jouer un bruitage |
+| [13. Modèles 3D](13-modeles.md) | `ModelFile`, `Model` : lire un fichier glTF et en poser des exemplaires |
 
-Pour la logique d'un jeu, les pages 02 à 06 suffisent, avec la 12 pour le son. Les pages 07 à 09 servent à changer ce qui s'affiche.
+Pour la logique d'un jeu, les pages 02 à 06 suffisent, avec la 12 pour le son et la 13 pour les modèles. Les pages 07 à 09 servent à changer ce qui s'affiche.
 
 ## Trouver un objet
 
@@ -37,6 +38,7 @@ Pour la logique d'un jeu, les pages 02 à 06 suffisent, avec la 12 pour le son. 
 | Cacher un objet | `Hidden` | [05](05-scene.md#montrer-et-cacher) |
 | Éclairer la scène | `Light` | [05](05-scene.md#les-lumières) |
 | Décrire un niveau dans un fichier | `SceneFile` | [05](05-scene.md#scenefile) |
+| Charger un modèle fait dans Blender | `ModelFile`, `Model` | [13](13-modeles.md) |
 | Placer une caméra | `Camera`, `Cameras` | [05](05-scene.md#les-caméras) |
 | Me promener dans la scène | `FreeCameraController` | [05](05-scene.md#freecameracontroller) |
 | Créer une forme | `Mesh`, `Shape` | [06](06-ressources.md#mesh) |
@@ -62,7 +64,7 @@ Pour la logique d'un jeu, les pages 02 à 06 suffisent, avec la 12 pour le son. 
 
 - **La référence de chaque méthode** est dans le code, sous forme de commentaires. `cargo doc -p oxydoras-core --no-deps --open` l'ouvre dans le navigateur.
 - **Les [tests](../../oxydoras-core/tests/README.md)** montrent chaque fonctionnalité en action, résultat vérifié à l'appui.
-- **Les [exemples](../../oxydoras-example/README.md)** sont de petits programmes complets, avec une fenêtre. Ceux de core vont de `1002` à `1021`.
+- **Les [exemples](../../oxydoras-example/README.md)** sont de petits programmes complets, avec une fenêtre. Ceux de core vont de `1002` à `1022`.
 - **La [documentation d'`oxydoras-ext-vulkan`](../oxydoras-ext-vulkan/README.md)** explique les objets Vulkan dont se sert un `Renderer`.
 - **La [feuille de route](../feuille-de-route/programme.md)** dit ce qui vient ensuite.
 

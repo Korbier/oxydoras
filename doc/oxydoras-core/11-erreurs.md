@@ -38,6 +38,8 @@ fn reload(scene: &mut Scene, assets: &Assets) {
 | `ConfigSerializeError` | La configuration ne se convertit pas en TOML | Ne devrait pas arriver |
 | `MeshInvalid` | Aucun triangle, un nombre d'indices qui n'est pas un multiple de 3, ou un indice trop grand | Corriger le `Mesh` |
 | `TextureInvalid` | Plus de 4096 pixels de côté, ou un nombre de pixels qui ne va pas avec la taille | Corriger la `Texture` |
+| `ModelFileError` | Un modèle, ou un fichier qu'il cite, est illisible ou absent | Le message donne le chemin |
+| `ModelInvalidGltf`, `ModelInvalidContent` | Un modèle abîmé, ou qui demande une extension inconnue | La cause nomme le mesh ou le nœud. Souvent, réexporter depuis Blender suffit |
 | `RenderGraphInvalid` | Un graphe qui ne peut pas marcher | Voir [Les refus](08-render-graph.md#les-refus) |
 | `MusicFileError` | Morceau ou bruitage illisible, ou fichier absent | La cause précise |
 | `MusicInvalid` | Une faute dans le morceau ou le bruitage | La cause donne la ligne et la colonne |
@@ -66,7 +68,7 @@ Change d'abord la couleur de fond, avec `graph.set_background`. Si elle ne chang
 
 ### Un objet est magenta
 
-Son matériau ou sa texture ont été enlevés avec `remove`. Au-delà de 4094 textures, la place manque aussi : une erreur l'écrit dans les journaux.
+Son matériau ou sa texture ont été enlevés avec `remove`. Au-delà de 4094 textures, la place manque aussi : une erreur l'écrit dans les journaux. Sur un modèle, c'est une image illisible : un avertissement dit laquelle.
 
 ### Les objets ont la place ou la couleur d'un autre
 

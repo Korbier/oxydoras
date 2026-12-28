@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use oxydoras_ext_strudel::{LoadError, SyntaxError};
 use oxydoras_ext_vulkan::errors::vk_error::VkError;
 use tracing::error;
-use crate::scene::SceneProblem;
+use crate::scene::{ModelProblem, SceneProblem};
 
 /// L'erreur du code du jeu : états et rendu. Le jeu a ses propres erreurs, que le moteur ne connaît pas : `?` les accepte toutes.
 pub type GameError = Box<dyn Error>;
@@ -39,6 +39,21 @@ pub enum CoreError {
 
     TextureInvalid {
         reason: String,
+    },
+
+    /// Le modèle, ou un fichier qu'il cite.
+    ModelFileError {
+        path: PathBuf,
+        cause: std::io::Error,
+    },
+    /// Le fichier ne respecte pas le format glTF.
+    ModelInvalidGltf {
+        path: PathBuf,
+        cause: Box<gltf::Error>,
+    },
+    ModelInvalidContent {
+        path: PathBuf,
+        cause: ModelProblem,
     },
 
     /// Une passe refusée par le render graph, ou un graphe qui n'affiche rien.
@@ -99,6 +114,8 @@ impl Display for CoreError {
             CoreError::ConfigSerializeError { .. } => write!(f, "[Config] conversion en TOML impossible"),
             CoreError::MeshInvalid { reason } => write!(f, "[Mesh] mesh refusé : {reason}"),
             CoreError::TextureInvalid { reason } => write!(f, "[Texture] texture refusée : {reason}"),
+            CoreError::ModelFileError { path, .. } => write!(f, "[Model] lecture impossible : {}", path.display()),
+            CoreError::ModelInvalidGltf { path, .. } | CoreError::ModelInvalidContent { path, .. } => write!(f, "[Model] modèle refusé : {}", path.display()),
             CoreError::RenderGraphInvalid { reason } => write!(f, "[RenderGraph] {reason}"),
             CoreError::MusicFileError { path, .. } => write!(f, "[Audio] lecture impossible : {}", path.display()),
             CoreError::MusicInvalid { path, .. } => write!(f, "[Audio] fichier Strudel invalide : {}", path.display()),
@@ -150,6 +167,9 @@ impl Error for CoreError {
             CoreError::ConfigFileError { cause, .. } => Some(cause),
             CoreError::ConfigInvalidToml { cause, .. } => Some(cause),
             CoreError::ConfigSerializeError { cause } => Some(cause),
+            CoreError::ModelFileError { cause, .. } => Some(cause),
+            CoreError::ModelInvalidGltf { cause, .. } => Some(cause.as_ref()),
+            CoreError::ModelInvalidContent { cause, .. } => Some(cause),
             CoreError::MusicFileError { cause, .. } => Some(cause),
             CoreError::MusicInvalid { cause, .. } => Some(cause),
             CoreError::SceneFileError { cause, .. } => Some(cause),

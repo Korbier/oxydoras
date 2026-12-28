@@ -1,6 +1,6 @@
 # 12. Audio
 
-[Sommaire](README.md) · Précédent : [Erreurs et dépannage](11-erreurs.md)
+[Sommaire](README.md) · Précédent : [Erreurs et dépannage](11-erreurs.md) · Suivant : [Modèles 3D](13-modeles.md)
 
 Le son du jeu : la **musique**, et les **bruitages** qui répondent à ce qui se passe. Les deux s'écrivent en Strudel, un langage qui décrit un morceau comme un shader décrit une image. Le langage et ses fonctions sont dans la [fiche Musique](../feuille-de-route/16-musique.md).
 

@@ -24,7 +24,7 @@ pub struct Texture {
 }
 
 /// Ce que veulent dire les nombres d'une [`Texture`]. Se tromper donne une image un peu fausse, difficile à expliquer.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub enum TextureKind {
     /// Des couleurs en sRGB, comme dans un PNG ou un sélecteur de couleurs. Le GPU les convertit en quantités de lumière en les lisant.
     #[default]
