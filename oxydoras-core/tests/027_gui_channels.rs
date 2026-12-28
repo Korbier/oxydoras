@@ -3,7 +3,7 @@
 //! Deux canaux, un par sens : `value_channel` montre une valeur du jeu aux panneaux, `command_channel` rapporte leurs demandes au jeu.
 
 use std::io::{Read, pipe};
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use oxydoras_core::rendering::debug::{command_channel, value_channel};
 use tracing::subscriber::with_default;
@@ -19,6 +19,17 @@ enum Command {
     SetSpeed(f32),
 }
 
+/// À garder jusqu'à la fin de chaque test : un seul à la fois se sert des canaux.
+///
+/// `tracing` décide une fois pour toutes si une trace intéresse quelqu'un, la première fois que le programme passe dessus. Si c'est dans un test qui
+/// n'écoute pas, pendant qu'un autre écoute, la réponse est non pour les deux, et le second ne reçoit rien. Un jeu écoute dès le démarrage, dans tous
+/// ses threads : il ne risque rien.
+fn alone() -> MutexGuard<'static, ()> {
+    static LOCK: Mutex<()> = Mutex::new(());
+    // Un test qui échoue ne doit pas entraîner les autres.
+    LOCK.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 /// Ce que `run` écrit dans les traces, une par ligne, sans la date.
 fn traces(run: impl FnOnce()) -> Vec<String> {
     let (mut reader, writer) = pipe().unwrap();
@@ -32,6 +43,7 @@ fn traces(run: impl FnOnce()) -> Vec<String> {
 
 #[test]
 fn panels_see_the_latest_value() {
+    let _alone = alone();
     let (sender, mut reader) = value_channel(Hud { score: 0 });
     assert_eq!(reader.latest().score, 0, "la valeur de départ, avant tout envoi");
 
@@ -45,6 +57,7 @@ fn panels_see_the_latest_value() {
 /// La partie et le menu pause, par exemple, parlent au même panneau.
 #[test]
 fn every_state_can_send_values() {
+    let _alone = alone();
     let (game, mut reader) = value_channel(Hud { score: 0 });
     let pause = game.clone();
     game.send(Hud { score: 10 });
@@ -57,6 +70,7 @@ fn every_state_can_send_values() {
 
 #[test]
 fn the_game_reads_every_command_in_order() {
+    let _alone = alone();
     let (sender, reader) = command_channel();
     assert_eq!(reader.read().count(), 0);
 
@@ -70,6 +84,7 @@ fn the_game_reads_every_command_in_order() {
 /// Quand le jeu se ferme, un des deux côtés disparaît avant l'autre.
 #[test]
 fn sending_to_nobody_is_not_an_error() {
+    let _alone = alone();
     let (commands, reader) = command_channel();
     drop(reader);
     commands.send(Command::Jump);
@@ -82,6 +97,7 @@ fn sending_to_nobody_is_not_an_error() {
 /// Le jeu envoie son score 60 fois par seconde : seuls les changements méritent une trace.
 #[test]
 fn a_value_is_traced_when_it_changes() {
+    let _alone = alone();
     let traces = traces(|| {
         let (sender, mut reader) = value_channel(Hud { score: 0 });
         for score in [0, 10, 10, 10, 20] {
@@ -95,6 +111,7 @@ fn a_value_is_traced_when_it_changes() {
 /// Deux traces par commande. Sans la seconde, l'état en cours ne lit pas le canal.
 #[test]
 fn a_command_is_traced_on_both_sides() {
+    let _alone = alone();
     let traces = traces(|| {
         let (sender, reader) = command_channel();
         sender.send(Command::Jump);
