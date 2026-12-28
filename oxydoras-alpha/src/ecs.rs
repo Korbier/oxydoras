@@ -9,11 +9,11 @@ pub const FIELD_DEPTH: f32 = 1.0;
 pub const WALL_WIDTH: f32 = 2.0;
 
 pub const PADDLE_WIDTH: f32 = 3.0;
-pub const PADDLE_HEIGHT: f32 = 1.0;
+pub const PADDLE_HEIGHT: f32 = 0.2;
 pub const PADDLE_SPEED: f32 = 20.0;
 pub const PADDLE_LIMIT: f32 = FIELD_WIDTH / 2.0 - PADDLE_WIDTH / 2.0;
 
-pub const BALL_RADIUS: f32 = 0.5;
+pub const BALL_RADIUS: f32 = 0.25;
 pub const BALL_INITIAL_SPEED: Vec3 = Vec3::new(10.0, 10.0, 0.0);
 pub const BALL_INITIAL_POS: Vec3 = Vec3::ZERO;
 pub const BALL_LIMIT_X: f32 = FIELD_WIDTH / 2.0 - BALL_RADIUS;
@@ -85,7 +85,6 @@ pub fn bounce_on_paddle(mut balls: Query<(&Transform, &mut Velocity), With<Ball>
             } else {
                 velocity.0.y = velocity.0.y.abs() * offset.y.signum();
             }
-            break;
         }
 
     }

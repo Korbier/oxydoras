@@ -56,7 +56,7 @@ fn spawn_paddle(scene: &mut Scene, assets: &Assets) {
 
 fn spawn_ball(scene: &mut Scene, assets: &Assets) {
     let ball = Appearance::new(assets.meshes.shape(Shape::Sphere), assets.materials.color(Vec3::new(1.0, 1.0, 0.0)));
-    scene.world_mut().spawn((Ball, ball, Transform::from_translation(BALL_INITIAL_POS).with_scale(Vec3::new(BALL_RADIUS, BALL_RADIUS, BALL_RADIUS)), Velocity(BALL_INITIAL_SPEED)));
+    scene.world_mut().spawn((Ball, ball, Transform::from_translation(BALL_INITIAL_POS).with_scale(Vec3::splat(2.0 * BALL_RADIUS)), Velocity(BALL_INITIAL_SPEED)));
 }
 
 fn spawn_walls(scene: &mut Scene, assets: &Assets) {

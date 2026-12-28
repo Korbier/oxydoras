@@ -36,9 +36,9 @@ impl GameRenderer {
         let scene = graph.create_image("scène", VkFormat::VK_FORMAT_R8G8B8A8_SRGB);
        
         graph.set_background(scene, [0.01, 0.01, 0.03, 1.0]);
-        graph.add_pass(ScenePass::new(context, &resources, window, depth)?)?;
-        //graph.add_pass(FullScreenPass::outline(context, scene, window)?)?;
-        //graph.add_pass(GuiPass::new(context, window, panels())?)?;
+        graph.add_pass(ScenePass::new(context, &resources, scene, depth)?)?;
+        graph.add_pass(FullScreenPass::outline(context, scene, window)?)?;
+        graph.add_pass(GuiPass::new(context, window, panels())?)?;
 
         Ok(Self { resources, graph })
     }
