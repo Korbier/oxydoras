@@ -1,9 +1,10 @@
+use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::Duration;
 
 use bevy_ecs::prelude::IntoScheduleConfigs;
 use bevy_ecs::query::With;
-use oxydoras_core::audio::{Audio, Music};
+use oxydoras_core::audio::{Audio, Music, Sound};
 use oxydoras_core::rendering::asset::Assets;
 use oxydoras_core::rendering::debug::ValueSender;
 use oxydoras_core::error::GameError;
@@ -14,8 +15,7 @@ use oxydoras_core::rendering::mesh::Shape;
 use oxydoras_core::scene::{Appearance, Camera, Cameras, Scene, SceneView, Transform};
 
 use crate::states::game_ecs::{
-    BALL_INITIAL_POS, BALL_INITIAL_SPEED, BALL_RADIUS, BRICK_COUNT_X, BRICK_COUNT_Y, BRICK_GAP, BRICK_HEIGHT, BRICK_WIDTH, Ball, Brick, FIELD_DEPTH, FIELD_HEIGHT, FIELD_WIDTH, LIVE_INITIAL_VALUE, Lives, PADDLE_HEIGHT, PADDLE_WIDTH, Paddle,
-    PaddleInput, Score, Velocity, WALL_WIDTH, bounce_on_bricks, bounce_on_paddle, bounce_on_walls, move_ball, move_paddle, respawn_lost_ball,
+    BALL_INITIAL_POS, BALL_INITIAL_SPEED, BALL_RADIUS, BRICK_COUNT_X, BRICK_COUNT_Y, BRICK_GAP, BRICK_HEIGHT, BRICK_WIDTH, Ball, Brick, FIELD_DEPTH, FIELD_HEIGHT, FIELD_WIDTH, GameEvent, GameEvents, LIVE_INITIAL_VALUE, Lives, PADDLE_HEIGHT, PADDLE_WIDTH, Paddle, PaddleInput, Score, Velocity, WALL_WIDTH, bounce_on_bricks, bounce_on_paddle, bounce_on_walls, move_ball, move_paddle, respawn_lost_ball,
 };
 use crate::states::game_over::GameOver;
 use crate::states::pause::Pause;
@@ -25,6 +25,16 @@ const CAMERA_DISTANCE: f32 = 15.0;
 
 /// Le morceau de la partie. Il est relu dès qu'on l'enregistre, sans fermer le jeu.
 const SONG: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/res/music/song.strudel");
+const SOUND_FOLDER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/res/sounds");
+const SOUND_SCALE: [f32; 8] = [0.0, 2.0, 3.0, 5.0, 7.0, 8.0, 10.0, 12.0];
+
+pub struct Sounds {
+    paddle: Sound,
+    wall: Sound,
+    brick: Sound,
+    lost: Sound,
+    win: Sound,
+}
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum Status {
@@ -52,11 +62,15 @@ pub struct Game {
     hud: ValueSender<Hud>,
     audio: Rc<Audio>,
     music: Option<Music>,
+    sounds: Option<Sounds>
 }
 
 impl Game {
+
     pub fn new(assets: Assets, hud: ValueSender<Hud>, audio: Rc<Audio>) -> Self {
+        
         let mut scene = Scene::new();
+        
         insert_resources(&mut scene);
         insert_systems(&mut scene);
         spawn_paddle(&mut scene, &assets);
@@ -66,14 +80,17 @@ impl Game {
 
         // Sans rotation, une caméra regarde vers -Z : droit sur le plan du jeu.
         let cameras = Cameras::new(Camera::new(Vec3::Z * CAMERA_DISTANCE));
-        Self { scene, cameras, hud, assets, audio, music: None }
+        Self { scene, cameras, hud, assets, audio, music: None, sounds: None }
+
     }
+
 }
 
 fn insert_resources(scene: &mut Scene) {
     scene.world_mut().insert_resource(PaddleInput(0.0));
     scene.world_mut().insert_resource(Score(0));
     scene.world_mut().insert_resource(Lives(LIVE_INITIAL_VALUE));
+    scene.world_mut().insert_resource(GameEvents(Vec::new()));
 }
 
 fn insert_systems(scene: &mut Scene) {
@@ -120,7 +137,18 @@ impl Game {
 
 impl GameState for Game {
     fn on_enter(&mut self) -> Result<(), GameError> {
-        self.music = Some(self.audio.play_music(SONG)?);
+      
+        let music = self.audio.play_music(SONG)?;
+        //music.set_volume(0.5);
+
+        self.music = Some(music);      
+        self.sounds = Some(Sounds {
+            paddle: self.audio.load_sound(format!("{SOUND_FOLDER}/paddle.strudel"))?,
+            brick: self.audio.load_sound(format!("{SOUND_FOLDER}/brick.strudel"))?,
+            wall: self.audio.load_sound(format!("{SOUND_FOLDER}/wall.strudel"))?,
+            lost: self.audio.load_sound(format!("{SOUND_FOLDER}/lost.strudel"))?,
+            win: self.audio.load_sound(format!("{SOUND_FOLDER}/win.strudel"))?
+        });
         Ok(())
     }
 
@@ -143,7 +171,20 @@ impl GameState for Game {
 
     /// Soixante fois par seconde, quel que soit l'écran : faire avancer le jeu.
     fn update(&mut self, step: Duration, commands: &mut GameStateCommands) -> Result<(), GameError> {
+      
         self.scene.update(step);
+
+        let events = std::mem::take(&mut self.scene.world_mut().resource_mut::<GameEvents>().0);
+        if let Some(sounds) = &self.sounds {
+            for event in events {
+                match event {
+                    GameEvent::PaddleHit => self.audio.play(&sounds.paddle),
+                    GameEvent::WallHit => self.audio.play(&sounds.wall),
+                    GameEvent::BrickBroken => self.audio.play(&sounds.brick),
+                    GameEvent::BallLost => self.audio.play(&sounds.lost),
+                }
+            }
+        }
 
         //On envoie les données de l'ecs au hud
         let world = self.scene.world_mut();
