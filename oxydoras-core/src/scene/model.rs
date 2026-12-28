@@ -7,7 +7,7 @@ use bevy_ecs::prelude::{ChildOf, Component, Entity, Name, QueryState, World};
 use glam::{Mat4, Vec3};
 use tracing::error;
 use crate::error::{CoreError, ErrorReport};
-use crate::rendering::asset::{AssetState, Assets, Handle, Material, Texture, catch_panic};
+use crate::rendering::asset::{AssetState, Assets, Handle, LoadingProgress, Material, Priority, Texture, catch_panic};
 use crate::rendering::mesh::Mesh;
 use crate::scene::{Appearance, SpawnedScene, Transform, gltf_reader};
 
@@ -154,7 +154,7 @@ impl ModelFile {
 ///
 /// # fn play(scene: &mut Scene, assets: &Assets) -> Result<(), CoreError> {
 /// let robot = Model::declare_file("robot.glb", assets);
-/// let root = robot.spawn(scene.world_mut()); // demande la lecture, et n'attend pas
+/// let root = robot.spawn(scene.world_mut()); // n'attend pas la lecture
 /// scene.world_mut().entity_mut(root).insert(Transform::from_translation(Vec3::X));
 ///
 /// // Plus tard. La racine reçoit ce composant en même temps que ses enfants.
@@ -193,10 +193,10 @@ struct ModelContent {
 
 /// Sur la racine d'un modèle posé avant d'être lu. [`Scene`](crate::scene::Scene) l'enlève en créant les autres entités.
 #[derive(Component, Debug)]
-pub(super) struct AwaitedModel(Model);
+pub(super) struct AwaitedModel(pub(super) Model);
 
 impl Model {
-    /// Un modèle à lire dans un fichier `.gltf` ou `.glb`. Rien n'est lu avant le premier [`spawn`](Self::spawn), ou [`request`](Self::request).
+    /// Un modèle à lire dans un fichier `.gltf` ou `.glb`. Rien n'est lu avant qu'un exemplaire soit dessiné, ou que le jeu le [demande](Self::request).
     pub fn declare_file(path: impl Into<PathBuf>, assets: &Assets) -> Self {
         let path = path.into();
         let index = assets.models.insert_next(AssetState::Declared, Some(path.display().to_string()));
@@ -207,24 +207,75 @@ impl Model {
     ///
     /// Si le fichier est refusé, les journaux disent pourquoi, et la racine de ses exemplaires reste vide. Le demander de nouveau relance la lecture.
     pub fn request(&self) {
+        self.start(true);
+    }
+
+    /// Comme [`request`](Self::request), avec une [priorité](Priority) imposée, pour le fichier puis pour ses meshes et ses textures. Appelée de nouveau,
+    /// elle la change, tant que le modèle attend.
+    pub fn request_with(&self, priority: Priority) {
+        let Shared { index, assets, .. } = &*self.0;
+        assets.models.force(*index, priority);
+        self.start(true);
+        if let Some(content) = self.content() {
+            content.meshes.iter().for_each(|mesh| assets.meshes.request_with(*mesh, priority));
+            content.textures.iter().for_each(|texture| assets.textures.request_with(*texture, priority));
+        }
+    }
+
+    /// Demandé avec d'autres ressources. Ne remplace pas une priorité plus pressée.
+    pub(super) fn raise(&self, priority: Priority) {
+        let Shared { index, assets, .. } = &*self.0;
+        assets.models.raise(*index, priority);
+        self.start(false);
+        if let Some(content) = self.content() {
+            content.raise(assets, priority);
+        }
+    }
+
+    /// Un exemplaire est dans la vue, à cette distance de la caméra.
+    pub(crate) fn request_seen(&self, distance: f32) {
+        self.0.assets.models.see(self.0.index, distance);
+        self.start(false);
+    }
+
+    pub(super) fn index(&self) -> usize {
+        self.0.index
+    }
+
+    /// Ajoute ce modèle au compte d'un groupe, avec son contenu s'il est lu.
+    pub(super) fn count_in(&self, progress: &mut LoadingProgress) {
+        let Shared { index, assets, .. } = &*self.0;
+        // Compté avant de regarder son contenu : s'il devient prêt entre les deux, il compte encore comme attendu.
+        assets.models.count_in(*index, progress);
+        if let Some(content) = self.content() {
+            content.meshes.iter().for_each(|mesh| assets.meshes.tracker().count_in(mesh.index(), progress));
+            content.textures.iter().for_each(|texture| assets.textures.tracker().count_in(texture.index(), progress));
+            content.materials.iter().for_each(|material| assets.materials.tracker().count_in(material.index(), progress));
+        }
+    }
+
+    /// `None` tant que le modèle n'est pas prêt.
+    fn content(&self) -> Option<&ModelContent> {
+        self.0.content.get().filter(|_| self.state() == AssetState::Ready)
+    }
+
+    fn start(&self, retry: bool) {
         let Shared { index, path, assets, content, .. } = &*self.0;
         let Some(path) = path.clone() else { return };
-        if !assets.models.request(*index) {
+        if !assets.models.request(*index, retry) {
             return;
         }
         let (index, content, loader) = (*index, Arc::clone(content), &assets.loader);
         let assets = assets.for_loader();
-        loader.run(move || {
-            // Peut-être enlevé pendant l'attente.
-            if !assets.models.is_reading(index) {
-                return;
-            }
+        loader.run(Arc::clone(&assets.models), index, move || {
             match catch_panic(|| ModelFile::load(&path)?.send(&assets)) {
                 Ok(read) => {
                     let read = content.get_or_init(|| read);
                     // Enlevé pendant la lecture : `remove` ne pouvait pas encore libérer ses ressources.
                     if !assets.models.finish(index) {
                         read.remove(&assets);
+                    } else if let Some(priority) = assets.models.forced(index) {
+                        read.raise(&assets, priority);
                     }
                 }
                 Err(reason) => {
@@ -244,15 +295,11 @@ impl Model {
     /// Crée un exemplaire, et renvoie sa racine. Elle s'ajoute aux entités du fichier : son [`Transform`] place tout le modèle, et la détruire les
     /// détruit toutes.
     ///
-    /// Les autres entités sont créées ici si le modèle est prêt. Sinon il est [demandé](Self::request), et la [`Scene`](crate::scene::Scene) les
-    /// créera à son arrivée. La racine reçoit alors un [`SpawnedScene`], pour les retrouver par leur nom. glTF permet à deux nœuds d'avoir le même :
+    /// Les autres entités sont créées ici si le modèle est prêt. Sinon la [`Scene`](crate::scene::Scene) les créera à son arrivée. Le moteur demande la
+    /// lecture dès que la racine est dessinée : un modèle [caché](crate::scene::Hidden) attend que le jeu le [demande](Self::request). La racine reçoit alors un [`SpawnedScene`], pour les retrouver par leur nom. glTF permet à deux nœuds d'avoir le même :
     /// il donne le premier.
     pub fn spawn(&self, world: &mut World) -> Entity {
         let root = world.spawn((Name::new(self.0.name.clone()), Transform::default())).id();
-        // Pas après un échec : chaque exemplaire relirait un fichier abîmé.
-        if self.state() == AssetState::Declared {
-            self.request();
-        }
         if !self.fill(world, root) {
             world.entity_mut(root).insert(AwaitedModel(self.clone()));
         }
@@ -306,6 +353,11 @@ impl Model {
 }
 
 impl ModelContent {
+    fn raise(&self, assets: &Assets, priority: Priority) {
+        self.meshes.iter().for_each(|mesh| assets.meshes.raise(*mesh, priority));
+        self.textures.iter().for_each(|texture| assets.textures.raise(*texture, priority));
+    }
+
     fn remove(&self, assets: &Assets) {
         self.meshes.iter().for_each(|mesh| assets.meshes.remove(*mesh));
         self.materials.iter().for_each(|material| assets.materials.remove(*material));

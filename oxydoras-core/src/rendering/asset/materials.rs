@@ -3,7 +3,8 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, MutexGuard};
 use glam::Vec3;
-use crate::rendering::asset::{AssetState, Handle, Material, Texture, Tracker, Transparency};
+use crate::rendering::asset::priority::Rank;
+use crate::rendering::asset::{AssetState, Handle, LoadingAsset, Material, Priority, Progress, Texture, Textures, Tracker, Transparency};
 
 /// Les matériaux du jeu, côté jeu. Comme [`Meshes`](crate::rendering::asset::Meshes), se clone pour servir à plusieurs endroits et dans d'autres threads.
 ///
@@ -22,6 +23,8 @@ use crate::rendering::asset::{AssetState, Handle, Material, Texture, Tracker, Tr
 #[derive(Debug, Clone)]
 pub struct Materials {
     shared: Arc<Shared>,
+    /// Pour demander celles d'un matériau.
+    textures: Textures,
     tracker: Arc<Tracker>,
     updates: Sender<MaterialUpdate>,
 }
@@ -30,6 +33,8 @@ pub struct Materials {
 struct Shared {
     next_id: AtomicU32,
     descriptions: Mutex<Descriptions>,
+    /// Ce que contient chaque matériau, pour savoir quelles textures il attend.
+    contents: Mutex<HashMap<Handle<Material>, Material>>,
 }
 
 /// Les descriptions déjà demandées.
@@ -66,6 +71,8 @@ fn key(material: &Material) -> Key {
 pub struct MaterialUpdates {
     receiver: Receiver<MaterialUpdate>,
     pub(crate) tracker: Arc<Tracker>,
+    /// Pour demander ce qui manque au dessin.
+    pub(crate) materials: Materials,
 }
 
 #[derive(Debug)]
@@ -77,24 +84,74 @@ pub(crate) enum MaterialUpdate {
 
 impl Materials {
     pub fn new() -> (Self, MaterialUpdates) {
-        Self::tracked_by(Tracker::default())
+        Self::tracked_by(Tracker::new(Arc::new(Progress::default())), Textures::new().0)
     }
 
-    pub(super) fn tracked_by(tracker: Tracker) -> (Self, MaterialUpdates) {
+    pub(super) fn tracked_by(tracker: Tracker, textures: Textures) -> (Self, MaterialUpdates) {
         let (sender, receiver) = mpsc::channel();
         let tracker = Arc::new(tracker);
-        (Self { shared: Arc::default(), tracker: Arc::clone(&tracker), updates: sender }, MaterialUpdates { receiver, tracker })
+        let materials = Self { shared: Arc::default(), textures, tracker: Arc::clone(&tracker), updates: sender };
+        (materials.clone(), MaterialUpdates { receiver, tracker, materials })
+    }
+
+    /// Les mêmes matériaux, qui demandent leurs textures à cette copie de la collection.
+    pub(super) fn with_textures(&self, textures: Textures) -> Self {
+        Self { textures, ..self.clone() }
     }
 
     /// Envoie un matériau au GPU. Il est prêt en même temps que la dernière de ses textures. D'ici là, ses objets ne sont pas dessinés.
     ///
-    /// Une texture déclarée est à [demander](crate::rendering::asset::Textures::request) aussi : le matériau l'attend, mais ne la demande pas.
+    /// Si une de ses textures est seulement déclarée, il est [`Declared`](AssetState::Declared) lui aussi. Le moteur la demande dès qu'un objet dessiné
+    /// porte ce matériau, et le jeu peut le faire avant avec [`request`](Self::request).
     pub fn add(&self, material: Material) -> Handle<Material> {
         let handle = Handle::new(self.shared.next_id.fetch_add(1, Ordering::Relaxed));
         // Avant l'envoi : le rendu peut le recevoir aussitôt. Sa taille ne compte pas : seules ses textures le font attendre.
-        self.tracker.add(handle.index(), 0);
+        if material.textures().any(|texture| self.textures.state(texture) == AssetState::Declared) {
+            self.tracker.declare(handle.index(), None);
+        } else {
+            self.tracker.add(handle.index(), 0);
+        }
+        self.contents().insert(handle, material);
         self.push(MaterialUpdate::Add(handle, material));
         handle
+    }
+
+    /// Demande toutes les textures d'un matériau : voir [`Textures::request`]. Le moteur le fait seul pour ce qui est dessiné.
+    pub fn request(&self, handle: Handle<Material>) {
+        self.each_texture(handle, |texture| self.textures.request(texture));
+    }
+
+    /// Comme [`request`](Self::request), avec une priorité imposée à chaque texture : voir [`Textures::request_with`].
+    pub fn request_with(&self, handle: Handle<Material>, priority: Priority) {
+        self.each_texture(handle, |texture| self.textures.request_with(texture, priority));
+    }
+
+    /// Demandé avec d'autres ressources. Ne remplace pas une priorité plus pressée.
+    pub(crate) fn raise(&self, handle: Handle<Material>, priority: Priority) {
+        self.each_texture(handle, |texture| self.textures.raise(texture, priority));
+    }
+
+    /// Un objet dessiné le porte.
+    pub(crate) fn request_seen(&self, handle: Handle<Material>, distance: f32) {
+        self.each_texture(handle, |texture| self.textures.request_seen(texture, distance));
+    }
+
+    fn each_texture(&self, handle: Handle<Material>, request: impl Fn(Handle<Texture>)) {
+        self.textures_of(handle).into_iter().for_each(request);
+        self.tracker.queue(handle.index());
+    }
+
+    /// Vide s'il a été enlevé.
+    pub(crate) fn textures_of(&self, handle: Handle<Material>) -> Vec<Handle<Texture>> {
+        self.contents().get(&handle).into_iter().flat_map(Material::textures).collect()
+    }
+
+    fn contents(&self) -> MutexGuard<'_, HashMap<Handle<Material>, Material>> {
+        self.shared.contents.lock().expect("aucune panique possible pendant que le verrou est tenu")
+    }
+
+    pub(crate) fn tracker(&self) -> &Tracker {
+        &self.tracker
     }
 
     /// Comme [`add`](Self::add), mais la même description donne toujours le même matériau, tant qu'il n'est ni changé ni enlevé. Un niveau relu
@@ -113,6 +170,9 @@ impl Materials {
     /// Si le nouveau a des textures encore en route, l'ancien reste affiché jusqu'à leur arrivée.
     pub fn set(&self, handle: Handle<Material>, material: Material) {
         self.forget_description(handle);
+        if let Some(content) = self.contents().get_mut(&handle) {
+            *content = material;
+        }
         self.push(MaterialUpdate::Set(handle, material));
     }
 
@@ -120,6 +180,7 @@ impl Materials {
     /// s'il est déjà enlevé.
     pub fn remove(&self, handle: Handle<Material>) {
         self.forget_description(handle);
+        self.contents().remove(&handle);
         self.tracker.remove(handle.index(), || self.push(MaterialUpdate::Remove(handle)));
     }
 
@@ -132,13 +193,13 @@ impl Materials {
         self.shared.descriptions.lock().expect("aucune panique possible pendant que le verrou est tenu")
     }
 
-    /// Où en est ce matériau : `Queued` tant qu'il attend ses textures, puis `Ready`. À jour à chaque frame, et lisible de partout.
+    /// Où en est ce matériau : `Declared` tant que personne n'a demandé ses textures, `Queued` tant qu'il attend ses textures, puis `Ready`. À jour à chaque frame, et lisible de partout.
     pub fn state(&self, handle: Handle<Material>) -> AssetState {
         self.tracker.state(handle.index())
     }
 
     /// Tout ce qui est en route, avec son nom.
-    pub(super) fn loading(&self) -> Vec<(String, AssetState)> {
+    pub(super) fn loading(&self) -> Vec<(Rank, LoadingAsset)> {
         self.tracker.loading("Material")
     }
 

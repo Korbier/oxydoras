@@ -212,7 +212,8 @@ fn reports_what_is_on_its_way() -> Result<(), CoreError> {
     assets.materials.add(Material::textured(texture));
     let report = assets.loading_report();
     assert_eq!(report.progress.remaining, 2);
-    assert_eq!(report.assets, [("Texture#0".to_string(), AssetState::Queued { size: 4 }), ("Material#0".to_string(), AssetState::Queued { size: 0 })]);
+    let assets: Vec<_> = report.assets.iter().map(|asset| (asset.name.as_str(), asset.state)).collect();
+    assert_eq!(assets, [("Texture#0", AssetState::Queued { size: 4 }), ("Material#0", AssetState::Queued { size: 0 })]);
     assert_eq!(AssetState::Uploading { sent: 3 * 512 * 1024, size: 8 * 1024 * 1024 }.to_string(), "envoi : 1.5 / 8.0 Mio");
     Ok(())
 }

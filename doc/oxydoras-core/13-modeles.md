@@ -42,7 +42,7 @@ Garde le `Model` tant que tu veux créer des exemplaires : charger deux fois le 
 
 ## Le poser avant de l'avoir lu
 
-`Model::declare_file` donne un `Model` tout de suite, sans rien lire. Le premier `spawn` demande la lecture au [thread de chargement](06-ressources.md#le-thread-de-chargement), et renvoie la racine sans attendre :
+`Model::declare_file` donne un `Model` tout de suite, sans rien lire. `spawn` renvoie la racine sans attendre, et le [thread de chargement](06-ressources.md#le-thread-de-chargement) lit le fichier dès que le dessin rencontre cette racine :
 
 ```rust
 use oxydoras_core::glam::Vec3;
@@ -59,7 +59,7 @@ fn place_a_robot(scene: &mut Scene, assets: &Assets) {
 La racine est vide, mais elle se place, tourne et avance déjà. Quand le fichier est lu, la `Scene` crée les autres entités sous elle, là où elle se trouve à ce moment. Elles apparaissent quand leurs meshes et leurs textures sont sur le GPU.
 
 - `robot.state()` donne l'état du fichier : `Ready` veut dire qu'il est lu. Ses textures peuvent être encore en route.
-- `robot.request()` lance la lecture sans rien poser, par exemple derrière un écran de chargement.
+- **Caché, il n'est pas lu.** `robot.request()` lance la lecture sans attendre le dessin, et `robot.request_with(Priority::Urgent)` lui donne sa [priorité](06-ressources.md#les-priorités). Pour toute une pièce, voir [Charger une pièce ou un niveau](06-ressources.md#charger-une-pièce-ou-un-niveau).
 - **Un fichier refusé** laisse la racine vide, met l'état à `Failed`, et les journaux disent pourquoi. Un nouveau `request` recommence.
 - `ModelFile::load` reste utile quand le jeu a besoin des sommets, pour une collision ou pour `bounds`.
 

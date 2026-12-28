@@ -11,7 +11,7 @@ use crate::rendering::mesh::{Mesh, Vertex};
 use crate::rendering::gpu::draw_list::DrawList;
 use crate::rendering::gpu::shared_buffer::{Access, SharedBuffer};
 use crate::rendering::{GpuMaterials, RenderContext, RenderFrame};
-use crate::scene::ObjectView;
+use crate::scene::{ObjectView, SceneView};
 
 /// Tous les meshes, dans deux grands buffers sur le GPU : un pour les sommets, un pour les indices.
 ///
@@ -105,11 +105,12 @@ impl GpuMeshes {
         })
     }
 
-    /// Copie sur le GPU les meshes en attente, autant que le budget de la frame le permet, et rend la place de ceux qui sont partis.
+    /// Demande les meshes que les objets de la vue attendent, s'ils sont seulement déclarés. Copie sur le GPU ceux qui sont arrivés, le plus pressé d'abord, autant que le budget de la frame le permet, et rend la place de ceux qui sont partis.
     ///
     /// À appeler une fois par frame, avant `begin_rendering` : Vulkan interdit les copies pendant le dessin. Ne coûte rien quand rien ne change.
     pub fn update(&mut self, frame: &RenderFrame) -> Result<(), VkError> {
         self.retired[frame.index].clear();
+        self.request_missing(frame.view);
 
         while let Some(update) = self.updates.next() {
             match update {
@@ -132,6 +133,9 @@ impl GpuMeshes {
             return Ok(());
         }
 
+        // La caméra a pu bouger depuis la dernière frame. Un mesh à moitié copié reprendra plus tard là où il en était.
+        self.uploads.make_contiguous().sort_by_cached_key(|upload| self.updates.tracker.rank(upload.handle.index()));
+
         // Toutes les places sont connues : chaque buffer grandit une fois au plus.
         let retired = &mut self.retired[frame.index];
         self.vertices.begin_copies(frame, retired)?;
@@ -152,6 +156,18 @@ impl GpuMeshes {
         self.vertices.end_copies(frame.commands);
         self.indices.end_copies(frame.commands);
         Ok(())
+    }
+
+    /// Demande les meshes qui manquent aux objets de la vue, et mesure leur distance pour la priorité. Aussi les modèles pas encore lus, car leurs meshes
+    /// ne sont pas connus.
+    fn request_missing(&self, view: &SceneView) {
+        self.updates.tracker.begin_frame();
+        for object in view.objects.iter().filter(|object| self.range(object.mesh).is_none()) {
+            self.updates.meshes.request_seen(object.mesh, view.camera_distance(object.position()));
+        }
+        for awaited in &view.awaited_models {
+            awaited.model.request_seen(view.camera_distance(awaited.position));
+        }
     }
 
     /// Dessine un objet par mesh de la liste, dans cet ordre, avec le pipeline et les descriptor sets déjà liés.

@@ -6,7 +6,7 @@
 
 Charger une grosse scène pendant que le jeu tourne, sans qu'une seule frame ne s'allonge.
 
-**Avancement.** L'envoi au GPU par morceaux est fait : `renderer.upload_budget`, `AssetState` et `Assets::progress`. Le code réel est dans [`gpu_textures.rs`](../../oxydoras-core/src/rendering/gpu/gpu_textures.rs) et [`gpu_meshes.rs`](../../oxydoras-core/src/rendering/gpu/gpu_meshes.rs). Le thread de chargement aussi, dans [`loader.rs`](../../oxydoras-core/src/rendering/asset/loader.rs). Il reste la demande par le dessin : voir [le programme](programme.md#j8--sans-accroc-en-cours).
+**Avancement.** L'envoi au GPU par morceaux est fait : `renderer.upload_budget`, `AssetState` et `Assets::progress`. Le code réel est dans [`gpu_textures.rs`](../../oxydoras-core/src/rendering/gpu/gpu_textures.rs) et [`gpu_meshes.rs`](../../oxydoras-core/src/rendering/gpu/gpu_meshes.rs). Le thread de chargement aussi, dans [`loader.rs`](../../oxydoras-core/src/rendering/asset/loader.rs). La demande par le dessin et les priorités sont dans [`priority.rs`](../../oxydoras-core/src/rendering/asset/priority.rs) et [`loading.rs`](../../oxydoras-core/src/rendering/asset/loading.rs), et le chargement d'une pièce dans [`loading_group.rs`](../../oxydoras-core/src/scene/loading_group.rs). Les choix sont dans [le programme](programme.md#j8--sans-accroc-fait).
 
 ## Ce qu'on a déjà
 

@@ -180,7 +180,7 @@ Il ne montre que les composants du moteur. Si un système change la même valeur
 
 ## Suivre un chargement
 
-`loading_window` montre l'avancement du [chargement](06-ressources.md#le-chargement) en cours, et l'état de chaque ressource en route. L'état du jeu envoie `assets.loading_report()` à chaque frame dans un `value_channel`, et le panneau l'affiche :
+`loading_window` montre l'avancement du [chargement](06-ressources.md#le-chargement) en cours, et chaque ressource en route, la plus pressée d'abord, avec sa [priorité](06-ressources.md#les-priorités) et son état. L'état du jeu envoie `assets.loading_report()` à chaque frame dans un `value_channel`, et le panneau l'affiche :
 
 ```rust
 use oxydoras_core::rendering::asset::LoadingReport;
@@ -192,7 +192,7 @@ fn panels(mut loading: ValueReader<LoadingReport>) -> impl FnMut(&Ui, &SceneView
 }
 ```
 
-L'exemple [`1025_streaming`](../../oxydoras-example/examples/1025_streaming/main.rs) est complet, et [`1026_endless_world`](../../oxydoras-example/examples/1026_endless_world/main.rs) montre aussi les lectures en cours.
+L'exemple [`1025_streaming`](../../oxydoras-example/examples/1025_streaming/main.rs) est complet, et [`1026_endless_world`](../../oxydoras-example/examples/1026_endless_world/main.rs) montre aussi les lectures en cours. [`1027_level`](../../oxydoras-example/examples/1027_level/main.rs) les montre pièce par pièce.
 
 ## Couper des passes
 

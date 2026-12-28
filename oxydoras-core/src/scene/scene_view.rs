@@ -4,7 +4,7 @@ use glam::{Mat4, Vec3};
 use crate::rendering::asset::{Handle, Material};
 use crate::application::game_state::FrameContext;
 use crate::rendering::mesh::Mesh;
-use crate::scene::{Appearance, Cameras, Light, LightView, ToneMapping, Transform};
+use crate::scene::{Appearance, Cameras, Light, LightView, Model, ToneMapping, Transform};
 
 /// Une photo de la scène : tout ce que le [`Renderer`](crate::rendering::Renderer) sait du jeu pour dessiner une frame.
 ///
@@ -17,6 +17,10 @@ pub struct SceneView {
 
     /// Ce qu'il y a à dessiner, dans un ordre quelconque. Rempli par [`Scene::build_view`](crate::scene::Scene::build_view).
     pub objects: Vec<ObjectView>,
+
+    /// Les modèles posés, mais pas encore lus. Le `Renderer` ne les dessine pas : [`GpuMeshes::update`](crate::rendering::GpuMeshes::update) s'en sert pour
+    /// lire d'abord les plus proches. Rempli par [`Scene::build_view`](crate::scene::Scene::build_view).
+    pub awaited_models: Vec<AwaitedModelView>,
 
     /// Ce qui les éclaire. Rempli lui aussi par [`Scene::build_view`](crate::scene::Scene::build_view), et envoyé au shader par
     /// [`push_lighting`](crate::rendering::push_lighting).
@@ -41,6 +45,21 @@ pub struct SceneView {
     pub frame: FrameContext,
 }
 
+impl SceneView {
+    /// La distance entre la caméra principale et ce point.
+    pub(crate) fn camera_distance(&self, position: Vec3) -> f32 {
+        self.cameras.main().position.distance(position)
+    }
+}
+
+/// La racine d'un modèle qui n'est pas encore lu.
+#[derive(Debug, Clone)]
+pub struct AwaitedModelView {
+    pub model: Model,
+    /// Dans le monde.
+    pub position: Vec3,
+}
+
 /// Un objet à dessiner.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ObjectView {
@@ -48,6 +67,13 @@ pub struct ObjectView {
     pub world_from_object: Mat4,
     pub mesh: Handle<Mesh>,
     pub material: Handle<Material>,
+}
+
+impl ObjectView {
+    /// L'origine du mesh, dans le monde.
+    pub(crate) fn position(&self) -> Vec3 {
+        self.world_from_object.w_axis.truncate()
+    }
 }
 
 /// Une entité, telle que l'inspecteur la montre. Le rendu, lui, se sert d'[`ObjectView`].

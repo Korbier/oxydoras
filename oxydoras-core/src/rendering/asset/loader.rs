@@ -2,17 +2,14 @@ use std::any::Any;
 use std::collections::HashMap;
 use std::fmt::{Debug, Formatter};
 use std::panic::{self, AssertUnwindSafe};
-use std::sync::mpsc::{self, Receiver, SendError, Sender};
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock};
 use std::thread;
 use tracing::error;
 use crate::error::CoreError;
 use crate::rendering::asset::{Progress, Tracker};
 
-type Job = Box<dyn FnOnce() + Send>;
-
-/// Fait hors du thread du jeu ce qui prend du temps : lire un fichier, décompresser une image, calculer des mipmaps. Un seul thread, qui prend les
-/// demandes dans l'ordre et ne démarre qu'à la première.
+/// Fait hors du thread du jeu ce qui prend du temps : lire un fichier, décompresser une image, calculer des mipmaps. Un seul thread, qui prend la
+/// demande la plus pressée et ne démarre qu'à la première.
 ///
 /// ```text
 /// jeu ── demande ──▶ thread de chargement ── ressource ──▶ Renderer ── morceaux ──▶ GPU
@@ -27,13 +24,40 @@ pub(crate) struct Loader {
 
 #[derive(Debug)]
 struct LoaderThread {
-    jobs: OnceLock<Sender<Job>>,
+    queue: Arc<Queue>,
     progress: Arc<Progress>,
+    /// `false` si le système a refusé de le créer.
+    is_started: OnceLock<bool>,
+}
+
+/// Une ressource à lire. Sa place dans la file dépend de son [`rank`](Tracker::rank) au moment de choisir, et non à celui de la demande.
+struct Job {
+    tracker: Arc<Tracker>,
+    index: usize,
+    work: Box<dyn FnOnce() + Send>,
+}
+
+#[derive(Debug, Default)]
+struct Queue {
+    content: Mutex<QueueContent>,
+    changed: Condvar,
+}
+
+#[derive(Debug, Default)]
+struct QueueContent {
+    jobs: Vec<Job>,
+    is_closed: bool,
+}
+
+impl Debug for Job {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Job").field("index", &self.index).finish_non_exhaustive()
+    }
 }
 
 impl Loader {
     pub(crate) fn new(progress: Arc<Progress>) -> Self {
-        Self { thread: Some(Arc::new(LoaderThread { jobs: OnceLock::new(), progress })) }
+        Self { thread: Some(Arc::new(LoaderThread { queue: Arc::default(), progress, is_started: OnceLock::new() })) }
     }
 
     /// Pour les demandes elles-mêmes. Avec une copie du vrai `Loader`, elles garderaient en vie le thread qui les attend, et il ne s'arrêterait plus.
@@ -41,35 +65,67 @@ impl Loader {
         Self { thread: None }
     }
 
-    pub(crate) fn run(&self, job: impl FnOnce() + Send + 'static) {
-        let Some(LoaderThread { jobs, progress }) = self.thread.as_deref() else { return job() };
-        // Échoue si le système a refusé de créer le thread. Le jeu attend alors, mais il marche.
-        if let Err(SendError(job)) = jobs.get_or_init(|| start(Arc::clone(progress))).send(Box::new(job)) {
-            job();
+    /// `work` lit la ressource `index` de ce `tracker`. N'est pas appelée si le jeu l'enlève avant.
+    pub(crate) fn run(&self, tracker: Arc<Tracker>, index: usize, work: impl FnOnce() + Send + 'static) {
+        match self.thread.as_deref() {
+            Some(thread) if *thread.is_started.get_or_init(|| thread.start()) => thread.queue.push(Job { tracker, index, work: Box::new(work) }),
+            // Sans thread, le jeu attend, mais il marche.
+            _ => work(),
         }
+    }
+}
+
+impl LoaderThread {
+    fn start(&self) -> bool {
+        let (queue, progress) = (Arc::clone(&self.queue), Arc::clone(&self.progress));
+        let work = move || {
+            while queue.wait_for_job() && progress.wait_for_room() {
+                // Choisie après l'attente : la caméra a pu bouger.
+                if let Some(job) = queue.take_first() {
+                    (job.work)();
+                }
+            }
+        };
+        let thread = thread::Builder::new().name("loader".to_string()).spawn(work);
+        thread.inspect_err(|reason| error!("[Asset] pas de thread de chargement, donc le jeu attendra chaque ressource : {reason}")).is_ok()
     }
 }
 
 impl Drop for LoaderThread {
     fn drop(&mut self) {
+        self.queue.close();
         self.progress.close();
     }
 }
 
-fn start(progress: Arc<Progress>) -> Sender<Job> {
-    let (sender, receiver): (_, Receiver<Job>) = mpsc::channel();
-    let work = move || {
-        while let Ok(job) = receiver.recv() {
-            if !progress.wait_for_room() {
-                break;
-            }
-            job();
-        }
-    };
-    if let Err(reason) = thread::Builder::new().name("loader".to_string()).spawn(work) {
-        error!("[Asset] pas de thread de chargement, donc le jeu attendra chaque ressource : {reason}");
+impl Queue {
+    fn push(&self, job: Job) {
+        self.lock().jobs.push(job);
+        self.changed.notify_all();
     }
-    sender
+
+    /// `false` si le jeu est parti.
+    fn wait_for_job(&self) -> bool {
+        let is_idle = |content: &mut QueueContent| !content.is_closed && content.jobs.is_empty();
+        !self.changed.wait_while(self.lock(), is_idle).expect("aucune panique possible pendant que le verrou est tenu").is_closed
+    }
+
+    /// La demande la plus pressée. Celles que le jeu a annulées disparaissent.
+    fn take_first(&self) -> Option<Job> {
+        let jobs = &mut self.lock().jobs;
+        jobs.retain(|job| job.tracker.is_reading(job.index));
+        let (place, _) = jobs.iter().enumerate().min_by_key(|(_, job)| job.tracker.rank(job.index))?;
+        Some(jobs.swap_remove(place))
+    }
+
+    fn close(&self) {
+        self.lock().is_closed = true;
+        self.changed.notify_all();
+    }
+
+    fn lock(&self) -> MutexGuard<'_, QueueContent> {
+        self.content.lock().expect("aucune panique possible pendant que le verrou est tenu")
+    }
 }
 
 /// Une panique dans une recette du jeu, ou dans le décodage d'un fichier abîmé, ne doit pas arrêter les chargements suivants.
@@ -108,19 +164,13 @@ impl<T: 'static> Recipes<T> {
         self.lock().remove(&index);
     }
 
-    /// Lance la recette dans le thread de chargement, puis `finish` avec le résultat. Sans effet si la ressource n'en a pas, ou est déjà demandée.
-    pub(super) fn request(&self, index: usize, tracker: &Arc<Tracker>, finish: impl FnOnce(Result<T, CoreError>) + Send + 'static) {
+    /// Lance la recette dans le thread de chargement, puis `finish` avec le résultat. Sans effet si la ressource n'en a pas, ou est déjà demandée. `retry` :
+    /// voir [`Tracker::request`].
+    pub(super) fn request(&self, index: usize, tracker: &Arc<Tracker>, retry: bool, finish: impl FnOnce(Result<T, CoreError>) + Send + 'static) {
         let Some(recipe) = self.lock().get(&index).cloned() else { return };
-        if !tracker.request(index) {
-            return;
+        if tracker.request(index, retry) {
+            self.loader.run(Arc::clone(tracker), index, move || finish(catch_panic(|| recipe())));
         }
-        let tracker = Arc::clone(tracker);
-        self.loader.run(move || {
-            // Peut-être enlevée pendant l'attente.
-            if tracker.is_reading(index) {
-                finish(catch_panic(|| recipe()));
-            }
-        });
     }
 
     fn lock(&self) -> MutexGuard<'_, HashMap<usize, Recipe<T>>> {
@@ -143,32 +193,43 @@ impl<T> Debug for Recipes<T> {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::mpsc::RecvTimeoutError;
+    use std::sync::mpsc::{self, RecvTimeoutError};
     use std::time::Duration;
     use super::*;
+    use crate::rendering::asset::Priority;
     use crate::rendering::asset::loading::MAX_WAITING;
 
     #[test]
     fn waits_for_room_in_memory_and_stops_with_its_last_copy() {
         let progress = Arc::new(Progress::default());
-        let tracker = Tracker::new(Arc::clone(&progress));
+        let tracker = Arc::new(Tracker::new(Arc::clone(&progress)));
         let loader = Loader::new(Arc::clone(&progress));
         let (sender, receiver) = mpsc::channel();
-        let run = |number: u32| {
+        let run = |index: usize| {
             let sender = sender.clone();
-            loader.run(move || sender.send(number).unwrap());
+            tracker.declare(index, None);
+            tracker.request(index, false);
+            let finished = Arc::clone(&tracker);
+            loader.run(Arc::clone(&tracker), index, move || {
+                finished.finish(index);
+                sender.send(index).unwrap();
+            });
         };
 
         // Le GPU n'a pas encore pris ce qui est lu : le thread attend.
         tracker.add(0, MAX_WAITING + 10);
-        run(1);
+        (1..=4).for_each(run);
         assert_eq!(receiver.recv_timeout(Duration::from_millis(50)), Err(RecvTimeoutError::Timeout));
+        // Pendant ce temps, l'ordre change, et une demande est annulée.
+        tracker.force(4, Priority::Urgent);
+        tracker.remove(1, || ());
         tracker.advance(0, 10);
-        assert_eq!(receiver.recv_timeout(Duration::from_secs(10)), Ok(1));
+        let order: Vec<_> = (0..3).map(|_| receiver.recv_timeout(Duration::from_secs(10)).unwrap()).collect();
+        assert_eq!(order, [4, 2, 3]);
 
-        // Arrêté pendant qu'il attend : la demande 2 disparaît sans être faite.
-        tracker.add(1, 10);
-        run(2);
+        // Arrêté pendant qu'il attend : la dernière demande disparaît sans être faite.
+        tracker.add(5, 10);
+        run(6);
         drop(loader);
         drop(sender);
         assert_eq!(receiver.recv_timeout(Duration::from_secs(10)), Err(RecvTimeoutError::Disconnected));

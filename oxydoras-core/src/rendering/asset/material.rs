@@ -92,6 +92,11 @@ impl Default for Material {
 }
 
 impl Material {
+    /// Les textures dont il a besoin.
+    pub fn textures(&self) -> impl Iterator<Item = Handle<Texture>> + use<> {
+        [self.base_color_texture, self.normal_map, self.surface_texture, self.emissive_texture].into_iter().flatten()
+    }
+
     /// Une simple couleur.
     pub fn color(base_color: Vec3) -> Self {
         Self { base_color, ..Default::default() }
