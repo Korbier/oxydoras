@@ -11,9 +11,11 @@ mod appearance;
 mod camera;
 mod cameras;
 mod free_camera_controller;
+mod gltf_reader;
 mod hierarchy;
 mod inspection;
 mod light;
+mod model;
 mod projection;
 mod scene_file;
 mod scene_view;
@@ -27,6 +29,7 @@ pub use free_camera_controller::FreeCameraController;
 pub use hierarchy::WorldTransforms;
 pub use inspection::SceneEdit;
 pub use light::{Light, LightKind, LightView};
+pub use model::{Model, ModelFile, ModelProblem};
 pub use projection::Projection;
 pub use scene_file::{SceneFile, SceneProblem, SpawnedScene};
 pub use scene_view::{EntityView, ObjectView, SceneView};
@@ -84,7 +87,7 @@ pub struct SimulationStep(pub Duration);
 /// scene.world_mut().despawn(mech); // la tourelle part avec lui
 /// ```
 ///
-/// Pour décrire les entités dans un fichier plutôt que dans le code : [`SceneFile`].
+/// Pour décrire les entités dans un fichier plutôt que dans le code : [`SceneFile`]. Pour un modèle fait dans Blender : [`ModelFile`].
 ///
 /// Une entité s'affiche entre ses deux dernières places. Déplacer les entités dans des systèmes, et non dans `GameState::input` : appelé à
 /// chaque image, il donnerait un mouvement saccadé.

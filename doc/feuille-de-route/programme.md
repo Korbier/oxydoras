@@ -151,6 +151,20 @@ Et pour le troisième :
 - **MikkTSpace**, la méthode de Blender, la calcule quand le mesh ne la donne pas.
 - **La texture** dit elle-même si elle contient des couleurs ou des nombres.
 
+## J7 : les vrais modèles
+
+| Morceau | Ce qu'on ajoute | Repris de l'ancien moteur | Ce qui change |
+| --- | --- | --- | --- |
+| **1. Lire un modèle** (fait) | `ModelFile`, `Model`, et l'exemple `1022_models` | La lecture des primitives, les crates `gltf` et `image` | Les `.glb` et les images embarquées sont lus. Un mesh cité par dix nœuds n'est lu qu'une fois. Une primitive sans matériau n'emprunte plus celui d'une autre |
+| **2. Les textures manquantes** | Métal, rugosité, occlusion, émission | La fusion de l'occlusion, de la rugosité et du métal en une texture | |
+| **3. La transparence** | Découpe, verre, matériaux à deux faces, objets en miroir | `alpha_cutoff` | La passe transparente n'était jamais utilisée |
+
+Décidé par Stéphane le 28 décembre 2026, pour le premier morceau :
+
+- **Un nœud** devient une entité, au lieu de rester dans un `NodeTree` à part de la scène.
+- **Le chargement** bloque le jeu. Le thread viendra en J8 : `ModelFile::load` ne touche déjà ni au GPU, ni à la scène.
+- **Un fichier imparfait** est refusé si le modèle serait faux. Une image illisible devient magenta.
+
 ## Ensuite
 
 | Jalon | Ce que l'ancien moteur apporte | Ce qui est à écrire ou à revoir |
@@ -178,7 +192,7 @@ Les services de l'ancien moteur faisaient chacun plusieurs métiers. Le programm
 | `gpu_resource_manager` : `BindlessRegistry` | Toutes les textures dans un tableau | `DescriptorSetLayout::bindless` de toolkit, et sa table dans core | J4 |
 | `gpu_resource_manager` : destruction différée | Attendre le GPU avant de détruire | `DeletionQueue` | J4 |
 | `stat_service`, `imgui_pass` | Mesures et inspecteurs | Le tableau de bord | J5 |
-| `asset_service` : `AssetLoader`, `AssetCacheByPath` | Lire le glTF et les textures, sans relire deux fois un fichier | `rendering::asset`, avec un chargement bloquant | J7 |
+| `asset_service` : `AssetLoader`, `AssetCacheByPath` | Lire le glTF et les textures, sans relire deux fois un fichier | `ModelFile` et `Model`, avec un chargement bloquant. Le jeu garde le `Model` pour ne pas relire | J7 |
 | `asset_service` : le thread | Fichier vers RAM sans bloquer le jeu | `LoadRequest` et `Loaded`, dans un thread de chargement | J8 |
 | `gpu_resource_manager` : `UploadContext` et sa file | RAM vers GPU, quelques morceaux par frame | `Staging` et `TextureUpload` | J8 |
 | `render_graph` | Enchaîner les passes | `RenderGraph` | J9 |

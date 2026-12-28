@@ -2,6 +2,8 @@
 
 [Sommaire](README.md) · Précédent : [Streaming](08-streaming.md) · Suivant : [Éclairage Phong](10-phong.md)
 
+> **Où en est-on ?** Les étapes 1 à 3 de la liste [Une taille raisonnable](#une-taille-raisonnable) sont faites : voir [Modèles 3D](../oxydoras-core/13-modeles.md). La suite est dans le [programme](programme.md#j7--les-vrais-modèles).
+
 ## But
 
 Charger un modèle fait dans Blender : meshes, matériaux, textures, hiérarchie, puis squelettes et animations.

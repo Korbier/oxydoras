@@ -75,7 +75,7 @@ Une image en mémoire : une largeur, une hauteur, et des pixels rouge, vert, ble
 
 `kind` dit ce que veulent dire les nombres. `TextureKind::Color`, par défaut, contient des couleurs en sRGB, que le GPU convertit. `TextureKind::Data` contient des nombres à lire tels quels, comme ceux d'une normal map.
 
-Le moteur ne lit pas encore les fichiers PNG ou JPEG. L'opacité est gardée, mais rien ne dessine encore de transparence.
+Les images PNG et JPEG arrivent avec les [modèles glTF](13-modeles.md). Le moteur ne lit pas encore une image seule. L'opacité est gardée, mais rien ne dessine encore de transparence.
 
 ## Material
 

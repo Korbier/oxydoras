@@ -25,4 +25,5 @@ check_examples! {
     DebugTools => "10-debogage.md",
     Errors => "11-erreurs.md",
     Audio => "12-audio.md",
+    Models => "13-modeles.md",
 }
