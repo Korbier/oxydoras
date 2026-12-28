@@ -56,7 +56,7 @@ Chaque domaine a son module à la racine de `core`. Un nouveau fichier va dans l
 | `rendering::graph` | L'enchaînement des passes | [08](08-render-graph.md) |
 | `rendering::passes` | Les passes fournies : effets et interface | [09](09-effets.md), [10](10-debogage.md) |
 | `rendering::debug` | Les fenêtres de débogage prêtes à l'emploi | [10](10-debogage.md) |
-| **`audio`** | La carte son, le mélange et la musique | [12](12-audio.md) |
+| **`audio`** | La carte son, le mélange, la musique et les bruitages | [12](12-audio.md) |
 | **`error`** | `CoreError` et `ErrorReport` | [11](11-erreurs.md) |
 
 ## Les répertoires
@@ -73,7 +73,7 @@ oxydoras-core/
 │   │   ├── frame_clock.rs
 │   │   ├── game_state/       GameState, GameStateManager, GameStateCommands
 │   │   └── stats/            StatService, Stats
-│   ├── audio/                Audio, Music
+│   ├── audio/                Audio, Music, Sound
 │   ├── input/                Input, InputView
 │   ├── scene/                Scene, Transform, Camera, SceneFile, SceneView
 │   └── rendering/            Renderer

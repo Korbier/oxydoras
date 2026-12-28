@@ -20,6 +20,7 @@ De petits programmes complets, pour apprendre à se servir du moteur. Chacun mon
 | `1015_pass_switches` | core | Le village de `1010`, avec une case à cocher par passe du render graph, pour voir ce que chaque effet apporte et ce qu'il coûte |
 | `1016_music` | core | Le morceau de `3002` joué en direct sur la carte son. Il change quand on enregistre `song.strudel`, ou quand on écrit `+lead`, `-hats`, `tension=0.8` ou `volume=0.5` dans la console |
 | `1017_gui_channels` | core | Une balle qui rebondit, et un panneau relié au jeu dans les deux sens : il affiche les rebonds, et relance la balle. La console montre chaque échange |
+| `1018_sounds` | core | Cinq bruitages de casse-briques, joués quand on écrit leur nom dans la console. `combo` joue huit briques de plus en plus aiguës. Un fichier `.strudel` modifié s'entend au prochain appel |
 | `2000_triangle_binding` | binding | Un triangle avec les fonctions de Vulkan seules, pour voir tout ce que le moteur fait à ta place |
 | `2001_triangle_toolkit` | toolkit | Un triangle avec `Context`, `SwapChain` et `Pipeline` : deux frames en vol, `acquire`, `submit`, `present`, changement de taille et fenêtre réduite |
 | `3000_patterns` | strudel | Des rythmes écrits en mini-notation, affichés dans la console : ce qui se joue, et quand. Donne ton propre motif avec ` -- "bd(3,8), hh*8"`. |
@@ -33,7 +34,7 @@ Pour écrire ton propre jeu, pars de `1015_pass_switches`. La [documentation d'`
 
 ## Lancer un exemple
 
-Il faut Windows, car le binding ne sait pas encore créer de surface ailleurs, et un pilote Vulkan 1.3. Les exemples de strudel et `1016_music` s'en passent, mais ce dernier reste muet hors de Windows.
+Il faut Windows, car le binding ne sait pas encore créer de surface ailleurs, et un pilote Vulkan 1.3. Les exemples de strudel, `1016_music` et `1018_sounds` s'en passent, mais ces deux derniers restent muets hors de Windows.
 
 ```sh
 cargo run -p oxydoras-example --example 1015_pass_switches

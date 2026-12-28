@@ -32,6 +32,7 @@ Chaque test est aussi un exemple : il montre comment se servir d'une partie du m
 | `025_pass_switches.rs` | Couper des passes du render graph pendant que le jeu tourne |
 | `026_audio.rs` | Jouer un morceau, le faire évoluer, le relire quand il change, et passer à un autre |
 | `027_gui_channels.rs` | Faire communiquer le jeu et son interface dans les deux sens, et suivre leurs échanges dans les traces |
+| `028_sounds.rs` | Charger un bruitage, et le jouer à chaque événement, plus ou moins aigu |
 
 Les numéros vont du plus simple au plus évolué. Un nouveau fichier prend le numéro suivant.
 
