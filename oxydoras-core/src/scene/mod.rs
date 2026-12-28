@@ -46,8 +46,8 @@ pub struct SimulationStep(pub Duration);
 /// Les entités du jeu, et les systèmes qui les font avancer.
 ///
 /// Une entité n'est qu'un numéro. Ce qu'elle est vient de ses composants : un [`Transform`] lui donne une place, une [`Appearance`] un
-/// mesh et une couleur, une [`Light`] de la lumière, `ChildOf` un parent. Un système est une fonction, appelée à chaque pas de simulation, qui demande les composants dont
-/// elle a besoin.
+/// mesh et une couleur, une [`Light`] de la lumière, `ChildOf` un parent. Un système est une fonction, appelée à chaque pas de simulation, qui
+/// demande les composants dont elle a besoin.
 ///
 /// ```
 /// use std::time::Duration;
