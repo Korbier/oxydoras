@@ -14,7 +14,7 @@ J2 : un `GameState` remplit une `SceneView`, que le `Renderer` reçoit avec chaq
 
 J3 : les entités du jeu sont dans une `Scene`, avec bevy_ecs. Elles peuvent avoir un parent et le suivre, et se décrire dans un fichier TOML. Les exemples `1004_solar_system` et `1005_scene_file` le montrent.
 
-J4, des objets, est fini : voir [plus bas](#j4--des-objets-fait). J9, [plusieurs passes](#j9--plusieurs-passes-fait), a été avancé et il est fini aussi. J5, [le tableau de bord](#j5--un-tableau-de-bord-fait), est fini lui aussi. La suite est J6, [la lumière](#j6--la-lumière-fait), en cours.
+J4, des objets, est fini : voir [plus bas](#j4--des-objets-fait). J9, [plusieurs passes](#j9--plusieurs-passes-fait), a été avancé et il est fini aussi. J5, [le tableau de bord](#j5--un-tableau-de-bord-fait), est fini lui aussi. J6, [la lumière](#j6--la-lumière-fait), et J7, [les vrais modèles](#j7--les-vrais-modèles-fait), aussi. La suite est J8, le chargement sans accroc.
 
 ## J2 : un monde en 3D (fait)
 
