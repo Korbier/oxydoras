@@ -24,7 +24,7 @@ Chaque test est aussi un exemple : il montre comment se servir d'une partie du m
 | `017_materials.rs` | Donner des matériaux au rendu, les partager entre des objets, et les changer pendant que le GPU dessine |
 | `018_staging.rs` | Copier de grosses données dans la mémoire du GPU, sans faire grossir l'arène de la frame |
 | `019_textures.rs` | Poser des textures sur des objets, et les remplacer pendant que le GPU dessine |
-| `020_render_graph.rs` | Dessiner en plusieurs passes, où l'une relit l'image d'une autre, et refuser un graphe impossible |
+| `020_render_graph.rs` | Dessiner en plusieurs passes, où l'une relit l'image d'une autre, appliquer les effets du moteur, et refuser un graphe impossible |
 | `021_tone_mapping.rs` | Dessiner une scène en HDR, puis choisir la courbe et l'exposition qui la ramènent à l'écran |
 | `022_debug_gui.rs` | Afficher une interface de débogage par-dessus le jeu, avec les bonnes couleurs, et envoyer des commandes au jeu par un canal |
 | `023_stats.rs` | Mesurer où passe le temps d'une image : chaque étape sur le CPU, et chaque passe sur le GPU |

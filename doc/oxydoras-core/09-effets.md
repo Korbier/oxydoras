@@ -11,6 +11,8 @@ Un effet reprend une image déjà dessinée et en calcule une autre. Il ne conna
 | [Tone mapping](#tone-mapping) | `FullScreenPass::tone_mapping` | `tone mapping` | Ramène les fortes lumières à ce qu'un écran affiche | Courbe et exposition, à chaque frame |
 | [Contours](#contours) | `FullScreenPass::outline` | `contours` | Un trait noir autour des objets | Aucun |
 | [Vieille photo](#vieille-photo) | `FullScreenPass::old_photo` | `vieille photo` | Des bruns, et des coins sombres | Aucun |
+| [Écran cathodique](#écran-cathodique) | `FullScreenPass::crt` | `écran cathodique` | Un écran bombé, avec des lignes et des bords sombres | Aucun |
+| [Pixel art](#pixel-art) | `FullScreenPass::pixel_art` | `pixel art` | De gros pixels, 512 couleurs et une trame de points | Aucun |
 | [Le tien](#écrire-ton-effet) | `FullScreenPass::new` | Au choix | Ce que calcule ton shader | Aucun |
 
 Le nom de la passe sert à la [couper](08-render-graph.md#couper-une-passe), et à la retrouver dans les [mesures de temps](10-debogage.md#les-mesures-de-temps).
@@ -47,7 +49,7 @@ fn add_effects(context: &RenderContext, graph: &mut RenderGraph, scene: GraphIma
 
 1. la scène, en HDR ;
 2. le **tone mapping** ;
-3. les effets d'image, comme les contours et la vieille photo. Leurs seuils sont prévus pour des couleurs entre 0 et 1 : avant le tone mapping, une forte lumière se couvre de taches noires ;
+3. les effets d'image, comme les contours, la vieille photo ou le pixel art, puis l'écran cathodique s'il y en a un. Leurs seuils sont prévus pour des couleurs entre 0 et 1 : avant le tone mapping, une forte lumière se couvre de taches noires ;
 4. l'interface, en dernier, pour qu'aucun effet ne la déforme.
 
 Sans HDR, enlève le tone mapping et dessine la scène dans une image en `VK_FORMAT_R8G8B8A8_SRGB`.
@@ -188,9 +190,75 @@ Pour chaque pixel, dans [`old_photo.frag`](../../oxydoras-core/src/rendering/pas
 
 La distance se mesure en fractions de l'image. Dans une fenêtre large, la zone claire est donc un ovale. Les blancs les plus vifs dépassent 1 dans le rouge et sont coupés, ce qui les rend un peu plus jaunes.
 
+## Écran cathodique
+
+| Avant | Après |
+| --- | --- |
+| ![Un village en couleurs](images/village.png) | ![Le même village sur un écran bombé, avec des lignes horizontales et des coins noirs](images/crt.png) |
+
+Un tube cathodique dessine l'image ligne par ligne, avec trois faisceaux d'électrons, un par couleur, derrière un verre bombé. Le shader imite ces défauts un par un.
+
+Pour chaque pixel, dans [`crt.frag`](../../oxydoras-core/src/rendering/passes/shaders/crt.frag) :
+
+1. **bomber le verre** : au lieu de lire l'image à sa place, le pixel la lit un peu plus loin du centre. L'écart grandit avec le carré de la distance, si bien que les bords droits deviennent des arcs ;
+2. **décaler le rouge et le bleu**, chacun d'un côté du vert, de plus en plus en s'éloignant du centre. Trois lectures au lieu d'une : c'est ce qui donne les franges colorées au bord des maisons ;
+3. **tracer les lignes** avec un cosinus : clair au milieu d'une ligne, sombre entre deux. Une couleur vive déborde sur l'espace sombre, qui s'y voit donc moins. L'image est ensuite éclaircie de 25 %, pour rendre une partie de la lumière perdue ;
+4. **assombrir les bords**, jusqu'à la moitié de la lumière ;
+5. **mettre du noir hors du verre**, avec un dégradé d'un pixel pour éviter un bord en escalier.
+
+À savoir :
+
+- **Il y a environ 180 lignes**, quelle que soit la fenêtre : 4 pixels par ligne en 720p, 6 en 1080p. Avec des lignes d'un nombre de pixels non entier, de larges bandes apparaîtraient sur l'image. Sous 270 pixels de haut, une ligne ne ferait qu'un pixel : elles disparaissent.
+- **Il vient en dernier**, juste avant l'interface. L'interface reste plate et lisible, et la souris tombe au bon endroit.
+- Les coins sont perdus : n'y place rien d'important.
+
+## Pixel art
+
+| Avant | Après |
+| --- | --- |
+| ![Un village en couleurs](images/village.png) | ![Le même village en gros pixels, avec une trame de points](images/pixel-art.png) |
+
+Une vieille console avait peu de pixels et peu de couleurs. Pour montrer une couleur qui lui manquait, elle mélangeait des points de deux couleurs voisines : c'est le **tramage** (*dithering*).
+
+Pour chaque pixel, dans [`pixel_art.frag`](../../oxydoras-core/src/rendering/passes/shaders/pixel_art.frag) :
+
+1. **trouver son bloc**. Il y en a environ 180 de haut, soit 4 pixels de côté en 720p et 6 en 1080p ;
+2. **lire quatre points du bloc** et en faire la moyenne. Avec un seul point, un détail plus petit qu'un bloc clignoterait dès que la caméra bouge ;
+3. **passer en valeurs régulières pour l'œil**, avec `pow`. Les couleurs lues sont linéaires, et l'œil distingue bien mieux les sombres : sans cette étape, presque toutes les couleurs permises seraient claires ;
+4. **choisir entre deux valeurs permises**. Il y en a 8 par composante, donc 8 × 8 × 8 = 512 couleurs, comme sur la Mega Drive. Une petite grille de 4 × 4 donne à chaque bloc un seuil différent : une couleur aux trois quarts du chemin passe à la valeur du dessus dans trois blocs sur quatre. De loin, l'œil fait la moyenne et voit la bonne couleur ;
+5. **revenir en linéaire**.
+
+À savoir :
+
+- Les objets fins, moins larges qu'un bloc, se fondent dans le décor.
+- La trame est fixée à l'écran, pas aux objets : elle semble glisser sur eux quand la caméra bouge.
+
+### Les deux ensemble
+
+![Le village en gros pixels, sur un écran cathodique](images/crt-pixel-art.png)
+
+La console d'abord, l'écran ensuite. Les deux shaders calculent la taille d'un bloc et d'une ligne de la même façon : chaque rangée de gros pixels a donc sa ligne.
+
+```rust
+use oxydoras_core::error::GameError;
+use oxydoras_core::rendering::RenderContext;
+use oxydoras_core::rendering::graph::{GraphImage, RenderGraph};
+use oxydoras_core::rendering::passes::FullScreenPass;
+
+/// `displayable` contient des couleurs entre 0 et 1 : après le tone mapping, ou sans HDR.
+fn add_retro_effects(context: &RenderContext, graph: &mut RenderGraph, displayable: GraphImage) -> Result<(), GameError> {
+    let pixels = graph.create_image("gros pixels", displayable.format());
+    graph.add_pass(FullScreenPass::pixel_art(context, displayable, pixels)?)?;
+    graph.add_pass(FullScreenPass::crt(context, pixels, graph.window())?)?;
+    Ok(())
+}
+```
+
+L'exemple `1028_retro_effects` coupe et remet chacun d'eux avec P et C.
+
 ## Écrire ton effet
 
-Un fragment shader suffit. Celui-ci dessine l'image en gros pixels :
+Un fragment shader suffit. Celui-ci dessine l'image en gros pixels, comme le [pixel art](#pixel-art) mais sans toucher aux couleurs :
 
 ```glsl
 #version 450
@@ -292,6 +360,6 @@ Un effet utile à plusieurs jeux a sa place dans core, à côté des autres :
 
 ## Voir aussi
 
-- Exemples [`1010_render_graph`](../../oxydoras-example/examples/1010_render_graph/main.rs) (contours et vieille photo), [`1011_hdr`](../../oxydoras-example/examples/1011_hdr/main.rs) (tone mapping), [`1015_pass_switches`](../../oxydoras-example/examples/1015_pass_switches/main.rs) (couper chaque effet).
+- Exemples [`1010_render_graph`](../../oxydoras-example/examples/1010_render_graph/main.rs) (contours et vieille photo), [`1028_retro_effects`](../../oxydoras-example/examples/1028_retro_effects/main.rs) (écran cathodique et pixel art), [`1011_hdr`](../../oxydoras-example/examples/1011_hdr/main.rs) (tone mapping), [`1015_pass_switches`](../../oxydoras-example/examples/1015_pass_switches/main.rs) (couper chaque effet).
 - Tests [`020_render_graph.rs`](../../oxydoras-core/tests/020_render_graph.rs), [`021_tone_mapping.rs`](../../oxydoras-core/tests/021_tone_mapping.rs).
 - Les images de cette page sont dessinées par le moteur, avec les scènes des exemples `1010` et `1011`.

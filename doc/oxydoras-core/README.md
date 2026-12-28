@@ -16,7 +16,7 @@ Tu veux d'abord voir une fenêtre ? La page [Démarrage](03-demarrage.md) contie
 | [06. Ressources](06-ressources.md) | `Assets`, `Mesh`, `Texture`, `Material`, `Handle` : les créer, les charger sans arrêter le jeu, choisir lesquelles passent d'abord |
 | [07. Rendu](07-rendu.md) | `Renderer`, `RenderFrame`, `FrameArena`, `GpuMeshes`, `SortedObjects`, `GpuTextures`, `GpuMaterials`, les lumières dans un shader |
 | [08. Render graph](08-render-graph.md) | `RenderGraph`, `Pass` : enchaîner plusieurs passes |
-| [09. Effets](09-effets.md) | Tone mapping, contours, vieille photo : à quoi ils ressemblent, comment ils marchent, et comment écrire le tien |
+| [09. Effets](09-effets.md) | Tone mapping, contours, vieille photo, écran cathodique, pixel art : à quoi ils ressemblent, comment ils marchent, et comment écrire le tien |
 | [10. Outils de débogage](10-debogage.md) | `GuiPass`, les canaux entre le jeu et ses panneaux, les mesures de temps, l'inspecteur de scène, suivre un chargement, couper une passe |
 | [11. Erreurs et dépannage](11-erreurs.md) | `CoreError`, `ErrorReport`, et que faire quand rien ne s'affiche |
 | [12. Audio](12-audio.md) | `Audio`, `Music`, `Sound` : jouer un morceau et le faire évoluer, jouer un bruitage |
@@ -61,6 +61,8 @@ Pour la logique d'un jeu, les pages 02 à 06 suffisent, avec la 12 pour le son e
 | Afficher de fortes lumières | `FullScreenPass::tone_mapping` | [09](09-effets.md#tone-mapping) |
 | Entourer les objets d'un trait | `FullScreenPass::outline` | [09](09-effets.md#contours) |
 | Vieillir l'image | `FullScreenPass::old_photo` | [09](09-effets.md#vieille-photo) |
+| Imiter un écran cathodique | `FullScreenPass::crt` | [09](09-effets.md#écran-cathodique) |
+| Dessiner en gros pixels | `FullScreenPass::pixel_art` | [09](09-effets.md#pixel-art) |
 | Écrire mon propre effet | `FullScreenPass::new` | [09](09-effets.md#écrire-ton-effet) |
 | Afficher des panneaux de réglage | `GuiPass` | [10](10-debogage.md#guipass) |
 | Changer le jeu depuis un panneau | `command_channel` | [10](10-debogage.md#changer-le-jeu-depuis-un-panneau) |
@@ -78,7 +80,7 @@ Pour la logique d'un jeu, les pages 02 à 06 suffisent, avec la 12 pour le son e
 
 - **La référence de chaque méthode** est dans le code, sous forme de commentaires. `cargo doc -p oxydoras-core --no-deps --open` l'ouvre dans le navigateur.
 - **Les [tests](../../oxydoras-core/tests/README.md)** montrent chaque fonctionnalité en action, résultat vérifié à l'appui.
-- **Les [exemples](../../oxydoras-example/README.md)** sont de petits programmes complets, avec une fenêtre. Ceux de core vont de `1002` à `1027`.
+- **Les [exemples](../../oxydoras-example/README.md)** sont de petits programmes complets, avec une fenêtre. Ceux de core vont de `1002` à `1028`.
 - **La [documentation d'`oxydoras-ext-vulkan`](../oxydoras-ext-vulkan/README.md)** explique les objets Vulkan dont se sert un `Renderer`.
 - **La [documentation d'`oxydoras-ext-strudel`](../oxydoras-ext-strudel/README.md)** apprend à écrire une musique ou un bruitage.
 - **La [feuille de route](../feuille-de-route/programme.md)** dit ce qui vient ensuite.

@@ -158,9 +158,14 @@ const BLACK: [u8; 4] = [0, 0, 0, 255];
 
 /// La scène passée par `effect`, avec le rouge et le bleu échangés.
 fn draw_effect(effect: impl FnOnce(&RenderContext, GraphImage, GraphImage) -> Result<FullScreenPass, VkError> + 'static) -> Result<Option<Vec<[u8; 4]>>, CoreError> {
+    draw_effect_at((4, 2), effect)
+}
+
+/// La même chose, pour un effet qui dépend de la taille de l'image.
+fn draw_effect_at(size: (u32, u32), effect: impl FnOnce(&RenderContext, GraphImage, GraphImage) -> Result<FullScreenPass, VkError> + 'static) -> Result<Option<Vec<[u8; 4]>>, CoreError> {
     let create = |context: &RenderContext, _, picture| GraphRenderer::new(context, picture, effect);
     // Le GPU dessine encore une frame quand la suivante reprend les mêmes images.
-    draw_picture(DeviceDescription::default(), (4, 2), create, |_, draw| (0..4).try_for_each(|_| draw(&[])))
+    draw_picture(DeviceDescription::default(), size, create, |_, draw| (0..4).try_for_each(|_| draw(&[])))
 }
 
 #[test]
@@ -185,6 +190,41 @@ fn offers_ready_made_effects() -> Result<(), CoreError> {
     let brown = pixels[5];
     assert!([18, 26, 33].iter().zip(brown).all(|(expected, value)| value.abs_diff(*expected) <= 1), "{brown:?}");
     assert!(pixels[4][1] < brown[1], "les coins sont plus sombres");
+    Ok(())
+}
+
+/// À cette taille, un gros pixel ou une ligne de l'écran cathodique fait 4 pixels.
+const RETRO_SIZE: (u32, u32) = (640, 720);
+
+/// Le pixel (x, y) d'une image de cette taille.
+fn at(pixels: &[[u8; 4]], x: u32, y: u32) -> [u8; 4] {
+    pixels[(y * RETRO_SIZE.0 + x) as usize]
+}
+
+#[test]
+fn pixel_art_draws_big_pixels_with_few_colors() -> Result<(), CoreError> {
+    let Some(pixels) = draw_effect_at(RETRO_SIZE, FullScreenPass::pixel_art)? else { return Ok(()) };
+    for y in 0..RETRO_SIZE.1 {
+        for x in 0..RETRO_SIZE.0 {
+            assert_eq!(at(&pixels, x, y), at(&pixels, x / 4 * 4, y / 4 * 4), "un bloc de 4 a une seule couleur, en ({x}, {y})");
+        }
+    }
+    // Des couleurs déjà permises ne changent pas.
+    assert_eq!([at(&pixels, 80, 100), at(&pixels, 300, 100), at(&pixels, 600, 100)], [GREEN, RED, BLUE]);
+    Ok(())
+}
+
+#[test]
+fn crt_bends_the_picture_and_draws_lines() -> Result<(), CoreError> {
+    let Some(pixels) = draw_effect_at(RETRO_SIZE, FullScreenPass::crt)? else { return Ok(()) };
+    let (width, height) = RETRO_SIZE;
+    for (x, y) in [(0, 0), (width - 1, 0), (0, height - 1), (width - 1, height - 1)] {
+        assert_eq!(at(&pixels, x, y), BLACK, "les coins sont hors du verre");
+    }
+    // Le bleu, échangé ici avec le rouge : au centre, une ligne claire toutes les 4 rangées.
+    let column: Vec<_> = (356..364).map(|y| at(&pixels, 320, y)[0]).collect();
+    assert_eq!(column[..4], column[4..], "les lignes se répètent");
+    assert!(column[1] > column[0] && column[2] > column[3], "{column:?}");
     Ok(())
 }
 

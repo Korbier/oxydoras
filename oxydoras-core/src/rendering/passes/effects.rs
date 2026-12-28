@@ -72,4 +72,16 @@ impl FullScreenPass {
     pub fn old_photo(context: &RenderContext, source: GraphImage, target: GraphImage) -> Result<Self, VkError> {
         Self::embedded(context, "vieille photo", include_bytes!("shaders/old_photo.frag.spv"), source, target)
     }
+
+    /// Un vieil écran cathodique : l'image se bombe, avec des lignes horizontales, des bords sombres, et le rouge et le bleu un peu décalés.
+    ///
+    /// À mettre en dernier, juste avant l'interface. Après [`pixel_art`](Self::pixel_art), chaque rangée de gros pixels a sa ligne.
+    pub fn crt(context: &RenderContext, source: GraphImage, target: GraphImage) -> Result<Self, VkError> {
+        Self::embedded(context, "écran cathodique", include_bytes!("shaders/crt.frag.spv"), source, target)
+    }
+
+    /// Une vieille console : de gros pixels, 512 couleurs, et une trame de points pour imiter celles d'entre deux.
+    pub fn pixel_art(context: &RenderContext, source: GraphImage, target: GraphImage) -> Result<Self, VkError> {
+        Self::embedded(context, "pixel art", include_bytes!("shaders/pixel_art.frag.spv"), source, target)
+    }
 }
