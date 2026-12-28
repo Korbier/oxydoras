@@ -25,6 +25,9 @@ pub const BRICK_COUNT_Y: u32 = 7;
 pub const BRICK_WIDTH: f32 = FIELD_WIDTH / BRICK_COUNT_X as f32;
 pub const BRICK_HEIGHT: f32 = 1.0;
 pub const BRICK_GAP: f32 = 0.05;
+pub const BRICK_SCORE: u32 = 10;
+
+pub const LIVE_INITIAL_VALUE: u32 = 5;
 
 #[derive(Component)]
 pub struct Paddle;
@@ -40,6 +43,12 @@ pub struct Velocity(pub Vec3);
 
 #[derive(Component)]
 pub struct Brick;
+
+#[derive(Resource)]
+pub struct Score(pub u32);
+
+#[derive(Resource)]
+pub struct Lives(pub u32);
 
 //Move paddle system
 pub fn move_paddle(step: Res<SimulationStep>, input: Res<PaddleInput>, mut paddles: Query<&mut Transform, With<Paddle>>) {
@@ -90,7 +99,7 @@ pub fn bounce_on_paddle(mut balls: Query<(&Transform, &mut Velocity), With<Ball>
     }
 }
 
-pub fn bounce_on_bricks(mut commands: Commands, mut balls: Query<(&Transform, &mut Velocity), With<Ball>>, bricks: Query<(Entity, &Transform), With<Brick>>) {
+pub fn bounce_on_bricks(mut commands: Commands, mut score: ResMut<Score>, mut balls: Query<(&Transform, &mut Velocity), With<Ball>>, bricks: Query<(Entity, &Transform), With<Brick>>) {
     
     for (ball, mut velocity) in &mut balls {
         for (entity, brick) in &bricks {
@@ -100,6 +109,8 @@ pub fn bounce_on_bricks(mut commands: Commands, mut balls: Query<(&Transform, &m
             let overlap_y = BRICK_HEIGHT / 2.0 + BALL_RADIUS - offset.y.abs();
             
             if overlap_x > 0.0 && overlap_y > 0.0 {
+                score.0 += BRICK_SCORE;
+                tracing::info!("New score : {}", score.0);
                 commands.entity(entity).despawn();
                 if overlap_x < overlap_y {
                     velocity.0.x = velocity.0.x.abs() * offset.x.signum();
@@ -115,9 +126,11 @@ pub fn bounce_on_bricks(mut commands: Commands, mut balls: Query<(&Transform, &m
 }
 
 /// Remet au centre une balle perdue.
-pub fn respawn_lost_ball(mut balls: Query<(&mut Transform, &mut PreviousTransform, &mut Velocity), With<Ball>>) {
+pub fn respawn_lost_ball(mut lives: ResMut<Lives>, mut balls: Query<(&mut Transform, &mut PreviousTransform, &mut Velocity), With<Ball>>) {
     for (mut transform, mut previous, mut velocity) in &mut balls {
         if transform.translation.y < BALL_LOST_Y {
+            lives.0 = lives.0.saturating_sub(1);
+            tracing::info!("Lives remaining : {}", lives.0);
             transform.translation = BALL_INITIAL_POS;
             velocity.0 = BALL_INITIAL_SPEED;
             // Sans cela, elle s'afficherait un instant entre le bas du terrain et le centre.

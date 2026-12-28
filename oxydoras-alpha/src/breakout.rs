@@ -10,7 +10,7 @@ use oxydoras_core::rendering::mesh::Shape;
 use oxydoras_core::scene::{Appearance, Camera, Cameras, Scene, SceneView, Transform};
 
 use crate::ecs::{
-    BALL_INITIAL_POS, BALL_INITIAL_SPEED, BALL_RADIUS, BRICK_COUNT_X, BRICK_COUNT_Y, BRICK_GAP, BRICK_HEIGHT, BRICK_WIDTH, Ball, Brick, FIELD_DEPTH, FIELD_HEIGHT, FIELD_WIDTH, PADDLE_HEIGHT, PADDLE_WIDTH, Paddle, PaddleInput, Velocity, WALL_WIDTH, bounce_on_bricks, bounce_on_paddle, bounce_on_walls, move_ball, move_paddle, respawn_lost_ball,
+    BALL_INITIAL_POS, BALL_INITIAL_SPEED, BALL_RADIUS, BRICK_COUNT_X, BRICK_COUNT_Y, BRICK_GAP, BRICK_HEIGHT, BRICK_WIDTH, Ball, Brick, FIELD_DEPTH, FIELD_HEIGHT, FIELD_WIDTH, LIVE_INITIAL_VALUE, Lives, PADDLE_HEIGHT, PADDLE_WIDTH, Paddle, PaddleInput, Score, Velocity, WALL_WIDTH, bounce_on_bricks, bounce_on_paddle, bounce_on_walls, move_ball, move_paddle, respawn_lost_ball,
 };
 
 /// La distance de la caméra au plan du jeu. À 15 m, on voit environ 17 m de haut et, dans une fenêtre en 16/9, 30 m de large.
@@ -42,6 +42,8 @@ impl Breakout {
 
 fn insert_resources(scene: &mut Scene) {
     scene.world_mut().insert_resource(PaddleInput(0.0));
+    scene.world_mut().insert_resource(Score(0));
+    scene.world_mut().insert_resource(Lives(LIVE_INITIAL_VALUE));
 }
 
 fn insert_systems(scene: &mut Scene) {
