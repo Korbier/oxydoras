@@ -18,6 +18,8 @@ pub const BALL_INITIAL_SPEED: Vec3 = Vec3::new(10.0, 10.0, 0.0);
 pub const BALL_INITIAL_POS: Vec3 = Vec3::ZERO;
 pub const BALL_LIMIT_X: f32 = FIELD_WIDTH / 2.0 - BALL_RADIUS;
 pub const BALL_LIMIT_Y: f32 = FIELD_HEIGHT / 2.0 - BALL_RADIUS;
+/// L'angle avec la verticale quand la balle touche le bord de la raquette. Au-delà de 60°, elle mettrait trop longtemps à remonter.
+pub const BALL_MAX_ANGLE: f32 = 60.0_f32.to_radians();
 pub const BALL_LOST_Y: f32 = -FIELD_HEIGHT / 2.0 - BALL_RADIUS;
 
 pub const BRICK_COUNT_X: u32 = 30;
@@ -79,19 +81,25 @@ pub fn bounce_on_walls(mut balls: Query<(&Transform, &mut Velocity), With<Ball>>
     }
 }
 
+/// Le joueur vise avec la raquette : au centre, la balle repart tout droit, et plus elle touche près d'un bord, plus elle part de ce côté.
 pub fn bounce_on_paddle(mut balls: Query<(&Transform, &mut Velocity), With<Ball>>, paddles: Query<&Transform, With<Paddle>>) {
     let Ok(paddle) = paddles.single() else { return };
 
     for (ball, mut velocity) in &mut balls {
-        let offset = ball.translation - paddle.translation; // de la brique vers la balle
+        let offset = ball.translation - paddle.translation; // de la raquette vers la balle
         let overlap_x = PADDLE_WIDTH / 2.0 + BALL_RADIUS - offset.x.abs();
         let overlap_y = PADDLE_HEIGHT / 2.0 + BALL_RADIUS - offset.y.abs();
 
         if overlap_x > 0.0 && overlap_y > 0.0 {
-            if overlap_x < overlap_y {
-                velocity.0.x = velocity.0.x.abs() * offset.x.signum();
+            if offset.y > 0.0 {
+                // -1 au bord gauche, 0 au centre, 1 au bord droit.
+                let impact = (offset.x / (PADDLE_WIDTH / 2.0)).clamp(-1.0, 1.0);
+                let angle = impact * BALL_MAX_ANGLE;
+                // Seule la direction change : la balle garde sa vitesse.
+                velocity.0 = Vec3::new(angle.sin(), angle.cos(), 0.0) * velocity.0.length();
             } else {
-                velocity.0.y = velocity.0.y.abs() * offset.y.signum();
+                // Trop tard, elle est déjà sous la raquette : celle-ci la pousse seulement sur le côté.
+                velocity.0.x = velocity.0.x.abs() * offset.x.signum();
             }
         }
     }
