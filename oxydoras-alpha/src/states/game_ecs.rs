@@ -31,6 +31,10 @@ pub const BRICK_SCORE: u32 = 10;
 
 pub const LIVE_INITIAL_VALUE: u32 = 5;
 
+pub const MUSIC_VOLUME: f32 = 0.4;
+pub const MUSIC_LOW_VOLUME: f32 = 0.15;
+pub const MUSIC_FADE: f32 = 0.5;
+
 #[derive(Component)]
 pub struct Paddle;
 
@@ -80,7 +84,7 @@ pub fn move_ball(step: Res<SimulationStep>, mut balls: Query<(&mut Transform, &V
 pub fn bounce_on_walls(mut events: ResMut<GameEvents>, mut balls: Query<(&Transform, &mut Velocity), With<Ball>>) {
     for (transform, mut velocity) in &mut balls {
         
-        events.0.push(GameEvent::WallHit);
+        let before = velocity.0;
         
         if transform.translation.x < -BALL_LIMIT_X {
             velocity.0.x = velocity.0.x.abs();
@@ -92,6 +96,10 @@ pub fn bounce_on_walls(mut events: ResMut<GameEvents>, mut balls: Query<(&Transf
             velocity.0.y = -velocity.0.y.abs();
         }
 
+        if velocity.0 != before {
+            events.0.push(GameEvent::WallHit);
+        }
+
     }
 }
 
@@ -100,13 +108,16 @@ pub fn bounce_on_paddle(mut events: ResMut<GameEvents>, mut balls: Query<(&Trans
     let Ok(paddle) = paddles.single() else { return };
 
     for (ball, mut velocity) in &mut balls {
+      
         let offset = ball.translation - paddle.translation; // de la raquette vers la balle
         let overlap_x = PADDLE_WIDTH / 2.0 + BALL_RADIUS - offset.x.abs();
         let overlap_y = PADDLE_HEIGHT / 2.0 + BALL_RADIUS - offset.y.abs();
 
         if overlap_x > 0.0 && overlap_y > 0.0 {
             
-            events.0.push(GameEvent::PaddleHit);
+            if velocity.0.y < 0.0 {
+                events.0.push(GameEvent::PaddleHit);
+            }
 
             if offset.y > 0.0 {
                 // -1 au bord gauche, 0 au centre, 1 au bord droit.
@@ -118,6 +129,7 @@ pub fn bounce_on_paddle(mut events: ResMut<GameEvents>, mut balls: Query<(&Trans
                 // Trop tard, elle est déjà sous la raquette : celle-ci la pousse seulement sur le côté.
                 velocity.0.x = velocity.0.x.abs() * offset.x.signum();
             }
+            
         }
     }
 }

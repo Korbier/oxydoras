@@ -15,7 +15,7 @@ use oxydoras_core::rendering::mesh::Shape;
 use oxydoras_core::scene::{Appearance, Camera, Cameras, Scene, SceneView, Transform};
 
 use crate::states::game_ecs::{
-    BALL_INITIAL_POS, BALL_INITIAL_SPEED, BALL_RADIUS, BRICK_COUNT_X, BRICK_COUNT_Y, BRICK_GAP, BRICK_HEIGHT, BRICK_WIDTH, Ball, Brick, FIELD_DEPTH, FIELD_HEIGHT, FIELD_WIDTH, GameEvent, GameEvents, LIVE_INITIAL_VALUE, Lives, PADDLE_HEIGHT, PADDLE_WIDTH, Paddle, PaddleInput, Score, Velocity, WALL_WIDTH, bounce_on_bricks, bounce_on_paddle, bounce_on_walls, move_ball, move_paddle, respawn_lost_ball,
+    BALL_INITIAL_POS, BALL_INITIAL_SPEED, BALL_RADIUS, BRICK_COUNT_X, BRICK_COUNT_Y, BRICK_GAP, BRICK_HEIGHT, BRICK_WIDTH, Ball, Brick, FIELD_DEPTH, FIELD_HEIGHT, FIELD_WIDTH, GameEvent, GameEvents, LIVE_INITIAL_VALUE, Lives, MUSIC_FADE, MUSIC_LOW_VOLUME, MUSIC_VOLUME, PADDLE_HEIGHT, PADDLE_WIDTH, Paddle, PaddleInput, Score, Velocity, WALL_WIDTH, bounce_on_bricks, bounce_on_paddle, bounce_on_walls, move_ball, move_paddle, respawn_lost_ball,
 };
 use crate::states::game_over::GameOver;
 use crate::states::pause::Pause;
@@ -26,7 +26,6 @@ const CAMERA_DISTANCE: f32 = 15.0;
 /// Le morceau de la partie. Il est relu dès qu'on l'enregistre, sans fermer le jeu.
 const SONG: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/res/music/song.strudel");
 const SOUND_FOLDER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/res/sounds");
-const SOUND_SCALE: [f32; 8] = [0.0, 2.0, 3.0, 5.0, 7.0, 8.0, 10.0, 12.0];
 
 pub struct Sounds {
     paddle: Sound,
@@ -62,7 +61,8 @@ pub struct Game {
     hud: ValueSender<Hud>,
     audio: Rc<Audio>,
     music: Option<Music>,
-    sounds: Option<Sounds>
+    sounds: Option<Sounds>,
+    music_low_time: f32,
 }
 
 impl Game {
@@ -80,7 +80,7 @@ impl Game {
 
         // Sans rotation, une caméra regarde vers -Z : droit sur le plan du jeu.
         let cameras = Cameras::new(Camera::new(Vec3::Z * CAMERA_DISTANCE));
-        Self { scene, cameras, hud, assets, audio, music: None, sounds: None }
+        Self { scene, cameras, hud, assets, audio, music: None, sounds: None, music_low_time: 0.0 }
 
     }
 
@@ -139,7 +139,7 @@ impl GameState for Game {
     fn on_enter(&mut self) -> Result<(), GameError> {
       
         let music = self.audio.play_music(SONG)?;
-        //music.set_volume(0.5);
+        music.set_volume(MUSIC_VOLUME);
 
         self.music = Some(music);      
         self.sounds = Some(Sounds {
@@ -181,9 +181,20 @@ impl GameState for Game {
                     GameEvent::PaddleHit => self.audio.play(&sounds.paddle),
                     GameEvent::WallHit => self.audio.play(&sounds.wall),
                     GameEvent::BrickBroken => self.audio.play(&sounds.brick),
-                    GameEvent::BallLost => self.audio.play(&sounds.lost),
+                    GameEvent::BallLost => {
+                        self.audio.play(&sounds.lost);
+                        self.music_low_time = sounds.lost.duration();
+                    }
                 }
             }
+
+            self.music_low_time = (self.music_low_time - step.as_secs_f32()).max(0.0);
+            if let Some(music) = &self.music {
+                // 1 : musique basse, 0 : musique normale. Entre les deux pendant la dernière demi-seconde.
+                let low = (self.music_low_time / MUSIC_FADE).min(1.0);
+                music.set_volume(MUSIC_VOLUME + (MUSIC_LOW_VOLUME - MUSIC_VOLUME) * low);
+            }
+
         }
 
         //On envoie les données de l'ecs au hud
@@ -210,7 +221,13 @@ impl GameState for Game {
         }
 
         if status == Status::Lost || status == Status::Won {
+            
+            if status == Status::Won && let Some(sounds) = &self.sounds {
+                self.audio.play(&sounds.win);
+            }
+
             commands.push(Box::new(GameOver { assets: self.assets.clone(), hud: self.hud.clone(), audio: self.audio.clone() }));
+
         }
 
         Ok(())
