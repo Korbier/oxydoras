@@ -41,6 +41,7 @@ Chaque test est aussi un exemple : il montre comment se servir d'une partie du m
 | `034_upload_budget.rs` | Envoyer une grande texture et un gros mesh en plusieurs frames, suivre leur état, annuler en route |
 | `035_loading_thread.rs` | Lire des fichiers et calculer des ressources pendant que le jeu continue, poser un modèle avant qu'il soit lu, réessayer après un échec |
 | `036_priorities.rs` | Demander par le dessin, le plus proche d'abord, imposer une priorité, charger une pièce avec son propre avancement |
+| `037_effects.rs` | Appliquer chaque effet du moteur, avec la profondeur ou plusieurs passes s'il le faut, et le couper |
 
 Les numéros vont du plus simple au plus évolué. Un nouveau fichier prend le numéro suivant.
 
@@ -48,6 +49,6 @@ Les numéros vont du plus simple au plus évolué. Un nouveau fichier prend le n
 cargo test -p oxydoras-core
 ```
 
-Aucun n'ouvre de fenêtre. Seuls `005`, `009`, `010`, `015`, `016`, `017`, `018`, `019`, `020`, `021`, `022`, `023`, `024`, `025`, `029`, `030`, `031`, `032`, `033`, `034`, `035` et `036` ont besoin d'un pilote Vulkan et des validation layers : voir le [mode d'emploi](../../oxydoras-ext-vulkan/tests/README.md) d'`oxydoras-ext-vulkan`. Ils sont ignorés si le pilote ne propose pas `VK_EXT_headless_surface`.
+Aucun n'ouvre de fenêtre. Seuls `005`, `009`, `010`, `015`, `016`, `017`, `018`, `019`, `020`, `021`, `022`, `023`, `024`, `025`, `029`, `030`, `031`, `032`, `033`, `034`, `035`, `036` et `037` ont besoin d'un pilote Vulkan et des validation layers : voir le [mode d'emploi](../../oxydoras-ext-vulkan/tests/README.md) d'`oxydoras-ext-vulkan`. Ils sont ignorés si le pilote ne propose pas `VK_EXT_headless_surface`.
 
 La fenêtre et la boucle, dans `application`, s'essaient avec les [exemples](../../oxydoras-example/README.md) de core, à partir de `1002_triangle_core`.

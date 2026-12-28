@@ -13,13 +13,14 @@ Un effet reprend une image déjà dessinée et en calcule une autre. Il ne conna
 | [Vieille photo](#vieille-photo) | `FullScreenPass::old_photo` | `vieille photo` | Des bruns, et des coins sombres | Aucun |
 | [Écran cathodique](#écran-cathodique) | `FullScreenPass::crt` | `écran cathodique` | Un écran bombé, avec des lignes et des bords sombres | Aucun |
 | [Pixel art](#pixel-art) | `FullScreenPass::pixel_art` | `pixel art` | De gros pixels, 512 couleurs et une trame de points | Aucun |
+| [38 autres](14-galerie-effets.md) | `add_bloom`, `fxaa`, `fog`… | Dans la galerie | Du bloom à la cassette vidéo, en images | Aucun, sauf le brouillard |
 | [Le tien](#écrire-ton-effet) | `FullScreenPass::new` | Au choix | Ce que calcule ton shader | Aucun |
 
 Le nom de la passe sert à la [couper](08-render-graph.md#couper-une-passe), et à la retrouver dans les [mesures de temps](10-debogage.md#les-mesures-de-temps).
 
 L'interface de débogage est elle aussi une passe, mais elle dessine par-dessus l'image au lieu de la transformer : voir [`GuiPass`](10-debogage.md#guipass).
 
-Le moteur n'a pas encore de flou, de bloom, de brouillard, d'ombres ni d'anticrénelage.
+La galerie dit aussi [ce qui manque encore](14-galerie-effets.md#ce-qui-ny-est-pas), comme les ombres.
 
 ## Les ajouter
 
@@ -48,9 +49,10 @@ fn add_effects(context: &RenderContext, graph: &mut RenderGraph, scene: GraphIma
 **L'ordre compte :**
 
 1. la scène, en HDR ;
-2. le **tone mapping** ;
-3. les effets d'image, comme les contours, la vieille photo ou le pixel art, puis l'écran cathodique s'il y en a un. Leurs seuils sont prévus pour des couleurs entre 0 et 1 : avant le tone mapping, une forte lumière se couvre de taches noires ;
-4. l'interface, en dernier, pour qu'aucun effet ne la déforme.
+2. les effets de [lumière et de distance](14-galerie-effets.md#lumière-et-distance), comme le brouillard ou le bloom ;
+3. le **tone mapping** ;
+4. l'[anticrénelage](14-galerie-effets.md#anticrénelage), puis les effets d'image, comme les contours, la vieille photo ou le pixel art, puis l'écran cathodique s'il y en a un. Leurs seuils sont prévus pour des couleurs entre 0 et 1 : avant le tone mapping, une forte lumière se couvre de taches noires ;
+5. l'interface, en dernier, pour qu'aucun effet ne la déforme.
 
 Sans HDR, enlève le tone mapping et dessine la scène dans une image en `VK_FORMAT_R8G8B8A8_SRGB`.
 
@@ -345,21 +347,23 @@ Elle vaut 1 tout près et 0 au plus loin, et baisse très vite avec la distance.
 Un effet utile à plusieurs jeux a sa place dans core, à côté des autres :
 
 1. mets son shader dans [`rendering/passes/shaders`](../../oxydoras-core/src/rendering/passes/shaders), avec le `.spv` ;
-2. ajoute une fonction dans [`effects.rs`](../../oxydoras-core/src/rendering/passes/effects.rs). `include_bytes!` met le shader dans le programme : le jeu n'a aucun fichier à fournir ;
+2. ajoute une fonction dans le fichier d'[`effects/`](../../oxydoras-core/src/rendering/passes/effects) qui convient. `include_bytes!` met le shader dans le programme : le jeu n'a aucun fichier à fournir ;
 
    ```rust,ignore
    /// L'image en gros pixels, comme un vieux jeu.
    pub fn pixels(context: &RenderContext, source: GraphImage, target: GraphImage) -> Result<Self, VkError> {
-       Self::embedded(context, "gros pixels", include_bytes!("shaders/pixels.frag.spv"), source, target)
+       Self::embedded(context, "gros pixels", include_bytes!("../shaders/pixels.frag.spv"), &[source], target)
    }
    ```
 
-3. s'il a des réglages, ajoute un champ à `SceneView`, et suis le modèle de `tone_mapping`. Le shader reçoit deux nombres de 32 bits, choisis par une fonction qui lit la vue ;
-4. ajoute un test, comme `offers_ready_made_effects` dans [`020_render_graph.rs`](../../oxydoras-core/tests/020_render_graph.rs), et montre l'effet dans un exemple ;
-5. décris-le ici : une ligne dans [le tableau](#les-effets-disponibles), et une section avec ses étapes.
+   Avec `&[source, depth]`, il lit aussi la profondeur, au binding 1. [`common.glsl`](../../oxydoras-core/src/rendering/passes/shaders/common.glsl) et [`depth.glsl`](../../oxydoras-core/src/rendering/passes/shaders/depth.glsl) savent mesurer une luminosité, tirer un nombre au hasard ou retrouver une distance ;
+
+3. s'il a besoin du temps ou d'un réglage, prends `with_settings` au lieu d'`embedded`. Le shader reçoit jusqu'à 16 nombres de 32 bits, choisis à chaque frame. Pour un réglage du jeu, ajoute un champ à `SceneView`, et suis le modèle de `tone_mapping` ;
+4. ajoute-le à la liste du test [`037_effects.rs`](../../oxydoras-core/tests/037_effects.rs), et à celle de l'exemple [`1029_effects`](../../oxydoras-example/examples/1029_effects/effects.rs) ;
+5. décris-le dans la [galerie](14-galerie-effets.md), avec une image.
 
 ## Voir aussi
 
-- Exemples [`1010_render_graph`](../../oxydoras-example/examples/1010_render_graph/main.rs) (contours et vieille photo), [`1028_retro_effects`](../../oxydoras-example/examples/1028_retro_effects/main.rs) (écran cathodique et pixel art), [`1011_hdr`](../../oxydoras-example/examples/1011_hdr/main.rs) (tone mapping), [`1015_pass_switches`](../../oxydoras-example/examples/1015_pass_switches/main.rs) (couper chaque effet).
+- Exemples [`1010_render_graph`](../../oxydoras-example/examples/1010_render_graph/main.rs) (contours et vieille photo), [`1028_retro_effects`](../../oxydoras-example/examples/1028_retro_effects/main.rs) (écran cathodique et pixel art), [`1011_hdr`](../../oxydoras-example/examples/1011_hdr/main.rs) (tone mapping), [`1015_pass_switches`](../../oxydoras-example/examples/1015_pass_switches/main.rs) (couper chaque effet), [`1029_effects`](../../oxydoras-example/examples/1029_effects/main.rs) (tous les effets).
 - Tests [`020_render_graph.rs`](../../oxydoras-core/tests/020_render_graph.rs), [`021_tone_mapping.rs`](../../oxydoras-core/tests/021_tone_mapping.rs).
 - Les images de cette page sont dessinées par le moteur, avec les scènes des exemples `1010` et `1011`.

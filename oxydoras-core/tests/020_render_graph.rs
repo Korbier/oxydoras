@@ -270,6 +270,7 @@ fn refuses_a_graph_that_cannot_work() -> Result<(), CoreError> {
         let color = graph.create_image("couleur", FORMAT);
         let other = graph.create_image("autre", FORMAT);
         let other_depth = graph.create_image("autre profondeur", context.depth_format);
+        let small = graph.create_reduced_image("petite", FORMAT, 2);
         graph.add_pass(empty(&[], &[color, depth]))?;
 
         for (pass, reason) in [
@@ -279,6 +280,7 @@ fn refuses_a_graph_that_cannot_work() -> Result<(), CoreError> {
             (empty(&[depth], &[other]), "« profondeur » du moteur ne peut pas être lue"),
             (empty(&[], &[other, other]), "deux fois la même image"),
             (empty(&[], &[color, depth, other_depth]), "plusieurs profondeurs"),
+            (empty(&[], &[other, small]), "tailles différentes"),
         ] {
             let error = graph.add_pass(pass).unwrap_err();
             assert!(matches!(error, CoreError::RenderGraphInvalid { .. }));

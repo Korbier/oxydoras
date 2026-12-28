@@ -1,20 +1,45 @@
+//! Les effets prêts à l'emploi, rangés par genre.
+
+mod antialiasing;
+mod color;
+mod drawing;
+mod lens;
+mod light;
+mod screen;
+mod world;
+
 use oxydoras_ext_vulkan::errors::vk_error::VkError;
-use oxydoras_ext_vulkan::toolkit::pipeline::PipelineDescription;
-use crate::rendering::RenderContext;
 use crate::rendering::graph::GraphImage;
 use crate::rendering::passes::FullScreenPass;
-use crate::rendering::passes::full_screen::{FRAGMENT, Settings, VERTEX, VERTEX_SHADER};
-use crate::scene::SceneView;
+use crate::rendering::passes::full_screen::Settings;
+use crate::rendering::{RenderContext, RenderFrame};
 
-/// Dans l'ordre de `ToneMapping`, dans `tone_mapping.frag`.
-fn tone_settings(view: &SceneView) -> Settings {
-    [view.tone_mapping.light_factor().to_bits(), view.tone_mapping.curve as u32]
+/// Complète avec des zéros, que le shader ne lit pas.
+fn settings<const N: usize>(values: [u32; N]) -> Settings {
+    const { assert!(N <= size_of::<Settings>() / 4) };
+    let mut settings = Settings::default();
+    settings[..N].copy_from_slice(&values);
+    settings
+}
+
+/// Pour un effet animé, qui ne reçoit que le temps, en secondes. Il s'arrête quand l'effet est coupé.
+fn elapsed_time() -> impl FnMut(&RenderFrame) -> Settings {
+    let mut time = 0.0_f32;
+    move |frame| {
+        // Repart de zéro toutes les heures : un `f32` trop grand n'aurait plus assez de précision, et l'animation saccaderait.
+        time = (time + frame.view.frame.elapsed.as_secs_f32()) % 3600.0;
+        settings([time.to_bits()])
+    }
 }
 
 /// Les effets prêts à l'emploi. Leurs shaders sont inclus dans le programme. `doc/oxydoras-core/09-effets.md` les montre en images et explique
 /// comment ils marchent.
 ///
-/// Chacun lit `source` et écrit `target`. Pour en enchaîner deux, créer une image entre les deux :
+/// Chacun lit `source` et écrit `target`. Certains lisent aussi `depth`, la profondeur de la scène : une image créée avec
+/// [`RenderContext::depth_format`], car celle du moteur ne se lit pas. Ceux qui demandent plusieurs passes, comme [`add_bloom`](Self::add_bloom),
+/// les ajoutent eux-mêmes au graphe, sous un seul nom : les couper se fait donc d'un coup.
+///
+/// Pour en enchaîner deux, créer une image entre les deux :
 ///
 /// ```no_run
 /// use oxydoras_core::error::GameError;
@@ -50,38 +75,27 @@ impl FullScreenPass {
     /// }
     /// ```
     pub fn tone_mapping(context: &RenderContext, source: GraphImage, target: GraphImage) -> Result<Self, VkError> {
-        let shaders = PipelineDescription {
-            embedded_shaders: &[(VERTEX_SHADER, VERTEX), (include_bytes!("shaders/tone_mapping.frag.spv"), FRAGMENT)],
-            ..Default::default()
-        };
-        Self::with_shaders(context, "tone mapping".to_string(), &shaders, Some(tone_settings), source, target)
+        let shader = include_bytes!("../shaders/tone_mapping.frag.spv");
+        Self::with_settings(context, "tone mapping", shader, &[source], target, |frame| {
+            // Dans l'ordre de `ToneMapping`, dans `tone_mapping.frag`.
+            let tone_mapping = &frame.view.tone_mapping;
+            settings([tone_mapping.light_factor().to_bits(), tone_mapping.curve as u32])
+        })
     }
 
     /// Recopie l'image telle quelle, pour remplacer une passe coupée.
     pub(crate) fn copy(context: &RenderContext, source: GraphImage, target: GraphImage) -> Result<Self, VkError> {
-        Self::embedded(context, "copie", include_bytes!("shaders/copy.frag.spv"), source, target)
+        Self::embedded(context, "copie", include_bytes!("../shaders/copy.frag.spv"), &[source], target)
     }
 
     /// Un trait noir autour des objets, comme dans une bande dessinée. Il suit les changements de luminosité : deux objets aussi clairs l'un que
     /// l'autre ne sont pas séparés.
     pub fn outline(context: &RenderContext, source: GraphImage, target: GraphImage) -> Result<Self, VkError> {
-        Self::embedded(context, "contours", include_bytes!("shaders/outline.frag.spv"), source, target)
+        Self::embedded(context, "contours", include_bytes!("../shaders/outline.frag.spv"), &[source], target)
     }
 
     /// Une vieille photo : des bruns à la place des couleurs, et des coins plus sombres.
     pub fn old_photo(context: &RenderContext, source: GraphImage, target: GraphImage) -> Result<Self, VkError> {
-        Self::embedded(context, "vieille photo", include_bytes!("shaders/old_photo.frag.spv"), source, target)
-    }
-
-    /// Un vieil écran cathodique : l'image se bombe, avec des lignes horizontales, des bords sombres, et le rouge et le bleu un peu décalés.
-    ///
-    /// À mettre en dernier, juste avant l'interface. Après [`pixel_art`](Self::pixel_art), chaque rangée de gros pixels a sa ligne.
-    pub fn crt(context: &RenderContext, source: GraphImage, target: GraphImage) -> Result<Self, VkError> {
-        Self::embedded(context, "écran cathodique", include_bytes!("shaders/crt.frag.spv"), source, target)
-    }
-
-    /// Une vieille console : de gros pixels, 512 couleurs, et une trame de points pour imiter celles d'entre deux.
-    pub fn pixel_art(context: &RenderContext, source: GraphImage, target: GraphImage) -> Result<Self, VkError> {
-        Self::embedded(context, "pixel art", include_bytes!("shaders/pixel_art.frag.spv"), source, target)
+        Self::embedded(context, "vieille photo", include_bytes!("../shaders/old_photo.frag.spv"), &[source], target)
     }
 }
