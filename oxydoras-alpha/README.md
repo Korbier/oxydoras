@@ -81,5 +81,5 @@ Après une modification des shaders, régénère les `.spv` (SDK Vulkan, ou paqu
 ```sh
 cd oxydoras-alpha/res/shaders
 glslangValidator -V objects.vert -o objects.vert.spv
-glslangValidator -V objects.frag -o objects.frag.spv
+glslangValidator -V -I../../../oxydoras-core/shaders objects.frag -o objects.frag.spv
 ```

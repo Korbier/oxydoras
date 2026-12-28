@@ -78,6 +78,8 @@ pub(super) struct FileMaterial {
     /// Leur place dans `ModelFile::textures`.
     pub base_color_texture: Option<usize>,
     pub normal_map: Option<usize>,
+    pub surface_texture: Option<usize>,
+    pub emissive_texture: Option<usize>,
 }
 
 impl ModelFile {
@@ -115,8 +117,19 @@ impl ModelFile {
         let textures = self.textures.into_iter().map(|texture| assets.textures.add(texture)).collect::<Result<Vec<_>, _>>()?;
         let meshes = self.meshes.into_iter().map(|mesh| assets.meshes.add(mesh)).collect::<Result<Vec<_>, _>>()?;
         let texture = |place: Option<usize>| place.map(|place| textures[place]);
-        let materials =
-            self.materials.iter().map(|FileMaterial { material, base_color_texture, normal_map }| assets.materials.add(Material { base_color_texture: texture(*base_color_texture), normal_map: texture(*normal_map), ..*material })).collect();
+        let materials = self
+            .materials
+            .iter()
+            .map(|read| {
+                assets.materials.add(Material {
+                    base_color_texture: texture(read.base_color_texture),
+                    normal_map: texture(read.normal_map),
+                    surface_texture: texture(read.surface_texture),
+                    emissive_texture: texture(read.emissive_texture),
+                    ..read.material
+                })
+            })
+            .collect();
         Ok(Model(Arc::new(Uploaded { name: self.name, nodes: self.nodes, meshes, textures, materials })))
     }
 }

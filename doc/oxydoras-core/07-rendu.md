@@ -139,36 +139,29 @@ La liste des objets envoyée au shader et celle donnée à `draw` doivent donc �
 
 ## GpuTextures
 
-Toutes les textures sont dans un seul tableau, que le fragment shader lit par un numéro. C'est ce qu'on appelle le **bindless** : changer de texture ne demande aucune commande.
-
-```glsl
-#extension GL_EXT_nonuniform_qualifier : require
-
-layout(set = 1, binding = 0) uniform sampler2D textures[];
-
-// Avec `surface`, un matériau, et `uv`, la place dans la texture :
-vec4 color = texture(textures[nonuniformEXT(surface.base_color_texture)], uv);
-```
+Toutes les textures sont dans un seul tableau, que le fragment shader lit par un numéro. C'est ce qu'on appelle le **bindless** : changer de texture ne demande aucune commande. [`material.glsl`](#gpumaterials) déclare ce tableau et le lit.
 
 `set_layout()` va au `PipelineLayout`, et `set()` se lie avant de dessiner. Le tableau a 4096 places. Un matériau sans texture lit une texture blanche : le shader n'a pas de cas à part.
 
 ## GpuMaterials
 
-Tous les matériaux sont dans un seul storage buffer, avec cette disposition :
+Tous les matériaux sont dans un seul storage buffer. [`material.glsl`](../../oxydoras-core/shaders/material.glsl) le déclare, et lit un matériau avec toutes ses textures :
 
 ```glsl
-struct Material {
-    vec3 base_color;
-    float metallic;
-    vec3 emissive;
-    float roughness;
-    uint base_color_texture;
-    uint normal_map;
-};
+#extension GL_EXT_nonuniform_qualifier : require
+#extension GL_GOOGLE_include_directive : require
+#define MATERIALS_BINDING 2
+#include "material.glsl"
 
-layout(std430, set = 0, binding = 2) readonly buffer Materials {
-    Material materials[];
-};
+// `Surface` contient la couleur, la normale, le métal, la rugosité, l'occlusion et l'émission de ce pixel.
+Surface surface = read_surface(material_index, world_position, world_normal, world_tangent, uv);
+```
+
+Le tableau des textures doit être le set 1, sauf si `TEXTURES_SET` est défini avant l'include. Un shader sans éclairage peut ne lire que la couleur, et éviter trois textures :
+
+```glsl
+Material material = materials[material_index];
+vec3 color = material.base_color * read_texture(material.base_color_texture, uv).rgb;
 ```
 
 - `index(handle)` donne le numéro à envoyer avec chaque objet.
@@ -197,16 +190,14 @@ fn link_lighting(frame: &RenderFrame, frame_set: &DescriptorSet) -> Result<(), G
 Dans le fragment shader, `reflected_light` donne la lumière renvoyée vers la caméra :
 
 ```glsl
-#extension GL_GOOGLE_include_directive : require
 #define LIGHTING_BINDING 3
 #include "lighting.glsl"
 
-// Avec `material`, le matériau de l'objet, et `base_color`, sa couleur, texture comprise :
-vec3 light = reflected_light(Surface(world_position, world_normal, base_color, material.metallic, material.roughness));
-pixel = vec4(light + material.emissive, 1.0);
+// Avec la surface donnée par `read_surface` :
+pixel = vec4(reflected_light(surface) + surface.emissive, 1.0);
 ```
 
-Pour le compiler, `-I` dit où trouver le fichier inclus : `glslangValidator -V -Ioxydoras-core/shaders …`, depuis la racine du dépôt. Le `.spv` en contient une copie : si `lighting.glsl` change, recompile tes shaders.
+Pour le compiler, `-I` dit où trouver le fichier inclus : `glslangValidator -V -Ioxydoras-core/shaders …`, depuis la racine du dépôt. Le `.spv` en contient une copie : si un fichier de `oxydoras-core/shaders` change, recompile tes shaders.
 
 Pour chaque lumière, trois questions :
 
@@ -216,25 +207,20 @@ Pour chaque lumière, trois questions :
 
 `roughness` étale le reflet et l'affaiblit d'autant. `metallic` supprime la part mate et donne au reflet la couleur de l'objet. Un métal lisse paraît donc presque noir en dehors de ses reflets : dans la réalité, il refléterait tout ce qui l'entoure, ce que le moteur ne fait pas.
 
+L'**occlusion** n'assombrit que la lumière ambiante, celle qui vient de partout et n'atteint pas le fond d'un creux. Une lampe placée en face l'éclaire normalement.
+
 - **Dessine en HDR**, avec un [tone mapping](09-effets.md#tone-mapping) : un reflet dépasse vite 1.
 - Chaque pixel parcourt toutes les lumières. Une vingtaine ne pose pas de problème.
 
 ### Le relief
 
-`mapped_normal`, dans `lighting.glsl` aussi, donne la normale d'une surface qui a une [normal map](06-ressources.md#les-normal-maps). Dans le vertex shader, la tangente est le champ `tangent` de `Vertex`, au format `R32G32B32A32_SFLOAT`. La matrice de l'objet la tourne, et `w` ne change pas :
+`read_surface` penche la normale d'une surface qui a une [normal map](06-ressources.md#les-normal-maps). Il lui faut la tangente. Dans le vertex shader, la tangente est le champ `tangent` de `Vertex`, au format `R32G32B32A32_SFLOAT`. La matrice de l'objet la tourne, et `w` ne change pas :
 
 ```glsl
 world_tangent = vec4(normalize(mat3(object.world_from_object) * tangent.xyz), tangent.w);
 ```
 
-Dans le fragment shader, elle remplace la normale donnée à `Surface` :
-
-```glsl
-vec3 texel = texture(textures[nonuniformEXT(material.normal_map)], uv).rgb;
-vec3 normal = mapped_normal(world_normal, world_tangent, texel);
-```
-
-Un matériau sans normal map en lit une plate : le shader n'a pas de cas à part.
+Un matériau sans normal map en lit une plate : le shader n'a pas de cas à part. Si ton vertex shader ne donne pas de tangente, passe `vec4(0.0)` : la normal map est alors sans effet. Pour ne faire que ce calcul, `mapped_normal` est dans [`surface.glsl`](../../oxydoras-core/shaders/surface.glsl), que les deux autres fichiers incluent.
 
 ## Presenter
 

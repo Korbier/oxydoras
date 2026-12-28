@@ -18,8 +18,7 @@ use oxydoras_ext_vulkan::toolkit::vk::{VkDescriptorSetLayoutBinding, VkDescripto
 use crate::picture::{FORMAT, Picture, draw_picture};
 
 const FRAGMENT: VkShaderStageFlags = VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT;
-const SHADERS: [(&str, VkShaderStageFlags); 2] =
-    [(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/shaders/texture.vert.spv"), VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT), (concat!(env!("CARGO_MANIFEST_DIR"), "/tests/shaders/texture.frag.spv"), FRAGMENT)];
+const SHADERS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/shaders");
 
 /// Une colonne de 2 × 2 pixels par objet, qui montre toute sa texture.
 const COLUMNS: u32 = 4;
@@ -50,15 +49,16 @@ struct TextureRenderer {
 }
 
 impl TextureRenderer {
-    fn new(context: &RenderContext, updates: AssetUpdates, picture: Picture) -> Result<Self, GameError> {
+    fn new(context: &RenderContext, updates: AssetUpdates, picture: Picture, fragment_shader: &str) -> Result<Self, GameError> {
         let textures = GpuTextures::new(context, updates.textures)?;
         let set_layout = DescriptorSetLayout::new(context.device, &[VkDescriptorSetLayoutBinding::new(0, VkDescriptorType::VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, FRAGMENT)])?;
         let pool = DescriptorPool::new(context.device, &DescriptorPoolDescription::default())?;
         let frame_sets = (0..context.frames_in_flight).map(|_| pool.allocate_descriptor_set(&set_layout)).collect::<Result<_, _>>()?;
         let layout = PipelineLayout::new(context.device, &PipelineLayoutDescription { set_layouts: &[&set_layout, textures.set_layout()], push_constant_ranges: &[] })?;
         let attribute = |binding, location, format, offset| VkVertexInputAttributeDescription::new(binding, location, format, offset as u32);
+        let folder = Path::new(SHADERS);
         let description = PipelineDescription {
-            shaders: &SHADERS.map(|(path, stage)| (Path::new(path), stage)),
+            shaders: &[(&folder.join("texture.vert.spv"), VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT), (&folder.join(fragment_shader), FRAGMENT)],
             vertex_input_binding_description: &[
                 VkVertexInputBindingDescription { binding: 0, stride: size_of::<Vertex>() as u32, input_rate: VkVertexInputRate::VK_VERTEX_INPUT_RATE_VERTEX },
                 // Le numéro du matériau, un par objet.
@@ -110,14 +110,20 @@ impl Renderer for TextureRenderer {
 /// Dessine une frame avec un matériau par colonne.
 pub type Draw<'a> = &'a mut dyn FnMut([Handle<Material>; COLUMNS as usize]) -> Result<(), CoreError>;
 
-/// Laisse `play` dessiner autant de frames qu'il veut, puis renvoie les deux lignes de la dernière.
-pub fn rows_after(play: impl FnOnce(&Assets, Draw) -> Result<(), CoreError>) -> Result<Option<Vec<[u8; 4]>>, CoreError> {
+/// Laisse `play` dessiner autant de frames qu'il veut, puis renvoie les deux lignes de la dernière. `fragment_shader` choisit ce qu'elles montrent :
+/// `texture.frag.spv` la couleur du matériau, et `surface.frag.spv` ses autres textures.
+pub fn rows_after(fragment_shader: &'static str, play: impl FnOnce(&Assets, Draw) -> Result<(), CoreError>) -> Result<Option<Vec<[u8; 4]>>, CoreError> {
     let device = DeviceDescription { prefer_draw_indirect: true, use_bindless_descriptor: true, ..Default::default() };
-    draw_picture(device, (COLUMNS * SIDE, SIDE), TextureRenderer::new, |assets, draw| {
-        let meshes = (0..COLUMNS).map(|index| assets.meshes.add(column(index))).collect::<Result<Vec<_>, _>>()?;
-        play(assets, &mut |materials| {
-            let objects: Vec<_> = meshes.iter().zip(materials).map(|(&mesh, material)| ObjectView { world_from_object: Mat4::IDENTITY, mesh, material }).collect();
-            draw(&objects)
-        })
-    })
+    draw_picture(
+        device,
+        (COLUMNS * SIDE, SIDE),
+        move |context, updates, picture| TextureRenderer::new(context, updates, picture, fragment_shader),
+        |assets, draw| {
+            let meshes = (0..COLUMNS).map(|index| assets.meshes.add(column(index))).collect::<Result<Vec<_>, _>>()?;
+            play(assets, &mut |materials| {
+                let objects: Vec<_> = meshes.iter().zip(materials).map(|(&mesh, material)| ObjectView { world_from_object: Mat4::IDENTITY, mesh, material }).collect();
+                draw(&objects)
+            })
+        },
+    )
 }

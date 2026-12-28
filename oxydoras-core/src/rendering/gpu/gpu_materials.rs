@@ -11,21 +11,16 @@ use crate::rendering::{GpuTextures, RenderContext, RenderFrame};
 /// Tous les matériaux, dans un seul storage buffer sur le GPU. Chaque objet donne le numéro du sien au shader : changer de matériau ne demande
 /// aucune commande, et un seul dessin indirect suffit pour tous.
 ///
-/// Dans le shader, vertex ou fragment, avec `material` donné par [`index`](Self::index) :
+/// Dans le fragment shader, avec `material` donné par [`index`](Self::index) :
 ///
 /// ```glsl
-/// struct Material {
-///     vec3 base_color;
-///     float metallic;
-///     vec3 emissive;
-///     float roughness;
-///     uint base_color_texture; // sa place dans le tableau de `GpuTextures`
-///     uint normal_map;         // de même
-/// };
+/// #extension GL_EXT_nonuniform_qualifier : require
+/// #extension GL_GOOGLE_include_directive : require
+/// #define MATERIALS_BINDING 2
+/// #include "material.glsl" // dans `oxydoras-core/shaders`
 ///
-/// layout(std430, set = 0, binding = 2) readonly buffer Materials {
-///     Material materials[];
-/// };
+/// // Tout ce qu'il faut pour éclairer le pixel, textures comprises :
+/// Surface surface = read_surface(material, world_position, world_normal, world_tangent, uv);
 /// ```
 ///
 /// Dans le `Renderer` :
@@ -57,7 +52,7 @@ pub struct GpuMaterials {
     retired: Vec<Vec<Buffer>>,
 }
 
-/// Un matériau, tel que le shader le lit. En GLSL, un `vec3` commence à un multiple de 16 octets : un nombre après chacun remplit le vide. La taille
+/// Un matériau, tel que le shader le lit. Même disposition que `Material` dans `material.glsl`. En GLSL, un `vec3` commence à un multiple de 16 octets : un nombre après chacun remplit le vide. La taille
 /// totale est elle aussi un multiple de 16.
 #[repr(C)]
 #[derive(Debug, Clone, Copy, NoUninit)]
@@ -68,11 +63,12 @@ struct MaterialData {
     roughness: f32,
     base_color_texture: u32,
     normal_map: u32,
-    padding: [u32; 2],
+    surface_texture: u32,
+    emissive_texture: u32,
 }
 
 impl MaterialData {
-    fn new(Material { base_color, base_color_texture, normal_map, metallic, roughness, emissive }: Material, textures: &GpuTextures) -> Self {
+    fn new(Material { base_color, base_color_texture, normal_map, surface_texture, metallic, roughness, emissive, emissive_texture }: Material, textures: &GpuTextures) -> Self {
         Self {
             base_color,
             metallic,
@@ -80,7 +76,8 @@ impl MaterialData {
             roughness,
             base_color_texture: textures.index(base_color_texture),
             normal_map: textures.normal_map_index(normal_map),
-            padding: [0; 2],
+            surface_texture: textures.surface_texture_index(surface_texture),
+            emissive_texture: textures.index(emissive_texture),
         }
     }
 }
@@ -144,7 +141,7 @@ impl GpuMaterials {
         }
         // Une texture enlevée rend son numéro, qui servira à une autre : plus aucun matériau ne doit le citer.
         if !textures.changed().is_empty() {
-            let cites_a_change = |material: &Material| [material.base_color_texture, material.normal_map].iter().flatten().any(|texture| textures.changed().contains(texture));
+            let cites_a_change = |material: &Material| [material.base_color_texture, material.normal_map, material.surface_texture, material.emissive_texture].iter().flatten().any(|texture| textures.changed().contains(texture));
             self.changes.extend(self.placed.iter().flatten().copied().filter(|(_, material)| cites_a_change(material)));
         }
         if self.changes.is_empty() {

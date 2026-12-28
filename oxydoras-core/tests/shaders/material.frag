@@ -1,16 +1,9 @@
 #version 450
+#extension GL_EXT_nonuniform_qualifier : require
+#extension GL_GOOGLE_include_directive : require
 
-struct Material {
-    vec3 base_color;
-    float metallic;
-    vec3 emissive;
-    float roughness;
-    uint base_color_texture;
-};
-
-layout(std430, set = 0, binding = 0) readonly buffer Materials {
-    Material materials[];
-};
+#define MATERIALS_BINDING 0
+#include "material.glsl"
 
 layout(location = 0) flat in uint material_index;
 

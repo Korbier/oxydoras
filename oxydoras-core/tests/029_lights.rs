@@ -70,11 +70,11 @@ struct Point {
     normal: Vec3,
     roughness: f32,
     base_color: Vec3,
-    padding: f32,
+    occlusion: f32,
 }
 
 /// Blanc, mat, à l'origine et tourné vers la caméra.
-const WHITE: Point = Point { position: Vec3::ZERO, metallic: 0.0, normal: Vec3::Z, roughness: 1.0, base_color: Vec3::ONE, padding: 0.0 };
+const WHITE: Point = Point { position: Vec3::ZERO, metallic: 0.0, normal: Vec3::Z, roughness: 1.0, base_color: Vec3::ONE, occlusion: 1.0 };
 
 struct PointRenderer {
     points: Vec<Point>,
@@ -227,5 +227,17 @@ fn the_ambient_light_does_not_depend_on_the_lights() -> Result<(), CoreError> {
     let expected = [[51, 26, 0]];
     assert_close(reflected(Vec3::splat(0.2), &[], shadow)?, expected);
     assert_close(reflected(Vec3::splat(0.2), &[(Light::directional(Vec3::ONE, 1.0), Transform::default()); 5], shadow)?, expected);
+    Ok(())
+}
+
+/// Le fond d'une rainure reste sombre dans l'ombre, mais une lampe peut l'éclairer comme le reste.
+#[test]
+fn the_occlusion_only_darkens_the_ambient_light() -> Result<(), CoreError> {
+    let hollow = Point { occlusion: 0.5, ..WHITE };
+    assert_close(reflected(Vec3::splat(0.4), &[], [WHITE, hollow])?, [[102; 3], [51; 3]]);
+    let sun = [(Light::directional(Vec3::ONE, 0.5), Transform::default())];
+    if let Some([open, hollow]) = reflected(Vec3::ZERO, &sun, [WHITE, hollow])? {
+        assert!(open == hollow && open[0] > 0, "{open:?}, {hollow:?}");
+    }
     Ok(())
 }

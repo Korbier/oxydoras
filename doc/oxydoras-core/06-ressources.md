@@ -86,7 +86,9 @@ L'aspect d'une surface. Finis toujours par `..Default::default()` : ton code n'a
 | `base_color` | Blanc | La couleur, de 0 à 1 |
 | `base_color_texture` | `None` | Une texture, multipliée par `base_color` |
 | `normal_map` | `None` | Une [normal map](#les-normal-maps), pour donner du relief |
+| `surface_texture` | `None` | [Trois nombres par pixel](#la-texture-de-surface) : occlusion, rugosité et métal |
 | `emissive` | Noir | La lumière émise. Peut dépasser 1 dans une image [HDR](09-effets.md#pourquoi-le-hdr) |
+| `emissive_texture` | `None` | Une texture, multipliée par `emissive` : où la surface brille |
 | `metallic` | 0 | 0 pour du plastique ou du bois, 1 pour un métal |
 | `roughness` | 0,5 | 0 pour un miroir, 1 pour une surface mate |
 
@@ -133,6 +135,36 @@ Pour des pixels venus d'ailleurs, donne `kind: TextureKind::Data` à la texture.
 - **Les couleurs** : rouge vers la droite de l'image, vert vers le haut, bleu vers l'extérieur, comme dans glTF et Blender. Avec une normal map faite pour DirectX, les bosses deviennent des creux : son vert est à l'envers.
 - **La tangente** d'un sommet est la direction de la droite de la texture, sur le mesh. Sans elle, le shader ne saurait pas dans quel sens pencher la normale. Le moteur la calcule avec MikkTSpace, comme Blender : une autre méthode ferait apparaître des coutures.
 - **Le shader** doit s'en servir : voir [Rendu](07-rendu.md#le-relief). L'exemple [`1021_normal_maps`](../../oxydoras-example/examples/1021_normal_maps/main.rs) est complet.
+
+## La texture de surface
+
+![Des plaques peintes et usées : à gauche sans texture de surface, à droite avec](images/surfaces.png)
+
+Un objet réel n'est pas fait d'une seule matière. Ici, un seul matériau couvre le mur, mais à droite `surface_texture` dit à chaque pixel s'il est peint ou en acier nu. À gauche, l'acier n'est que du plastique gris.
+
+| Couleur | Ce qu'elle contient | 0 | 255 |
+| --- | --- | --- | --- |
+| Rouge | L'occlusion | Le fond d'un creux : aucune lumière ambiante | À découvert |
+| Vert | La rugosité, multipliée par `roughness` | Un miroir | `roughness` |
+| Bleu | Le métal, multiplié par `metallic` | Du plastique, de la peinture | `metallic` |
+
+```rust
+use oxydoras_core::error::CoreError;
+use oxydoras_core::rendering::asset::{Assets, Handle, Material, Texture, TextureKind};
+
+/// Des bandes de métal lisse et de caoutchouc mat.
+fn stripes(assets: &Assets) -> Result<Handle<Material>, CoreError> {
+    let surface = Texture::from_fn(256, 256, |x, _| if x % 64 < 32 { [255, 60, 255, 255] } else { [255, 230, 0, 255] });
+    let surface = Texture { kind: TextureKind::Data, ..surface };
+    // À 1, ces deux nombres laissent la texture décider seule.
+    Ok(assets.materials.add(Material { surface_texture: Some(assets.textures.add(surface)?), metallic: 1.0, roughness: 1.0, ..Default::default() }))
+}
+```
+
+- **`TextureKind::Data`** est nécessaire ici aussi : ce sont des nombres, pas des couleurs. `emissive_texture`, elle, contient des couleurs.
+- **Une surface qui brille n'éclaire pas les autres.** Pour cela, ajoute une [lumière](05-scene.md#les-lumières) au même endroit.
+- **Le métal paraît sombre** loin des reflets des lampes, car le moteur ne reflète pas le décor. Un peu de lumière ambiante aide.
+- **Le shader** doit appeler `read_surface` : voir [Rendu](07-rendu.md#gpumaterials). L'exemple [`1023_surface_textures`](../../oxydoras-example/examples/1023_surface_textures/main.rs) coupe chaque texture avec une touche.
 
 ## Libérer
 
