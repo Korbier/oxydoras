@@ -92,7 +92,8 @@ impl Wall {
         let bricks = assets.materials.add(description);
 
         let mut scene = Scene::new();
-        scene.add_systems((move_lamps, spin));
+        // `chain` : les deux systèmes modifient des `Transform`, il faut donc choisir l'ordre.
+        scene.add_systems((move_lamps, spin).chain());
         spawn(&mut scene, &assets, bricks);
 
         let mut camera = Camera::new(Vec3::new(1.0, 1.9, 5.6));
