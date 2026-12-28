@@ -12,7 +12,8 @@ use oxydoras_core::rendering::mesh::Shape;
 use oxydoras_core::scene::{Appearance, Camera, Cameras, Scene, SceneView, Transform};
 
 use crate::states::game_ecs::{
-    BALL_INITIAL_POS, BALL_INITIAL_SPEED, BALL_RADIUS, BRICK_COUNT_X, BRICK_COUNT_Y, BRICK_GAP, BRICK_HEIGHT, BRICK_WIDTH, Ball, Brick, FIELD_DEPTH, FIELD_HEIGHT, FIELD_WIDTH, LIVE_INITIAL_VALUE, Lives, PADDLE_HEIGHT, PADDLE_WIDTH, Paddle, PaddleInput, Score, Velocity, WALL_WIDTH, bounce_on_bricks, bounce_on_paddle, bounce_on_walls, move_ball, move_paddle, respawn_lost_ball,
+    BALL_INITIAL_POS, BALL_INITIAL_SPEED, BALL_RADIUS, BRICK_COUNT_X, BRICK_COUNT_Y, BRICK_GAP, BRICK_HEIGHT, BRICK_WIDTH, Ball, Brick, FIELD_DEPTH, FIELD_HEIGHT, FIELD_WIDTH, LIVE_INITIAL_VALUE, Lives, PADDLE_HEIGHT, PADDLE_WIDTH, Paddle,
+    PaddleInput, Score, Velocity, WALL_WIDTH, bounce_on_bricks, bounce_on_paddle, bounce_on_walls, move_ball, move_paddle, respawn_lost_ball,
 };
 use crate::states::game_over::GameOver;
 use crate::states::pause::Pause;
@@ -33,7 +34,7 @@ pub enum Status {
 pub struct Hud {
     pub score: u32,
     pub lives: u32,
-    pub status: Status
+    pub status: Status,
 }
 
 /// La partie en cours.
@@ -91,48 +92,34 @@ fn spawn_walls(scene: &mut Scene, assets: &Assets) {
 }
 
 fn spawn_bricks(scene: &mut Scene, assets: &Assets) {
-    
     let brick = Appearance::new(assets.meshes.shape(Shape::Cube), assets.materials.color(Vec3::new(1.0, 0.0, 1.0)));
-    
+
     for i in 0..BRICK_COUNT_X {
         for j in 0..BRICK_COUNT_Y {
             let x = -FIELD_WIDTH / 2.0 + i as f32 * BRICK_WIDTH + BRICK_WIDTH / 2.0;
             let y = FIELD_HEIGHT / 2.0 - j as f32 * BRICK_HEIGHT - BRICK_HEIGHT / 2.0;
-            scene.world_mut().spawn((                
-                Brick,
-                brick, 
-                Transform::from_translation(Vec3::new(x, y, 0.0))
-                    .with_scale(Vec3::new(BRICK_WIDTH - 2.0 * BRICK_GAP, BRICK_HEIGHT- 2.0 * BRICK_GAP, FIELD_DEPTH))
-            ));
+            scene.world_mut().spawn((Brick, brick, Transform::from_translation(Vec3::new(x, y, 0.0)).with_scale(Vec3::new(BRICK_WIDTH - 2.0 * BRICK_GAP, BRICK_HEIGHT - 2.0 * BRICK_GAP, FIELD_DEPTH))));
         }
     }
-
-
 }
 
 impl Game {
-
     /// Ce que le panneau doit afficher.
     fn hud_values(&self, status: Status) -> Hud {
         let world = self.scene.world();
         Hud { score: world.resource::<Score>().0, lives: world.resource::<Lives>().0, status }
     }
-
 }
 
 impl GameState for Game {
     /// Une fois par image : retenir ce que le joueur demande.
     fn input(&mut self, frame: &FrameContext, commands: &mut GameStateCommands) -> Result<(), GameError> {
-       
         if frame.input.is_key_pressed(KeyCode::Escape) {
             commands.clear();
         }
 
         if frame.input.is_key_pressed(KeyCode::KeyP) {
-            commands.push(Box::new(Pause {
-                hud: self.hud_values(Status::Paused),
-                sender: self.hud.clone()
-            }));
+            commands.push(Box::new(Pause { hud: self.hud_values(Status::Paused), sender: self.hud.clone() }));
         }
 
         let right = frame.input.is_key_down(KeyCode::ArrowRight) as i8;
@@ -144,7 +131,6 @@ impl GameState for Game {
 
     /// Soixante fois par seconde, quel que soit l'écran : faire avancer le jeu.
     fn update(&mut self, step: Duration, commands: &mut GameStateCommands) -> Result<(), GameError> {
-        
         self.scene.update(step);
 
         //On envoie les données de l'ecs au hud
@@ -152,8 +138,8 @@ impl GameState for Game {
         let remaining_lives = world.resource::<Lives>().0;
         let remaining_bricks = world.query_filtered::<(), With<Brick>>().iter(world).count();
 
-        let mut status = Status::Playing;        
-      
+        let mut status = Status::Playing;
+
         if remaining_lives == 0 {
             status = Status::Lost
         }
@@ -165,11 +151,10 @@ impl GameState for Game {
         _ = self.hud.send(self.hud_values(status));
 
         if status == Status::Lost || status == Status::Won {
-            commands.push(Box::new(GameOver{ assets: self.assets.clone(), hud: self.hud.clone() }));
+            commands.push(Box::new(GameOver { assets: self.assets.clone(), hud: self.hud.clone() }));
         }
 
         Ok(())
-
     }
 
     /// Une fois par image : montrer la scène au rendu.

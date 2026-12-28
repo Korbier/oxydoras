@@ -83,11 +83,10 @@ pub fn bounce_on_paddle(mut balls: Query<(&Transform, &mut Velocity), With<Ball>
     let Ok(paddle) = paddles.single() else { return };
 
     for (ball, mut velocity) in &mut balls {
-
         let offset = ball.translation - paddle.translation; // de la brique vers la balle
         let overlap_x = PADDLE_WIDTH / 2.0 + BALL_RADIUS - offset.x.abs();
         let overlap_y = PADDLE_HEIGHT / 2.0 + BALL_RADIUS - offset.y.abs();
-        
+
         if overlap_x > 0.0 && overlap_y > 0.0 {
             if overlap_x < overlap_y {
                 velocity.0.x = velocity.0.x.abs() * offset.x.signum();
@@ -95,19 +94,16 @@ pub fn bounce_on_paddle(mut balls: Query<(&Transform, &mut Velocity), With<Ball>
                 velocity.0.y = velocity.0.y.abs() * offset.y.signum();
             }
         }
-
     }
 }
 
 pub fn bounce_on_bricks(mut commands: Commands, mut score: ResMut<Score>, mut balls: Query<(&Transform, &mut Velocity), With<Ball>>, bricks: Query<(Entity, &Transform), With<Brick>>) {
-    
     for (ball, mut velocity) in &mut balls {
         for (entity, brick) in &bricks {
-           
             let offset = ball.translation - brick.translation; // de la brique vers la balle
             let overlap_x = BRICK_WIDTH / 2.0 + BALL_RADIUS - offset.x.abs();
             let overlap_y = BRICK_HEIGHT / 2.0 + BALL_RADIUS - offset.y.abs();
-            
+
             if overlap_x > 0.0 && overlap_y > 0.0 {
                 score.0 += BRICK_SCORE;
                 commands.entity(entity).despawn();
@@ -118,10 +114,8 @@ pub fn bounce_on_bricks(mut commands: Commands, mut score: ResMut<Score>, mut ba
                 }
                 break;
             }
-
         }
     }
-
 }
 
 /// Remet au centre une balle perdue.

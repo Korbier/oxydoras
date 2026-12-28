@@ -36,9 +36,9 @@ impl GameRenderer {
 
         let mut graph = RenderGraph::new(context);
         let (window, depth) = (graph.window(), graph.depth());
-       
+
         let scene = graph.create_image("scène", VkFormat::VK_FORMAT_R8G8B8A8_SRGB);
-       
+
         graph.set_background(scene, [0.01, 0.01, 0.03, 1.0]);
         graph.add_pass(ScenePass::new(context, &resources, scene, depth)?)?;
         graph.add_pass(FullScreenPass::outline(context, scene, window)?)?;
@@ -58,24 +58,24 @@ impl Renderer for GameRenderer {
 }
 
 pub fn panels(hud: Receiver<Hud>) -> impl FnMut(&Ui, &SceneView) {
-   
     let mut last = Hud::default();
-  
-    move |ui, _| {
 
+    move |ui, _| {
         if let Some(hud) = hud.try_iter().last() {
             last = hud;
         }
         ui.window("Partie").position([20.0, 480.0], Condition::FirstUseEver).size([200.0, 90.0], Condition::FirstUseEver).build(|| {
             ui.text(format!("Score : {}", last.score));
             ui.text(format!("Vies : {}", last.lives));
-            ui.text(format!("Statut : {}", match last.status {
-                crate::states::game::Status::Lost => "You lost !",
-                crate::states::game::Status::Paused => "Game paused",
-                crate::states::game::Status::Playing => "Playing ...",
-                crate::states::game::Status::Won => "You won"
-            }));
+            ui.text(format!(
+                "Statut : {}",
+                match last.status {
+                    crate::states::game::Status::Lost => "You lost !",
+                    crate::states::game::Status::Paused => "Game paused",
+                    crate::states::game::Status::Playing => "Playing ...",
+                    crate::states::game::Status::Won => "You won",
+                }
+            ));
         });
-
-    }    
+    }
 }
