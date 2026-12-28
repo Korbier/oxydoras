@@ -31,8 +31,11 @@ pub const BRICK_SCORE: u32 = 10;
 
 pub const LIVE_INITIAL_VALUE: u32 = 5;
 
+/// La musique laisse de la place aux bruitages. De 0 à 1.
 pub const MUSIC_VOLUME: f32 = 0.4;
+/// Pendant un son important, comme la balle perdue.
 pub const MUSIC_LOW_VOLUME: f32 = 0.15;
+/// Le temps que met la musique à remonter, en secondes.
 pub const MUSIC_FADE: f32 = 0.5;
 
 #[derive(Component)]
@@ -56,11 +59,12 @@ pub struct Score(pub u32);
 #[derive(Resource)]
 pub struct Lives(pub u32);
 
+/// Ce qui s'entend. Les règles le notent ici sans jouer de son, et `Game` s'en charge après chaque pas.
 pub enum GameEvent {
     PaddleHit,
     WallHit,
     BrickBroken,
-    BallLost
+    BallLost,
 }
 
 #[derive(Resource)]
@@ -83,9 +87,8 @@ pub fn move_ball(step: Res<SimulationStep>, mut balls: Query<(&mut Transform, &V
 
 pub fn bounce_on_walls(mut events: ResMut<GameEvents>, mut balls: Query<(&Transform, &mut Velocity), With<Ball>>) {
     for (transform, mut velocity) in &mut balls {
-        
         let before = velocity.0;
-        
+
         if transform.translation.x < -BALL_LIMIT_X {
             velocity.0.x = velocity.0.x.abs();
         }
@@ -99,7 +102,6 @@ pub fn bounce_on_walls(mut events: ResMut<GameEvents>, mut balls: Query<(&Transf
         if velocity.0 != before {
             events.0.push(GameEvent::WallHit);
         }
-
     }
 }
 
@@ -108,18 +110,16 @@ pub fn bounce_on_paddle(mut events: ResMut<GameEvents>, mut balls: Query<(&Trans
     let Ok(paddle) = paddles.single() else { return };
 
     for (ball, mut velocity) in &mut balls {
-      
         let offset = ball.translation - paddle.translation; // de la raquette vers la balle
         let overlap_x = PADDLE_WIDTH / 2.0 + BALL_RADIUS - offset.x.abs();
         let overlap_y = PADDLE_HEIGHT / 2.0 + BALL_RADIUS - offset.y.abs();
 
         if overlap_x > 0.0 && overlap_y > 0.0 {
-            
-            if velocity.0.y < 0.0 {
-                events.0.push(GameEvent::PaddleHit);
-            }
-
             if offset.y > 0.0 {
+                // Le contact peut durer deux pas. Au second, la balle remonte déjà : un seul son.
+                if velocity.0.y < 0.0 {
+                    events.0.push(GameEvent::PaddleHit);
+                }
                 // -1 au bord gauche, 0 au centre, 1 au bord droit.
                 let impact = (offset.x / (PADDLE_WIDTH / 2.0)).clamp(-1.0, 1.0);
                 let angle = impact * BALL_MAX_ANGLE;
@@ -129,7 +129,6 @@ pub fn bounce_on_paddle(mut events: ResMut<GameEvents>, mut balls: Query<(&Trans
                 // Trop tard, elle est déjà sous la raquette : celle-ci la pousse seulement sur le côté.
                 velocity.0.x = velocity.0.x.abs() * offset.x.signum();
             }
-            
         }
     }
 }
