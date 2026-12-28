@@ -1,6 +1,8 @@
+use std::sync::mpsc::Sender;
 use std::time::Duration;
 
 use bevy_ecs::prelude::IntoScheduleConfigs;
+use bevy_ecs::query::With;
 use oxydoras_core::rendering::asset::Assets;
 use oxydoras_core::error::GameError;
 use oxydoras_core::application::game_state::{FrameContext, GameState, GameStateCommands};
@@ -16,16 +18,23 @@ use crate::ecs::{
 /// La distance de la caméra au plan du jeu. À 15 m, on voit environ 17 m de haut et, dans une fenêtre en 16/9, 30 m de large.
 const CAMERA_DISTANCE: f32 = 15.0;
 
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Hud {
+    pub score: u32,
+    pub lives: u32,
+}
+
 /// La partie en cours.
 ///
 /// Le jeu se joue dans le plan Z = 0, face à la caméra : X va vers la droite, Y vers le haut, et le centre de l'écran est à l'origine.
 pub struct Breakout {
     scene: Scene,
     cameras: Cameras,
+    hud: Sender<Hud>
 }
 
 impl Breakout {
-    pub fn new(assets: Assets) -> Self {
+    pub fn new(assets: Assets, hud: Sender<Hud>) -> Self {
         let mut scene = Scene::new();
         insert_resources(&mut scene);
         insert_systems(&mut scene);
@@ -36,7 +45,7 @@ impl Breakout {
 
         // Sans rotation, une caméra regarde vers -Z : droit sur le plan du jeu.
         let cameras = Cameras::new(Camera::new(Vec3::Z * CAMERA_DISTANCE));
-        Self { scene, cameras }
+        Self { scene, cameras, hud }
     }
 }
 
@@ -103,9 +112,22 @@ impl GameState for Breakout {
     }
 
     /// Soixante fois par seconde, quel que soit l'écran : faire avancer le jeu.
-    fn update(&mut self, step: Duration, _commands: &mut GameStateCommands) -> Result<(), GameError> {
+    fn update(&mut self, step: Duration, commands: &mut GameStateCommands) -> Result<(), GameError> {
+        
         self.scene.update(step);
+
+        //On envoie les données de l'ecs au hud
+        let world = self.scene.world_mut();
+        let hud = Hud { score: world.resource::<Score>().0, lives: world.resource::<Lives>().0 };
+        _ = self.hud.send(hud);
+
+        let bricks_left = world.query_filtered::<(), With<Brick>>().iter(world).count();
+        if hud.lives == 0 || bricks_left == 0 {
+            commands.clear();
+        }
+
         Ok(())
+
     }
 
     /// Une fois par image : montrer la scène au rendu.

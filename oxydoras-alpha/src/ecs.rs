@@ -110,7 +110,6 @@ pub fn bounce_on_bricks(mut commands: Commands, mut score: ResMut<Score>, mut ba
             
             if overlap_x > 0.0 && overlap_y > 0.0 {
                 score.0 += BRICK_SCORE;
-                tracing::info!("New score : {}", score.0);
                 commands.entity(entity).despawn();
                 if overlap_x < overlap_y {
                     velocity.0.x = velocity.0.x.abs() * offset.x.signum();
@@ -130,7 +129,6 @@ pub fn respawn_lost_ball(mut lives: ResMut<Lives>, mut balls: Query<(&mut Transf
     for (mut transform, mut previous, mut velocity) in &mut balls {
         if transform.translation.y < BALL_LOST_Y {
             lives.0 = lives.0.saturating_sub(1);
-            tracing::info!("Lives remaining : {}", lives.0);
             transform.translation = BALL_INITIAL_POS;
             velocity.0 = BALL_INITIAL_SPEED;
             // Sans cela, elle s'afficherait un instant entre le bas du terrain et le centre.

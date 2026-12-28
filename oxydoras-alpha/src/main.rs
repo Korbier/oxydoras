@@ -35,10 +35,13 @@ fn main() -> Result<(), ErrorReport> {
     
     // Le jeu remplit `assets`, le `Renderer` vide `updates`.
     let (assets, updates) = Assets::new();
+    let (hud_sender, hud_receiver) = std::sync::mpsc::channel();
+
     Application::new(
         config, 
-        Box::new(Breakout::new(assets)), 
-        |context| Ok(Box::new(GameRenderer::new(context, updates)?))
+        Box::new(Breakout::new(assets, hud_sender)), 
+        |context| Ok(Box::new(GameRenderer::new(context, updates, hud_receiver)?))
     ).run()?;
+
     Ok(())
 }
