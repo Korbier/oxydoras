@@ -4,7 +4,7 @@ use glam::Vec3;
 use oxydoras_ext_vulkan::errors::vk_error::VkError;
 use oxydoras_ext_vulkan::toolkit::buffer::Buffer;
 use oxydoras_ext_vulkan::toolkit::vk::{VkAccessFlags, VkBufferUsageFlags, VkPipelineStageFlags};
-use crate::rendering::asset::{Handle, Material, MaterialUpdate, MaterialUpdates};
+use crate::rendering::asset::{Handle, Material, MaterialUpdate, MaterialUpdates, Transparency};
 use crate::rendering::gpu::shared_buffer::{Access, SharedBuffer};
 use crate::rendering::{GpuTextures, RenderContext, RenderFrame};
 
@@ -65,10 +65,34 @@ struct MaterialData {
     normal_map: u32,
     surface_texture: u32,
     emissive_texture: u32,
+    /// `OPAQUE`, `CUTOUT` ou `BLENDED` dans `material.glsl`.
+    transparency: u32,
+    /// Le seuil de la découpe, ou l'opacité du mélange.
+    transparency_value: f32,
+    padding: [u32; 2],
 }
 
 impl MaterialData {
-    fn new(Material { base_color, base_color_texture, normal_map, surface_texture, metallic, roughness, emissive, emissive_texture }: Material, textures: &GpuTextures) -> Self {
+    fn new(
+        Material {
+            base_color,
+            base_color_texture,
+            normal_map,
+            surface_texture,
+            metallic,
+            roughness,
+            emissive,
+            emissive_texture,
+            transparency,
+            double_sided: _,
+        }: Material,
+        textures: &GpuTextures,
+    ) -> Self {
+        let (transparency, transparency_value) = match transparency {
+            Transparency::Opaque => (0, 1.0),
+            Transparency::Cutout { threshold } => (1, threshold),
+            Transparency::Blended { opacity } => (2, opacity),
+        };
         Self {
             base_color,
             metallic,
@@ -78,8 +102,16 @@ impl MaterialData {
             normal_map: textures.normal_map_index(normal_map),
             surface_texture: textures.surface_texture_index(surface_texture),
             emissive_texture: textures.index(emissive_texture),
+            transparency,
+            transparency_value,
+            padding: [0; 2],
         }
     }
+}
+
+/// Remplace un matériau enlevé. Il émet sa couleur : il se voit même sans lumière.
+fn magenta() -> Material {
+    Material { base_color: Vec3::ZERO, emissive: Vec3::new(1.0, 0.0, 1.0), ..Default::default() }
 }
 
 const SHADER_READ: Access =
@@ -96,13 +128,11 @@ impl GpuMaterials {
         let mut buffer = SharedBuffer::new(context.device, VkBufferUsageFlags::VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, SHADER_READ, size_of::<MaterialData>(), Self::INITIAL_MATERIALS)?;
         let missing = buffer.allocator.allocate(1).start;
         debug_assert_eq!(missing, Self::MISSING);
-        // Il émet sa couleur : il se voit même sans lumière.
-        let magenta = Material { base_color: Vec3::ZERO, emissive: Vec3::new(1.0, 0.0, 1.0), ..Default::default() };
         Ok(Self {
             updates,
             placed: Vec::new(),
             buffer,
-            changes: BTreeMap::from([(missing, magenta)]),
+            changes: BTreeMap::from([(missing, magenta())]),
             retired: (0..context.frames_in_flight).map(|_| Vec::new()).collect(),
         })
     }
@@ -168,5 +198,10 @@ impl GpuMaterials {
     /// La place du matériau dans le tableau du shader. Celle d'un matériau magenta s'il a été enlevé.
     pub fn index(&self, material: Handle<Material>) -> u32 {
         self.placed.get(material.index()).copied().flatten().map_or(Self::MISSING, |(index, _)| index)
+    }
+
+    /// Ce que le jeu a demandé pour ce matériau.
+    pub(in crate::rendering) fn description(&self, material: Handle<Material>) -> Material {
+        self.placed.get(material.index()).copied().flatten().map_or_else(magenta, |(_, description)| description)
     }
 }

@@ -14,10 +14,10 @@ use std::io::Cursor;
 use std::path::PathBuf;
 
 use bevy_ecs::prelude::*;
-use image::{ImageFormat, Rgb, RgbImage};
+use image::{ImageFormat, Rgb, RgbImage, Rgba, RgbaImage};
 use oxydoras_core::error::{CoreError, ErrorReport};
 use oxydoras_core::glam::{Quat, Vec3, Vec4};
-use oxydoras_core::rendering::asset::Assets;
+use oxydoras_core::rendering::asset::{Assets, Handle, Material};
 use oxydoras_core::scene::{Appearance, ModelFile, ModelProblem, Scene, SceneView, Transform};
 use texture_columns::rows_after;
 
@@ -251,15 +251,7 @@ fn images_come_with_the_model() -> Result<(), CoreError> {
     fs::write(folder("broken image").join("broken.png"), &green[..20]).unwrap();
     let broken = load("broken image", &textured(r#"{ "uri": "broken.png" }"#), &square_data(SQUARE))?;
 
-    let rows = rows_after("texture.frag.spv", |assets, draw| {
-        let mut materials = Vec::new();
-        for file in [inside, beside, missing, broken] {
-            let mut scene = Scene::new();
-            file.upload(assets)?.spawn(scene.world_mut());
-            materials.push(scene.world_mut().query::<&Appearance>().single(scene.world()).unwrap().material);
-        }
-        draw(materials.try_into().unwrap())
-    })?;
+    let rows = rows_after("texture.frag.spv", |assets, draw| draw(upload_materials([inside, beside, missing, broken], assets)?))?;
     if let Some(rows) = rows {
         let (green, blue, magenta) = ([0, 255, 0, 255], [0, 0, 255, 255], [255, 0, 255, 255]);
         assert_eq!(rows[..8], [green, green, blue, blue, magenta, magenta, magenta, magenta]);
@@ -284,15 +276,7 @@ fn the_surface_images_become_one() -> Result<(), CoreError> {
     let metal = |texture: u32| format!(r#""pbrMetallicRoughness": {{ "metallicRoughnessTexture": {{ "index": {texture} }} }}"#);
     let show = |fields: [String; 4]| -> Result<Option<Vec<[u8; 4]>>, CoreError> {
         let files = fields.iter().map(|fields| materials(fields)).collect::<Result<Vec<_>, _>>()?;
-        rows_after("surface.frag.spv", |assets, draw| {
-            let mut materials = Vec::new();
-            for file in files {
-                let mut scene = Scene::new();
-                file.upload(assets)?.spawn(scene.world_mut());
-                materials.push(scene.world_mut().query::<&Appearance>().single(scene.world()).unwrap().material);
-            }
-            draw(materials.try_into().unwrap())
-        })
+        rows_after("surface.frag.spv", |assets, draw| draw(upload_materials(files, assets)?))
     };
 
     let rows = show([
@@ -321,4 +305,43 @@ fn the_surface_images_become_one() -> Result<(), CoreError> {
         assert_eq!(rows[14], [255, 0, 255, 255], "magenta, comme une couleur illisible");
     }
     Ok(())
+}
+
+/// glTF multiplie l'opacité du matériau par celle de l'image, puis la compare au seuil, 0,5 par défaut.
+#[test]
+fn the_transparency_comes_with_the_material() -> Result<(), CoreError> {
+    RgbaImage::from_pixel(4, 4, Rgba([255, 255, 255, 153])).save(folder("transparency").join("image.png")).unwrap(); // 0,6
+    let square = ONE_SQUARE.replace(r#""indices": 2"#, r#""indices": 2, "material": 0"#);
+    let show = |fields: [&str; 4]| -> Result<Option<Vec<[u8; 4]>>, CoreError> {
+        let material = |[opacity, mode]: [&str; 2]| format!(r#"{{ "pbrMetallicRoughness": {{ "baseColorFactor": [1, 1, 1, {opacity}], "baseColorTexture": {{ "index": 0 }} }}, {mode} }}"#);
+        let json = |fields: &str| {
+            let (opacity, mode) = fields.split_once(' ').unwrap();
+            square_json(&format!(r#""materials": [{}], "textures": [{{ "source": 0 }}], "images": [{{ "uri": "image.png" }}], {square}"#, material([opacity, mode])))
+        };
+        let files = fields.iter().map(|fields| load("transparency", &json(fields), &square_data(SQUARE))).collect::<Result<Vec<_>, _>>()?;
+        rows_after("opacity.frag.spv", |assets, draw| draw(upload_materials(files, assets)?))
+    };
+    let first_row = |rows: Vec<[u8; 4]>| [0, 2, 4, 6].map(|index: usize| rows[index][0]);
+
+    let rows = show([r#"0.5 "alphaMode": "OPAQUE""#, r#"0.25 "alphaMode": "BLEND""#, r#"1 "alphaMode": "MASK""#, r#"0.5 "alphaMode": "MASK""#])?;
+    if let Some(rows) = rows {
+        assert_eq!(first_row(rows), [255, 38, 255, 0]);
+    }
+    let mask = |opacity, cutoff| format!(r#"{opacity} "alphaMode": "MASK", "alphaCutoff": {cutoff}"#);
+    let fields = [mask("1", "0.7"), mask("0.5", "0.2"), mask("0", "0.2"), mask("0", "0")];
+    let rows = show([&fields[0], &fields[1], &fields[2], &fields[3]])?;
+    if let Some(rows) = rows {
+        assert_eq!(first_row(rows), [0, 255, 0, 255], "un seuil nul garde tout");
+    }
+    Ok(())
+}
+
+/// Le matériau de chaque modèle, quand il n'en a qu'un.
+fn upload_materials<const N: usize>(files: impl IntoIterator<Item = ModelFile>, assets: &Assets) -> Result<[Handle<Material>; N], CoreError> {
+    let materials = files.into_iter().map(|file| {
+        let mut scene = Scene::new();
+        file.upload(assets)?.spawn(scene.world_mut());
+        Ok(scene.world_mut().query::<&Appearance>().single(scene.world()).unwrap().material)
+    });
+    Ok(materials.collect::<Result<Vec<_>, CoreError>>()?.try_into().unwrap())
 }

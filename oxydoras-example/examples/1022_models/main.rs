@@ -20,11 +20,11 @@
 //!
 //! Sans `--release`, un gros modèle met longtemps à arriver. Il a besoin de Windows, seul système dont le binding sait créer les surfaces.
 
-// Le `Renderer` de l'exemple 1021 dessine n'importe quelle `SceneView` éclairée, normal maps comprises : il convient tel quel.
-#[path = "../1021_normal_maps/relief_pass.rs"]
-mod relief_pass;
-#[path = "../1021_normal_maps/renderer.rs"]
+// Le `Renderer` de l'exemple 1024 dessine n'importe quelle `SceneView` éclairée, normal maps et transparence comprises : il convient tel quel.
+#[path = "../1024_transparency/renderer.rs"]
 mod renderer;
+#[path = "../1024_transparency/scene_pass.rs"]
+mod scene_pass;
 mod showroom;
 
 use oxydoras_core::application::Application;
@@ -33,7 +33,7 @@ use oxydoras_core::error::ErrorReport;
 use oxydoras_core::rendering::asset::Assets;
 use oxydoras_example::{FREE_CAMERA, QUIT, print_controls};
 
-use crate::renderer::ReliefRenderer;
+use crate::renderer::SceneRenderer;
 use crate::showroom::Showroom;
 
 const ROBOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/1022_models/robot.gltf");
@@ -49,6 +49,6 @@ fn main() -> Result<(), ErrorReport> {
     };
     // Le jeu remplit `assets`, le `Renderer` vide `updates`.
     let (assets, updates) = Assets::new();
-    Application::new(config, Box::new(Showroom::new(&assets, &path)?), |context| Ok(Box::new(ReliefRenderer::new(context, updates)?))).run()?;
+    Application::new(config, Box::new(Showroom::new(&assets, &path)?), |context| Ok(Box::new(SceneRenderer::new(context, updates)?))).run()?;
     Ok(())
 }

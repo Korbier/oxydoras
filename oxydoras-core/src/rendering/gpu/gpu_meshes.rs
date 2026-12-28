@@ -1,4 +1,5 @@
 use std::ops::Range;
+use glam::Vec3;
 use oxydoras_ext_vulkan::errors::vk_error::VkError;
 use oxydoras_ext_vulkan::toolkit::buffer::Buffer;
 use oxydoras_ext_vulkan::toolkit::command::command_buffer::CommandBuffer;
@@ -65,6 +66,7 @@ pub struct MeshRange {
 struct PlacedMesh {
     vertices: Range<u32>,
     indices: Range<u32>,
+    middle: Vec3,
 }
 
 /// Le dessin lit les sommets et les indices à la même étape.
@@ -132,7 +134,7 @@ impl GpuMeshes {
     /// Dessine un objet par mesh de la liste, dans cet ordre, avec le pipeline et les descriptor sets déjà liés.
     ///
     /// Le shader trouve le numéro de l'objet dans `gl_InstanceIndex` : `first_object` pour le premier, puis un de plus à chaque fois. Avec
-    /// plusieurs pipelines, un appel pour chacun, où `first_object` est le nombre d'objets déjà dessinés. Un objet dont le mesh a été enlevé
+    /// plusieurs pipelines, un appel pour chacun, où `first_object` est le nombre d'objets déjà dessinés : [`SortedObjects`](crate::rendering::SortedObjects) le fait. Un objet dont le mesh a été enlevé
     /// n'est pas dessiné, mais il garde son numéro.
     ///
     /// Une seule commande indirecte dessine le tout, si le GPU sait le faire. Sinon, il en faut une par mesh. Dans les deux cas, les objets
@@ -164,8 +166,16 @@ impl GpuMeshes {
         })
     }
 
+    /// Le milieu de la boîte qui contient le mesh, dans son repère. Zéro s'il a été enlevé.
+    pub(in crate::rendering) fn middle(&self, mesh: Handle<Mesh>) -> Vec3 {
+        self.placed.get(mesh.index()).and_then(Option::as_ref).map_or(Vec3::ZERO, |placed| placed.middle)
+    }
+
     fn place(&mut self, handle: Handle<Mesh>, mesh: &Mesh) {
+        let positions = || mesh.vertices.iter().map(|vertex| vertex.position);
+        let (min, max) = (positions().reduce(Vec3::min), positions().reduce(Vec3::max));
         let placed = PlacedMesh {
+            middle: min.zip(max).map_or(Vec3::ZERO, |(min, max)| min.midpoint(max)),
             vertices: self.vertices.allocator.allocate(mesh.vertices.len() as u32),
             indices: self.indices.allocator.allocate(mesh.indices.len() as u32),
         };

@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, MutexGuard};
 use glam::Vec3;
-use crate::rendering::asset::{Handle, Material, Texture};
+use crate::rendering::asset::{Handle, Material, Texture, Transparency};
 
 /// Les matériaux du jeu, côté jeu. Comme [`Meshes`](crate::rendering::asset::Meshes), se clone pour servir à plusieurs endroits et dans d'autres threads.
 ///
@@ -35,12 +35,28 @@ struct Shared {
 type Descriptions = HashMap<Key, Handle<Material>>;
 
 /// Une description de matériau, comparable. Un nombre à virgule ne peut pas servir de clé, mais ses bits le peuvent.
-type Key = ([[u32; 3]; 2], [u32; 2], [Option<Handle<Texture>>; 4]);
+type Key = ([[u32; 3]; 2], [u32; 2], [Option<Handle<Texture>>; 4], (u8, u32), bool);
 
 fn key(material: &Material) -> Key {
     // Sans `..` : un nouveau champ de `Material` doit être ajouté ici, et le compilateur le rappelle.
-    let Material { base_color, base_color_texture, normal_map, surface_texture, metallic, roughness, emissive, emissive_texture } = *material;
-    ([base_color, emissive].map(|color| color.to_array().map(f32::to_bits)), [metallic, roughness].map(f32::to_bits), [base_color_texture, normal_map, surface_texture, emissive_texture])
+    let Material {
+        base_color,
+        base_color_texture,
+        normal_map,
+        surface_texture,
+        metallic,
+        roughness,
+        emissive,
+        emissive_texture,
+        transparency,
+        double_sided,
+    } = *material;
+    let transparency = match transparency {
+        Transparency::Opaque => (0, 0),
+        Transparency::Cutout { threshold } => (1, threshold.to_bits()),
+        Transparency::Blended { opacity } => (2, opacity.to_bits()),
+    };
+    ([base_color, emissive].map(|color| color.to_array().map(f32::to_bits)), [metallic, roughness].map(f32::to_bits), [base_color_texture, normal_map, surface_texture, emissive_texture], transparency, double_sided)
 }
 
 /// Les matériaux en route vers le GPU. Il n'y en a qu'un par [`Materials`] : il va au `Renderer`, qui le donne à

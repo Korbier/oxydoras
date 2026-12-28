@@ -24,7 +24,7 @@
 
 #include "surface.glsl"
 
-// Même disposition que `MaterialData`, dans `gpu_materials.rs`. Les quatre derniers sont des places dans `textures`.
+// Même disposition que `MaterialData`, dans `gpu_materials.rs`. Les quatre `uint` avant `transparency` sont des places dans `textures`.
 struct Material {
     vec3 base_color;
     float metallic;
@@ -34,7 +34,14 @@ struct Material {
     uint normal_map;
     uint surface_texture;
     uint emissive_texture;
+    uint transparency;
+    float transparency_value; // le seuil de la découpe, ou l'opacité du mélange
 };
+
+// Les valeurs de `transparency`.
+const uint OPAQUE = 0;
+const uint CUTOUT = 1;
+const uint BLENDED = 2;
 
 // Tous les matériaux du jeu.
 layout(std430, set = MATERIALS_SET, binding = MATERIALS_BINDING) readonly buffer Materials {
@@ -52,6 +59,8 @@ vec4 read_texture(uint index, vec2 uv) {
 
 // La surface en un pixel, prête pour `reflected_light`, de `lighting.glsl`. `position`, `normal` et `tangent` sont dans le repère du monde. Sans
 // tangente, donner `vec4(0.0)` : la normal map est alors sans effet.
+//
+// Après cet appel, `if (surface.opacity == 0.0) discard;` découpe les trous. Un pipeline transparent écrit aussi `surface.opacity` dans l'image.
 Surface read_surface(uint material_index, vec3 position, vec3 normal, vec4 tangent, vec2 uv) {
     Material material = materials[material_index];
     vec3 orm = read_texture(material.surface_texture, uv).rgb; // occlusion, rugosité, métal
@@ -59,11 +68,22 @@ Surface read_surface(uint material_index, vec3 position, vec3 normal, vec4 tange
     Surface surface;
     surface.position = position;
     surface.normal = mapped_normal(normal, tangent, read_texture(material.normal_map, uv).rgb);
-    surface.base_color = material.base_color * read_texture(material.base_color_texture, uv).rgb;
+    // L'arrière d'une face regarde de l'autre côté. Il n'est dessiné que pour un matériau à deux faces.
+    if (!gl_FrontFacing) {
+        surface.normal = -surface.normal;
+    }
+    vec4 base_color = read_texture(material.base_color_texture, uv);
+    surface.base_color = material.base_color * base_color.rgb;
     surface.metallic = material.metallic * orm.b;
     surface.roughness = material.roughness * orm.g;
     surface.occlusion = orm.r;
     surface.emissive = material.emissive * read_texture(material.emissive_texture, uv).rgb;
+    surface.opacity = 1.0;
+    if (material.transparency == CUTOUT) {
+        surface.opacity = base_color.a < material.transparency_value ? 0.0 : 1.0;
+    } else if (material.transparency == BLENDED) {
+        surface.opacity = base_color.a * material.transparency_value;
+    }
     return surface;
 }
 

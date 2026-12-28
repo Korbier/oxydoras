@@ -24,8 +24,9 @@ De petits programmes complets, pour apprendre à se servir du moteur. Chacun mon
 | `1019_lights` | core | Le soleil, deux ampoules et le phare d'un robot, sur des boules de plastique et d'or de plus en plus rugueuses. Un panneau règle chaque lumière. Son shader inclut `lighting.glsl`, l'éclairage du moteur |
 | `1020_night_scene` | core | Une rue la nuit, décrite dans `night.toml` avec ses lampadaires, sa lune et le phare d'un robot. R relit le fichier, et l'inspecteur règle chaque lumière |
 | `1021_normal_maps` | core | Un mur de briques plat, une boule, et une lampe qui passe devant. Une normal map leur donne du relief, et R la coupe. Ses textures sont calculées |
-| `1022_models` | core | Un robot lu dans `robot.gltf`, ou ton propre modèle avec ` -- "C:\modèles\lantern.glb"`. N en ajoute un exemplaire, sans relire le fichier. Son `Renderer` est celui de `1021` |
+| `1022_models` | core | Un robot lu dans `robot.gltf`, ou ton propre modèle avec ` -- "C:\modèles\lantern.glb"`. N en ajoute un exemplaire, sans relire le fichier. Son `Renderer` est celui de `1024` |
 | `1023_surface_textures` | core | Des plaques d'acier peintes, usées et éclairées par de petites lampes, avec un seul matériau. T, O et L coupent la texture de surface, l'occlusion et l'émission. Son `Renderer` est celui de `1021` |
+| `1024_transparency` | core | Un manège de vitres colorées devant un grillage et des plantes découpés, et une lettre à côté de son reflet. V rend les vitres opaques, F ne montre qu'une face des feuilles et des vitres |
 | `2000_triangle_binding` | binding | Un triangle avec les fonctions de Vulkan seules, pour voir tout ce que le moteur fait à ta place |
 | `2001_triangle_toolkit` | toolkit | Un triangle avec `Context`, `SwapChain` et `Pipeline` : deux frames en vol, `acquire`, `submit`, `present`, changement de taille et fenêtre réduite |
 | `3000_patterns` | strudel | Des rythmes écrits en mini-notation, affichés dans la console : ce qui se joue, et quand. Donne ton propre motif avec ` -- "bd(3,8), hh*8"`. |

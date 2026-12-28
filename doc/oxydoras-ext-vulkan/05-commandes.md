@@ -50,6 +50,7 @@ Avec elle, les fonctions de la page précédente s'écrivent `submit_and_wait(de
 | Ouvrir et fermer un rendu | `begin_rendering`, `end_rendering` |
 | Choisir comment dessiner | `bind_graphic_pipeline`, `bind_graphic_descriptor_sets`, `push_constants` |
 | Choisir où dessiner | `set_viewport_and_scissor`, `set_viewport`, `set_scissor`, `set_scissor_rect` |
+| Choisir les faces à dessiner | `set_cull_mode`, `set_front_face`, si le pipeline le [permet](06-shaders-et-pipelines.md#les-réglages) |
 | Choisir quoi dessiner | `bind_vertex_buffers`, `bind_index_buffer` |
 | Dessiner | `draw`, `draw_indexed`, `draw_indexed_indirect` |
 | Copier | `transfer_buffer_to_buffer`, `transfer_buffer_to_image`, `transfer_buffer_to_image_region` |

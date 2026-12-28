@@ -30,7 +30,9 @@ layout(location = 4) out vec4 world_tangent;
 // toutes les tailles. C'est la transposée de l'inverse, à un facteur près, sans calculer d'inverse.
 vec3 to_world_normal(mat3 world_from_object, vec3 normal) {
     vec3 x = world_from_object[0], y = world_from_object[1], z = world_from_object[2];
-    return mat3(cross(y, z), cross(z, x), cross(x, y)) * normal;
+    // Dans un miroir, ce facteur est négatif : il faut le corriger, sinon la normale entrerait dans l'objet.
+    float mirror = dot(cross(x, y), z) < 0.0 ? -1.0 : 1.0;
+    return mirror * (mat3(cross(y, z), cross(z, x), cross(x, y)) * normal);
 }
 
 void main() {
@@ -41,8 +43,10 @@ void main() {
     world_position = world.xyz;
     // `lighting.glsl` lui rendra sa longueur de 1. On le fait ici aussi, car les sommets d'un même triangle doivent peser autant.
     world_normal = normalize(to_world_normal(mat3(object.world_from_object), normal));
-    // La tangente est dans la surface : la matrice de l'objet la tourne et l'étire comme elle. `w` ne change pas.
-    world_tangent = vec4(normalize(mat3(object.world_from_object) * tangent.xyz), tangent.w);
+    // La tangente est dans la surface : la matrice de l'objet la tourne et l'étire comme elle. `w` ne change que dans un miroir, où la droite et la
+    // gauche s'échangent.
+    float mirror = determinant(mat3(object.world_from_object)) < 0.0 ? -1.0 : 1.0;
+    world_tangent = vec4(normalize(mat3(object.world_from_object) * tangent.xyz), tangent.w * mirror);
     material = object.material;
     texture_position = uv;
 }

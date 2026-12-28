@@ -20,7 +20,7 @@ use image::imageops::{self, FilterType};
 use image::{Rgba, RgbaImage};
 use tracing::warn;
 use crate::error::CoreError;
-use crate::rendering::asset::{Material, Texture, TextureKind};
+use crate::rendering::asset::{Material, Texture, TextureKind, Transparency};
 use crate::rendering::mesh::{Mesh, Vertex};
 use crate::scene::model::{FileMaterial, ModelFile, ModelNode, ModelProblem, Part};
 use crate::scene::Transform;
@@ -139,9 +139,6 @@ impl Reader<'_> {
                 return Err(ModelProblem::NotATree { node: label });
             }
             let transform = read_transform(&node).ok_or_else(|| ModelProblem::InvalidNode { node: label, reason: "sa place n'est pas faite de vrais nombres".to_string() })?;
-            if transform.scale.element_product() < 0.0 {
-                self.ignored.insert("échelles négatives");
-            }
             let parts = match node.mesh() {
                 Some(mesh) => self.read_mesh(&mesh)?,
                 None => Vec::new(),
@@ -231,20 +228,21 @@ impl Reader<'_> {
             return *place;
         }
         let surface = material.pbr_metallic_roughness();
-        let [red, green, blue, _] = surface.base_color_factor();
+        let [red, green, blue, opacity] = surface.base_color_factor();
         let read = Material {
             base_color: Vec3::new(red, green, blue),
             metallic: surface.metallic_factor(),
             roughness: surface.roughness_factor(),
             emissive: material.emissive_factor().into(),
+            transparency: match (material.alpha_mode(), material.alpha_cutoff().unwrap_or(0.5)) {
+                // glTF multiplie l'opacité de la texture avant de la comparer : diviser le seuil revient au même. Un seuil nul garde tout.
+                (AlphaMode::Mask, cutoff) if cutoff > 0.0 => Transparency::Cutout { threshold: cutoff / opacity },
+                (AlphaMode::Opaque | AlphaMode::Mask, _) => Transparency::Opaque,
+                (AlphaMode::Blend, _) => Transparency::Blended { opacity },
+            },
+            double_sided: material.double_sided(),
             ..Default::default()
         };
-        if material.alpha_mode() != AlphaMode::Opaque {
-            self.ignored.insert("transparence");
-        }
-        if material.double_sided() {
-            self.ignored.insert("matériaux à deux faces");
-        }
 
         let base_color_texture = surface.base_color_texture().and_then(|info| self.read_texture(&info.texture(), info.tex_coord(), TextureKind::Color));
         let normal_map = material.normal_texture().and_then(|info| {

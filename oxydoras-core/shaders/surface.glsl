@@ -14,6 +14,7 @@ struct Surface {
     float roughness;
     float occlusion; // la part de lumière ambiante qui arrive jusqu'ici : 1 à découvert, 0 au fond d'un trou
     vec3 emissive; // la lumière qu'elle émet elle-même
+    float opacity; // 1 si elle cache ce qui est derrière, 0 si elle est invisible
 };
 
 // La normale d'une surface qui a une normal map, à mettre dans `Surface`. Tout est dans le repère du monde, sauf `texel`, la couleur lue dans la

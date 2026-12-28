@@ -173,7 +173,9 @@ fn create_opaque_pipeline(device: &Device, layout: &PipelineLayout, shaders: &Pa
 | `cull_mode` | La face arrière n'est pas dessinée | Des objets visibles des deux côtés : `VkCullModeFlags::empty()` |
 | `color_blend_attachment_states` | Vide : la couleur remplace celle d'avant | La transparence |
 | `depth_write_enable` | `true` | Des objets transparents, qui respectent la profondeur sans la changer |
-| `dynamic_states` | Viewport et scissor | Un viewport fixe : liste vide, et `extent` |
+| `dynamic_states` | Viewport et scissor | Un viewport fixe : liste vide, et `extent`. Ou, en plus des deux premiers, `VK_DYNAMIC_STATE_CULL_MODE` et `VK_DYNAMIC_STATE_FRONT_FACE` |
+
+Avec ces deux derniers, le pipeline ignore son `cull_mode` : le command buffer choisit les faces avant chaque dessin, par `set_cull_mode` et `set_front_face`. Un seul pipeline sert ainsi aux objets ordinaires, à deux faces et en miroir.
 
 Pour des objets transparents, dessinés après les opaques et du plus loin au plus proche :
 
