@@ -9,7 +9,7 @@ const COMMANDS: &str = "rendu::commandes";
 
 /// Mesure le temps que prend un autre `Renderer`, sur le CPU et sur le GPU.
 ///
-/// Le render graph le fait tout seul pour ses passes, voir l'exemple 1013. Mais le `Renderer` de l'exemple 1004 n'a pas de graphe.
+/// Le render graph le fait tout seul pour ses passes, voir l'exemple 1013. Mais `ObjectsRenderer` n'a pas de graphe.
 pub struct TimedRenderer<R> {
     renderer: R,
     /// Un par frame en vol. Vide si le GPU ne sait pas mesurer le temps.

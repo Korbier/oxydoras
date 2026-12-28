@@ -1,0 +1,35 @@
+// Un morceau pour le jeu. Il se colle aussi dans https://strudel.cc : mêmes notes, avec d'autres sons.
+//
+// Change une ligne, enregistre, et écoute la différence.
+
+setcpm(124/4) // 124 temps par minute, à quatre temps par cycle
+
+// Un paramètre : sa valeur au départ, son minimum et son maximum. Le jeu peut le changer.
+const tension = slider(0.3, 0, 1)
+
+kick: s("bd*4")
+
+hats: s("[hh [oh hh]]*4").gain(.5).pan(.6)
+
+clap: s("~ cp ~ [cp | cp cp]").gain(.7)
+
+// Plus la tension monte, plus la basse est brillante.
+bass: note("<c2 c2 eb2 f2>*8")
+  .s("sawtooth")
+  .lpf(tension.range(200, 2500))
+  .lpq(8)
+  .decay(.15).sustain(.3)
+
+// La virgule joue plusieurs notes ensemble : c'est un accord. Son volume va et vient en huit cycles.
+chords: note("<[c4,eb4,g4]!2 [bb3,eb4,g4] [c4,f4,ab4]>")
+  .s("triangle")
+  .attack(.4).release(.5)
+  .gain(sine.range(.2, .6).slow(8))
+
+// Coupée au départ, à cause du `_`.
+_lead: note("c5(<3 5>,8) [eb5 g5] <bb4 c6>")
+  .s("square")
+  .decay(.12).sustain(0)
+  .lpf(2500)
+  .gain(.5)
+  .pan("[.2 .8]*4")

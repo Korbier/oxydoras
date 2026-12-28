@@ -29,7 +29,7 @@ impl HdrRenderer {
 
         let mut graph = RenderGraph::new(context);
         let (window, depth) = (graph.window(), graph.depth());
-        // Avec un format ordinaire, comme celui de l'exemple 1010, la lumière serait coupée à 1 dès cette image.
+        // Avec un format ordinaire, comme `VK_FORMAT_R8G8B8A8_SRGB`, la lumière serait coupée à 1 dès cette image.
         let scene = graph.create_image("scène", HDR_FORMAT);
         graph.set_background(scene, [0.004, 0.006, 0.012, 1.0]);
 

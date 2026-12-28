@@ -18,8 +18,6 @@
 mod gallery;
 mod loading_screen;
 mod renderer;
-// La passe de l'exemple 1024 dessine n'importe quelle `SceneView` éclairée.
-#[path = "../1024_transparency/scene_pass.rs"]
 mod scene_pass;
 
 use oxydoras_core::application::Application;

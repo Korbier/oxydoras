@@ -1,5 +1,5 @@
-//! Le dessin d'un triangle indexé avec dynamic rendering. Le test `006_triangle.rs` en vérifie les pixels, et
-//! l'exemple `2000_triangle_binding` d'`oxydoras-example` l'affiche dans une fenêtre.
+//! Le dessin d'un triangle indexé avec dynamic rendering. Le test `006_triangle.rs` en vérifie les pixels.
+//! L'exemple `2000_triangle_binding` d'`oxydoras-example`, qui a sa propre copie, l'affiche dans une fenêtre.
 
 use oxydoras_ext_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkDynamicState, VkFormat, VkIndexType, VkPipelineBindPoint, VkVertexInputRate};
 use oxydoras_ext_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkBufferUsageFlags, VkCullModeFlags, VkShaderStageFlags};

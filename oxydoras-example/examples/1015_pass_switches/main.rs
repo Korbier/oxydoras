@@ -1,4 +1,4 @@
-//! Le village de l'exemple 1010, avec une case à cocher par passe : `cargo run -p oxydoras-example --example 1015_pass_switches`
+//! Un village dessiné en plusieurs passes, avec une case à cocher par passe : `cargo run -p oxydoras-example --example 1015_pass_switches`
 //!
 //! - décocher « contours » ou « vieille photo » enlève l'effet, sans relancer le jeu ;
 //! - ZQSD ou les flèches pour se déplacer, page précédente et page suivante pour monter et descendre ;
@@ -14,10 +14,7 @@
 
 mod panels;
 mod renderer;
-// La scène et sa passe sont celles de l'exemple 1010.
-#[path = "../1010_render_graph/scene_pass.rs"]
 mod scene_pass;
-#[path = "../1010_render_graph/village.rs"]
 mod village;
 
 use std::collections::BTreeSet;

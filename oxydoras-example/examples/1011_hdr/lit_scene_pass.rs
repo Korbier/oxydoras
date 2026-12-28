@@ -54,7 +54,7 @@ const SHADERS: [(&str, VkShaderStageFlags); 2] = [
     (concat!(env!("CARGO_MANIFEST_DIR"), "/examples/1011_hdr/shaders/lit_objects.frag.spv"), VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT),
 ];
 
-/// La `ScenePass` de l'exemple 1010, avec des lampes. Elle ne sait rien du HDR : seul le format de `color` change.
+/// Dessine les objets de la `SceneView`, éclairés par des lampes. Elle ne sait rien du HDR : seul le format de `color` change.
 pub struct LitScenePass {
     color: GraphImage,
     depth: GraphImage,

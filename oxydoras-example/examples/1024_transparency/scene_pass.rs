@@ -17,7 +17,7 @@ use oxydoras_ext_vulkan::toolkit::vk::{VkDescriptorSetLayoutBinding, VkDescripto
 
 use crate::renderer::Resources;
 
-/// Un objet, tel que le shader le lit. Même disposition que `Object` dans `relief.vert`.
+/// Un objet, tel que le shader le lit. Même disposition que `Object` dans `scene.vert`.
 #[repr(C)]
 #[derive(Clone, Copy, NoUninit)]
 struct Object {
@@ -33,11 +33,11 @@ const MATERIALS: u32 = 2;
 const LIGHTING: u32 = 3;
 
 const SHADERS: [(&str, VkShaderStageFlags); 2] = [
-    (concat!(env!("CARGO_MANIFEST_DIR"), "/examples/1021_normal_maps/shaders/relief.vert.spv"), VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT),
+    (concat!(env!("CARGO_MANIFEST_DIR"), "/examples/1024_transparency/shaders/scene.vert.spv"), VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT),
     (concat!(env!("CARGO_MANIFEST_DIR"), "/examples/1024_transparency/shaders/scene.frag.spv"), VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT),
 ];
 
-/// La `ReliefPass` de l'exemple 1021, dont elle garde le vertex shader, avec un second pipeline pour ce qui est transparent.
+/// Dessine les objets de la `SceneView`, éclairés, avec deux pipelines : un pour ce qui est opaque, et un pour ce qui est transparent.
 pub struct ScenePass {
     color: GraphImage,
     depth: GraphImage,

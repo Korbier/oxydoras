@@ -15,10 +15,7 @@
 //!
 //! Il a besoin de Windows, seul système dont le binding sait créer les surfaces.
 
-// Le `Renderer` de l'exemple 1025, avec son panneau de chargement, dessine n'importe quelle `SceneView` éclairée.
-#[path = "../1025_streaming/renderer.rs"]
 mod renderer;
-#[path = "../1024_transparency/scene_pass.rs"]
 mod scene_pass;
 mod world;
 

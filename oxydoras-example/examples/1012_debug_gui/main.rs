@@ -1,4 +1,4 @@
-//! La galerie de l'exemple 1011, avec un panneau pour régler le rendu pendant que le jeu tourne :
+//! Une galerie de lampes, avec un panneau pour régler le rendu pendant que le jeu tourne :
 //! `cargo run -p oxydoras-example --example 1012_debug_gui`
 //!
 //! - F1 pour montrer ou cacher l'interface ;
@@ -19,10 +19,7 @@
 //!
 //! Il a besoin de Windows, seul système dont le binding sait créer les surfaces.
 
-// La scène et sa passe sont celles de l'exemple 1011.
-#[path = "../1011_hdr/gallery.rs"]
 mod gallery;
-#[path = "../1011_hdr/lit_scene_pass.rs"]
 mod lit_scene_pass;
 mod panels;
 mod renderer;

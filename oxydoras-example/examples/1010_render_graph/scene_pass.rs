@@ -31,14 +31,13 @@ const CAMERA: u32 = 0;
 const OBJECTS: u32 = 1;
 const MATERIALS: u32 = 2;
 
-/// Ceux de l'exemple 1004 : dessiner dans une image ou dans la fenêtre ne change rien pour eux.
+/// Ils ne savent pas s'ils dessinent dans une image ou dans la fenêtre : rien ne change pour eux.
 const SHADERS: [(&str, VkShaderStageFlags); 2] = [
-    (concat!(env!("CARGO_MANIFEST_DIR"), "/examples/1004_solar_system/shaders/objects.vert.spv"), VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT),
-    (concat!(env!("CARGO_MANIFEST_DIR"), "/examples/1004_solar_system/shaders/objects.frag.spv"), VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT),
+    (concat!(env!("CARGO_MANIFEST_DIR"), "/examples/1010_render_graph/shaders/objects.vert.spv"), VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT),
+    (concat!(env!("CARGO_MANIFEST_DIR"), "/examples/1010_render_graph/shaders/objects.frag.spv"), VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT),
 ];
 
-/// Dessine les objets de la `SceneView`. C'est le `Renderer` de l'exemple 1004, sans ce que le graphe fait à sa place : les transitions,
-/// `begin_rendering` et `end_rendering`.
+/// Dessine les objets de la `SceneView`. Le graphe s'occupe du reste : les transitions, `begin_rendering` et `end_rendering`.
 pub struct ScenePass {
     color: GraphImage,
     depth: GraphImage,

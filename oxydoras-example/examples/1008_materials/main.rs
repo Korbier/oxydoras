@@ -15,8 +15,6 @@
 //!
 //! Il a besoin de Windows, seul système dont le binding sait créer les surfaces.
 
-// Le `Renderer` de l'exemple 1004 dessine n'importe quelle `SceneView` : il convient tel quel.
-#[path = "../1004_solar_system/renderer.rs"]
 mod renderer;
 
 use std::time::Duration;

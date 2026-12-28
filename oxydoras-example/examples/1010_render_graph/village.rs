@@ -1,4 +1,4 @@
-//! Le village, partagé avec les exemples 1015 et 1028.
+//! Le village : la scène à dessiner.
 
 use oxydoras_core::rendering::asset::Assets;
 use oxydoras_core::glam::{Quat, Vec3};

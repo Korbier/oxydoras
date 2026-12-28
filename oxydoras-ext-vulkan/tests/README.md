@@ -85,7 +85,7 @@ Les tests dessinent hors écran, donc rien ne s'affiche. Sous Windows, cet exemp
 cargo run -p oxydoras-example --example 2000_triangle_binding
 ```
 
-Son code est dans `oxydoras-example/examples/2000_triangle_binding/window.rs` : surface Windows, swapchain, boucle de rendu, changement de taille. À la fermeture, il signale lui aussi ce que les validation layers ont trouvé. Il se sert du dossier `common/` des tests.
+Son code est dans `oxydoras-example/examples/2000_triangle_binding/window.rs` : surface Windows, swapchain, boucle de rendu, changement de taille. À la fermeture, il signale lui aussi ce que les validation layers ont trouvé. Il a sa propre copie des outils de `common/`.
 
 Pour apprendre à se servir du moteur, voir plutôt les [autres exemples](../../oxydoras-example/README.md).
 

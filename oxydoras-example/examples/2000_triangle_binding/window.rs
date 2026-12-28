@@ -27,7 +27,8 @@ use winit::event_loop::{ActiveEventLoop, EventLoop};
 use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use winit::window::{Window, WindowId};
 
-use crate::common::{TestContext, Triangle, check};
+use crate::context::{VulkanContext, check};
+use crate::triangle::Triangle;
 
 pub fn open() {
     let event_loop = EventLoop::new().expect("boucle d'événements");
@@ -86,7 +87,7 @@ struct ScreenImage {
 }
 
 struct Renderer {
-    context: TestContext,
+    context: VulkanContext,
     surface: VkNonDispatchableHandle,
     format: VkSurfaceFormatKHR,
     triangle: Triangle,
@@ -104,7 +105,7 @@ struct Renderer {
 
 impl Renderer {
     fn new(window: &Window) -> Self {
-        let context = TestContext::with_extensions(&[KHR_SURFACE_NAME, KHR_WIN32_SURFACE_NAME], &[KHR_SWAPCHAIN_EXTENSION_NAME]);
+        let context = VulkanContext::new(&[KHR_SURFACE_NAME, KHR_WIN32_SURFACE_NAME], &[KHR_SWAPCHAIN_EXTENSION_NAME]);
         let vk = context.vulkan.v1_0();
         let device = &context.device;
 
@@ -124,7 +125,7 @@ impl Renderer {
         assert!(presentable.as_bool(), "cette queue ne sait pas présenter dans la fenêtre");
         let formats = unsafe { khr_surface.vk_get_physical_device_surface_formats_khr(&context.physical_device, surface) }.expect("vkGetPhysicalDeviceSurfaceFormatsKHR");
 
-        // UNORM affiche les mêmes couleurs que le test. À défaut, le premier format proposé.
+        // UNORM affiche les couleurs telles que le shader les écrit. À défaut, le premier format proposé.
         let format = *formats.iter().find(|format| [VkFormat::VK_FORMAT_B8G8R8A8_UNORM, VkFormat::VK_FORMAT_R8G8B8A8_UNORM].contains(&format.format)).unwrap_or(&formats[0]);
 
         // 3. De quoi enregistrer une image à la fois, en réutilisant le même command buffer.
@@ -299,7 +300,7 @@ impl Renderer {
         check(unsafe { vk.vk_end_command_buffer(commands) }, "vkEndCommandBuffer");
     }
 
-    /// Détruit tout, dans l'ordre inverse de la création. `TestContext` détruit ensuite le device et l'instance,
+    /// Détruit tout, dans l'ordre inverse de la création. `VulkanContext` détruit ensuite le device et l'instance,
     /// puis signale ce que les validation layers ont trouvé.
     fn destroy(self) {
         let vk = self.context.vulkan.v1_0();
@@ -324,7 +325,7 @@ impl Renderer {
     }
 }
 
-fn create_semaphore(context: &TestContext) -> VkNonDispatchableHandle {
+fn create_semaphore(context: &VulkanContext) -> VkNonDispatchableHandle {
     let mut semaphore = VkNonDispatchableHandle::null();
     check(unsafe { context.vulkan.v1_0().vk_create_semaphore(&context.device, &VkSemaphoreCreateInfo::default(), &mut semaphore) }, "vkCreateSemaphore");
     semaphore

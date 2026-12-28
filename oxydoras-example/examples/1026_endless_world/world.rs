@@ -12,7 +12,7 @@ use oxydoras_core::rendering::debug::ValueSender;
 use oxydoras_core::rendering::mesh::Mesh;
 use oxydoras_core::scene::{Appearance, Camera, Cameras, FreeCameraController, Light, Model, Scene, SceneView, SimulationStep, Transform};
 
-const ROBOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/1022_models/robot.gltf");
+const ROBOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/1026_endless_world/robot.gltf");
 
 /// Le côté d'une parcelle, en mètres.
 const PARCEL_SIZE: f32 = 32.0;
