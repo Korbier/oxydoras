@@ -1,9 +1,10 @@
 //! Un casse-briques, le premier jeu fait avec Oxydoras : `cargo run -p oxydoras-alpha`
 //!
-//! Pour l'instant, une fenêtre et une scène presque vide. Échap pour quitter.
+//! Les flèches déplacent la raquette, P met en pause, Entrée relance une partie finie. Échap quitte, ou ferme la pause.
 //!
-//! - `breakout.rs` : le jeu, ses entités et ses règles. C'est là que tout se passe ;
-//! - `renderer.rs` et `scene_pass.rs` : le rendu. Il dessine tout ce que la scène contient, sans connaître le jeu.
+//! - `states/` : les états du jeu. `game.rs` crée la partie, `game_ecs.rs` contient ses composants et ses règles, puis viennent la pause et la
+//!   fin de partie ;
+//! - `rendering/` : le rendu. Il dessine tout ce que la scène contient, et affiche le score reçu du jeu par un canal.
 //!
 //! Il a besoin de Windows, seul système dont le binding sait créer les surfaces.
 
