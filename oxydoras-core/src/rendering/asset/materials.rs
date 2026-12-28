@@ -87,6 +87,8 @@ impl Materials {
     }
 
     /// Envoie un matériau au GPU. Il est prêt en même temps que la dernière de ses textures. D'ici là, ses objets ne sont pas dessinés.
+    ///
+    /// Une texture déclarée est à [demander](crate::rendering::asset::Textures::request) aussi : le matériau l'attend, mais ne la demande pas.
     pub fn add(&self, material: Material) -> Handle<Material> {
         let handle = Handle::new(self.shared.next_id.fetch_add(1, Ordering::Relaxed));
         // Avant l'envoi : le rendu peut le recevoir aussitôt. Sa taille ne compte pas : seules ses textures le font attendre.
@@ -118,8 +120,7 @@ impl Materials {
     /// s'il est déjà enlevé.
     pub fn remove(&self, handle: Handle<Material>) {
         self.forget_description(handle);
-        self.tracker.remove(handle.index());
-        self.push(MaterialUpdate::Remove(handle));
+        self.tracker.remove(handle.index(), || self.push(MaterialUpdate::Remove(handle)));
     }
 
     /// Ce matériau ne correspond plus à sa description : elle en aura un nouveau à la prochaine demande.
@@ -138,7 +139,7 @@ impl Materials {
 
     /// Tout ce qui est en route, avec son nom.
     pub(super) fn loading(&self) -> Vec<(String, AssetState)> {
-        self.tracker.loading().into_iter().map(|(index, state)| (format!("{:?}", Handle::<Material>::new(index as u32)), state)).collect()
+        self.tracker.loading("Material")
     }
 
     fn push(&self, update: MaterialUpdate) {

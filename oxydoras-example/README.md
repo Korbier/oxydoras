@@ -28,6 +28,7 @@ De petits programmes complets, pour apprendre à se servir du moteur. Chacun mon
 | `1023_surface_textures` | core | Des plaques d'acier peintes, usées et éclairées par de petites lampes, avec un seul matériau. T, O et L coupent la texture de surface, l'occlusion et l'émission. Son `Renderer` est celui de `1021` |
 | `1024_transparency` | core | Un manège de vitres colorées devant un grillage et des plantes découpés, et une lettre à côté de son reflet. V rend les vitres opaques, F ne montre qu'une face des feuilles et des vitres |
 | `1025_streaming` | core | Une barre de chargement, puis un mur de tableaux calculés. N en ajoute un, qui apparaît quand sa texture est arrivée en entier. Un panneau montre l'état de chaque ressource en route |
+| `1026_endless_world` | core | Un monde sans fin, calculé par le thread de chargement pendant qu'on le survole, avec des robots posés avant que leur fichier soit lu. Espace saute 500 mètres plus loin. Son `Renderer` est celui de `1025` |
 | `2000_triangle_binding` | binding | Un triangle avec les fonctions de Vulkan seules, pour voir tout ce que le moteur fait à ta place |
 | `2001_triangle_toolkit` | toolkit | Un triangle avec `Context`, `SwapChain` et `Pipeline` : deux frames en vol, `acquire`, `submit`, `present`, changement de taille et fenêtre réduite |
 | `3000_patterns` | strudel | Des rythmes écrits en mini-notation, affichés dans la console : ce qui se joue, et quand. Donne ton propre motif avec ` -- "bd(3,8), hh*8"`. |

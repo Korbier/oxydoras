@@ -12,10 +12,14 @@
 //! Scene ──────── SceneView : les numéros ─────▶ Renderer          à chaque frame
 //! ```
 //!
+//! Lire un fichier ou calculer une texture prend du temps. Une ressource déclarée, avec [`Textures::declare_file`] ou [`Meshes::declare`], n'est qu'un
+//! handle et une recette : un thread de chargement la prépare quand le jeu la demande, pendant que le jeu continue.
+//!
 //! Une grosse ressource met donc plusieurs frames à arriver. Un objet n'est dessiné qu'une fois complet : son mesh, son matériau et ses textures.
 //! En attendant, le jeu peut lire l'[état](AssetState) de chaque ressource avec son handle, et l'[avancement](Assets::progress) de l'ensemble.
 
 mod handle;
+mod loader;
 mod loading;
 mod material;
 mod materials;
@@ -30,12 +34,13 @@ pub use materials::{MaterialUpdates, Materials};
 pub use meshes::{MeshUpdates, Meshes};
 pub use texture::{Texture, TextureKind};
 pub use textures::{TextureUpdates, Textures};
-pub(crate) use loading::Tracker;
+pub(crate) use loader::{Loader, catch_panic};
+pub(crate) use loading::{Progress, Tracker};
 pub(crate) use materials::MaterialUpdate;
 pub(crate) use meshes::MeshUpdate;
 pub(crate) use textures::TextureUpdate;
 
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 /// Toutes les ressources du jeu. Se clone comme chacune d'elles : les clones partagent les mêmes ressources.
 ///
@@ -54,7 +59,10 @@ pub struct Assets {
     pub meshes: Meshes,
     pub textures: Textures,
     pub materials: Materials,
-    progress: Arc<Mutex<LoadingProgress>>,
+    progress: Arc<Progress>,
+    /// L'état des [modèles](crate::scene::Model). Le reste de ce qui les concerne est dans `scene`, car ils deviennent des entités.
+    pub(crate) models: Arc<Tracker>,
+    pub(crate) loader: Loader,
 }
 
 /// Tout ce qui est en route vers le GPU. Il n'y en a qu'un par [`Assets`] : il va au `Renderer`.
@@ -67,12 +75,26 @@ pub struct AssetUpdates {
 
 impl Assets {
     pub fn new() -> (Self, AssetUpdates) {
-        // Le même pour les trois : un écran de chargement attend tout.
-        let progress = Arc::default();
-        let (meshes, mesh_updates) = Meshes::tracked_by(Tracker::new(Arc::clone(&progress)));
-        let (textures, texture_updates) = Textures::tracked_by(Tracker::new(Arc::clone(&progress)));
-        let (materials, material_updates) = Materials::tracked_by(Tracker::new(Arc::clone(&progress)));
-        (Self { meshes, textures, materials, progress }, AssetUpdates { meshes: mesh_updates, textures: texture_updates, materials: material_updates })
+        // Le même pour tous : un écran de chargement attend tout.
+        let progress = Arc::new(Progress::default());
+        let tracker = || Tracker::new(Arc::clone(&progress));
+        let loader = Loader::new(Arc::clone(&progress));
+        let (meshes, mesh_updates) = Meshes::tracked_by(tracker(), loader.clone());
+        let (textures, texture_updates) = Textures::tracked_by(tracker(), loader.clone());
+        let (materials, material_updates) = Materials::tracked_by(tracker());
+        let models = Arc::new(tracker());
+        (Self { meshes, textures, materials, progress, models, loader }, AssetUpdates { meshes: mesh_updates, textures: texture_updates, materials: material_updates })
+    }
+
+    /// Les mêmes ressources, à garder dans une demande faite au thread de chargement : voir [`Loader::in_place`].
+    pub(crate) fn for_loader(&self) -> Self {
+        let loader = Loader::in_place();
+        Self {
+            meshes: self.meshes.with_loader(loader.clone()),
+            textures: self.textures.with_loader(loader.clone()),
+            loader,
+            ..self.clone()
+        }
     }
 
     /// Où en est le chargement en cours. Pour une barre, et pour savoir quand quitter l'écran de chargement :
@@ -98,13 +120,14 @@ impl Assets {
     ///
     /// N'avance que si des frames sont dessinées, et si le `Renderer` reçoit les trois sortes de ressources.
     pub fn progress(&self) -> LoadingProgress {
-        *self.progress.lock().expect("aucune panique possible pendant que le verrou est tenu")
+        self.progress.get()
     }
 
     /// Le détail du chargement en cours : l'avancement, et l'état de chaque ressource en route. À envoyer aux panneaux, pour
     /// [`loading_window`](crate::rendering::debug::loading_window).
     pub fn loading_report(&self) -> LoadingReport {
-        let mut assets = self.textures.loading();
+        let mut assets = self.models.loading("Model");
+        assets.extend(self.textures.loading());
         assets.extend(self.meshes.loading());
         assets.extend(self.materials.loading());
         LoadingReport { progress: self.progress(), assets }
@@ -116,6 +139,6 @@ impl Assets {
 pub struct LoadingReport {
     pub progress: LoadingProgress,
 
-    /// Le nom de chaque ressource en route, comme `Texture#3`, et son état. Les textures, puis les meshes, puis les matériaux.
+    /// Le nom de chaque ressource en route, comme `Texture#3` ou `rock.png`, et son état. Les modèles, les textures, puis les meshes, puis les matériaux.
     pub assets: Vec<(String, AssetState)>,
 }

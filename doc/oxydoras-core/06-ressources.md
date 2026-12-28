@@ -40,10 +40,12 @@ Le handle reçu au début reste le même jusqu'à la fin, et donne à tout momen
 
 | `AssetState` | Sens |
 | --- | --- |
+| `Declared` | Le moteur sait comment l'obtenir, mais personne ne l'a demandée |
+| `Reading` | Demandée : le thread de chargement la lit ou la calcule, ou finit les précédentes |
 | `Queued { size }` | En mémoire, attend son tour. Un matériau attend ainsi ses textures |
 | `Uploading { sent, size }` | En cours de copie vers le GPU, en octets |
 | `Ready` | Sur le GPU |
-| `Failed` | Pas de place : une texture est remplacée par du magenta |
+| `Failed` | Illisible, ou pas de place sur le GPU. Une texture est remplacée par du magenta, un mesh n'est pas dessiné, et les journaux disent pourquoi |
 | `Removed` | Enlevée |
 
 Pour un écran de chargement, `progress` résume le tout :
@@ -54,7 +56,7 @@ use oxydoras_core::rendering::asset::Assets;
 /// Appelée à chaque frame. `true` : la partie peut commencer.
 fn update_loading_bar(assets: &Assets, bar: &mut f32) -> bool {
     let progress = assets.progress();
-    *bar = progress.fraction(); // de 0 à 1, en octets
+    *bar = progress.fraction(); // de 0 à 1
     progress.is_complete()
 }
 ```
@@ -63,9 +65,44 @@ fn update_loading_bar(assets: &Assets, bar: &mut f32) -> bool {
 - **Changer de texture** : quand `materials.set` cite une texture encore en route, l'ancienne reste affichée jusqu'à son arrivée. N'enlève donc l'ancienne qu'une fois la nouvelle `Ready`.
 - `assets.loading_report()` donne la liste de tout ce qui est en route, et [`loading_window`](10-debogage.md#suivre-un-chargement) l'affiche.
 - Les meshes passent avant les textures. Dans chaque sorte, l'ordre est celui des ajouts.
-- `add` calcule encore les mipmaps et les tangentes dans le thread qui l'appelle. Un thread de chargement viendra avec la suite du [streaming](../feuille-de-route/08-streaming.md).
+- La barre compte les octets. La taille d'un fichier pas encore lu est estimée d'après les autres : la barre recule un peu si le suivant est bien plus gros.
 
 L'exemple [`1025_streaming`](../../oxydoras-example/examples/1025_streaming/main.rs) montre une barre, puis des ressources ajoutées pendant le jeu.
+
+### Le thread de chargement
+
+`add` attend une ressource déjà en mémoire, et calcule ses mipmaps ou ses tangentes sur place. Lire un PNG ou calculer un terrain de cette façon arrête le jeu. À la place, **déclare** la ressource : tu donnes la recette, un chemin ou une fonction, et tu reçois le handle tout de suite. Rien n'est lu avant la **demande**.
+
+```rust
+use oxydoras_core::rendering::asset::{Assets, Material, TextureKind};
+use oxydoras_core::rendering::mesh::Mesh;
+use oxydoras_core::scene::Appearance;
+
+fn create_hill(assets: &Assets) -> Appearance {
+    let rock = assets.textures.declare_file("rock.png", TextureKind::Color);
+    let hill = assets.meshes.declare(|| Ok(Mesh::terrain(50.0, 200, |x, z| (x * 0.1).sin() * (z * 0.1).cos())));
+    assets.textures.request(rock);
+    assets.meshes.request(hill);
+    Appearance::new(hill, assets.materials.add(Material::textured(rock)))
+}
+```
+
+```mermaid
+flowchart LR
+    game["le jeu"] -- "request(handle)" --> loader["thread de chargement<br/>lit, décompresse, calcule"]
+    loader -- "ressource prête à copier" --> renderer["Renderer"]
+    renderer -- "8 Mio par frame" --> gpu["GPU"]
+```
+
+- **Demande chaque texture déclarée.** Un matériau attend les siennes, mais ne les demande pas : sans `request`, il attend pour toujours, et l'écran de chargement aussi.
+- `declare` prend une fonction qui renvoie un `Result`. Elle part dans l'autre thread : elle doit posséder ce qu'elle utilise, d'où le `move` quand elle se sert d'une variable. N'y mets pas de copie d'`Assets`, qui garderait tout en mémoire.
+- `declare_file` lit les PNG et les JPEG. Donne `TextureKind::Data` pour une normal map.
+- **Un échec** ne concerne que sa ressource : fichier absent, image abîmée, ou même panique dans ta fonction. Le jeu continue. Un nouveau `request` recommence la lecture.
+- Il n'y a qu'un thread, et il prend les demandes dans l'ordre. Demande d'abord ce qui est le plus proche.
+- Il fait une pause quand 256 Mio attendent le GPU, pour ne pas remplir la mémoire.
+- `remove` annule une demande en attente.
+
+Pour un modèle glTF, voir [Le poser avant de l'avoir lu](13-modeles.md#le-poser-avant-de-lavoir-lu). L'exemple [`1026_endless_world`](../../oxydoras-example/examples/1026_endless_world/main.rs) calcule un monde sans fin pendant qu'on le survole.
 
 ## Mesh
 
@@ -99,14 +136,14 @@ fn create_panel(assets: &Assets, width: f32, height: f32) -> Result<Handle<Mesh>
 ```
 
 - `add` vérifie le mesh, et renvoie `CoreError::MeshInvalid` si un indice dépasse.
-- `add` calcule aussi la **tangente** de chaque sommet, s'il en manque une : `..Default::default()` suffit. Elle sert aux [normal maps](#les-normal-maps). Compte environ 2 ms pour 1 000 triangles, et 15 sans `--release` : pour un gros mesh, donne les tangentes toi-même, ou fais-le dans un chargement. `Mesh::terrain` donne déjà les siennes.
+- `add` calcule aussi la **tangente** de chaque sommet, s'il en manque une : `..Default::default()` suffit. Elle sert aux [normal maps](#les-normal-maps). Compte environ 2 ms pour 1 000 triangles, et 15 sans `--release` : pour un gros mesh, donne les tangentes toi-même, ou utilise [`declare`](#le-thread-de-chargement). `Mesh::terrain` donne déjà les siennes.
 - Le moteur ne garde pas de copie. Pour changer une forme, ajoute la nouvelle, remplace le handle, puis enlève l'ancienne avec `remove`.
 
 ## Texture
 
 Une image en mémoire : une largeur, une hauteur, et des pixels rouge, vert, bleu, opacité, ligne par ligne en partant du haut. `Texture::from_fn` calcule chaque pixel. La taille va jusqu'à 4096 de chaque côté.
 
-`Textures::add` calcule aussi les **mipmaps**, des versions de plus en plus petites que le GPU lit de loin pour éviter le scintillement. Cela se passe sur le CPU, dans le thread qui appelle : pour de grandes textures, fais-le dans un chargement.
+`Textures::add` calcule aussi les **mipmaps**, des versions de plus en plus petites que le GPU lit de loin pour éviter le scintillement. Cela se passe sur le CPU, dans le thread qui appelle : pour de grandes textures, utilise [`declare`](#le-thread-de-chargement). `Texture::load` lit un PNG ou un JPEG.
 
 `kind` dit ce que veulent dire les nombres. `TextureKind::Color`, par défaut, contient des couleurs en sRGB, que le GPU convertit. `TextureKind::Data` contient des nombres à lire tels quels, comme ceux d'une normal map.
 
@@ -246,5 +283,5 @@ La mémoire n'est rendue que lorsque le GPU a fini : `remove` ne présente aucun
 
 ## Voir aussi
 
-- Exemples [`1006_meshes`](../../oxydoras-example/examples/1006_meshes/main.rs), [`1008_materials`](../../oxydoras-example/examples/1008_materials/main.rs), [`1009_textures`](../../oxydoras-example/examples/1009_textures/main.rs), [`1021_normal_maps`](../../oxydoras-example/examples/1021_normal_maps/main.rs), [`1024_transparency`](../../oxydoras-example/examples/1024_transparency/main.rs), [`1025_streaming`](../../oxydoras-example/examples/1025_streaming/main.rs).
-- Tests [`011_meshes.rs`](../../oxydoras-core/tests/011_meshes.rs), [`015_meshes.rs`](../../oxydoras-core/tests/015_meshes.rs), [`017_materials.rs`](../../oxydoras-core/tests/017_materials.rs), [`019_textures.rs`](../../oxydoras-core/tests/019_textures.rs), [`030_normal_maps.rs`](../../oxydoras-core/tests/030_normal_maps.rs), [`033_transparency.rs`](../../oxydoras-core/tests/033_transparency.rs), [`034_upload_budget.rs`](../../oxydoras-core/tests/034_upload_budget.rs).
+- Exemples [`1006_meshes`](../../oxydoras-example/examples/1006_meshes/main.rs), [`1008_materials`](../../oxydoras-example/examples/1008_materials/main.rs), [`1009_textures`](../../oxydoras-example/examples/1009_textures/main.rs), [`1021_normal_maps`](../../oxydoras-example/examples/1021_normal_maps/main.rs), [`1024_transparency`](../../oxydoras-example/examples/1024_transparency/main.rs), [`1025_streaming`](../../oxydoras-example/examples/1025_streaming/main.rs), [`1026_endless_world`](../../oxydoras-example/examples/1026_endless_world/main.rs).
+- Tests [`011_meshes.rs`](../../oxydoras-core/tests/011_meshes.rs), [`015_meshes.rs`](../../oxydoras-core/tests/015_meshes.rs), [`017_materials.rs`](../../oxydoras-core/tests/017_materials.rs), [`019_textures.rs`](../../oxydoras-core/tests/019_textures.rs), [`030_normal_maps.rs`](../../oxydoras-core/tests/030_normal_maps.rs), [`033_transparency.rs`](../../oxydoras-core/tests/033_transparency.rs), [`034_upload_budget.rs`](../../oxydoras-core/tests/034_upload_budget.rs), [`035_loading_thread.rs`](../../oxydoras-core/tests/035_loading_thread.rs).

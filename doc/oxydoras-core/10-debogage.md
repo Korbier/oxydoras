@@ -192,7 +192,7 @@ fn panels(mut loading: ValueReader<LoadingReport>) -> impl FnMut(&Ui, &SceneView
 }
 ```
 
-L'exemple [`1025_streaming`](../../oxydoras-example/examples/1025_streaming/main.rs) est complet.
+L'exemple [`1025_streaming`](../../oxydoras-example/examples/1025_streaming/main.rs) est complet, et [`1026_endless_world`](../../oxydoras-example/examples/1026_endless_world/main.rs) montre aussi les lectures en cours.
 
 ## Couper des passes
 

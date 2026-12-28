@@ -41,6 +41,21 @@ pub enum CoreError {
         reason: String,
     },
 
+    TextureFileError {
+        path: PathBuf,
+        cause: std::io::Error,
+    },
+    /// Ni un PNG, ni un JPEG, ou une image abîmée.
+    TextureInvalidImage {
+        path: PathBuf,
+        cause: image::ImageError,
+    },
+
+    /// Une recette du jeu, ou la lecture d'un fichier, a paniqué dans le thread de chargement.
+    AssetPanicked {
+        message: String,
+    },
+
     /// Le modèle, ou un fichier qu'il cite.
     ModelFileError {
         path: PathBuf,
@@ -114,6 +129,9 @@ impl Display for CoreError {
             CoreError::ConfigSerializeError { .. } => write!(f, "[Config] conversion en TOML impossible"),
             CoreError::MeshInvalid { reason } => write!(f, "[Mesh] mesh refusé : {reason}"),
             CoreError::TextureInvalid { reason } => write!(f, "[Texture] texture refusée : {reason}"),
+            CoreError::TextureFileError { path, .. } => write!(f, "[Texture] lecture impossible : {}", path.display()),
+            CoreError::TextureInvalidImage { path, .. } => write!(f, "[Texture] image refusée : {}", path.display()),
+            CoreError::AssetPanicked { message } => write!(f, "[Asset] panique pendant un chargement : {message}"),
             CoreError::ModelFileError { path, .. } => write!(f, "[Model] lecture impossible : {}", path.display()),
             CoreError::ModelInvalidGltf { path, .. } | CoreError::ModelInvalidContent { path, .. } => write!(f, "[Model] modèle refusé : {}", path.display()),
             CoreError::RenderGraphInvalid { reason } => write!(f, "[RenderGraph] {reason}"),
@@ -167,6 +185,8 @@ impl Error for CoreError {
             CoreError::ConfigFileError { cause, .. } => Some(cause),
             CoreError::ConfigInvalidToml { cause, .. } => Some(cause),
             CoreError::ConfigSerializeError { cause } => Some(cause),
+            CoreError::TextureFileError { cause, .. } => Some(cause),
+            CoreError::TextureInvalidImage { cause, .. } => Some(cause),
             CoreError::ModelFileError { cause, .. } => Some(cause),
             CoreError::ModelInvalidGltf { cause, .. } => Some(cause.as_ref()),
             CoreError::ModelInvalidContent { cause, .. } => Some(cause),
@@ -178,7 +198,13 @@ impl Error for CoreError {
             CoreError::Game { cause } => Some(cause.as_ref()),
             CoreError::WindowEventLoopError { cause } => Some(cause),
             CoreError::WindowCreationError { cause } => Some(cause),
-            CoreError::ConfigInvalidValue { .. } | CoreError::MeshInvalid { .. } | CoreError::TextureInvalid { .. } | CoreError::RenderGraphInvalid { .. } | CoreError::SceneUnknownEntity { .. } | CoreError::WindowSystemNotSupported => None,
+            CoreError::ConfigInvalidValue { .. }
+            | CoreError::MeshInvalid { .. }
+            | CoreError::TextureInvalid { .. }
+            | CoreError::AssetPanicked { .. }
+            | CoreError::RenderGraphInvalid { .. }
+            | CoreError::SceneUnknownEntity { .. }
+            | CoreError::WindowSystemNotSupported => None,
         }
     }
 }

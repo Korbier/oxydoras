@@ -25,7 +25,7 @@ use oxydoras_core::scene::{ModelFile, Scene, Transform};
 fn light_the_street(scene: &mut Scene, assets: &Assets) -> Result<(), CoreError> {
     let lantern = ModelFile::load("lantern.glb")?.upload(assets)?;
     for x in 0..10 {
-        let root = lantern.spawn(scene.world_mut()).root();
+        let root = lantern.spawn(scene.world_mut());
         scene.world_mut().entity_mut(root).insert(Transform::from_translation(Vec3::X * x as f32 * 5.0));
     }
     Ok(())
@@ -34,30 +34,53 @@ fn light_the_street(scene: &mut Scene, assets: &Assets) -> Result<(), CoreError>
 
 - **`load`** lit et vérifie le fichier. Il ne connaît ni le GPU, ni la scène.
 - **`upload`** envoie les meshes, les textures et les matériaux, une seule fois.
-- **`spawn`** crée les entités d'un exemplaire. Dix lanternes partagent le même mesh sur le GPU.
+- **`spawn`** crée les entités d'un exemplaire, et renvoie sa racine. Dix lanternes partagent le même mesh sur le GPU.
 
 Garde le `Model` tant que tu veux créer des exemplaires : charger deux fois le même fichier enverrait tout deux fois.
 
-`load` et `upload` bloquent le jeu : les images sont décompressées dans l'un, les mipmaps et les tangentes calculées dans l'autre. Compte environ 0,5 seconde pour une lanterne et ses grandes textures, et dix fois plus sans `--release`. Fais-le avant d'entrer dans un niveau. Le chargement dans un thread à part viendra avec le [streaming](../feuille-de-route/08-streaming.md).
+`load` et `upload` bloquent le jeu : les images sont décompressées dans l'un, les mipmaps et les tangentes calculées dans l'autre. Compte environ 0,5 seconde pour une lanterne et ses grandes textures, et dix fois plus sans `--release`. Pour que le jeu continue pendant ce temps, déclare le modèle au lieu de le charger.
+
+## Le poser avant de l'avoir lu
+
+`Model::declare_file` donne un `Model` tout de suite, sans rien lire. Le premier `spawn` demande la lecture au [thread de chargement](06-ressources.md#le-thread-de-chargement), et renvoie la racine sans attendre :
+
+```rust
+use oxydoras_core::glam::Vec3;
+use oxydoras_core::rendering::asset::Assets;
+use oxydoras_core::scene::{Model, Scene, Transform};
+
+fn place_a_robot(scene: &mut Scene, assets: &Assets) {
+    let robot = Model::declare_file("robot.glb", assets);
+    let root = robot.spawn(scene.world_mut());
+    scene.world_mut().entity_mut(root).insert(Transform::from_translation(Vec3::X * 3.0));
+}
+```
+
+La racine est vide, mais elle se place, tourne et avance déjà. Quand le fichier est lu, la `Scene` crée les autres entités sous elle, là où elle se trouve à ce moment. Elles apparaissent quand leurs meshes et leurs textures sont sur le GPU.
+
+- `robot.state()` donne l'état du fichier : `Ready` veut dire qu'il est lu. Ses textures peuvent être encore en route.
+- `robot.request()` lance la lecture sans rien poser, par exemple derrière un écran de chargement.
+- **Un fichier refusé** laisse la racine vide, met l'état à `Failed`, et les journaux disent pourquoi. Un nouveau `request` recommence.
+- `ModelFile::load` reste utile quand le jeu a besoin des sommets, pour une collision ou pour `bounds`.
 
 ## Les nœuds deviennent des entités
 
 Un fichier glTF est un arbre de **nœuds** : un bras porte une main, qui porte des doigts. Chacun devient une entité, avec son `Transform`, son nom et son parent. La racine s'ajoute au-dessus : c'est elle qui place le modèle.
 
-Le jeu retrouve un nœud par son nom, et peut lui donner ses propres enfants :
+Le jeu retrouve un nœud par son nom, et peut lui donner ses propres enfants. La racine porte pour cela un composant, `SpawnedScene`, qui arrive en même temps que les autres entités :
 
 ```rust
 use bevy_ecs::prelude::*;
 use oxydoras_core::error::CoreError;
-use oxydoras_core::scene::{Model, Scene};
+use oxydoras_core::scene::{Model, Scene, SpawnedScene};
 
-/// Pose un robot dans la scène, avec une épée dans la main.
-fn arm_the_robot(scene: &mut Scene, robot: &Model, sword: &Model) -> Result<(), CoreError> {
-    let robot = robot.spawn(scene.world_mut());
-    let sword = sword.spawn(scene.world_mut());
-    let hand = robot.entity("right hand")?;
-    scene.world_mut().entity_mut(sword.root()).insert(ChildOf(hand));
-    Ok(())
+/// Met une épée dans la main du robot. `false` si le robot n'est pas encore lu : à rappeler à la frame suivante.
+fn arm_the_robot(scene: &mut Scene, robot: Entity, sword: &Model) -> Result<bool, CoreError> {
+    let Some(parts) = scene.world().get::<SpawnedScene>(robot) else { return Ok(false) };
+    let hand = parts.entity("right hand")?;
+    let sword = sword.spawn(scene.world_mut()); // lue ou non, elle se tient déjà dans la main
+    scene.world_mut().entity_mut(sword).insert(ChildOf(hand));
+    Ok(true)
 }
 ```
 
@@ -95,10 +118,11 @@ Rien n'oblige un modèle à mesurer une taille raisonnable. `ModelFile::bounds` 
 
 ## Libérer
 
-`model.remove(assets)` libère les meshes, les textures et les matériaux. Détruis d'abord les exemplaires, avec `despawn` sur leur racine.
+`model.remove()` libère les meshes, les textures et les matériaux, ou annule la lecture. Détruis d'abord les exemplaires, avec `despawn` sur leur racine.
 
 ## Voir aussi
 
 - L'exemple [`1022_models`](../../oxydoras-example/examples/1022_models/main.rs), qui ouvre n'importe quel modèle. Khronos en propose [des dizaines](https://github.com/KhronosGroup/glTF-Sample-Assets).
-- Le test [`031_models.rs`](../../oxydoras-core/tests/031_models.rs).
+- L'exemple [`1026_endless_world`](../../oxydoras-example/examples/1026_endless_world/main.rs), qui pose des robots avant d'avoir lu leur fichier.
+- Les tests [`031_models.rs`](../../oxydoras-core/tests/031_models.rs) et [`035_loading_thread.rs`](../../oxydoras-core/tests/035_loading_thread.rs).
 - La [fiche glTF](../feuille-de-route/09-gltf.md), pour ce qui reste à faire.

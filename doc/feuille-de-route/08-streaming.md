@@ -6,7 +6,7 @@
 
 Charger une grosse scène pendant que le jeu tourne, sans qu'une seule frame ne s'allonge.
 
-**Avancement.** L'envoi au GPU par morceaux est fait : `renderer.upload_budget`, `AssetState` et `Assets::progress`. Le code réel est dans [`gpu_textures.rs`](../../oxydoras-core/src/rendering/gpu/gpu_textures.rs) et [`gpu_meshes.rs`](../../oxydoras-core/src/rendering/gpu/gpu_meshes.rs). Il reste le thread de chargement, puis la demande par le dessin : voir [le programme](programme.md#j8--sans-accroc-en-cours).
+**Avancement.** L'envoi au GPU par morceaux est fait : `renderer.upload_budget`, `AssetState` et `Assets::progress`. Le code réel est dans [`gpu_textures.rs`](../../oxydoras-core/src/rendering/gpu/gpu_textures.rs) et [`gpu_meshes.rs`](../../oxydoras-core/src/rendering/gpu/gpu_meshes.rs). Le thread de chargement aussi, dans [`loader.rs`](../../oxydoras-core/src/rendering/asset/loader.rs). Il reste la demande par le dessin : voir [le programme](programme.md#j8--sans-accroc-en-cours).
 
 ## Ce qu'on a déjà
 
@@ -29,6 +29,8 @@ flowchart LR
 Chaque ressource passe par `Loading`, puis `Ready` ou `Failed`. Tant qu'elle n'est pas prête, le renderer met un substitut : la texture blanche, ou rien du tout pour un mesh.
 
 ## Du fichier à la RAM
+
+**Fait, un peu autrement.** Le handle retient sa recette, un chemin ou une fonction, et le thread reçoit une fonction à appeler : il sert aussi bien aux textures qu'aux meshes et aux modèles. Au lieu d'un canal borné, il fait une pause quand 256 Mio attendent le GPU. Le code qui suit est le modèle de départ.
 
 ```rust
 pub struct LoadRequest {

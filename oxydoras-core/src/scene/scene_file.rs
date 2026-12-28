@@ -4,7 +4,7 @@ use std::f32::consts::{FRAC_PI_2, PI};
 use std::fmt::{Display, Formatter};
 use std::fs;
 use std::path::Path;
-use bevy_ecs::prelude::{ChildOf, Entity, Name, World};
+use bevy_ecs::prelude::{ChildOf, Component, Entity, Name, World};
 use glam::{EulerRot, Quat, Vec3};
 use serde::Deserialize;
 use crate::rendering::asset::{Assets, Material};
@@ -184,8 +184,8 @@ fn refuse_loops(entities: &[EntityDescription]) -> Result<(), SceneProblem> {
     Ok(())
 }
 
-/// Les entités créées par [`SceneFile::spawn`] ou [`Model::spawn`](crate::scene::Model::spawn).
-#[derive(Debug, Clone)]
+/// Les entités créées par [`SceneFile::spawn`]. C'est aussi un composant, que la racine d'un [`Model`](crate::scene::Model) reçoit avec ses enfants.
+#[derive(Component, Debug, Clone)]
 pub struct SpawnedScene {
     pub(super) root: Entity,
     pub(super) names: HashMap<String, Entity>,
