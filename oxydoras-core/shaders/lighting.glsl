@@ -7,6 +7,36 @@
 // Le buffer vient de `oxydoras_core::rendering::push_lighting`. Il est dans le set 0, sauf si LIGHTING_SET est défini aussi.
 //
 // Après une modification ici, recompiler tous les shaders qui incluent ce fichier.
+//
+// OÙ TROUVER QUOI
+//
+// Le calcul répond à deux questions, chacune dans sa fonction :
+//
+// - `incoming_light` : combien de lumière arrive, et d'où ? Seule cette fonction dépend du type de lumière.
+//       soleil       le `if (is_directional)` : la même lumière partout
+//       ampoule      la suite, où `cone` vaut toujours 1
+//       projecteur   la même suite, où `cone` faiblit vers le bord, puis s'annule
+//       atténuation  window * window / square_distance
+//
+// - `reflected_light` : combien en repart vers la caméra ? Le même calcul pour toutes les lumières.
+//       ambiant      ambient_light * base_color, une seule fois, avant la boucle
+//       diffus       light * facing * diffuse_color
+//       spéculaire   light * facing * specular_color * highlight
+//
+// `mapped_normal` se place avant : elle penche la normale d'une surface qui a une normal map.
+//
+// PAR RAPPORT À L'ANCIEN MOTEUR (`geometry_shader.frag`, sur la branche `import-old-code`)
+//
+// Le modèle est le même, Blinn-Phong. `phong_directional`, `phong_point` et `phong_spot` y refaisaient chacune tout le calcul : ici, leur partie
+// commune n'est écrite qu'une fois. L'image change un peu :
+//
+// - l'ambiant est ajouté une fois pour la scène, au lieu d'une fois par lumière ;
+// - l'atténuation suit 1 / distance², avec une portée, au lieu de trois coefficients ;
+// - `shininess` vient d'une autre formule : pour une rugosité de 0,5, 30 au lieu de 64, donc un reflet plus large ;
+// - le reflet d'une surface lisse est plus fort (`peak`), et faiblit quand la lumière arrive de biais (`facing`) ;
+// - le bord du cône suit une autre courbe que `smoothstep`.
+//
+// Pas encore repris : l'occlusion ambiante, les textures de métal, de rugosité et d'émission, et la transparence.
 
 #ifndef LIGHTING_GLSL
 #define LIGHTING_GLSL
