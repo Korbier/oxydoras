@@ -6,7 +6,7 @@ Ce qu'on fait ensuite, dans l'ordre, et ce qu'on reprend de l'ancien moteur (bra
 
 ## Où on en est
 
-Les jalons J1, J2 et J3 sont finis.
+Les jalons J1 à J9 sont finis. Prochain au programme : J10, les squelettes et les animations. La musique, qui n'était pas prévue, a sa [fiche](16-musique.md), et elle est faite aussi.
 
 J1 : erreurs, configuration, entrées, horloge à pas fixe, pile d'états, fenêtre, boucle et présentation, avec l'exemple `1002_triangle_core`.
 
@@ -162,7 +162,7 @@ Et pour le troisième :
 Décidé par Stéphane le 28 décembre 2026, pour le premier morceau :
 
 - **Un nœud** devient une entité, au lieu de rester dans un `NodeTree` à part de la scène.
-- **Le chargement** bloque le jeu. Le thread viendra en J8 : `ModelFile::load` ne touche déjà ni au GPU, ni à la scène.
+- **Le chargement** bloque le jeu. Le thread est venu en J8 : `ModelFile::load` ne touchait déjà ni au GPU, ni à la scène.
 - **Un fichier imparfait** est refusé si le modèle serait faux. Une image illisible devient magenta.
 
 Et pour le deuxième, le même jour :
@@ -209,7 +209,7 @@ Pas encore fait : libérer tout seul ce qui ne sert plus. Le jeu le fait toujour
 | **J9. Plusieurs passes** (fait) | Render graph, barrières calculées | HDR et tone mapping |
 | **J5. Un tableau de bord** (fait) | Passe imgui, inspecteurs, mesures de temps | La capture des entrées, le texte tapé, le coût des statistiques |
 | **J6. La lumière** (fait) | Blinn-Phong, trois sortes de lumières, normal maps | Peu de chose |
-| **J7. De vrais modèles** | Lecture glTF, mipmaps sur le CPU | Les `.glb` et les images embarquées |
+| **J7. De vrais modèles** (fait) | Lecture glTF, mipmaps sur le CPU | Les `.glb` et les images embarquées |
 | **J8. Sans accroc** (fait) | Thread de chargement, file d'envoi | Un budget en octets, au lieu d'un nombre de demandes |
 | **J10. Du mouvement** | Squelettes, animations, skinning | Peu de chose |
 | **J11. Beaucoup d'objets** | | Le culling |
@@ -224,15 +224,15 @@ Les services de l'ancien moteur faisaient chacun plusieurs métiers. Le programm
 | `input_service` | Clavier et souris | `input::{Input, InputView}` | J1 (fait) |
 | `config_service` | Configuration | `application::config::EngineConfig` | J1 (fait) |
 | `frame_in_flight_manager`, `uniforms` | Données de chaque frame | `rendering::{Presenter, FrameArena}` | J1 et J2 (fait) |
-| `asset_service` : `HandleProvider` | Désigner une ressource par un numéro | `Handle` | J4 |
-| `gpu_resource_manager` : meshes et matériaux | Les ranger sur le GPU et les retrouver | De grands buffers partagés, `MeshRange`, `MaterialData` | J4 |
-| `gpu_resource_manager` : `BindlessRegistry` | Toutes les textures dans un tableau | `DescriptorSetLayout::bindless` de toolkit, et sa table dans core | J4 |
-| `gpu_resource_manager` : destruction différée | Attendre le GPU avant de détruire | `DeletionQueue` | J4 |
-| `stat_service`, `imgui_pass` | Mesures et inspecteurs | Le tableau de bord | J5 |
-| `asset_service` : `AssetLoader`, `AssetCacheByPath` | Lire le glTF et les textures, sans relire deux fois un fichier | `ModelFile` et `Model`. Le jeu garde le `Model` pour ne pas relire | J7 |
-| `asset_service` : le thread | Fichier vers RAM sans bloquer le jeu | `declare` et `request`, et le thread de `loader.rs` | J8 |
-| `gpu_resource_manager` : `UploadContext` et sa file | RAM vers GPU, quelques morceaux par frame | `Staging` et `TextureUpload` | J8 |
-| `render_graph` | Enchaîner les passes | `RenderGraph` | J9 |
+| `asset_service` : `HandleProvider` | Désigner une ressource par un numéro | `Handle` | J4 (fait) |
+| `gpu_resource_manager` : meshes et matériaux | Les ranger sur le GPU et les retrouver | `GpuMeshes`, de grands buffers partagés, et `GpuMaterials` | J4 (fait) |
+| `gpu_resource_manager` : `BindlessRegistry` | Toutes les textures dans un tableau | `DescriptorSetLayout::bindless` de toolkit, et `GpuTextures` | J4 (fait) |
+| `gpu_resource_manager` : destruction différée | Attendre le GPU avant de détruire | Chaque collection (`GpuMeshes`, `GpuTextures`, `GpuMaterials`) garde ce qu'elle remplace jusqu'à la fin de la frame | J4 (fait) |
+| `stat_service`, `imgui_pass` | Mesures et inspecteurs | `application::stats`, `GuiPass` et `rendering::debug` | J5 (fait) |
+| `asset_service` : `AssetLoader`, `AssetCacheByPath` | Lire le glTF et les textures, sans relire deux fois un fichier | `ModelFile` et `Model`. Le jeu garde le `Model` pour ne pas relire | J7 (fait) |
+| `asset_service` : le thread | Fichier vers RAM sans bloquer le jeu | `declare` et `request`, et le thread de `loader.rs` | J8 (fait) |
+| `gpu_resource_manager` : `UploadContext` et sa file | RAM vers GPU, quelques morceaux par frame | `Staging`, et un budget en octets, `renderer.upload_budget` | J8 (fait) |
+| `render_graph` | Enchaîner les passes | `RenderGraph` | J9 (fait) |
 
 ## À décider, et quand
 

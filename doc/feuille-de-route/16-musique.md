@@ -2,7 +2,9 @@
 
 [Sommaire](README.md) · Précédent : [Ensuite](15-ensuite.md)
 
-Écrite le 27 décembre 2026. Stéphane a choisi le [sous-ensemble du langage](#les-choix) ; les autres choix sont des conseils, à discuter avant leur étape. Les étapes M1 à M4 sont écrites, et les effets aussi.
+Écrite le 27 décembre 2026. Stéphane a choisi le [sous-ensemble du langage](#les-choix) ; les autres choix étaient des conseils, suivis depuis.
+
+> **Toutes les étapes sont faites.** Le langage, les sons et leur calcul sont dans la [documentation d'`oxydoras-ext-strudel`](../oxydoras-ext-strudel/README.md). Cette fiche garde le plan de départ, les choix et leurs raisons, et ce qui reste à faire.
 
 ## But
 
@@ -14,18 +16,6 @@ Le crate `oxydoras-ext-strudel` doit savoir :
 2. le jouer ;
 3. allumer et couper des pistes pendant la lecture ;
 4. recevoir des paramètres du jeu, comme un shader reçoit des uniforms.
-
-## Le vocabulaire
-
-| Mot | Ce que c'est | Équivalent dans le rendu |
-| --- | --- | --- |
-| **Échantillon** | Une valeur entre -1 et 1. Il en faut environ 48 000 par seconde et par oreille | Un pixel |
-| **Oscillateur** | Une forme d'onde qui se répète. Sa vitesse donne la note : 440 fois par seconde pour un la | Une fonction de `uv` dans un shader |
-| **Enveloppe** | Le volume d'une note au fil du temps : elle monte, tient, puis s'éteint | Un `smoothstep` |
-| **Filtre passe-bas** | Il retire les aigus. Fermé, le son est sourd ; ouvert, il est brillant. L'ouvrir peu à peu est l'effet électro par excellence | Un flou, qui retire les détails |
-| **Piste** | Un instrument et ce qu'il joue : batterie, basse, mélodie | Une passe |
-| **Cycle** | La boucle de base, qui dure 2 secondes par défaut | |
-| **Motif** (*pattern*) | Ce qui se joue pendant un cycle, et qui peut changer au suivant | |
 
 ## Un morceau
 
@@ -46,19 +36,7 @@ Tout y est déjà du Strudel, sans rien inventer :
 
 Le même fichier peut donc se composer dans le navigateur, puis se jouer dans le jeu. Le traducteur officiel (`@strudel/transpiler` 1.3.0) accepte ce morceau ; il n'a pas encore été écouté sur le site.
 
-Entre guillemets, c'est la *mini-notation*. Un cycle est partagé en parts égales :
-
-| Écriture | Effet |
-| --- | --- |
-| `bd sd` | Deux sons, une moitié de cycle chacun |
-| `~` ou `-` | Un silence |
-| `[a b]` | Un groupe, qui tient dans une seule part |
-| `<a b>` | Un seul des deux par cycle, à tour de rôle |
-| `a*4`, `a/2` | Quatre fois plus vite, deux fois plus lent |
-| `a!3`, `a@3` | Répété trois fois, ou trois fois plus long |
-| `a, b` | Les deux ensemble |
-| `bd(3,8)` | Trois coups répartis au mieux sur huit parts : un rythme euclidien, très courant en électro |
-| `a?` | Joué une fois sur deux, au hasard |
+Entre guillemets, c'est la *mini-notation* : elle partage un cycle, la boucle de base, en parts égales. Elle est décrite [ici](../oxydoras-ext-strudel/01-ecrire-un-morceau.md#la-mini-notation).
 
 ## Du texte au haut-parleur
 
@@ -130,51 +108,15 @@ Une branche, des tests et, dès que possible, quelque chose à écouter à chaqu
 | **M3. Le fichier** (fait) | Analyse du code, étiquettes, constantes, erreurs avec ligne et colonne | L'exemple `3002_song_file` : un `.strudel` devient un WAV | M |
 | **M4. En direct** (fait) | Carte son, séquenceur, pistes, paramètres, rechargement | L'exemple `1016_music` : on édite le fichier, et la musique change | L |
 | **Les effets** (fait) | Ondes larges, filtre qui bouge, écho, réverbération, saturation, pompage | L'exemple `3003_modern_song` : un son électro d'aujourd'hui, et non de vieille console | M |
-| **M5. Dans le jeu** | Le casse-briques pilote son morceau | Le filtre s'ouvre quand il reste peu de briques | S |
+| **M5. Dans le jeu** (fait) | Le casse-briques pilote son morceau, et joue des bruitages | Le filtre s'ouvre à mesure que le mur se casse, et la mélodie entre au quart | S |
 
-M5 attend que Stéphane en soit là dans le casse-briques. Après : nos propres fichiers WAV, gammes et accords, un panneau imgui avec un curseur par paramètre et une case par piste.
+Pas encore fait : lire nos propres fichiers WAV, gammes et accords, un panneau imgui avec un curseur par paramètre et une case par piste.
 
-Claude écrit chaque étape, après l'avoir expliquée. M1 est vérifiée contre le vrai Strudel : 83 motifs donnent les mêmes événements, aux mêmes instants. Le hasard (`?` et `|`) suit les mêmes règles, mais pas les mêmes tirages.
+Claude a écrit chaque étape, après l'avoir expliquée ; Stéphane a fait M5. M1 est vérifiée contre le vrai Strudel : 83 motifs donnent les mêmes événements, aux mêmes instants. Le hasard (`?` et `|`) suit les mêmes règles, mais pas les mêmes tirages.
 
 ## Ce que le module comprend
 
-**Le langage** : les pistes (`bass:`, `_bass:`, `$:`), les constantes (`const`, `let`), les nombres et leurs calculs, les commentaires, `setcpm` et `setcps`. Pas de fonction à écrire soi-même (`x => ...`), donc pas de `every` ni de `sometimes`.
-
-**Les sons et leurs réglages** :
-
-| Fonction de Strudel | Ici |
-| --- | --- |
-| `s` : `sine`, `triangle`, `square`, `sawtooth`, `white` | Une onde, qui dure autant que la note |
-| `s` : `bd`, `sd`, `hh`, `oh`, `cp`, `rim` | Un coup de batterie, calculé. Les recettes sont en haut de [`drum.rs`](../../oxydoras-ext-strudel/src/synth/drum.rs) |
-| `note` | `c4`, `eb2`, `c#4`, ou un numéro MIDI |
-| `gain`, `pan` | Le volume, et la place entre les deux oreilles |
-| `attack`, `decay`, `sustain`, `release` | L'enveloppe |
-| `s("supersaw")` | Plusieurs dents de scie presque à la même hauteur : un son large et épais. `unison` en donne le nombre, `detune` l'écart et `spread` la place entre les oreilles |
-| `lpf`, `lpq`, `hpf` | Les filtres |
-| `ftype` | La pente du filtre passe-bas : `12db`, ou `24db`, plus raide. `ladder` donne `24db` |
-| `lpenv`, `lpa`, `lpd`, `lps`, `lpr` | Le mouvement du filtre à chaque note : sa hauteur en octaves, puis son enveloppe |
-| `distort` | La saturation : `.distort("2:.8")` donne sa force, puis le volume |
-| `delay`, `delaytime`, `delayfeedback` | L'écho. `.delay(".5:.25:.6")` règle les trois : le volume, le temps en secondes, et ce qui reste d'un écho au suivant |
-| `room`, `roomsize` | La réverbération, et sa durée |
-| `orbit` | Le groupe de pistes qui partagent un écho et une réverbération, de 1 à 12 |
-| `duck`, `duckdepth`, `duckattack` | Le pompage : la note fait baisser d'autres orbites, `.duck("2:3")`, puis les laisse revenir |
-| `adsr` | Les quatre réglages de l'enveloppe à la fois : `.adsr(".01:.1:.5:.2")` |
-
-**Ce qui transforme un motif** :
-
-| Fonction de Strudel | Effet |
-| --- | --- |
-| `fast`, `slow` | Plus vite, plus lentement |
-| `early`, `late` | Plus tôt, plus tard |
-| `rev` | À l'envers |
-| `struct`, `mask`, `euclid`, `euclidRot` | Donne un rythme, ou retire des notes |
-| `degrade`, `degradeBy` | Retire des notes au hasard |
-| `stack`, `cat`, `seq` | Ensemble, un par cycle, ou à la suite dans un cycle |
-| `add`, `sub`, `mul`, `div`, `range` | Calcule avec les nombres d'un motif |
-| `sine`, `cosine`, `saw`, `isaw`, `tri`, `square`, `rand` | Des courbes, pour faire varier un réglage : `.lpf(sine.range(200, 2000).slow(4))` |
-| `slider` | Un paramètre, s'il est rangé dans une constante |
-
-Le reste, comme `vowel`, `phaser` ou `bank`, donne une erreur avec sa place.
+Toutes les fonctions sont dans la documentation : [le langage](../oxydoras-ext-strudel/01-ecrire-un-morceau.md), puis [les sons et les effets](../oxydoras-ext-strudel/02-sons-et-effets.md). [Ce qui manque](../oxydoras-ext-strudel/01-ecrire-un-morceau.md#ce-qui-manque) y est aussi.
 
 **Pourquoi des orbites ?** Un écho et une réverbération par note coûteraient trop cher. Les notes d'une orbite sont donc additionnées d'abord, et l'effet n'est calculé qu'une fois, comme un post-process sur une passe entière. Deux pistes qui veulent un écho différent ont besoin de deux orbites.
 

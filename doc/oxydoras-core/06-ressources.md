@@ -218,11 +218,11 @@ fn create_panel(assets: &Assets, width: f32, height: f32) -> Result<Handle<Mesh>
 
 Une image en mémoire : une largeur, une hauteur, et des pixels rouge, vert, bleu, opacité, ligne par ligne en partant du haut. `Texture::from_fn` calcule chaque pixel. La taille va jusqu'à 4096 de chaque côté.
 
-`Textures::add` calcule aussi les **mipmaps**, des versions de plus en plus petites que le GPU lit de loin pour éviter le scintillement. Cela se passe sur le CPU, dans le thread qui appelle : pour de grandes textures, utilise [`declare`](#le-thread-de-chargement). `Texture::load` lit un PNG ou un JPEG.
+`Textures::add` calcule aussi les **mipmaps**, des versions de plus en plus petites que le GPU lit de loin pour éviter le scintillement. Cela se passe sur le CPU, dans le thread qui appelle : pour de grandes textures, utilise [`declare`](#le-thread-de-chargement). `Texture::load` lit un PNG ou un JPEG, et [`declare_file`](#le-thread-de-chargement) fait de même sans arrêter le jeu. Les [modèles glTF](13-modeles.md) apportent leurs propres images.
 
 `kind` dit ce que veulent dire les nombres. `TextureKind::Color`, par défaut, contient des couleurs en sRGB, que le GPU convertit. `TextureKind::Data` contient des nombres à lire tels quels, comme ceux d'une normal map.
 
-Les images PNG et JPEG arrivent avec les [modèles glTF](13-modeles.md). Le moteur ne lit pas encore une image seule. L'opacité, le quatrième nombre, sert à la [transparence](#la-transparence).
+L'opacité, le quatrième nombre, sert à la [transparence](#la-transparence).
 
 ## Material
 
@@ -241,7 +241,7 @@ L'aspect d'une surface. Finis toujours par `..Default::default()` : ton code n'a
 | `transparency` | `Opaque` | Ce qu'on voit à travers la surface : [découpe ou verre](#la-transparence) |
 | `double_sided` | `false` | `true` pour voir la surface des deux côtés, comme une feuille ou un drapeau |
 
-`metallic` et `roughness` se voient avec un shader qui calcule l'[éclairage du moteur](07-rendu.md#les-lumières), comme celui de l'exemple `1019_lights`. Les autres exemples et le casse-briques ne s'en servent pas.
+`metallic` et `roughness` se voient avec un shader qui calcule l'[éclairage du moteur](07-rendu.md#les-lumières), comme ceux des exemples à partir de `1019_lights`. Les exemples précédents et le casse-briques ne s'en servent pas.
 
 Un matériau sert à autant d'entités qu'on veut, et `set` les change toutes d'un coup :
 
@@ -358,5 +358,5 @@ La mémoire n'est rendue que lorsque le GPU a fini : `remove` ne présente aucun
 
 ## Voir aussi
 
-- Exemples [`1006_meshes`](../../oxydoras-example/examples/1006_meshes/main.rs), [`1008_materials`](../../oxydoras-example/examples/1008_materials/main.rs), [`1009_textures`](../../oxydoras-example/examples/1009_textures/main.rs), [`1021_normal_maps`](../../oxydoras-example/examples/1021_normal_maps/main.rs), [`1024_transparency`](../../oxydoras-example/examples/1024_transparency/main.rs), [`1025_streaming`](../../oxydoras-example/examples/1025_streaming/main.rs), [`1026_endless_world`](../../oxydoras-example/examples/1026_endless_world/main.rs), [`1027_level`](../../oxydoras-example/examples/1027_level/main.rs).
-- Tests [`011_meshes.rs`](../../oxydoras-core/tests/011_meshes.rs), [`015_meshes.rs`](../../oxydoras-core/tests/015_meshes.rs), [`017_materials.rs`](../../oxydoras-core/tests/017_materials.rs), [`019_textures.rs`](../../oxydoras-core/tests/019_textures.rs), [`030_normal_maps.rs`](../../oxydoras-core/tests/030_normal_maps.rs), [`033_transparency.rs`](../../oxydoras-core/tests/033_transparency.rs), [`034_upload_budget.rs`](../../oxydoras-core/tests/034_upload_budget.rs), [`035_loading_thread.rs`](../../oxydoras-core/tests/035_loading_thread.rs).
+- Exemples [`1006_meshes`](../../oxydoras-example/examples/1006_meshes/main.rs), [`1008_materials`](../../oxydoras-example/examples/1008_materials/main.rs), [`1009_textures`](../../oxydoras-example/examples/1009_textures/main.rs), [`1021_normal_maps`](../../oxydoras-example/examples/1021_normal_maps/main.rs), [`1023_surface_textures`](../../oxydoras-example/examples/1023_surface_textures/main.rs), [`1024_transparency`](../../oxydoras-example/examples/1024_transparency/main.rs), [`1025_streaming`](../../oxydoras-example/examples/1025_streaming/main.rs), [`1026_endless_world`](../../oxydoras-example/examples/1026_endless_world/main.rs), [`1027_level`](../../oxydoras-example/examples/1027_level/main.rs).
+- Tests [`011_meshes.rs`](../../oxydoras-core/tests/011_meshes.rs), [`015_meshes.rs`](../../oxydoras-core/tests/015_meshes.rs), [`017_materials.rs`](../../oxydoras-core/tests/017_materials.rs), [`019_textures.rs`](../../oxydoras-core/tests/019_textures.rs), [`030_normal_maps.rs`](../../oxydoras-core/tests/030_normal_maps.rs), [`032_surface_textures.rs`](../../oxydoras-core/tests/032_surface_textures.rs), [`033_transparency.rs`](../../oxydoras-core/tests/033_transparency.rs), [`034_upload_budget.rs`](../../oxydoras-core/tests/034_upload_budget.rs), [`035_loading_thread.rs`](../../oxydoras-core/tests/035_loading_thread.rs), [`036_priorities.rs`](../../oxydoras-core/tests/036_priorities.rs).

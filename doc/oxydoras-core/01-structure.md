@@ -10,7 +10,7 @@ flowchart TD
     game --> ecs["bevy_ecs<br/>entités et systèmes"]
     core["oxydoras-core<br/>le moteur"] --> ecs
     core --> vulkan["oxydoras-ext-vulkan<br/>accès à Vulkan"]
-    core --> strudel["oxydoras-ext-strudel<br/>calcul de la musique"]
+    core --> strudel["oxydoras-ext-strudel<br/>calcul de la musique et des bruitages"]
     core --> cpal["cpal<br/>carte son"]
     core --> winit["winit<br/>fenêtre et événements"]
     core --> gltf["gltf et image<br/>modèles et images"]
@@ -65,7 +65,7 @@ Chaque domaine a son module à la racine de `core`. Un nouveau fichier va dans l
 ```text
 oxydoras-core/
 ├── Cargo.toml
-├── shaders/                  lighting.glsl et material.glsl, à inclure dans les shaders du jeu
+├── shaders/                  lighting.glsl, material.glsl et surface.glsl, à inclure dans les shaders du jeu
 ├── src/
 │   ├── lib.rs
 │   ├── documentation.rs      fait compiler les exemples de ces pages par cargo test
@@ -77,17 +77,17 @@ oxydoras-core/
 │   │   └── stats/            StatService, Stats
 │   ├── audio/                Audio, Music, Sound
 │   ├── input/                Input, InputView
-│   ├── scene/                Scene, Transform, Light, Camera, SceneFile, SceneView
+│   ├── scene/                Scene, Transform, Light, Camera, SceneFile, Model, LoadingGroup, SceneView
 │   └── rendering/            Renderer
 │       ├── mesh/             Mesh, Shape
-│       ├── asset/            Assets, Meshes, Textures, Materials, Handle
+│       ├── asset/            Assets, Handle, Texture, Material, Priority, et le thread de chargement
 │       ├── frame/            Presenter, FrameArena : ce qui sert le temps d'une frame
-│       ├── gpu/              GpuMeshes, GpuTextures, GpuMaterials, Staging, push_lighting
+│       ├── gpu/              GpuMeshes, GpuTextures, GpuMaterials, SortedObjects, Staging, push_lighting
 │       ├── graph/            RenderGraph, Pass, GraphImage
 │       ├── passes/           FullScreenPass, GuiPass
 │       │   ├── effects.rs    les effets prêts à l'emploi
 │       │   └── shaders/      leur code GLSL, et les .spv inclus dans le programme
-│       └── debug/            stats_window, SceneInspector, passes_window
+│       └── debug/            SceneInspector, stats_window, loading_window, passes_window, et les canaux
 └── tests/                    numérotés du plus simple au plus évolué
 ```
 

@@ -266,6 +266,7 @@ Ce que le jeu montre au rendu. `build_view` la remplit, et elle repart de zéro 
 | --- | --- | --- |
 | `cameras` | Les caméras | Le jeu |
 | `objects` | Ce qu'il y a à dessiner : une matrice, un mesh et un matériau par objet | `Scene::build_view` |
+| `awaited_models` | Les [modèles](13-modeles.md#le-poser-avant-de-lavoir-lu) posés mais pas encore lus, que le dessin réclame | `Scene::build_view` |
 | `lights` | Les lumières allumées, à leur place dans le monde | `Scene::build_view` |
 | `ambient_light` | La lumière qui a rebondi partout. Noire par défaut | Le jeu |
 | `tone_mapping` | La courbe et l'exposition, pour le [tone mapping](09-effets.md#tone-mapping) | Le jeu |
@@ -275,5 +276,5 @@ Ce que le jeu montre au rendu. `build_view` la remplit, et elle repart de zéro 
 
 ## Voir aussi
 
-- Exemples [`1003_cubes`](../../oxydoras-example/examples/1003_cubes/main.rs), [`1004_solar_system`](../../oxydoras-example/examples/1004_solar_system/main.rs), [`1005_scene_file`](../../oxydoras-example/examples/1005_scene_file/main.rs), [`1019_lights`](../../oxydoras-example/examples/1019_lights/main.rs), [`1020_night_scene`](../../oxydoras-example/examples/1020_night_scene/main.rs).
-- Tests [`006_camera.rs`](../../oxydoras-core/tests/006_camera.rs), [`007_scene_view.rs`](../../oxydoras-core/tests/007_scene_view.rs), [`008_cameras.rs`](../../oxydoras-core/tests/008_cameras.rs), [`012_scene.rs`](../../oxydoras-core/tests/012_scene.rs), [`013_objects.rs`](../../oxydoras-core/tests/013_objects.rs), [`014_scene_file.rs`](../../oxydoras-core/tests/014_scene_file.rs), [`029_lights.rs`](../../oxydoras-core/tests/029_lights.rs).
+- Exemples [`1003_cubes`](../../oxydoras-example/examples/1003_cubes/main.rs), [`1004_solar_system`](../../oxydoras-example/examples/1004_solar_system/main.rs), [`1005_scene_file`](../../oxydoras-example/examples/1005_scene_file/main.rs), [`1019_lights`](../../oxydoras-example/examples/1019_lights/main.rs), [`1020_night_scene`](../../oxydoras-example/examples/1020_night_scene/main.rs), et [`1027_level`](../../oxydoras-example/examples/1027_level/main.rs) pour un niveau en plusieurs pièces.
+- Tests [`006_camera.rs`](../../oxydoras-core/tests/006_camera.rs), [`007_scene_view.rs`](../../oxydoras-core/tests/007_scene_view.rs), [`008_cameras.rs`](../../oxydoras-core/tests/008_cameras.rs), [`012_scene.rs`](../../oxydoras-core/tests/012_scene.rs), [`013_objects.rs`](../../oxydoras-core/tests/013_objects.rs), [`014_scene_file.rs`](../../oxydoras-core/tests/014_scene_file.rs), [`029_lights.rs`](../../oxydoras-core/tests/029_lights.rs), [`036_priorities.rs`](../../oxydoras-core/tests/036_priorities.rs).

@@ -15,6 +15,7 @@ Chaque test est aussi un exemple : il montre comment se servir d'une partie du c
 | `008_strudel_songs.rs` | Vérifier que des morceaux entiers, dans [`strudel/songs`](strudel/songs), donnent les mêmes notes et les mêmes réglages que le vrai Strudel |
 | `009_live.rs` | Jouer un morceau au fur et à mesure, en changeant ses pistes, ses paramètres et son texte |
 | `010_effects.rs` | Rendre le son moderne : ondes larges, filtre qui bouge, écho, réverbération, saturation et pompage |
+| `011_documentation.rs` | Vérifier que chaque morceau de la [documentation](../../doc/oxydoras-ext-strudel/README.md) se lit et donne du son |
 
 Les numéros vont du plus simple au plus évolué. Un nouveau fichier prend le numéro suivant.
 

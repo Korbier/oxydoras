@@ -1,7 +1,8 @@
 //! La musique programmée : un texte décrit ce qui se joue, comme un shader décrit ce qui s'affiche.
 //!
 //! Le langage est celui de [Strudel](https://strudel.cc), dont ce crate lit une partie. Il est écrit d'après sa documentation, jamais d'après
-//! son code, qui est sous AGPL. Le plan complet est dans `doc/feuille-de-route/16-musique.md`.
+//! son code, qui est sous AGPL. Le langage, les sons et leur calcul sont expliqués dans
+//! `doc/oxydoras-ext-strudel`.
 //!
 //! Ce crate ne fait que calculer du son. Pour un jeu, `oxydoras_core::audio` l'envoie à la carte son. Du plus simple au plus évolué :
 //!
@@ -28,6 +29,8 @@
 //! # Ok::<(), oxydoras_ext_strudel::SyntaxError>(())
 //! ```
 
+#[cfg(doctest)]
+mod documentation;
 pub mod error;
 pub mod fraction;
 mod language;

@@ -1,6 +1,6 @@
 # Exemples d'Oxydoras
 
-De petits programmes complets, pour apprendre à se servir du moteur. Chacun montre une fonctionnalité, dans une fenêtre, sauf ceux de strudel, qui restent dans la console pour l'instant. Les [tests](../oxydoras-ext-vulkan/tests/README.md), eux, vérifient chaque brique séparément, sans fenêtre.
+De petits programmes complets, pour apprendre à se servir du moteur. Chacun montre une fonctionnalité, dans une fenêtre, sauf ceux qui font du son (`1016_music`, `1018_sounds` et ceux de strudel), qui restent dans la console. Les [tests](../oxydoras-ext-vulkan/tests/README.md), eux, vérifient chaque brique séparément, sans fenêtre.
 
 | Exemple | Couche | Ce qu'il montre |
 | --- | --- | --- |
@@ -32,14 +32,14 @@ De petits programmes complets, pour apprendre à se servir du moteur. Chacun mon
 | `1027_level` | core | Un niveau complet : un hall derrière un écran de chargement, des pièces préparées pendant qu'on marche, puis un jardin de 120 menhirs que le dessin réclame, le plus proche d'abord. C fait passer un colosse devant tout le monde, 1 à 4 sautent d'une pièce à l'autre, R recommence. Son `Renderer` est celui de `1025` |
 | `2000_triangle_binding` | binding | Un triangle avec les fonctions de Vulkan seules, pour voir tout ce que le moteur fait à ta place |
 | `2001_triangle_toolkit` | toolkit | Un triangle avec `Context`, `SwapChain` et `Pipeline` : deux frames en vol, `acquire`, `submit`, `present`, changement de taille et fenêtre réduite |
-| `3000_patterns` | strudel | Des rythmes écrits en mini-notation, affichés dans la console : ce qui se joue, et quand. Donne ton propre motif avec ` -- "bd(3,8), hh*8"`. |
+| `3000_patterns` | strudel | Des rythmes écrits en mini-notation, affichés dans la console : ce qui se joue, et quand. Donne ton propre motif avec ` -- "bd(3,8), hh*8"` |
 | `3001_first_song` | strudel | Un premier morceau à six pistes, dont tous les sons sont calculés, écrit dans un fichier WAV à écouter |
 | `3002_song_file` | strudel | Un morceau lu dans un fichier Strudel, `song.strudel`. Avec ` -- tension=1 +lead -hats`, on change un paramètre, et on ajoute ou coupe des pistes |
 | `3003_modern_song` | strudel | Un morceau électro avec tous les effets, écrit dans un fichier WAV. L'exemple joue le rôle du jeu : les pistes entrent une par une et un paramètre ouvre les filtres |
 
 Le chiffre des milliers donne le module : 1 pour `oxydoras-core`, 2 pour `oxydoras-ext-vulkan`, 3 pour `oxydoras-ext-strudel`. Dans un module, les numéros vont du plus simple au plus évolué.
 
-Pour écrire ton propre jeu, pars de `1015_pass_switches`. La [documentation d'`oxydoras-ext-vulkan`](../doc/oxydoras-ext-vulkan/README.md) explique chaque objet, et celle d'[`oxydoras-core`](../doc/oxydoras-core/README.md) le moteur et ses effets.
+Pour écrire ton propre jeu, pars du [casse-briques](../oxydoras-alpha/README.md), le plus simple, ou de `1024_transparency` s'il te faut des lumières. La [documentation d'`oxydoras-core`](../doc/oxydoras-core/README.md) présente le moteur et ses effets, celle d'[`oxydoras-ext-vulkan`](../doc/oxydoras-ext-vulkan/README.md) explique chaque objet Vulkan, et celle d'[`oxydoras-ext-strudel`](../doc/oxydoras-ext-strudel/README.md) apprend à écrire de la musique.
 
 ## Lancer un exemple
 
@@ -57,7 +57,7 @@ Les exemples activent les validation layers, fournies par le [SDK Vulkan](https:
 
 Règle du projet : une nouvelle fonctionnalité du moteur, un nouvel exemple. Le code est en anglais, les commentaires et la documentation en français.
 
-1. Crée un dossier avec le numéro suivant de son module, comme `examples/1018_my_topic/main.rs` pour core : cargo le trouve tout seul. Les exemples existants gardent leur numéro.
+1. Crée un dossier avec le numéro suivant de son module, comme `examples/1028_my_topic/main.rs` pour core : cargo le trouve tout seul. Les exemples existants gardent leur numéro.
 2. Mets ses shaders dans le même dossier, `.spv` compris, pour qu'il se lise sans chercher ailleurs. Seule exception : si le `Renderer` d'un autre exemple convient sans rien changer, comme dans `1005_scene_file`.
 3. Au début de `main`, affiche ses commandes avec `print_controls`, de [`src/lib.rs`](src/lib.rs).
 4. Ajoute une ligne au tableau ci-dessus.
@@ -70,7 +70,7 @@ glslangValidator -V triangle.vert -o triangle.vert.spv
 glslangValidator -V triangle.frag -o triangle.frag.spv
 ```
 
-Un shader qui inclut `lighting.glsl` ou `material.glsl`, comme celui de `1019_lights`, a besoin d'une option de plus, `-I`, qui donne le dossier où le chercher. Depuis la racine du dépôt :
+Un shader qui inclut `lighting.glsl`, `material.glsl` ou `surface.glsl`, comme celui de `1019_lights`, a besoin d'une option de plus, `-I`, qui donne le dossier où le chercher. Depuis la racine du dépôt :
 
 ```sh
 glslangValidator -V -Ioxydoras-core/shaders oxydoras-example/examples/1019_lights/shaders/lit.frag -o oxydoras-example/examples/1019_lights/shaders/lit.frag.spv

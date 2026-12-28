@@ -12,12 +12,12 @@ Tu veux d'abord voir une fenêtre ? La page [Démarrage](03-demarrage.md) contie
 | [02. À savoir](02-a-savoir.md) | Les règles valables partout : le jeu et le rendu séparés, les unités, les handles, les limites actuelles |
 | [03. Démarrage](03-demarrage.md) | `Application`, `EngineConfig`, un premier programme |
 | [04. Boucle, états et entrées](04-boucle-et-etats.md) | `GameState`, `FrameClock`, `InputView` |
-| [05. Scène et caméras](05-scene.md) | `Scene`, `Transform`, `Appearance`, `SceneFile`, `Cameras` |
-| [06. Ressources](06-ressources.md) | `Assets`, `Mesh`, `Texture`, `Material`, `Handle` |
-| [07. Rendu](07-rendu.md) | `Renderer`, `RenderFrame`, `FrameArena`, `GpuMeshes`, `GpuTextures`, `GpuMaterials` |
+| [05. Scène et caméras](05-scene.md) | `Scene`, `Transform`, `Appearance`, `Light`, `SceneFile`, `Cameras` |
+| [06. Ressources](06-ressources.md) | `Assets`, `Mesh`, `Texture`, `Material`, `Handle` : les créer, les charger sans arrêter le jeu, choisir lesquelles passent d'abord |
+| [07. Rendu](07-rendu.md) | `Renderer`, `RenderFrame`, `FrameArena`, `GpuMeshes`, `SortedObjects`, `GpuTextures`, `GpuMaterials`, les lumières dans un shader |
 | [08. Render graph](08-render-graph.md) | `RenderGraph`, `Pass` : enchaîner plusieurs passes |
 | [09. Effets](09-effets.md) | Tone mapping, contours, vieille photo : à quoi ils ressemblent, comment ils marchent, et comment écrire le tien |
-| [10. Outils de débogage](10-debogage.md) | `GuiPass`, les mesures de temps, l'inspecteur de scène, couper une passe |
+| [10. Outils de débogage](10-debogage.md) | `GuiPass`, les canaux entre le jeu et ses panneaux, les mesures de temps, l'inspecteur de scène, suivre un chargement, couper une passe |
 | [11. Erreurs et dépannage](11-erreurs.md) | `CoreError`, `ErrorReport`, et que faire quand rien ne s'affiche |
 | [12. Audio](12-audio.md) | `Audio`, `Music`, `Sound` : jouer un morceau et le faire évoluer, jouer un bruitage |
 | [13. Modèles 3D](13-modeles.md) | `ModelFile`, `Model` : lire un fichier glTF et en poser des exemplaires |
@@ -44,7 +44,13 @@ Pour la logique d'un jeu, les pages 02 à 06 suffisent, avec la 12 pour le son e
 | Créer une forme | `Mesh`, `Shape` | [06](06-ressources.md#mesh) |
 | Créer une texture | `Texture` | [06](06-ressources.md#texture) |
 | Donner un aspect à une surface | `Material` | [06](06-ressources.md#material) |
+| Donner du relief à une surface plate | `Texture::normal_map` | [06](06-ressources.md#les-normal-maps) |
+| Mélanger métal et peinture sur une même surface | `surface_texture` | [06](06-ressources.md#la-texture-de-surface) |
 | Voir à travers une surface | `Transparency` | [06](06-ressources.md#la-transparence) |
+| Charger une ressource sans arrêter le jeu | `declare_file`, `declare`, `request` | [06](06-ressources.md#le-thread-de-chargement) |
+| Choisir ce qui se charge en premier | `Priority` | [06](06-ressources.md#les-priorités) |
+| Faire un écran de chargement | `Assets::progress` | [06](06-ressources.md#le-chargement) |
+| Charger une pièce ou un niveau entier | `Scene::request`, `LoadingGroup` | [06](06-ressources.md#charger-une-pièce-ou-un-niveau) |
 | Décider de ce qui est dessiné | `Renderer` | [07](07-rendu.md#renderer) |
 | Envoyer des données au GPU à chaque frame | `FrameArena` | [07](07-rendu.md#framearena) |
 | Dessiner tous les objets d'un coup | `GpuMeshes` | [07](07-rendu.md#gpumeshes) |
@@ -57,6 +63,11 @@ Pour la logique d'un jeu, les pages 02 à 06 suffisent, avec la 12 pour le son e
 | Vieillir l'image | `FullScreenPass::old_photo` | [09](09-effets.md#vieille-photo) |
 | Écrire mon propre effet | `FullScreenPass::new` | [09](09-effets.md#écrire-ton-effet) |
 | Afficher des panneaux de réglage | `GuiPass` | [10](10-debogage.md#guipass) |
+| Changer le jeu depuis un panneau | `command_channel` | [10](10-debogage.md#changer-le-jeu-depuis-un-panneau) |
+| Afficher un score dans un panneau | `value_channel` | [10](10-debogage.md#montrer-une-valeur-du-jeu) |
+| Voir et modifier les entités pendant le jeu | `SceneInspector` | [10](10-debogage.md#linspecteur-de-scène) |
+| Voir où en est chaque ressource | `loading_window` | [10](10-debogage.md#suivre-un-chargement) |
+| Voir ce qu'apporte chaque passe | `passes_window` | [10](10-debogage.md#couper-des-passes) |
 | Savoir ce qui ralentit le jeu | `StatService`, `stats_window` | [10](10-debogage.md#les-mesures-de-temps) |
 | Jouer une musique | `Audio` | [12](12-audio.md#jouer-un-morceau) |
 | Jouer un bruitage | `Audio`, `Sound` | [12](12-audio.md#jouer-un-bruitage) |
@@ -67,8 +78,9 @@ Pour la logique d'un jeu, les pages 02 à 06 suffisent, avec la 12 pour le son e
 
 - **La référence de chaque méthode** est dans le code, sous forme de commentaires. `cargo doc -p oxydoras-core --no-deps --open` l'ouvre dans le navigateur.
 - **Les [tests](../../oxydoras-core/tests/README.md)** montrent chaque fonctionnalité en action, résultat vérifié à l'appui.
-- **Les [exemples](../../oxydoras-example/README.md)** sont de petits programmes complets, avec une fenêtre. Ceux de core vont de `1002` à `1024`.
+- **Les [exemples](../../oxydoras-example/README.md)** sont de petits programmes complets, avec une fenêtre. Ceux de core vont de `1002` à `1027`.
 - **La [documentation d'`oxydoras-ext-vulkan`](../oxydoras-ext-vulkan/README.md)** explique les objets Vulkan dont se sert un `Renderer`.
+- **La [documentation d'`oxydoras-ext-strudel`](../oxydoras-ext-strudel/README.md)** apprend à écrire une musique ou un bruitage.
 - **La [feuille de route](../feuille-de-route/programme.md)** dit ce qui vient ensuite.
 
 ## Les exemples de code

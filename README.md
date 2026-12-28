@@ -9,15 +9,16 @@ Les crates forment trois familles : le moteur (`oxydoras-core`), ceux qui s'en s
 | Dossier | Contenu |
 | --- | --- |
 | `oxydoras-ext-vulkan` | L'accès à Vulkan, en trois couches (voir plus bas) |
-| `oxydoras-core` | Le moteur, bâti sur `oxydoras-ext-vulkan` et `oxydoras-ext-strudel`. En cours d'écriture : la fenêtre, la boucle de jeu, les entrées, les états du jeu, la caméra, les formes de base, la musique, les bruitages, la configuration et les erreurs pour l'instant. Ses [tests](oxydoras-core/tests/README.md) servent d'exemples |
+| `oxydoras-core` | Le moteur, bâti sur `oxydoras-ext-vulkan` et `oxydoras-ext-strudel` : la fenêtre et la boucle de jeu, la scène, les lumières, les modèles glTF, le chargement pendant le jeu, les effets, les outils de débogage, la musique et les bruitages. En cours d'écriture : les animations viennent ensuite. Ses [tests](oxydoras-core/tests/README.md) servent d'exemples |
 | `oxydoras-alpha` | Le premier jeu fait avec le moteur, un [casse-briques](oxydoras-alpha/README.md). Raquette, balle, briques, score, vies, pause, musique et bruitages. Sous Windows : `cargo run -p oxydoras-alpha` |
 | `oxydoras-ext-vma` | Le binding de [Vulkan Memory Allocator](https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator) (VMA), la bibliothèque C++ d'AMD qui gère la mémoire du GPU. Il ne dépend pas de `oxydoras-ext-vulkan` |
-| `oxydoras-ext-strudel` | La musique programmée, dans un langage inspiré de Strudel. En cours d'écriture : il lit un morceau écrit en Strudel et en calcule le son, que `oxydoras-core` envoie à la carte son. Il ne dépend ni de Vulkan ni du moteur. Le [plan](doc/feuille-de-route/16-musique.md) |
+| `oxydoras-ext-strudel` | La musique programmée : il lit un morceau écrit en Strudel et en calcule le son, que `oxydoras-core` envoie à la carte son. Il ne dépend ni de Vulkan ni du moteur |
 | `oxydoras-ext-vulkan/tests` | Les tests : une fonctionnalité à la fois, sans fenêtre. À lire dans l'ordre : le binding d'abord, puis les wrappers et toolkit |
 | `oxydoras-example` | Les [exemples](oxydoras-example/README.md) : de petits programmes complets, pour apprendre à se servir du moteur |
 | `tools/verif-binding` | L'outil qui compare le binding au registre officiel de Khronos |
 | `doc/oxydoras-ext-vulkan` | La [documentation d'`oxydoras-ext-vulkan`](doc/oxydoras-ext-vulkan/README.md) : premiers pas, exemples pour chaque objet, erreurs courantes |
-| `doc/oxydoras-core` | La [documentation d'`oxydoras-core`](doc/oxydoras-core/README.md) : premiers pas, scène, rendu, [effets](doc/oxydoras-core/09-effets.md) et outils de débogage |
+| `doc/oxydoras-core` | La [documentation d'`oxydoras-core`](doc/oxydoras-core/README.md) : premiers pas, scène, [modèles 3D](doc/oxydoras-core/13-modeles.md), chargement, rendu, [effets](doc/oxydoras-core/09-effets.md), [son](doc/oxydoras-core/12-audio.md) et outils de débogage |
+| `doc/oxydoras-ext-strudel` | La [documentation d'`oxydoras-ext-strudel`](doc/oxydoras-ext-strudel/README.md) : écrire une musique ou un bruitage, tous les sons et les effets, et comment le son est calculé |
 | `doc/constats` | Les relectures du code, par date. Elles gardent les noms de leur époque : `oxydoras-vulkan` s'appelle `oxydoras-ext-vulkan` depuis le 27 décembre 2026 |
 | `doc/feuille-de-route` | La [suite du moteur](doc/feuille-de-route/README.md) : les fonctionnalités à venir, dans quel ordre et comment les aborder |
 

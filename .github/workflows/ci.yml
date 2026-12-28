@@ -18,6 +18,7 @@ on:
       - "oxydoras-ext-vma/**"
       - "oxydoras-ext-vulkan/**"
       - "doc/oxydoras-core/**" # ses exemples sont compilés par les tests
+      - "doc/oxydoras-ext-strudel/**" # pareil
       - "doc/oxydoras-ext-vulkan/**" # pareil
       - "tools/verif-binding/**"
       - ".github/workflows/**"
