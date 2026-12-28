@@ -10,7 +10,7 @@ Les crates forment trois familles : le moteur (`oxydoras-core`), ceux qui s'en s
 | --- | --- |
 | `oxydoras-ext-vulkan` | L'accès à Vulkan, en trois couches (voir plus bas) |
 | `oxydoras-core` | Le moteur, bâti sur `oxydoras-ext-vulkan` et `oxydoras-ext-strudel`. En cours d'écriture : la fenêtre, la boucle de jeu, les entrées, les états du jeu, la caméra, les formes de base, la musique, la configuration et les erreurs pour l'instant. Ses [tests](oxydoras-core/tests/README.md) servent d'exemples |
-| `oxydoras-alpha` | Le premier jeu fait avec le moteur, un casse-briques. Il commence à peine : une fenêtre et une scène. Sous Windows : `cargo run -p oxydoras-alpha` |
+| `oxydoras-alpha` | Le premier jeu fait avec le moteur, un [casse-briques](oxydoras-alpha/README.md). Raquette, balle, briques, score, vies, pause et musique. Sous Windows : `cargo run -p oxydoras-alpha` |
 | `oxydoras-ext-vma` | Le binding de [Vulkan Memory Allocator](https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator) (VMA), la bibliothèque C++ d'AMD qui gère la mémoire du GPU. Il ne dépend pas de `oxydoras-ext-vulkan` |
 | `oxydoras-ext-strudel` | La musique programmée, dans un langage inspiré de Strudel. En cours d'écriture : il lit un morceau écrit en Strudel et en calcule le son, que `oxydoras-core` envoie à la carte son. Il ne dépend ni de Vulkan ni du moteur. Le [plan](doc/feuille-de-route/16-musique.md) |
 | `oxydoras-ext-vulkan/tests` | Les tests : une fonctionnalité à la fois, sans fenêtre. À lire dans l'ordre : le binding d'abord, puis les wrappers et toolkit |

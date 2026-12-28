@@ -15,7 +15,7 @@ use oxydoras_ext_vulkan::toolkit::pipeline::pipeline_layout::{PipelineLayout, Pi
 use oxydoras_ext_vulkan::toolkit::pipeline::{Pipeline, PipelineDescription};
 use oxydoras_ext_vulkan::toolkit::vk::{VkDescriptorSetLayoutBinding, VkDescriptorType, VkFormat, VkShaderStageFlags, VkVertexInputAttributeDescription, VkVertexInputBindingDescription, VkVertexInputRate};
 
-use crate::renderer::Resources;
+use crate::rendering::renderer::Resources;
 
 /// Un objet, tel que le shader le lit. Même disposition que `Object` dans `objects.vert`.
 #[repr(C)]
@@ -32,8 +32,8 @@ const OBJECTS: u32 = 1;
 const MATERIALS: u32 = 2;
 
 const SHADERS: [(&str, VkShaderStageFlags); 2] = [
-    (concat!(env!("CARGO_MANIFEST_DIR"), "/src/shaders/objects.vert.spv"), VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT),
-    (concat!(env!("CARGO_MANIFEST_DIR"), "/src/shaders/objects.frag.spv"), VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT),
+    (concat!(env!("CARGO_MANIFEST_DIR"), "/res/shaders/objects.vert.spv"), VkShaderStageFlags::VK_SHADER_STAGE_VERTEX_BIT),
+    (concat!(env!("CARGO_MANIFEST_DIR"), "/res/shaders/objects.frag.spv"), VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT),
 ];
 
 /// Dessine les objets de la `SceneView`, quels qu'ils soient. La même que dans l'exemple `1010_render_graph`.

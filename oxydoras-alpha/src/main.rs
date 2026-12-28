@@ -1,33 +1,43 @@
 //! Un casse-briques, le premier jeu fait avec Oxydoras : `cargo run -p oxydoras-alpha`
 //!
-//! Pour l'instant, une fenêtre et une scène presque vide. Échap pour quitter.
+//! Les flèches déplacent la raquette, P met en pause, Entrée relance une partie finie. Échap quitte, ou ferme la pause.
 //!
-//! - `breakout.rs` : le jeu, ses entités et ses règles. C'est là que tout se passe ;
-//! - `renderer.rs` et `scene_pass.rs` : le rendu. Il dessine tout ce que la scène contient, sans connaître le jeu.
+//! - `states/` : les états du jeu. `game.rs` crée la partie, `game_ecs.rs` contient ses composants et ses règles, puis viennent la pause et la
+//!   fin de partie ;
+//! - `rendering/` : le rendu. Il dessine tout ce que la scène contient, et affiche le score reçu du jeu par un canal ;
+//! - `res/music/` : la musique, un fichier Strudel que l'on peut modifier pendant que le jeu tourne.
 //!
 //! Il a besoin de Windows, seul système dont le binding sait créer les surfaces.
 
-mod breakout;
-mod renderer;
-mod scene_pass;
+mod states;
+mod rendering;
+
+use std::rc::Rc;
 
 use oxydoras_core::application::Application;
+use oxydoras_core::audio::Audio;
 use oxydoras_core::rendering::asset::Assets;
-use oxydoras_core::application::config::{EngineConfig, WindowConfig};
+use oxydoras_core::application::config::{EngineConfig, RendererConfig, WindowConfig};
 use oxydoras_core::error::ErrorReport;
 
-use crate::breakout::Breakout;
-use crate::renderer::GameRenderer;
+use crate::states::game::Game;
+use crate::rendering::renderer::GameRenderer;
 
 fn main() -> Result<(), ErrorReport> {
     tracing_subscriber::fmt().init();
 
     let config = EngineConfig {
         window: WindowConfig { title: "Oxydoras : casse-briques".to_string(), width: 1280, height: 720, ..Default::default() },
-        ..Default::default()
+        renderer: RendererConfig { enable_debugging: false, enable_vsync: false, enable_indirect_draw: true, ..Default::default() },
     };
+
     // Le jeu remplit `assets`, le `Renderer` vide `updates`.
     let (assets, updates) = Assets::new();
-    Application::new(config, Box::new(Breakout::new(assets)), |context| Ok(Box::new(GameRenderer::new(context, updates)?))).run()?;
+    let (hud_sender, hud_receiver) = std::sync::mpsc::channel();
+
+    let audio = Rc::new(Audio::new());
+
+    Application::new(config, Box::new(Game::new(assets, hud_sender, audio)), |context| Ok(Box::new(GameRenderer::new(context, updates, hud_receiver)?))).run()?;
+
     Ok(())
 }
