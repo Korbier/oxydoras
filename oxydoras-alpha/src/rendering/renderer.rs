@@ -3,15 +3,15 @@ use std::sync::mpsc::Receiver;
 use oxydoras_core::rendering::asset::AssetUpdates;
 use oxydoras_core::error::GameError;
 use oxydoras_core::rendering::debug::imgui::Condition;
-use oxydoras_core::rendering::debug::{Ui, stats_window};
+use oxydoras_core::rendering::debug::Ui;
 use oxydoras_core::rendering::graph::RenderGraph;
 use oxydoras_core::rendering::passes::{FullScreenPass, GuiPass};
 use oxydoras_core::rendering::{GpuMaterials, GpuMeshes, GpuTextures, RenderContext, RenderFrame, Renderer};
 use oxydoras_core::scene::SceneView;
 use oxydoras_ext_vulkan::toolkit::vk::VkFormat;
 
-use crate::breakout::Hud;
-use crate::scene_pass::ScenePass;
+use crate::states::game::Hud;
+use crate::rendering::scene_pass::ScenePass;
 
 /// Ce que les passes se partagent.
 pub struct Resources {
@@ -61,7 +61,7 @@ pub fn panels(hud: Receiver<Hud>) -> impl FnMut(&Ui, &SceneView) {
    
     let mut last = Hud::default();
   
-    move |ui, view| {
+    move |ui, _| {
 
         if let Some(hud) = hud.try_iter().last() {
             last = hud;
@@ -71,6 +71,6 @@ pub fn panels(hud: Receiver<Hud>) -> impl FnMut(&Ui, &SceneView) {
             ui.text(format!("Vies : {}", last.lives));
         });
 
-        stats_window(ui, &view.frame.stats);
+        //stats_window(ui, &view.frame.stats);
     }    
 }

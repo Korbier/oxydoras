@@ -11,9 +11,11 @@ use oxydoras_core::input::KeyCode;
 use oxydoras_core::rendering::mesh::Shape;
 use oxydoras_core::scene::{Appearance, Camera, Cameras, Scene, SceneView, Transform};
 
-use crate::ecs::{
+use crate::states::game_ecs::{
     BALL_INITIAL_POS, BALL_INITIAL_SPEED, BALL_RADIUS, BRICK_COUNT_X, BRICK_COUNT_Y, BRICK_GAP, BRICK_HEIGHT, BRICK_WIDTH, Ball, Brick, FIELD_DEPTH, FIELD_HEIGHT, FIELD_WIDTH, LIVE_INITIAL_VALUE, Lives, PADDLE_HEIGHT, PADDLE_WIDTH, Paddle, PaddleInput, Score, Velocity, WALL_WIDTH, bounce_on_bricks, bounce_on_paddle, bounce_on_walls, move_ball, move_paddle, respawn_lost_ball,
 };
+use crate::states::game_over::GameOver;
+use crate::states::pause::Pause;
 
 /// La distance de la caméra au plan du jeu. À 15 m, on voit environ 17 m de haut et, dans une fenêtre en 16/9, 30 m de large.
 const CAMERA_DISTANCE: f32 = 15.0;
@@ -27,13 +29,13 @@ pub struct Hud {
 /// La partie en cours.
 ///
 /// Le jeu se joue dans le plan Z = 0, face à la caméra : X va vers la droite, Y vers le haut, et le centre de l'écran est à l'origine.
-pub struct Breakout {
+pub struct Game {
     scene: Scene,
     cameras: Cameras,
     hud: Sender<Hud>
 }
 
-impl Breakout {
+impl Game {
     pub fn new(assets: Assets, hud: Sender<Hud>) -> Self {
         let mut scene = Scene::new();
         insert_resources(&mut scene);
@@ -97,11 +99,16 @@ fn spawn_bricks(scene: &mut Scene, assets: &Assets) {
 
 }
 
-impl GameState for Breakout {
+impl GameState for Game {
     /// Une fois par image : retenir ce que le joueur demande.
     fn input(&mut self, frame: &FrameContext, commands: &mut GameStateCommands) -> Result<(), GameError> {
+       
         if frame.input.is_key_pressed(KeyCode::Escape) {
             commands.clear();
+        }
+
+        if frame.input.is_key_pressed(KeyCode::KeyP) {
+            commands.push(Box::new(Pause));
         }
 
         let right = frame.input.is_key_down(KeyCode::ArrowRight) as i8;
@@ -123,7 +130,7 @@ impl GameState for Breakout {
 
         let bricks_left = world.query_filtered::<(), With<Brick>>().iter(world).count();
         if hud.lives == 0 || bricks_left == 0 {
-            commands.clear();
+            commands.push(Box::new(GameOver));
         }
 
         Ok(())

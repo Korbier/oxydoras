@@ -7,18 +7,16 @@
 //!
 //! Il a besoin de Windows, seul système dont le binding sait créer les surfaces.
 
-mod ecs;
-mod breakout;
-mod renderer;
-mod scene_pass;
+mod states;
+mod rendering;
 
 use oxydoras_core::application::Application;
 use oxydoras_core::rendering::asset::Assets;
 use oxydoras_core::application::config::{EngineConfig, RendererConfig, WindowConfig};
 use oxydoras_core::error::ErrorReport;
 
-use crate::breakout::Breakout;
-use crate::renderer::GameRenderer;
+use crate::states::game::Game;
+use crate::rendering::renderer::GameRenderer;
 
 fn main() -> Result<(), ErrorReport> {
     tracing_subscriber::fmt().init();
@@ -39,7 +37,7 @@ fn main() -> Result<(), ErrorReport> {
 
     Application::new(
         config, 
-        Box::new(Breakout::new(assets, hud_sender)), 
+        Box::new(Game::new(assets, hud_sender)), 
         |context| Ok(Box::new(GameRenderer::new(context, updates, hud_receiver)?))
     ).run()?;
 
