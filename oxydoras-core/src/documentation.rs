@@ -26,4 +26,5 @@ check_examples! {
     Errors => "11-erreurs.md",
     Audio => "12-audio.md",
     Models => "13-modeles.md",
+    EffectGallery => "14-galerie-effets.md",
 }

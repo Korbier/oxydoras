@@ -55,7 +55,7 @@ Chaque domaine a son module à la racine de `core`. Un nouveau fichier va dans l
 | `rendering::mesh` | Les formes, côté CPU | [06](06-ressources.md#mesh) |
 | `rendering::asset` | Ce que le jeu envoie au GPU, désigné par des handles | [06](06-ressources.md) |
 | `rendering::graph` | L'enchaînement des passes | [08](08-render-graph.md) |
-| `rendering::passes` | Les passes fournies : effets et interface | [09](09-effets.md), [10](10-debogage.md) |
+| `rendering::passes` | Les passes fournies : effets et interface | [09](09-effets.md), [14](14-galerie-effets.md), [10](10-debogage.md) |
 | `rendering::debug` | Les fenêtres de débogage prêtes à l'emploi | [10](10-debogage.md) |
 | **`audio`** | La carte son, le mélange, la musique et les bruitages | [12](12-audio.md) |
 | **`error`** | `CoreError` et `ErrorReport` | [11](11-erreurs.md) |
@@ -85,7 +85,7 @@ oxydoras-core/
 │       ├── gpu/              GpuMeshes, GpuTextures, GpuMaterials, SortedObjects, Staging, push_lighting
 │       ├── graph/            RenderGraph, Pass, GraphImage
 │       ├── passes/           FullScreenPass, GuiPass
-│       │   ├── effects.rs    les effets prêts à l'emploi
+│       │   ├── effects/      les effets prêts à l'emploi
 │       │   └── shaders/      leur code GLSL, et les .spv inclus dans le programme
 │       └── debug/            SceneInspector, stats_window, loading_window, passes_window, et les canaux
 └── tests/                    numérotés du plus simple au plus évolué

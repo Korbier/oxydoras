@@ -3,8 +3,8 @@
 //! Aucune ne suppose quoi que ce soit du jeu : elles acceptent n'importe quel type partagé, et reçoivent à leur création les images à lire et à
 //! écrire.
 //!
-//! Des effets sont déjà écrits : [`FullScreenPass::tone_mapping`], [`FullScreenPass::outline`], [`FullScreenPass::old_photo`], [`FullScreenPass::crt`] et
-//! [`FullScreenPass::pixel_art`]. Avec [`FullScreenPass::new`], le jeu ajoute les siens.
+//! Une quarantaine d'effets sont déjà écrits, de [`FullScreenPass::tone_mapping`] à [`FullScreenPass::add_bloom`] :
+//! `doc/oxydoras-core/14-galerie-effets.md` les montre en images. Avec [`FullScreenPass::new`], le jeu ajoute les siens.
 //!
 //! [`GuiPass`] dessine l'interface de débogage.
 

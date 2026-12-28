@@ -1,6 +1,6 @@
 # 13. Modèles 3D
 
-[Sommaire](README.md) · Précédent : [Audio](12-audio.md)
+[Sommaire](README.md) · Précédent : [Audio](12-audio.md) · Suivant : [Galerie d'effets](14-galerie-effets.md)
 
 Un modèle fait dans Blender, ou trouvé sur internet, arrive dans le jeu par un fichier **glTF** : `.glb`, qui contient tout, ou `.gltf`, du texte à côté de ses images et de ses données.
 

@@ -48,13 +48,14 @@ Puis, dans `Renderer::render`, `graph.execute(frame, &shared)`. `shared` est ce 
 
 ## Les images
 
-Un `GraphImage` désigne une image sans la contenir. Il y en a trois sortes :
+Un `GraphImage` désigne une image sans la contenir. Il y en a quatre sortes :
 
 | Image | Vient de | Se lit dans un shader ? |
 | --- | --- | --- |
 | La fenêtre | `graph.window()` | Non |
 | La profondeur du moteur | `graph.depth()` | Non |
 | Une image à toi | `graph.create_image(nom, format)` | Oui |
+| Une image plus petite | `graph.create_reduced_image(nom, format, diviseur)` | Oui |
 
 Le format se choisit selon ce que l'image contient :
 
@@ -66,7 +67,9 @@ Le format se choisit selon ce que l'image contient :
 
 Évite `VK_FORMAT_R8G8B8A8_UNORM` pour des couleurs : les tons sombres y perdent leurs nuances.
 
-Toutes ont la taille de la fenêtre, et leur contenu ne dure qu'une frame. Une passe ne peut pas lire l'image qu'elle écrit : pour enchaîner deux effets, il faut une image entre les deux.
+Toutes ont la taille de la fenêtre, sauf les images réduites. Avec un diviseur de 2, une image est deux fois moins large et deux fois moins haute : quatre fois moins de pixels à calculer. Parfait pour ce qui est flou de toute façon, comme un halo. Le graphe règle le viewport à sa taille, mais `RenderFrame::size` reste celle de la fenêtre. Une passe ne peut pas écrire des images de tailles différentes.
+
+Leur contenu ne dure qu'une frame. Une passe ne peut pas lire l'image qu'elle écrit : pour enchaîner deux effets, il faut une image entre les deux.
 
 ## Écrire une passe
 
@@ -150,6 +153,7 @@ La fenêtre [`passes_window`](10-debogage.md#couper-des-passes) fait la même ch
 | « l'image … du moteur ne peut pas être lue » | Dessiner dans une image créée par `create_image` |
 | « elle écrit deux fois la même image » | La citer une seule fois dans `writes` |
 | « elle écrit plusieurs profondeurs » | N'en garder qu'une |
+| « elle écrit des images de tailles différentes » | Donner le même diviseur à toutes |
 | « aucune passe n'écrit dans la fenêtre » (à l'exécution) | La dernière passe doit écrire `graph.window()` |
 
 ## Voir aussi

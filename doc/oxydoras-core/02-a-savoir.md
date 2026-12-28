@@ -72,8 +72,8 @@ Ce que core ne propose pas encore, pour ne pas le chercher :
 | --- | --- |
 | Une passe toute faite pour dessiner la scène | Copier celle du [casse-briques](../../oxydoras-alpha/src/rendering/scene_pass.rs), la plus simple, ou celle de [`1024_transparency`](../../oxydoras-example/examples/1024_transparency/scene_pass.rs), avec les lumières, le relief et le verre. Les deux dessinent n'importe quelle `Scene` |
 | Des squelettes et des animations | Bouger les nœuds d'un [modèle](13-modeles.md#les-nœuds-deviennent-des-entités) par leur `Transform` |
-| Ombres, flou, bloom, anticrénelage | Rien de prêt. Un effet qui ne lit qu'une image s'[écrit en quelques lignes](09-effets.md#écrire-ton-effet) |
-| Images d'une autre taille que la fenêtre dans le render graph | Rien : elles viendront avec les ombres |
+| Ombres | Rien de prêt. L'[occlusion ambiante](14-galerie-effets.md#occlusion-ambiante) assombrit au moins les coins |
+| Images d'une taille fixe, ou plus grandes que la fenêtre, dans le render graph | Rien : elles viendront avec les ombres. Pour plus petit, [`create_reduced_image`](08-render-graph.md#les-images) |
 | Libérer tout seul ce qui ne sert plus | Appeler [`remove`](06-ressources.md#libérer) |
 | Une interface pour le joueur | Rien : `GuiPass` est faite pour le débogage |
 | Des bruitages enregistrés, un WAV par exemple | Les écrire en [Strudel](../oxydoras-ext-strudel/02-sons-et-effets.md#écrire-un-bruitage) |

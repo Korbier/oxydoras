@@ -13,6 +13,8 @@ use crate::rendering::{RenderContext, RenderFrame};
 pub struct GraphImage {
     index: usize,
     format: VkFormat,
+    /// 2 pour une image deux fois moins large et deux fois moins haute que la fenêtre.
+    divisor: u32,
 }
 
 impl GraphImage {
@@ -24,6 +26,15 @@ impl GraphImage {
     /// Une image de profondeur, ou de couleur ?
     pub fn is_depth(self) -> bool {
         self.format.has_depth_component()
+    }
+
+    pub(super) fn has_same_size(self, other: Self) -> bool {
+        self.divisor == other.divisor
+    }
+
+    /// Sa taille dans une fenêtre de cette taille. Jamais nulle : Vulkan l'interdit.
+    pub(super) fn size_in(self, window: VkExtent2D) -> VkExtent2D {
+        VkExtent2D::new((window.width() / self.divisor).max(1), (window.height() / self.divisor).max(1))
     }
 }
 
@@ -55,13 +66,13 @@ impl Images {
             size: VkExtent2D::default(),
             retired: (0..context.frames_in_flight).map(|_| Vec::new()).collect(),
         };
-        images.add("fenêtre", context.format);
-        images.add("profondeur", context.depth_format);
+        images.add("fenêtre", context.format, 1);
+        images.add("profondeur", context.depth_format, 1);
         images
     }
 
-    pub(super) fn add(&mut self, name: &'static str, format: VkFormat) -> GraphImage {
-        let id = GraphImage { index: self.entries.len(), format };
+    pub(super) fn add(&mut self, name: &'static str, format: VkFormat, divisor: u32) -> GraphImage {
+        let id = GraphImage { index: self.entries.len(), format, divisor: divisor.max(1) };
         self.entries.push(Entry { name, id, background: [0.0, 0.0, 0.0, 1.0], image: None });
         id
     }
@@ -100,8 +111,9 @@ impl Images {
             self.size = frame.size;
         }
         for entry in self.entries.iter_mut().skip(Self::DEPTH + 1).filter(|entry| entry.image.is_none()) {
-            trace!("Render graph : image « {} » de {} × {}", entry.name, self.size.width(), self.size.height());
-            entry.image = Some(create_image(frame.staging.device, entry.id, self.size)?);
+            let size = entry.id.size_in(self.size);
+            trace!("Render graph : image « {} » de {} × {}", entry.name, size.width(), size.height());
+            entry.image = Some(create_image(frame.staging.device, entry.id, size)?);
         }
         Ok(())
     }

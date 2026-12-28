@@ -107,7 +107,15 @@ impl<S> RenderGraph<S> {
     ///
     /// Son contenu ne dure qu'une frame : la première passe qui l'écrit l'efface.
     pub fn create_image(&mut self, name: &'static str, format: VkFormat) -> GraphImage {
-        self.images.add(name, format)
+        self.images.add(name, format, 1)
+    }
+
+    /// Comme [`create_image`](Self::create_image), mais `divisor` fois moins large et moins haute que la fenêtre : avec 2, quatre fois moins de pixels
+    /// à calculer. Pour ce qui est flou de toute façon, comme un halo de lumière.
+    ///
+    /// Le graphe règle le viewport à sa taille. [`RenderFrame::size`] reste celle de la fenêtre.
+    pub fn create_reduced_image(&mut self, name: &'static str, format: VkFormat, divisor: u32) -> GraphImage {
+        self.images.add(name, format, divisor)
     }
 
     /// La couleur d'une image avant que la première passe y dessine. Noir par défaut. Sans effet sur une profondeur.
@@ -142,6 +150,9 @@ impl<S> RenderGraph<S> {
         }
         if writes.iter().filter(|image| image.is_depth()).count() > 1 {
             return refuse("elle écrit plusieurs profondeurs".to_string());
+        }
+        if writes.iter().any(|image| !image.has_same_size(writes[0])) {
+            return refuse("elle écrit des images de tailles différentes".to_string());
         }
 
         let writes = writes.iter().map(|&image| Write { image, is_first: !self.written.contains(&image) });
@@ -262,8 +273,11 @@ impl<S> PlannedPass<S> {
         let colors = self.colors.iter().map(attach).collect::<Result<Vec<_>, VkError>>()?;
         let depth = self.depth.as_ref().map(attach).transpose()?;
 
-        commands.begin_rendering(&frame.size, depth, &colors);
-        commands.set_viewport_and_scissor(&frame.size);
+        // Toutes les images écrites ont la même taille, et il y en a au moins une : `add_pass` l'a vérifié.
+        let first = self.colors.first().or(self.depth.as_ref()).expect("au moins une image écrite");
+        let size = first.image.size_in(frame.size);
+        commands.begin_rendering(&size, depth, &colors);
+        commands.set_viewport_and_scissor(&size);
         Ok(())
     }
 }

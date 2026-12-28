@@ -2,7 +2,7 @@
 
 `oxydoras-core` est le moteur : la fenêtre, la boucle de jeu, les entrées, la scène, les ressources, le rendu et le son. Cette documentation s'adresse à qui veut **faire un jeu avec** : comment le crate est rangé, ce qu'il faut savoir avant de commencer, et un exemple pour chaque partie.
 
-Tu veux d'abord voir une fenêtre ? La page [Démarrage](03-demarrage.md) contient un programme complet. Tu cherches ce que le moteur sait faire à une image ? Va directement aux [effets](09-effets.md).
+Tu veux d'abord voir une fenêtre ? La page [Démarrage](03-demarrage.md) contient un programme complet. Tu cherches ce que le moteur sait faire à une image ? Va directement aux [effets](09-effets.md), ou à leur [galerie](14-galerie-effets.md).
 
 ## Sommaire
 
@@ -21,8 +21,9 @@ Tu veux d'abord voir une fenêtre ? La page [Démarrage](03-demarrage.md) contie
 | [11. Erreurs et dépannage](11-erreurs.md) | `CoreError`, `ErrorReport`, et que faire quand rien ne s'affiche |
 | [12. Audio](12-audio.md) | `Audio`, `Music`, `Sound` : jouer un morceau et le faire évoluer, jouer un bruitage |
 | [13. Modèles 3D](13-modeles.md) | `ModelFile`, `Model` : lire un fichier glTF et en poser des exemplaires |
+| [14. Galerie d'effets](14-galerie-effets.md) | 38 effets de plus, en images : bloom, brouillard, profondeur de champ, anticrénelage, pluie, crayon, cassette vidéo… |
 
-Pour la logique d'un jeu, les pages 02 à 06 suffisent, avec la 12 pour le son et la 13 pour les modèles. Les pages 07 à 09 servent à changer ce qui s'affiche.
+Pour la logique d'un jeu, les pages 02 à 06 suffisent, avec la 12 pour le son et la 13 pour les modèles. Les pages 07 à 09, et la 14, servent à changer ce qui s'affiche.
 
 ## Trouver un objet
 
@@ -63,6 +64,11 @@ Pour la logique d'un jeu, les pages 02 à 06 suffisent, avec la 12 pour le son e
 | Vieillir l'image | `FullScreenPass::old_photo` | [09](09-effets.md#vieille-photo) |
 | Imiter un écran cathodique | `FullScreenPass::crt` | [09](09-effets.md#écran-cathodique) |
 | Dessiner en gros pixels | `FullScreenPass::pixel_art` | [09](09-effets.md#pixel-art) |
+| Faire briller les lampes et les néons | `FullScreenPass::add_bloom` | [14](14-galerie-effets.md#bloom) |
+| Adoucir les bords en escalier | `FullScreenPass::fxaa` | [14](14-galerie-effets.md#anticrénelage) |
+| Mettre du brouillard | `FullScreenPass::fog` | [14](14-galerie-effets.md#brouillard) |
+| Flouter le fond, ou toute l'image | `depth_of_field`, `add_blur` | [14](14-galerie-effets.md#profondeur-de-champ) |
+| Voir tous les effets | L'exemple `1029_effects` | [14](14-galerie-effets.md) |
 | Écrire mon propre effet | `FullScreenPass::new` | [09](09-effets.md#écrire-ton-effet) |
 | Afficher des panneaux de réglage | `GuiPass` | [10](10-debogage.md#guipass) |
 | Changer le jeu depuis un panneau | `command_channel` | [10](10-debogage.md#changer-le-jeu-depuis-un-panneau) |
@@ -80,7 +86,7 @@ Pour la logique d'un jeu, les pages 02 à 06 suffisent, avec la 12 pour le son e
 
 - **La référence de chaque méthode** est dans le code, sous forme de commentaires. `cargo doc -p oxydoras-core --no-deps --open` l'ouvre dans le navigateur.
 - **Les [tests](../../oxydoras-core/tests/README.md)** montrent chaque fonctionnalité en action, résultat vérifié à l'appui.
-- **Les [exemples](../../oxydoras-example/README.md)** sont de petits programmes complets, avec une fenêtre. Ceux de core vont de `1002` à `1028`.
+- **Les [exemples](../../oxydoras-example/README.md)** sont de petits programmes complets, avec une fenêtre. Ceux de core vont de `1002` à `1029`.
 - **La [documentation d'`oxydoras-ext-vulkan`](../oxydoras-ext-vulkan/README.md)** explique les objets Vulkan dont se sert un `Renderer`.
 - **La [documentation d'`oxydoras-ext-strudel`](../oxydoras-ext-strudel/README.md)** apprend à écrire une musique ou un bruitage.
 - **La [feuille de route](../feuille-de-route/programme.md)** dit ce qui vient ensuite.
