@@ -83,7 +83,7 @@ Quatre morceaux, chacun dans sa PR, avec ses tests.
 
 **Décrire un matériau.** Décidé par Stéphane le 26 décembre 2026 : une structure à champs fixes, au lieu de la liste de propriétés de l'ancien moteur. `metallic` et `roughness` sont envoyés au GPU, mais ne se verront qu'avec la lumière (J6).
 
-**Les textures.** Le jeu fournit des pixels et reçoit un `Handle<Texture>`, à mettre dans un `Material`. Les mipmaps sont calculés sur le CPU, dans `Textures::add`. Le GPU doit proposer le bindless, sinon le moteur refuse de démarrer. Lire un PNG attend J7, et les textures qui ne sont pas des couleurs, comme les normal maps, attendent J6.
+**Les textures.** Le jeu fournit des pixels et reçoit un `Handle<Texture>`, à mettre dans un `Material`. Les mipmaps sont calculés sur le CPU, dans `Textures::add`. Le GPU doit proposer le bindless, sinon le moteur refuse de démarrer. Lire un PNG attend J7. Les textures qui ne sont pas des couleurs, comme les normal maps, sont venues avec J6.
 
 **Libérer un mesh.** Décidé par Stéphane le 26 décembre 2026 : à la main, avec `Meshes::remove`, comme `unload_mesh` dans l'ancien moteur. Un handle reste ainsi un simple numéro, qui se copie.
 
@@ -125,13 +125,13 @@ Avancé avant J5 par Stéphane le 26 décembre 2026 : imgui devient une passe de
 
 **Couper une passe.** Le graphe n'est pas reconstruit. À la place d'un effet coupé, il recopie l'image que l'effet devait lire : les passes suivantes, dont les pipelines attendent un format précis, ne voient pas la différence. Une passe qui ne transforme pas une image ne dessine rien. L'état choisit les passes, par leur nom, et la vue les donne au graphe, comme pour le tone mapping.
 
-## J6 : la lumière (en cours)
+## J6 : la lumière (fait)
 
 | Morceau | Ce qu'on ajoute | Repris de l'ancien moteur | Ce qui change |
 | --- | --- | --- | --- |
 | **1. Les lumières** (fait) | `Light`, `push_lighting`, `lighting.glsl`, et l'exemple `1019_lights` | Les trois sortes de lumières, Blinn-Phong, la conversion du métal et de la rugosité | Un composant et un buffer au lieu de trois. Un seul ambiant pour la scène, au lieu d'un par lumière. Le reflet d'une surface lisse est plus fort |
 | **2. Les outils** (fait) | Les lumières dans le fichier de scène et dans l'inspecteur, et l'exemple `1020_night_scene` | `Lights` dans `scene_file.rs`, les tableaux de l'inspecteur | Une lumière s'écrit dans son entité, au lieu de trois listes à part. Une valeur inutile est refusée |
-| **3. Le relief** | Les normal maps : une tangente par sommet, et des textures qui ne sont pas des couleurs | La matrice `tbn` du shader | |
+| **3. Le relief** (fait) | Les normal maps : une tangente par sommet, `TextureKind`, `mapped_normal`, et l'exemple `1021_normal_maps` | La matrice `tbn` du shader | MikkTSpace calcule les tangentes, au lieu d'une formule maison |
 
 Décidé par Stéphane le 28 décembre 2026, pour le premier morceau :
 
@@ -145,13 +145,19 @@ Et pour le deuxième :
 - **L'inspecteur** règle tout, sans rien enregistrer.
 - **Le métal, la rugosité et la lumière émise** s'écrivent aussi dans le fichier, pour que les lumières aient quelque chose à montrer.
 
+Et pour le troisième :
+
+- **La tangente** est dans chaque sommet, qui passe de 32 à 48 octets, au lieu d'être recalculée à chaque pixel.
+- **MikkTSpace**, la méthode de Blender, la calcule quand le mesh ne la donne pas.
+- **La texture** dit elle-même si elle contient des couleurs ou des nombres.
+
 ## Ensuite
 
 | Jalon | Ce que l'ancien moteur apporte | Ce qui est à écrire ou à revoir |
 | --- | --- | --- |
 | **J9. Plusieurs passes** (fait) | Render graph, barrières calculées | HDR et tone mapping |
 | **J5. Un tableau de bord** (fait) | Passe imgui, inspecteurs, mesures de temps | La capture des entrées, le texte tapé, le coût des statistiques |
-| **J6. La lumière** (en cours) | Blinn-Phong, trois sortes de lumières, normal maps | Peu de chose |
+| **J6. La lumière** (fait) | Blinn-Phong, trois sortes de lumières, normal maps | Peu de chose |
 | **J7. De vrais modèles** | Lecture glTF, mipmaps sur le CPU | Les `.glb` et les images embarquées |
 | **J8. Sans accroc** | Thread de chargement, file d'envoi | Un budget en octets, au lieu d'un nombre de demandes |
 | **J10. Du mouvement** | Squelettes, animations, skinning | Peu de chose |

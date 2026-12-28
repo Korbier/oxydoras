@@ -35,7 +35,7 @@ Une action du joueur traverse donc les trois : `input` retient la demande, `upda
 | Profondeur | Inversée : **1 tout près, 0 au plus loin**. Elle reste ainsi précise à grande distance |
 | Face avant | Vus de devant, les sommets d'un triangle tournent dans le sens inverse des aiguilles d'une montre |
 | Couleurs d'un `Material` | De 0 à 1, en quantité de lumière (linéaires) |
-| Pixels d'une `Texture` | De 0 à 255, en sRGB, comme dans un PNG |
+| Pixels d'une `Texture` | De 0 à 255, en sRGB, comme dans un PNG. Tels quels avec `TextureKind::Data` |
 
 `glam` fournit les vecteurs et les matrices. Passe par `oxydoras_core::glam` : tu as ainsi la même version que le moteur.
 

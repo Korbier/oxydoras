@@ -23,7 +23,7 @@ pub use handle::Handle;
 pub use material::Material;
 pub use materials::{MaterialUpdates, Materials};
 pub use meshes::{MeshUpdates, Meshes};
-pub use texture::Texture;
+pub use texture::{Texture, TextureKind};
 pub use textures::{TextureUpdates, Textures};
 pub(crate) use materials::MaterialUpdate;
 pub(crate) use meshes::MeshUpdate;

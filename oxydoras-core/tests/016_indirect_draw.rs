@@ -33,7 +33,7 @@ const COLUMNS: u32 = 64;
 /// Un rectangle dans une seule colonne de l'image. Chacun a un nombre de sommets différent, pour que leurs places ne se ressemblent pas.
 fn column(index: u32) -> Mesh {
     let x = |column: u32| column as f32 / COLUMNS as f32 * 2.0 - 1.0;
-    let vertex = |x, y| Vertex { position: Vec3::new(x, y, 0.0), normal: Vec3::Z, uv: Vec2::ZERO };
+    let vertex = |x, y| Vertex { position: Vec3::new(x, y, 0.0), normal: Vec3::Z, uv: Vec2::ZERO, ..Default::default() };
     let mut vertices = vec![vertex(x(index), -1.0), vertex(x(index + 1), -1.0), vertex(x(index + 1), 1.0), vertex(x(index), 1.0)];
     vertices.resize(4 + index as usize, vertex(0.0, 0.0));
     Mesh { vertices, indices: vec![0, 1, 2, 2, 3, 0, 0, 2, 1, 2, 0, 3] } // visible des deux côtés

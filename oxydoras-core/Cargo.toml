@@ -9,6 +9,8 @@ publish = false
 oxydoras-ext-strudel = { path = "../oxydoras-ext-strudel" }
 oxydoras-ext-vulkan = { path = "../oxydoras-ext-vulkan" }
 bevy_ecs.workspace = true
+# Les tangentes des meshes, calculées comme dans Blender.
+bevy_mikktspace = "1"
 bytemuck = { version = "1", features = ["derive"] }
 # L'interface de débogage. Compile du C++, comme `oxydoras-ext-vma`. Sa version change souvent, donc elle est fixée.
 dear-imgui-rs = "=0.24.0"

@@ -163,6 +163,7 @@ struct Material {
     vec3 emissive;
     float roughness;
     uint base_color_texture;
+    uint normal_map;
 };
 
 layout(std430, set = 0, binding = 2) readonly buffer Materials {
@@ -218,11 +219,28 @@ Pour chaque lumière, trois questions :
 - **Dessine en HDR**, avec un [tone mapping](09-effets.md#tone-mapping) : un reflet dépasse vite 1.
 - Chaque pixel parcourt toutes les lumières. Une vingtaine ne pose pas de problème.
 
+### Le relief
+
+`mapped_normal`, dans `lighting.glsl` aussi, donne la normale d'une surface qui a une [normal map](06-ressources.md#les-normal-maps). Dans le vertex shader, la tangente est le champ `tangent` de `Vertex`, au format `R32G32B32A32_SFLOAT`. La matrice de l'objet la tourne, et `w` ne change pas :
+
+```glsl
+world_tangent = vec4(normalize(mat3(object.world_from_object) * tangent.xyz), tangent.w);
+```
+
+Dans le fragment shader, elle remplace la normale donnée à `Surface` :
+
+```glsl
+vec3 texel = texture(textures[nonuniformEXT(material.normal_map)], uv).rgb;
+vec3 normal = mapped_normal(world_normal, world_tangent, texel);
+```
+
+Un matériau sans normal map en lit une plate : le shader n'a pas de cas à part.
+
 ## Presenter
 
 C'est lui qui fait passer les images du `Renderer` à la fenêtre. `Application` s'en sert toute seule. Il ne connaît que la surface, pas la fenêtre : les tests l'utilisent pour dessiner sans écran. Voir [`005_presenter.rs`](../../oxydoras-core/tests/005_presenter.rs).
 
 ## Voir aussi
 
-- Exemples [`1002_triangle_core`](../../oxydoras-example/examples/1002_triangle_core/renderer.rs), sans render graph, et [`1007_indirect_draw`](../../oxydoras-example/examples/1007_indirect_draw/main.rs), pour mesurer le dessin indirect. [`1019_lights`](../../oxydoras-example/examples/1019_lights/light_pass.rs), pour une passe éclairée.
-- Tests [`009_frame_arena.rs`](../../oxydoras-core/tests/009_frame_arena.rs), [`010_depth.rs`](../../oxydoras-core/tests/010_depth.rs), [`016_indirect_draw.rs`](../../oxydoras-core/tests/016_indirect_draw.rs), [`018_staging.rs`](../../oxydoras-core/tests/018_staging.rs), [`029_lights.rs`](../../oxydoras-core/tests/029_lights.rs).
+- Exemples [`1002_triangle_core`](../../oxydoras-example/examples/1002_triangle_core/renderer.rs), sans render graph, et [`1007_indirect_draw`](../../oxydoras-example/examples/1007_indirect_draw/main.rs), pour mesurer le dessin indirect. [`1019_lights`](../../oxydoras-example/examples/1019_lights/light_pass.rs), pour une passe éclairée, et [`1021_normal_maps`](../../oxydoras-example/examples/1021_normal_maps/relief_pass.rs), pour la même avec du relief.
+- Tests [`009_frame_arena.rs`](../../oxydoras-core/tests/009_frame_arena.rs), [`010_depth.rs`](../../oxydoras-core/tests/010_depth.rs), [`016_indirect_draw.rs`](../../oxydoras-core/tests/016_indirect_draw.rs), [`018_staging.rs`](../../oxydoras-core/tests/018_staging.rs), [`029_lights.rs`](../../oxydoras-core/tests/029_lights.rs), [`030_normal_maps.rs`](../../oxydoras-core/tests/030_normal_maps.rs).

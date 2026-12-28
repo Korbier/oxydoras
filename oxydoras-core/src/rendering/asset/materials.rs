@@ -35,12 +35,12 @@ struct Shared {
 type Descriptions = HashMap<Key, Handle<Material>>;
 
 /// Une description de matériau, comparable. Un nombre à virgule ne peut pas servir de clé, mais ses bits le peuvent.
-type Key = ([[u32; 3]; 2], [u32; 2], Option<Handle<Texture>>);
+type Key = ([[u32; 3]; 2], [u32; 2], [Option<Handle<Texture>>; 2]);
 
 fn key(material: &Material) -> Key {
     // Sans `..` : un nouveau champ de `Material` doit être ajouté ici, et le compilateur le rappelle.
-    let Material { base_color, base_color_texture, metallic, roughness, emissive } = *material;
-    ([base_color, emissive].map(|color| color.to_array().map(f32::to_bits)), [metallic, roughness].map(f32::to_bits), base_color_texture)
+    let Material { base_color, base_color_texture, normal_map, metallic, roughness, emissive } = *material;
+    ([base_color, emissive].map(|color| color.to_array().map(f32::to_bits)), [metallic, roughness].map(f32::to_bits), [base_color_texture, normal_map])
 }
 
 /// Les matériaux en route vers le GPU. Il n'y en a qu'un par [`Materials`] : il va au `Renderer`, qui le donne à

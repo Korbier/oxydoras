@@ -9,7 +9,7 @@ mod picture;
 
 use std::path::Path;
 
-use oxydoras_core::rendering::asset::{AssetUpdates, Assets, Handle, Material, Texture};
+use oxydoras_core::rendering::asset::{AssetUpdates, Assets, Handle, Material, Texture, TextureKind};
 use oxydoras_core::error::{CoreError, GameError};
 use oxydoras_core::glam::{Mat4, Vec2, Vec3};
 use oxydoras_core::rendering::mesh::{Mesh, Vertex};
@@ -34,7 +34,7 @@ const BLACK: [u8; 4] = [0, 0, 0, 255];
 #[test]
 fn refuses_a_texture_the_gpu_cannot_read() {
     let (assets, _updates) = Assets::new();
-    let texture = |width, height, count| Texture { width, height, pixels: vec![RED; count] };
+    let texture = |width, height, count| Texture { width, height, pixels: vec![RED; count], kind: TextureKind::Color };
     assert!(assets.textures.add(texture(3, 2, 6)).is_ok());
     for wrong in [texture(0, 2, 0), texture(3, 2, 5), texture(3, 2, 7), texture(Texture::MAX_SIZE + 1, 1, Texture::MAX_SIZE as usize + 1)] {
         assert!(matches!(assets.textures.add(wrong), Err(CoreError::TextureInvalid { .. })));
@@ -71,7 +71,12 @@ const SIDE: u32 = 2;
 
 fn column(index: u32) -> Mesh {
     let left = index as f32 / COLUMNS as f32 * 2.0 - 1.0;
-    let vertex = |u: f32, v: f32| Vertex { position: Vec3::new(left + u * 2.0 / COLUMNS as f32, v * 2.0 - 1.0, 0.0), normal: Vec3::Z, uv: Vec2::new(u, v) };
+    let vertex = |u: f32, v: f32| Vertex {
+        position: Vec3::new(left + u * 2.0 / COLUMNS as f32, v * 2.0 - 1.0, 0.0),
+        normal: Vec3::Z,
+        uv: Vec2::new(u, v),
+        ..Default::default()
+    };
     Mesh {
         vertices: vec![vertex(0.0, 0.0), vertex(1.0, 0.0), vertex(1.0, 1.0), vertex(0.0, 1.0)],
         indices: vec![0, 1, 2, 2, 3, 0, 0, 2, 1, 2, 0, 3],
@@ -168,7 +173,7 @@ fn plain(color: [u8; 4]) -> Texture {
 #[test]
 fn a_texture_covers_the_object() -> Result<(), CoreError> {
     let rows = rows_after(|assets, draw| {
-        let four_colors = assets.textures.add(Texture { width: 2, height: 2, pixels: vec![RED, GREEN, BLUE, WHITE] })?;
+        let four_colors = assets.textures.add(Texture { width: 2, height: 2, pixels: vec![RED, GREEN, BLUE, WHITE], kind: TextureKind::Color })?;
         let white = assets.textures.add(plain(WHITE))?;
         // De loin, un damier fin se réduit à sa couleur moyenne.
         let checkerboard = assets.textures.add(Texture::from_fn(256, 256, |x, y| if (x + y) % 2 == 0 { WHITE } else { BLACK }))?;
@@ -216,8 +221,8 @@ fn replaces_textures_while_the_gpu_is_drawing() -> Result<(), CoreError> {
 #[test]
 fn replaces_what_does_not_fit() -> Result<(), CoreError> {
     let rows = rows_after(|assets, draw| {
-        // Deux places sont prises par le blanc et le magenta du moteur.
-        let textures = (0..GpuTextures::MAX_TEXTURES - 1).map(|_| assets.textures.add(Texture { width: 1, height: 1, pixels: vec![GREEN] })).collect::<Result<Vec<_>, _>>()?;
+        // Trois places sont prises par le moteur : du blanc, du magenta, et une normal map sans relief.
+        let textures = (0..GpuTextures::MAX_TEXTURES - 2).map(|_| assets.textures.add(Texture::from_fn(1, 1, |_, _| GREEN))).collect::<Result<Vec<_>, _>>()?;
         let [first, .., last, too_many] = textures[..] else { unreachable!() };
         let [first, last, too_many] = [first, last, too_many].map(|texture| assets.materials.add(Material::textured(texture)));
         draw([first, last, too_many, first])

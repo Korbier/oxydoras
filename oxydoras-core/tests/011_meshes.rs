@@ -103,9 +103,9 @@ fn follows_the_height_of_the_terrain() {
 
 #[test]
 fn gives_the_gpu_its_bytes() {
-    // La disposition à décrire au pipeline : huit nombres de 32 bits par sommet, position, normale, puis uv.
+    // La disposition à décrire au pipeline : douze nombres de 32 bits par sommet, position, normale, uv, puis tangente.
     let mesh = Mesh::triangle();
-    assert_eq!(size_of::<Vertex>(), 32);
-    let numbers: Vec<f32> = mesh.vertices.iter().flat_map(|vertex| [vertex.position.to_array().as_slice(), &vertex.normal.to_array(), &vertex.uv.to_array()].concat()).collect();
-    assert_eq!(numbers[..8], [0.0, 0.5, 0.0, 0.0, 0.0, 1.0, 0.5, 0.0]);
+    assert_eq!(size_of::<Vertex>(), 48);
+    let numbers: Vec<f32> = mesh.vertices.iter().flat_map(|vertex| [vertex.position.to_array().as_slice(), &vertex.normal.to_array(), &vertex.uv.to_array(), &vertex.tangent.to_array()].concat()).collect();
+    assert_eq!(numbers[..12], [0.0, 0.5, 0.0, 0.0, 0.0, 1.0, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0]);
 }

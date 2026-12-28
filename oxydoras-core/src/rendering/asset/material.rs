@@ -20,6 +20,13 @@ pub struct Material {
     /// Une image, multipliée par `base_color`. Sans elle, la couleur est la même partout.
     pub base_color_texture: Option<Handle<Texture>>,
 
+    /// Une [normal map](Texture::normal_map) : elle penche la normale de chaque pixel, et la lumière dessine alors un relief que le mesh n'a pas.
+    /// Rouge pour la droite de l'image, vert pour le haut, bleu vers l'extérieur, comme dans glTF et Blender. Une normal map faite pour DirectX a son
+    /// vert à l'envers : les creux y deviennent des bosses.
+    ///
+    /// Se voit avec un shader qui appelle `mapped_normal`, de `lighting.glsl`.
+    pub normal_map: Option<Handle<Texture>>,
+
     /// 0 pour du plastique, du bois ou de la pierre, 1 pour un métal, qui n'a que des reflets, de sa propre
     /// couleur. Se voit avec un shader éclairé par [`push_lighting`](crate::rendering::push_lighting).
     pub metallic: f32,
@@ -33,7 +40,14 @@ pub struct Material {
 
 impl Default for Material {
     fn default() -> Self {
-        Self { base_color: Vec3::ONE, base_color_texture: None, metallic: 0.0, roughness: 0.5, emissive: Vec3::ZERO }
+        Self {
+            base_color: Vec3::ONE,
+            base_color_texture: None,
+            normal_map: None,
+            metallic: 0.0,
+            roughness: 0.5,
+            emissive: Vec3::ZERO,
+        }
     }
 }
 
