@@ -1,6 +1,7 @@
 //! Exemple : envoyer de grosses données dans la mémoire du GPU, où elles restent.
 //!
-//! Elles passent par `RenderFrame::staging`. L'arène, elle, garde la taille d'une frame ordinaire, quel que soit le chargement.
+//! Elles passent par `RenderFrame::staging`, quelques Mio par frame. L'arène, elle, garde la taille d'une frame ordinaire, quel que soit le
+//! chargement.
 
 mod common;
 
@@ -59,6 +60,7 @@ impl Renderer for LoadingRenderer {
 #[test]
 fn a_loading_does_not_touch_the_arena() -> Result<(), CoreError> {
     const FRAMES: usize = 300;
+    const BUDGET: u64 = 1024 * 1024;
 
     let Some(context) = create_context_with(DeviceDescription { use_bindless_descriptor: true, ..Default::default() })? else {
         return Ok(());
@@ -66,7 +68,7 @@ fn a_loading_does_not_touch_the_arena() -> Result<(), CoreError> {
     let (assets, updates) = Assets::new();
     let sizes = Rc::new(RefCell::new(Vec::new()));
     let seen = sizes.clone();
-    let mut presenter = Presenter::new(context, &DESCRIPTION, Box::new(move |context| Ok(Box::new(LoadingRenderer::new(context, updates, sizes)?))))?;
+    let mut presenter = Presenter::new(context, &DESCRIPTION, Box::new(move |context| Ok(Box::new(LoadingRenderer::new(context, updates, sizes)?))))?.with_upload_budget(BUDGET);
 
     let terrain = Mesh::terrain(100.0, 400, |x, z| x.sin() * z.cos());
     let texture = Texture::from_fn(1024, 1024, |x, y| [x as u8, y as u8, 0, 255]);
@@ -81,14 +83,16 @@ fn a_loading_does_not_touch_the_arena() -> Result<(), CoreError> {
     }
     drop(presenter);
     assert_no_validation_message();
+    assert!(assets.progress().is_complete());
 
     let seen = seen.borrow();
-    // Pendant le chargement, de plus grands buffers s'ajoutent au premier. Au tour suivant de la même frame en vol, seul le plus grand reste.
-    let after = seen[DESCRIPTION.frames_in_flight as usize];
-    assert!(after.staging >= weight, "{after:?}");
+    // Le chargement pèse bien plus que le budget d'une frame, mais le buffer de passage ne le suit pas : il grandit en doublant.
+    assert!(weight > 8 * BUDGET);
+    let largest = seen.iter().map(|sizes| sizes.staging).max().unwrap();
+    assert!((BUDGET..4 * BUDGET).contains(&largest), "{largest}");
     assert!(seen.iter().all(|sizes| sizes.arena == FrameArena::INITIAL_SIZE), "l'arène ne sert pas au chargement");
     // La mémoire est rendue après un moment de calme.
-    assert!(seen[FRAMES - 1].staging < weight / 10, "{:?}", seen[FRAMES - 1]);
+    assert!(seen[FRAMES - 1].staging < BUDGET / 4, "{:?}", seen[FRAMES - 1]);
     Ok(())
 }
 

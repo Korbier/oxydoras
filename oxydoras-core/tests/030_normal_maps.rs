@@ -214,7 +214,7 @@ impl Renderer for NormalRenderer {
         frame.commands.bind_graphic_pipeline(&self.pipeline);
         frame.commands.bind_graphic_descriptor_sets(&self.layout, 0, &[frame_set, self.textures.set()], &[]);
         frame.commands.bind_vertex_buffers(1, &[(numbers.buffer, numbers.offset)]);
-        self.meshes.draw(frame, 0, objects.iter().map(|object| object.mesh))?;
+        self.meshes.draw_objects(frame, 0, objects, &self.materials)?;
         self.picture.end(frame);
         Ok(())
     }

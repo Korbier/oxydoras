@@ -1,10 +1,10 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use bytemuck::NoUninit;
 use glam::Vec3;
 use oxydoras_ext_vulkan::errors::vk_error::VkError;
 use oxydoras_ext_vulkan::toolkit::buffer::Buffer;
 use oxydoras_ext_vulkan::toolkit::vk::{VkAccessFlags, VkBufferUsageFlags, VkPipelineStageFlags};
-use crate::rendering::asset::{Handle, Material, MaterialUpdate, MaterialUpdates, Transparency};
+use crate::rendering::asset::{Handle, Material, MaterialUpdate, MaterialUpdates, Texture, Transparency};
 use crate::rendering::gpu::shared_buffer::{Access, SharedBuffer};
 use crate::rendering::{GpuTextures, RenderContext, RenderFrame};
 
@@ -41,8 +41,10 @@ use crate::rendering::{GpuTextures, RenderContext, RenderFrame};
 #[derive(Debug)]
 pub struct GpuMaterials {
     updates: MaterialUpdates,
-    /// Le numéro sur le GPU et le contenu, à la place donnée par le handle. `None` pour un matériau enlevé.
-    placed: Vec<Option<(u32, Material)>>,
+    /// À la place donnée par le handle.
+    placed: Vec<Place>,
+    /// Ceux qui attendent une texture.
+    waiting: Vec<Handle<Material>>,
     buffer: SharedBuffer,
 
     /// Ce qui reste à copier, par numéro. Un matériau changé dix fois depuis la dernière frame n'est copié qu'une fois.
@@ -50,6 +52,26 @@ pub struct GpuMaterials {
 
     /// Voir `GpuMeshes::retired`.
     retired: Vec<Vec<Buffer>>,
+}
+
+#[derive(Debug, Clone, Copy)]
+enum Place {
+    /// Pas encore reçu : avec plusieurs threads, les numéros peuvent arriver un peu dans le désordre.
+    Unknown,
+    Placed(PlacedMaterial),
+    Removed,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct PlacedMaterial {
+    /// Son numéro sur le GPU.
+    index: u32,
+    /// Ce que le GPU en connaît.
+    shown: Material,
+    /// `shown` a toutes ses textures. Le reste ensuite, même si le jeu change le matériau.
+    is_ready: bool,
+    /// Ce qui remplacera `shown` quand ses textures seront là.
+    next: Option<Material>,
 }
 
 /// Un matériau, tel que le shader le lit. Même disposition que `Material` dans `material.glsl`. En GLSL, un `vec3` commence à un multiple de 16 octets : un nombre après chacun remplit le vide. La taille
@@ -114,6 +136,10 @@ fn magenta() -> Material {
     Material { base_color: Vec3::ZERO, emissive: Vec3::new(1.0, 0.0, 1.0), ..Default::default() }
 }
 
+fn cited_textures(material: &Material) -> impl Iterator<Item = Handle<Texture>> {
+    [material.base_color_texture, material.normal_map, material.surface_texture, material.emissive_texture].into_iter().flatten()
+}
+
 const SHADER_READ: Access =
     (VkPipelineStageFlags::from_bits_retain(VkPipelineStageFlags::VK_PIPELINE_STAGE_VERTEX_SHADER_BIT.bits() | VkPipelineStageFlags::VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT.bits()), VkAccessFlags::VK_ACCESS_SHADER_READ_BIT);
 
@@ -131,6 +157,7 @@ impl GpuMaterials {
         Ok(Self {
             updates,
             placed: Vec::new(),
+            waiting: Vec::new(),
             buffer,
             changes: BTreeMap::from([(missing, magenta())]),
             retired: (0..context.frames_in_flight).map(|_| Vec::new()).collect(),
@@ -148,31 +175,42 @@ impl GpuMaterials {
             match update {
                 MaterialUpdate::Add(handle, material) => {
                     let index = self.buffer.allocator.allocate(1).start;
-                    // Avec plusieurs threads, les numéros peuvent arriver un peu dans le désordre.
                     if self.placed.len() <= handle.index() {
-                        self.placed.resize(handle.index() + 1, None);
+                        self.placed.resize(handle.index() + 1, Place::Unknown);
                     }
-                    self.placed[handle.index()] = Some((index, material));
+                    self.placed[handle.index()] = Place::Placed(PlacedMaterial { index, shown: material, is_ready: false, next: None });
+                    self.waiting.push(handle);
                     self.changes.insert(index, material);
                 }
                 MaterialUpdate::Set(handle, material) => {
-                    if let Some((index, current)) = self.placed.get_mut(handle.index()).and_then(Option::as_mut) {
-                        *current = material;
-                        self.changes.insert(*index, material);
+                    if let Some(Place::Placed(placed)) = self.placed.get_mut(handle.index()) {
+                        // Déjà dans la liste s'il attend encore.
+                        if placed.is_ready && placed.next.is_none() {
+                            self.waiting.push(handle);
+                        }
+                        placed.next = Some(material);
                     }
                 }
                 MaterialUpdate::Remove(handle) => {
-                    if let Some((index, _)) = self.placed.get_mut(handle.index()).and_then(Option::take) {
+                    let Some(place) = self.placed.get_mut(handle.index()) else { continue };
+                    if let Place::Placed(PlacedMaterial { index, .. }) = std::mem::replace(place, Place::Removed) {
                         self.changes.remove(&index);
                         self.buffer.allocator.free(index..index + 1);
                     }
                 }
             }
         }
+        self.show_complete_materials(textures);
         // Une texture enlevée rend son numéro, qui servira à une autre : plus aucun matériau ne doit le citer.
         if !textures.changed().is_empty() {
-            let cites_a_change = |material: &Material| [material.base_color_texture, material.normal_map, material.surface_texture, material.emissive_texture].iter().flatten().any(|texture| textures.changed().contains(texture));
-            self.changes.extend(self.placed.iter().flatten().copied().filter(|(_, material)| cites_a_change(material)));
+            let changed: HashSet<_> = textures.changed().iter().copied().collect();
+            for place in &self.placed {
+                if let Place::Placed(PlacedMaterial { index, shown, .. }) = place
+                    && cited_textures(shown).any(|texture| changed.contains(&texture))
+                {
+                    self.changes.insert(*index, *shown);
+                }
+            }
         }
         if self.changes.is_empty() {
             return Ok(());
@@ -190,6 +228,35 @@ impl GpuMaterials {
         Ok(())
     }
 
+    /// Montre les matériaux dont toutes les textures sont arrivées.
+    fn show_complete_materials(&mut self, textures: &GpuTextures) {
+        let Self { placed, waiting, changes, updates, .. } = self;
+        waiting.retain(|handle| {
+            // Enlevé entre-temps : il n'attend plus.
+            let Place::Placed(material) = &mut placed[handle.index()] else { return false };
+            if !cited_textures(material.next.as_ref().unwrap_or(&material.shown)).all(|texture| textures.is_settled(texture)) {
+                return true;
+            }
+            if let Some(next) = material.next.take() {
+                material.shown = next;
+                changes.insert(material.index, next);
+            }
+            material.is_ready = true;
+            updates.tracker.finish(handle.index());
+            false
+        });
+    }
+
+    /// Toutes ses textures sont là : les objets qui le portent peuvent être dessinés. Vrai aussi pour un matériau enlevé, qui se dessine en magenta.
+    /// [`GpuMeshes::draw_objects`](crate::rendering::GpuMeshes::draw_objects) et [`SortedObjects`](crate::rendering::SortedObjects) en tiennent compte.
+    pub fn is_ready(&self, material: Handle<Material>) -> bool {
+        match self.placed.get(material.index()) {
+            Some(Place::Placed(placed)) => placed.is_ready,
+            Some(Place::Removed) => true,
+            Some(Place::Unknown) | None => false,
+        }
+    }
+
     /// À lier au descriptor set de la frame, après [`update`](Self::update).
     pub fn buffer(&self) -> &Buffer {
         &self.buffer.buffer
@@ -197,11 +264,18 @@ impl GpuMaterials {
 
     /// La place du matériau dans le tableau du shader. Celle d'un matériau magenta s'il a été enlevé.
     pub fn index(&self, material: Handle<Material>) -> u32 {
-        self.placed.get(material.index()).copied().flatten().map_or(Self::MISSING, |(index, _)| index)
+        self.placed(material).map_or(Self::MISSING, |placed| placed.index)
     }
 
-    /// Ce que le jeu a demandé pour ce matériau.
+    /// Le contenu de ce matériau, tel qu'il est dessiné.
     pub(in crate::rendering) fn description(&self, material: Handle<Material>) -> Material {
-        self.placed.get(material.index()).copied().flatten().map_or_else(magenta, |(_, description)| description)
+        self.placed(material).map_or_else(magenta, |placed| placed.shown)
+    }
+
+    fn placed(&self, material: Handle<Material>) -> Option<&PlacedMaterial> {
+        match self.placed.get(material.index()) {
+            Some(Place::Placed(placed)) => Some(placed),
+            _ => None,
+        }
     }
 }

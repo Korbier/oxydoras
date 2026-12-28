@@ -126,6 +126,7 @@ Un réglage absent prend sa valeur par défaut. Un nom inconnu est refusé : c'e
 | `renderer.enable_vsync` | `true` | Attend l'écran. `false` sert à mesurer la vitesse maximale |
 | `renderer.enable_indirect_draw` | `true` | Dessine tous les objets avec une seule commande, si le GPU le permet. L'image doit être la même sans |
 | `renderer.frames_in_flight` | 3 | De 1 à 4. Plus : plus fluide, mais plus de retard entre une action et son affichage |
+| `renderer.upload_budget` | 8 | Ce qu'une frame peut envoyer au GPU, en Mio : voir [Le chargement](06-ressources.md#le-chargement) |
 
 | Méthode | Fait |
 | --- | --- |

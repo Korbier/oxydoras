@@ -1,3 +1,5 @@
+use std::collections::VecDeque;
+use std::ops::Range;
 use oxydoras_ext_vulkan::errors::vk_error::VkError;
 use oxydoras_ext_vulkan::toolkit::command::BufferImageRegion;
 use oxydoras_ext_vulkan::toolkit::context::device::Device;
@@ -42,7 +44,9 @@ pub struct GpuTextures {
     updates: TextureUpdates,
     /// À la place donnée par le handle.
     places: Vec<Place>,
-    /// Les textures arrivées ou parties pendant cette frame : les matériaux qui les citent sont à refaire.
+    /// Celles qui ne sont pas encore copiées en entier, dans l'ordre d'arrivée.
+    uploads: VecDeque<TextureUpload>,
+    /// Les textures devenues prêtes ou parties pendant cette frame : les matériaux qui les citent sont à refaire.
     changed: Vec<Handle<Texture>>,
 
     /// Les numéros du tableau à réutiliser, et le premier qui n'a jamais servi.
@@ -62,10 +66,24 @@ pub struct GpuTextures {
 
 #[derive(Debug)]
 enum Place {
-    /// Pas encore reçue : avec plusieurs threads, un matériau peut arriver avant sa texture.
+    /// Pas encore prête, ou même pas encore reçue : avec plusieurs threads, un matériau peut arriver avant sa texture.
     Waiting,
     Ready(u32, TextureKind, Image),
     Removed,
+}
+
+/// Une texture en cours de copie, reprise à chaque frame là où elle s'était arrêtée.
+#[derive(Debug)]
+struct TextureUpload {
+    handle: Handle<Texture>,
+    /// Tous les niveaux de mipmap.
+    levels: Vec<Texture>,
+    /// Son numéro dans le tableau et son image, à partir du premier morceau. Le shader ne connaît pas encore ce numéro.
+    started: Option<(u32, Image)>,
+
+    /// Le prochain morceau à copier.
+    level: usize,
+    row: u32,
 }
 
 impl GpuTextures {
@@ -94,6 +112,7 @@ impl GpuTextures {
         Ok(Self {
             updates,
             places: Vec::new(),
+            uploads: VecDeque::new(),
             changed: Vec::new(),
             free: Vec::new(),
             next: Self::DEFAULTS.len() as u32,
@@ -106,7 +125,7 @@ impl GpuTextures {
         })
     }
 
-    /// Copie sur le GPU les textures ajoutées depuis la dernière frame, et rend la place de celles qui sont parties.
+    /// Copie sur le GPU les textures en attente, autant que le budget de la frame le permet, et rend la place de celles qui sont parties.
     ///
     /// À appeler une fois par frame, avant `begin_rendering` et avant [`GpuMaterials::update`](crate::rendering::GpuMaterials::update).
     pub fn update(&mut self, frame: &RenderFrame) -> Result<(), VkError> {
@@ -116,7 +135,11 @@ impl GpuTextures {
 
         if self.defaults.is_empty() {
             for (index, (color, kind)) in (0..).zip(Self::DEFAULTS) {
-                let image = self.upload(frame, index, &[Texture { width: 1, height: 1, pixels: vec![color], kind }])?;
+                let texture = Texture { width: 1, height: 1, pixels: vec![color], kind };
+                let image = create_image(frame.staging.device, std::slice::from_ref(&texture))?;
+                begin_copies(frame, &image);
+                copy_rows(frame, &image, &texture, 0, 0..1)?;
+                self.show(frame, index, &image)?;
                 self.defaults.push(image);
             }
         }
@@ -124,27 +147,55 @@ impl GpuTextures {
         while let Some(update) = self.updates.next() {
             match update {
                 TextureUpdate::Add(handle, levels) => {
-                    let place = match self.allocate() {
-                        Some(index) => Place::Ready(index, levels[0].kind, self.upload(frame, index, &levels)?),
-                        None => {
-                            error!("{handle:?} n'a pas de place : {} textures au plus, à libérer avec `Textures::remove`", Self::MAX_TEXTURES);
-                            Place::Removed
-                        }
-                    };
                     if self.places.len() <= handle.index() {
                         self.places.resize_with(handle.index() + 1, || Place::Waiting);
                     }
-                    self.places[handle.index()] = place;
-                    self.changed.push(handle);
+                    self.uploads.push_back(TextureUpload { handle, levels, started: None, level: 0, row: 0 });
                 }
                 TextureUpdate::Remove(handle) => {
-                    if let Some(place) = self.places.get_mut(handle.index())
-                        && let Place::Ready(index, _, image) = std::mem::replace(place, Place::Removed)
-                    {
-                        self.retired[frame.index].push((index, image));
-                        self.changed.push(handle);
-                    }
+                    let Some(place) = self.places.get_mut(handle.index()) else { continue };
+                    let removed = match std::mem::replace(place, Place::Removed) {
+                        Place::Ready(index, _, image) => Some((index, image)),
+                        // Peut-être à moitié copiée : le GPU y écrit encore.
+                        Place::Waiting => self.uploads.iter().position(|upload| upload.handle == handle).and_then(|position| self.uploads.remove(position)).and_then(|upload| upload.started),
+                        Place::Removed => continue,
+                    };
+                    self.retired[frame.index].extend(removed);
+                    self.changed.push(handle);
                 }
+            }
+        }
+        self.continue_uploads(frame)
+    }
+
+    /// Reprend les copies là où elles en étaient, jusqu'à la fin de la file ou du budget.
+    fn continue_uploads(&mut self, frame: &RenderFrame) -> Result<(), VkError> {
+        while let Some(mut upload) = self.uploads.pop_front() {
+            let handle = upload.handle;
+            if upload.started.is_none() {
+                let Some(index) = self.allocate() else {
+                    error!("{handle:?} n'a pas de place : {} textures au plus, à libérer avec `Textures::remove`", Self::MAX_TEXTURES);
+                    self.updates.tracker.fail(handle.index());
+                    self.places[handle.index()] = Place::Removed;
+                    self.changed.push(handle);
+                    continue;
+                };
+                upload.started = Some((index, create_image(frame.staging.device, &upload.levels)?));
+            }
+            let bytes = upload.advance(frame)?;
+            if bytes > 0 {
+                self.updates.tracker.advance(handle.index(), bytes);
+            }
+            if upload.level < upload.levels.len() {
+                self.uploads.push_front(upload);
+                break; // le budget est épuisé
+            }
+            if let Some((index, image)) = upload.started {
+                // Les copies sont dans cette même frame, avant les dessins : elle peut déjà s'en servir.
+                self.show(frame, index, &image)?;
+                self.updates.tracker.finish(handle.index());
+                self.places[handle.index()] = Place::Ready(index, upload.levels[0].kind, image);
+                self.changed.push(handle);
             }
         }
         Ok(())
@@ -195,6 +246,11 @@ impl GpuTextures {
         }
     }
 
+    /// Prête, ou enlevée : un matériau n'a plus à l'attendre.
+    pub(in crate::rendering) fn is_settled(&self, texture: Handle<Texture>) -> bool {
+        matches!(self.places.get(texture.index()), Some(Place::Ready(..) | Place::Removed))
+    }
+
     pub(in crate::rendering) fn changed(&self) -> &[Handle<Texture>] {
         &self.changed
     }
@@ -209,19 +265,53 @@ impl GpuTextures {
         })
     }
 
-    /// Crée l'image, y copie ses niveaux de mipmap, et la met dans le tableau. Aucune frame en cours ne lit `index`.
-    fn upload(&self, frame: &RenderFrame, index: u32, levels: &[Texture]) -> Result<Image, VkError> {
-        let image = create_image(frame.staging.device, levels)?;
-        frame.commands.transition_image_layout(&image, VkImageLayout::VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
-        for (mip_level, level) in (0..).zip(levels) {
-            let slice = frame.staging.push(&level.pixels)?;
-            let region = BufferImageRegion { buffer_offset: slice.offset, row_count: level.height, mip_level, ..Default::default() };
-            frame.commands.transfer_buffer_to_image_region(slice.buffer, &image, &region)?;
-        }
-        frame.commands.transition_image_layout(&image, VkImageLayout::VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-        self.set.link_array(0, index, &DescriptorResource::texture(&image, &self.sampler)?)?;
-        Ok(image)
+    /// Met dans le tableau une image dont toutes les copies sont faites. Aucune frame en cours ne lit `index`.
+    fn show(&self, frame: &RenderFrame, index: u32, image: &Image) -> Result<(), VkError> {
+        frame.commands.transition_image_layout(image, VkImageLayout::VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+        self.set.link_array(0, index, &DescriptorResource::texture(image, &self.sampler)?)
     }
+}
+
+impl TextureUpload {
+    /// Copie des lignes entières, tant que le budget de la frame le permet. Renvoie le nombre d'octets copiés. La texture est complète quand `level`
+    /// atteint la fin des niveaux.
+    fn advance(&mut self, frame: &RenderFrame) -> Result<u64, VkError> {
+        let Some((_, image)) = &self.started else { return Ok(0) };
+        begin_copies(frame, image);
+        let mut bytes = 0;
+        while let Some(level) = self.levels.get(self.level) {
+            let row_size = u64::from(level.width) * size_of::<[u8; 4]>() as u64;
+            let count = (frame.staging.remaining() / row_size).min(u64::from(level.height - self.row)) as u32;
+            if count == 0 {
+                break;
+            }
+            copy_rows(frame, image, level, self.level as u32, self.row..self.row + count)?;
+            bytes += u64::from(count) * row_size;
+            self.row += count;
+            if self.row == level.height {
+                (self.level, self.row) = (self.level + 1, 0);
+            }
+        }
+        Ok(bytes)
+    }
+}
+
+/// À chaque frame où l'image reçoit des copies, même si elle en a déjà reçu : la commande les fait attendre celles de la frame précédente.
+fn begin_copies(frame: &RenderFrame, image: &Image) {
+    frame.commands.transition_image_layout(image, VkImageLayout::VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+}
+
+/// Copie des lignes d'un niveau de mipmap.
+fn copy_rows(frame: &RenderFrame, image: &Image, level: &Texture, mip_level: u32, rows: Range<u32>) -> Result<(), VkError> {
+    let slice = frame.staging.push(&level.pixels[(rows.start * level.width) as usize..(rows.end * level.width) as usize])?;
+    let region = BufferImageRegion {
+        buffer_offset: slice.offset,
+        first_row: rows.start,
+        row_count: rows.len() as u32,
+        mip_level,
+        ..Default::default()
+    };
+    frame.commands.transfer_buffer_to_image_region(slice.buffer, image, &region)
 }
 
 fn create_image(device: &Device, levels: &[Texture]) -> Result<Image, VkError> {

@@ -56,7 +56,7 @@ impl Engine {
             vsync: config.renderer.enable_vsync,
             frames_in_flight: config.renderer.frames_in_flight,
         };
-        let presenter = Presenter::new(context, &description, create_renderer)?.with_stat_service(stats.clone());
+        let presenter = Presenter::new(context, &description, create_renderer)?.with_stat_service(stats.clone()).with_upload_budget(u64::from(config.renderer.upload_budget) * 1024 * 1024);
         // L'ordre d'affichage : la première frame n'a pas de simulation, qui arriverait sinon après les autres.
         for step in [INPUT, SIMULATION, VIEW, RENDER, GPU_WAIT] {
             stats.record_cpu(step, Duration::ZERO);

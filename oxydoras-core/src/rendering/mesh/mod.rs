@@ -27,6 +27,11 @@ pub struct Mesh {
 }
 
 impl Mesh {
+    /// La place qu'il prend sur le GPU, en octets.
+    pub(crate) fn size(&self) -> u64 {
+        (size_of_val(&self.vertices[..]) + size_of_val(&self.indices[..])) as u64
+    }
+
     /// Refuse un mesh que le GPU ne pourrait pas dessiner. [`Meshes::add`](crate::rendering::asset::Meshes::add) l'appelle.
     pub fn validate(&self) -> Result<(), CoreError> {
         let invalid = |reason: String| Err(CoreError::MeshInvalid { reason });

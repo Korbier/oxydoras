@@ -92,6 +92,7 @@ fn rejects_unusable_values() {
         ("huge.toml", "[window]\nwidth = 100000\n", "window.width"),
         ("no_frame.toml", "[renderer]\nframes_in_flight = 0\n", "renderer.frames_in_flight"),
         ("many_frames.toml", "[renderer]\nframes_in_flight = 5\n", "renderer.frames_in_flight"),
+        ("no_upload.toml", "[renderer]\nupload_budget = 0\n", "renderer.upload_budget"),
     ] {
         let error = load_text(name, content).unwrap_err();
         assert!(matches!(&error, CoreError::ConfigInvalidValue { field, .. } if *field == expected), "{name} : {error}");

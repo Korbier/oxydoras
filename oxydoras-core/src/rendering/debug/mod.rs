@@ -79,17 +79,19 @@
 //!
 //! Une commande envoyée mais pas reçue : l'état en haut de la pile ne lit pas le canal.
 //!
-//! Trois fenêtres sont prêtes à l'emploi : [`stats_window`], pour les mesures de temps, [`SceneInspector`], pour regarder et modifier la scène, et
-//! [`passes_window`], pour couper des passes du render graph.
+//! Quatre fenêtres sont prêtes à l'emploi : [`stats_window`], pour les mesures de temps, [`SceneInspector`], pour regarder et modifier la scène,
+//! [`passes_window`], pour couper des passes du render graph, et [`loading_window`], pour suivre un chargement.
 
 mod channels;
 mod gui_input;
+mod loading_window;
 mod passes_window;
 mod scene_inspector;
 mod stats_window;
 
 pub use channels::{CommandReader, CommandSender, ValueReader, ValueSender, command_channel, value_channel};
 pub(crate) use gui_input::send_input;
+pub use loading_window::loading_window;
 pub use passes_window::passes_window;
 pub use scene_inspector::SceneInspector;
 pub use stats_window::stats_window;

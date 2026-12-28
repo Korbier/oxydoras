@@ -60,6 +60,11 @@ impl FrameStorage {
         Ok(Self { name, usage, first: Block::new(device, usage, Self::INITIAL_SIZE)?, quiet_frames: 0, quiet_peak: 0 })
     }
 
+    /// Ce que la frame a déjà pris, en octets.
+    pub(in crate::rendering) fn used(&self) -> u64 {
+        self.first.total_used()
+    }
+
     pub(in crate::rendering) fn push<T: NoUninit>(&self, device: &Device, values: &[T]) -> Result<FrameSlice<'_>, VkError> {
         let size = size_of_val(values) as u64;
         // Même vide, une liste a une place : un shader peut alors la recevoir, et n'y lit rien.

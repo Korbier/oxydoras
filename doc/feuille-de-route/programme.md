@@ -14,7 +14,7 @@ J2 : un `GameState` remplit une `SceneView`, que le `Renderer` reçoit avec chaq
 
 J3 : les entités du jeu sont dans une `Scene`, avec bevy_ecs. Elles peuvent avoir un parent et le suivre, et se décrire dans un fichier TOML. Les exemples `1004_solar_system` et `1005_scene_file` le montrent.
 
-J4, des objets, est fini : voir [plus bas](#j4--des-objets-fait). J9, [plusieurs passes](#j9--plusieurs-passes-fait), a été avancé et il est fini aussi. J5, [le tableau de bord](#j5--un-tableau-de-bord-fait), est fini lui aussi. J6, [la lumière](#j6--la-lumière-fait), et J7, [les vrais modèles](#j7--les-vrais-modèles-fait), aussi. La suite est J8, le chargement sans accroc.
+J4, des objets, est fini : voir [plus bas](#j4--des-objets-fait). J9, [plusieurs passes](#j9--plusieurs-passes-fait), a été avancé et il est fini aussi. J5, [le tableau de bord](#j5--un-tableau-de-bord-fait), est fini lui aussi. J6, [la lumière](#j6--la-lumière-fait), et J7, [les vrais modèles](#j7--les-vrais-modèles-fait), aussi. La suite est [J8](#j8--sans-accroc-en-cours), le chargement sans accroc, commencé.
 
 ## J2 : un monde en 3D (fait)
 
@@ -175,6 +175,20 @@ Et pour le troisième, toujours le même jour :
 - **Le tri** des objets opaques et transparents est dans core, avec `SortedObjects`, et non dans la passe du jeu.
 - **Les faces** à montrer sont choisies par une commande avant chaque dessin : deux pipelines suffisent, au lieu de six.
 
+## J8 : sans accroc (en cours)
+
+| Morceau | Ce qu'on ajoute | Repris de l'ancien moteur | Ce qui change |
+| --- | --- | --- | --- |
+| **1. L'envoi par morceaux** (fait) | `renderer.upload_budget`, `AssetState`, `Assets::progress`, `loading_window` et l'exemple `1025_streaming` | L'état de chaque ressource, les textures envoyées par lignes | Un budget en octets, au lieu de 5 demandes par frame. Les meshes sont découpés aussi |
+| **2. Le thread de chargement** | Lire un fichier ou générer une ressource sans bloquer le jeu | `AssetLoader` | Le handle retient une recette, un chemin ou une fonction, au lieu de garder les données en RAM |
+| **3. La demande par le dessin** | Un objet visible réclame ce qui lui manque | `request_mesh`, `request_material` | Le jeu peut aussi demander en avance, et ce qui est visible passe en premier |
+
+Décidé par Stéphane le 28 décembre 2026 :
+
+- **Qui déclenche** : les deux. Un écran de chargement prépare ce qui va être affiché, puis le dessin peut réclamer le reste à la volée, par exemple pour un niveau généré.
+- **En attendant**, un objet incomplet n'est pas dessiné. Un matériau déjà visible garde son ancien contenu.
+- **Un seul handle** par ressource, côté CPU comme GPU, et un état à lire en temps réel pour chaque étape.
+
 ## Ensuite
 
 | Jalon | Ce que l'ancien moteur apporte | Ce qui est à écrire ou à revoir |
@@ -183,7 +197,7 @@ Et pour le troisième, toujours le même jour :
 | **J5. Un tableau de bord** (fait) | Passe imgui, inspecteurs, mesures de temps | La capture des entrées, le texte tapé, le coût des statistiques |
 | **J6. La lumière** (fait) | Blinn-Phong, trois sortes de lumières, normal maps | Peu de chose |
 | **J7. De vrais modèles** | Lecture glTF, mipmaps sur le CPU | Les `.glb` et les images embarquées |
-| **J8. Sans accroc** | Thread de chargement, file d'envoi | Un budget en octets, au lieu d'un nombre de demandes |
+| **J8. Sans accroc** (en cours) | Thread de chargement, file d'envoi | Un budget en octets, au lieu d'un nombre de demandes |
 | **J10. Du mouvement** | Squelettes, animations, skinning | Peu de chose |
 | **J11. Beaucoup d'objets** | | Le culling |
 
