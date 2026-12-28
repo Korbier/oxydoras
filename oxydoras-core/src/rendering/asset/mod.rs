@@ -13,7 +13,8 @@
 //! ```
 //!
 //! Lire un fichier ou calculer une texture prend du temps. Une ressource déclarée, avec [`Textures::declare_file`] ou [`Meshes::declare`], n'est qu'un
-//! handle et une recette : un thread de chargement la prépare quand le jeu la demande, pendant que le jeu continue.
+//! handle et une recette : un thread de chargement la prépare quand le jeu ou le dessin la demande, pendant que le jeu continue. La plus pressée
+//! passe d'abord : voir [`Priority`].
 //!
 //! Une grosse ressource met donc plusieurs frames à arriver. Un objet n'est dessiné qu'une fois complet : son mesh, son matériau et ses textures.
 //! En attendant, le jeu peut lire l'[état](AssetState) de chaque ressource avec son handle, et l'[avancement](Assets::progress) de l'ensemble.
@@ -24,14 +25,16 @@ mod loading;
 mod material;
 mod materials;
 mod meshes;
+mod priority;
 mod texture;
 mod textures;
 
 pub use handle::Handle;
-pub use loading::{AssetState, LoadingProgress};
+pub use loading::{AssetState, LoadingAsset, LoadingProgress};
 pub use material::{Material, Transparency};
 pub use materials::{MaterialUpdates, Materials};
 pub use meshes::{MeshUpdates, Meshes};
+pub use priority::{Priority, PriorityDistances};
 pub use texture::{Texture, TextureKind};
 pub use textures::{TextureUpdates, Textures};
 pub(crate) use loader::{Loader, catch_panic};
@@ -81,7 +84,7 @@ impl Assets {
         let loader = Loader::new(Arc::clone(&progress));
         let (meshes, mesh_updates) = Meshes::tracked_by(tracker(), loader.clone());
         let (textures, texture_updates) = Textures::tracked_by(tracker(), loader.clone());
-        let (materials, material_updates) = Materials::tracked_by(tracker());
+        let (materials, material_updates) = Materials::tracked_by(tracker(), textures.clone());
         let models = Arc::new(tracker());
         (Self { meshes, textures, materials, progress, models, loader }, AssetUpdates { meshes: mesh_updates, textures: texture_updates, materials: material_updates })
     }
@@ -89,12 +92,26 @@ impl Assets {
     /// Les mêmes ressources, à garder dans une demande faite au thread de chargement : voir [`Loader::in_place`].
     pub(crate) fn for_loader(&self) -> Self {
         let loader = Loader::in_place();
+        let textures = self.textures.with_loader(loader.clone());
         Self {
             meshes: self.meshes.with_loader(loader.clone()),
-            textures: self.textures.with_loader(loader.clone()),
+            materials: self.materials.with_textures(textures.clone()),
+            textures,
             loader,
             ..self.clone()
         }
+    }
+
+    /// Change les limites entre les [priorités](Priority) choisies par le moteur, selon la taille du monde. Sans effet sur celles que le jeu impose.
+    ///
+    /// ```
+    /// use oxydoras_core::rendering::asset::{Assets, PriorityDistances};
+    ///
+    /// let (assets, _updates) = Assets::new(); // `_updates` va au `Renderer`
+    /// assets.set_priority_distances(PriorityDistances { high: 200.0, normal: 1000.0 }); // un monde vu d'avion
+    /// ```
+    pub fn set_priority_distances(&self, distances: PriorityDistances) {
+        self.progress.set_distances(distances);
     }
 
     /// Où en est le chargement en cours. Pour une barre, et pour savoir quand quitter l'écran de chargement :
@@ -118,6 +135,8 @@ impl Assets {
     /// # }
     /// ```
     ///
+    /// Compte tout ce qui est en route. Pour n'attendre qu'une pièce d'un niveau : [`Scene::request`](crate::scene::Scene::request).
+    ///
     /// N'avance que si des frames sont dessinées, et si le `Renderer` reçoit les trois sortes de ressources.
     pub fn progress(&self) -> LoadingProgress {
         self.progress.get()
@@ -129,8 +148,10 @@ impl Assets {
         let mut assets = self.models.loading("Model");
         assets.extend(self.textures.loading());
         assets.extend(self.meshes.loading());
-        assets.extend(self.materials.loading());
-        LoadingReport { progress: self.progress(), assets }
+        assets.sort_by_key(|(rank, _)| *rank);
+        // Un matériau n'est pas dans une file : il attend ses textures.
+        assets.extend(self.materials.loading().into_iter().map(|(rank, asset)| (rank, LoadingAsset { priority: None, ..asset })));
+        LoadingReport { progress: self.progress(), assets: assets.into_iter().map(|(_, asset)| asset).collect() }
     }
 }
 
@@ -139,6 +160,6 @@ impl Assets {
 pub struct LoadingReport {
     pub progress: LoadingProgress,
 
-    /// Le nom de chaque ressource en route, comme `Texture#3` ou `rock.png`, et son état. Les modèles, les textures, puis les meshes, puis les matériaux.
-    pub assets: Vec<(String, AssetState)>,
+    /// Chaque ressource en route, de la plus pressée à la moins pressée, puis les matériaux qui attendent leurs textures.
+    pub assets: Vec<LoadingAsset>,
 }

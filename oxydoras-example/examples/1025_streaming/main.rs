@@ -26,7 +26,8 @@ use oxydoras_core::application::Application;
 use oxydoras_core::application::config::{EngineConfig, RendererConfig, WindowConfig};
 use oxydoras_core::error::ErrorReport;
 use oxydoras_core::rendering::asset::{Assets, LoadingReport};
-use oxydoras_core::rendering::debug::value_channel;
+use oxydoras_core::rendering::debug::{Ui, loading_window, value_channel};
+use oxydoras_core::scene::SceneView;
 use oxydoras_example::{FREE_CAMERA, QUIT, print_controls};
 
 use crate::loading_screen::LoadingScreen;
@@ -42,7 +43,8 @@ fn main() -> Result<(), ErrorReport> {
     };
     // Le jeu remplit `assets`, le `Renderer` vide `updates`.
     let (assets, updates) = Assets::new();
-    let (sender, receiver) = value_channel(LoadingReport::default());
-    Application::new(config, Box::new(LoadingScreen::new(assets, sender)?), |context| Ok(Box::new(StreamingRenderer::new(context, updates, receiver)?))).run()?;
+    let (sender, mut loading) = value_channel(LoadingReport::default());
+    let panels = move |ui: &Ui, _view: &SceneView| loading_window(ui, loading.latest());
+    Application::new(config, Box::new(LoadingScreen::new(assets, sender)?), |context| Ok(Box::new(StreamingRenderer::new(context, updates, panels)?))).run()?;
     Ok(())
 }

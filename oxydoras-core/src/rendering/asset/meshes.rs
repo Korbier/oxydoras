@@ -4,7 +4,8 @@ use std::sync::{Arc, Mutex};
 use tracing::error;
 use crate::error::{CoreError, ErrorReport};
 use crate::rendering::asset::loader::Recipes;
-use crate::rendering::asset::{AssetState, Handle, Loader, Progress, Tracker};
+use crate::rendering::asset::priority::Rank;
+use crate::rendering::asset::{AssetState, Handle, Loader, LoadingAsset, Priority, Progress, Tracker};
 use crate::rendering::mesh::{Mesh, Shape};
 
 /// Les meshes du jeu, côté jeu. Se clone pour servir à plusieurs endroits, y compris dans un autre thread : tous les clones partagent les
@@ -48,6 +49,8 @@ struct Shared {
 pub struct MeshUpdates {
     receiver: Receiver<MeshUpdate>,
     pub(crate) tracker: Arc<Tracker>,
+    /// Pour demander ce qui manque au dessin.
+    pub(crate) meshes: Meshes,
 }
 
 #[derive(Debug)]
@@ -65,7 +68,8 @@ impl Meshes {
     pub(super) fn tracked_by(tracker: Tracker, loader: Loader) -> (Self, MeshUpdates) {
         let (sender, receiver) = mpsc::channel();
         let tracker = Arc::new(tracker);
-        (Self { shared: Arc::default(), recipes: Recipes::new(loader), tracker: Arc::clone(&tracker), updates: sender }, MeshUpdates { receiver, tracker })
+        let meshes = Self { shared: Arc::default(), recipes: Recipes::new(loader), tracker: Arc::clone(&tracker), updates: sender };
+        (meshes.clone(), MeshUpdates { receiver, tracker, meshes })
     }
 
     /// Les mêmes meshes, avec un autre `Loader`.
@@ -98,11 +102,38 @@ impl Meshes {
     }
 
     /// Demande un mesh déclaré. Il arrive tout seul, quelques frames plus tard : voir [`state`](Self::state). Sans effet s'il est déjà en route ou prêt.
+    /// Le moteur le fait seul pour ce qui est dessiné : à appeler pour préparer la suite.
     ///
     /// Si la recette échoue, les journaux disent pourquoi, et ses objets ne sont pas dessinés. Le demander de nouveau la relance.
     pub fn request(&self, handle: Handle<Mesh>) {
+        self.start(handle, true);
+    }
+
+    /// Comme [`request`](Self::request), avec une priorité qui ne dépend plus de la distance. Appelée de nouveau, elle la change, tant que le mesh
+    /// attend. Marche aussi pour un mesh déjà en mémoire, qui attend le GPU.
+    pub fn request_with(&self, handle: Handle<Mesh>, priority: Priority) {
+        self.tracker.force(handle.index(), priority);
+        self.start(handle, true);
+    }
+
+    /// Demandé avec d'autres. Ne remplace pas une priorité plus pressée.
+    pub(crate) fn raise(&self, handle: Handle<Mesh>, priority: Priority) {
+        self.tracker.raise(handle.index(), priority);
+        self.start(handle, false);
+    }
+
+    /// Un objet dessiné s'en sert.
+    pub(crate) fn request_seen(&self, handle: Handle<Mesh>, distance: f32) {
+        self.tracker.see(handle.index(), distance);
+        self.start(handle, false);
+    }
+
+    fn start(&self, handle: Handle<Mesh>, retry: bool) {
+        if !self.tracker.can_start(handle.index(), retry) {
+            return;
+        }
         let (tracker, updates) = (Arc::clone(&self.tracker), self.updates.clone());
-        self.recipes.request(handle.index(), &self.tracker, move |mesh| match mesh {
+        self.recipes.request(handle.index(), &self.tracker, retry, move |mesh| match mesh {
             Ok(mesh) => tracker.finish_reading(handle.index(), mesh.size(), || send(&updates, MeshUpdate::Add(handle, mesh))),
             Err(reason) => {
                 error!("{handle:?} ne sera pas dessiné : {}", ErrorReport::from(reason));
@@ -150,13 +181,17 @@ impl Meshes {
         Handle::new(self.shared.next_id.fetch_add(1, Ordering::Relaxed))
     }
 
+    pub(crate) fn tracker(&self) -> &Tracker {
+        &self.tracker
+    }
+
     /// Où en est ce mesh. À jour à chaque frame, et lisible de partout.
     pub fn state(&self, handle: Handle<Mesh>) -> AssetState {
         self.tracker.state(handle.index())
     }
 
     /// Tout ce qui est en route, avec son nom.
-    pub(super) fn loading(&self) -> Vec<(String, AssetState)> {
+    pub(super) fn loading(&self) -> Vec<(Rank, LoadingAsset)> {
         self.tracker.loading("Mesh")
     }
 }

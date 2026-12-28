@@ -40,7 +40,7 @@ Le handle reçu au début reste le même jusqu'à la fin, et donne à tout momen
 
 | `AssetState` | Sens |
 | --- | --- |
-| `Declared` | Le moteur sait comment l'obtenir, mais personne ne l'a demandée |
+| `Declared` | Le moteur sait comment l'obtenir, mais personne ne l'a demandée. Un matériau reste ainsi tant qu'une de ses textures l'est |
 | `Reading` | Demandée : le thread de chargement la lit ou la calcule, ou finit les précédentes |
 | `Queued { size }` | En mémoire, attend son tour. Un matériau attend ainsi ses textures |
 | `Uploading { sent, size }` | En cours de copie vers le GPU, en octets |
@@ -64,14 +64,14 @@ fn update_loading_bar(assets: &Assets, bar: &mut f32) -> bool {
 - Rien n'interdit d'ajouter une ressource pendant le jeu : elle prend le même chemin.
 - **Changer de texture** : quand `materials.set` cite une texture encore en route, l'ancienne reste affichée jusqu'à son arrivée. N'enlève donc l'ancienne qu'une fois la nouvelle `Ready`.
 - `assets.loading_report()` donne la liste de tout ce qui est en route, et [`loading_window`](10-debogage.md#suivre-un-chargement) l'affiche.
-- Les meshes passent avant les textures. Dans chaque sorte, l'ordre est celui des ajouts.
+- L'ordre d'envoi suit [les priorités](#les-priorités). À chaque frame, les meshes passent quand même avant les textures : ils sont bien plus légers.
 - La barre compte les octets. La taille d'un fichier pas encore lu est estimée d'après les autres : la barre recule un peu si le suivant est bien plus gros.
 
 L'exemple [`1025_streaming`](../../oxydoras-example/examples/1025_streaming/main.rs) montre une barre, puis des ressources ajoutées pendant le jeu.
 
 ### Le thread de chargement
 
-`add` attend une ressource déjà en mémoire, et calcule ses mipmaps ou ses tangentes sur place. Lire un PNG ou calculer un terrain de cette façon arrête le jeu. À la place, **déclare** la ressource : tu donnes la recette, un chemin ou une fonction, et tu reçois le handle tout de suite. Rien n'est lu avant la **demande**.
+`add` attend une ressource déjà en mémoire, et calcule ses mipmaps ou ses tangentes sur place. Lire un PNG ou calculer un terrain de cette façon arrête le jeu. À la place, **déclare** la ressource : tu donnes la recette, un chemin ou une fonction, et tu reçois le handle tout de suite. Rien n'est lu avant la **demande**, et c'est le dessin qui s'en charge : dès qu'un objet de la scène en a besoin, le moteur réclame ce qui lui manque.
 
 ```rust
 use oxydoras_core::rendering::asset::{Assets, Material, TextureKind};
@@ -81,28 +81,103 @@ use oxydoras_core::scene::Appearance;
 fn create_hill(assets: &Assets) -> Appearance {
     let rock = assets.textures.declare_file("rock.png", TextureKind::Color);
     let hill = assets.meshes.declare(|| Ok(Mesh::terrain(50.0, 200, |x, z| (x * 0.1).sin() * (z * 0.1).cos())));
-    assets.textures.request(rock);
-    assets.meshes.request(hill);
     Appearance::new(hill, assets.materials.add(Material::textured(rock)))
 }
 ```
 
 ```mermaid
 flowchart LR
-    game["le jeu"] -- "request(handle)" --> loader["thread de chargement<br/>lit, décompresse, calcule"]
+    draw["le dessin<br/>un objet visible"] -- "le plus proche d'abord" --> loader["thread de chargement<br/>lit, décompresse, calcule"]
+    game["le jeu"] -- "request, avec sa priorité" --> loader
     loader -- "ressource prête à copier" --> renderer["Renderer"]
     renderer -- "8 Mio par frame" --> gpu["GPU"]
 ```
 
-- **Demande chaque texture déclarée.** Un matériau attend les siennes, mais ne les demande pas : sans `request`, il attend pour toujours, et l'écran de chargement aussi.
+- **Le dessin ne demande que ce qui est dans la scène.** Un objet [caché](05-scene.md#montrer-et-cacher) ou pas encore posé n'est pas lu. Pour le préparer, le jeu le demande lui-même : `assets.textures.request(rock)`, et de même pour `meshes`, `materials` et `Model`. Demander un matériau demande aussi ses textures.
+- Une ressource seulement déclarée ne compte pas dans `progress` : personne ne l'attend.
 - `declare` prend une fonction qui renvoie un `Result`. Elle part dans l'autre thread : elle doit posséder ce qu'elle utilise, d'où le `move` quand elle se sert d'une variable. N'y mets pas de copie d'`Assets`, qui garderait tout en mémoire.
 - `declare_file` lit les PNG et les JPEG. Donne `TextureKind::Data` pour une normal map.
 - **Un échec** ne concerne que sa ressource : fichier absent, image abîmée, ou même panique dans ta fonction. Le jeu continue. Un nouveau `request` recommence la lecture.
-- Il n'y a qu'un thread, et il prend les demandes dans l'ordre. Demande d'abord ce qui est le plus proche.
+- Il n'y a qu'un thread. Chaque fois qu'il finit une lecture, il prend la plus pressée de celles qui attendent.
 - Il fait une pause quand 256 Mio attendent le GPU, pour ne pas remplir la mémoire.
 - `remove` annule une demande en attente.
 
 Pour un modèle glTF, voir [Le poser avant de l'avoir lu](13-modeles.md#le-poser-avant-de-lavoir-lu). L'exemple [`1026_endless_world`](../../oxydoras-example/examples/1026_endless_world/main.rs) calcule un monde sans fin pendant qu'on le survole.
+
+### Les priorités
+
+Chaque demande a une priorité, qui sert deux fois : pour choisir la prochaine lecture, puis le prochain envoi au GPU.
+
+| `Priority` | Qui la donne | Sert à |
+| --- | --- | --- |
+| `Urgent` | Le jeu seulement | Un écran de chargement, une porte qui va s'ouvrir |
+| `High` | La distance : moins de 30 mètres | Ce qui est devant le joueur |
+| `Normal` | La distance : moins de 100 mètres | Le décor autour |
+| `Low` | La distance : au-delà | L'horizon |
+| `Background` | Le jeu seulement | Préparer la suite sans gêner le reste |
+
+**Par défaut, la distance décide.** C'est celle entre la caméra et l'objet le plus proche qui se sert de la ressource, mesurée de nouveau à chaque frame : si le joueur avance, l'ordre change. À priorité égale, le plus proche passe d'abord.
+
+**Le jeu peut imposer la sienne** avec `request_with` :
+
+```rust
+use oxydoras_core::rendering::asset::{Assets, Handle, Priority, PriorityDistances, Texture};
+use oxydoras_core::scene::Model;
+
+fn announce_the_boss(assets: &Assets, boss: &Model, portrait: Handle<Texture>) {
+    boss.request_with(Priority::Urgent); // passe devant tout, même à l'autre bout de la carte
+    assets.textures.request_with(portrait, Priority::Background);
+}
+
+/// Dans un petit donjon, 30 mètres, c'est déjà loin.
+fn enter_the_dungeon(assets: &Assets) {
+    assets.set_priority_distances(PriorityDistances { high: 8.0, normal: 20.0 });
+}
+```
+
+- Une priorité imposée ne suit plus la distance, même quand l'objet devient visible. Un nouveau `request_with` la change, tant que la ressource attend.
+- Une lecture commencée va à son terme : une demande `Urgent` passe juste après.
+- La distance est mesurée jusqu'à l'**origine** de l'objet. Un sol de 200 mètres dont l'origine est au loin arrive donc après de petits objets proches : impose-lui une priorité, comme le jardin de l'exemple `1027_level`.
+
+### Charger une pièce ou un niveau
+
+`scene.request` demande tout ce qu'il faut pour une entité et ses enfants, cachés compris : meshes, matériaux, textures et modèles. Il renvoie un `LoadingGroup`, qui a **son propre avancement** : l'écran de chargement attend la première pièce, sans attendre le reste du niveau.
+
+```rust
+use bevy_ecs::prelude::Entity;
+use oxydoras_core::rendering::asset::{Assets, Priority};
+use oxydoras_core::scene::{Hidden, LoadingGroup, Scene};
+
+/// Au début du niveau. La deuxième pièce est cachée derrière sa porte.
+fn start_level(scene: &mut Scene, assets: &Assets, first_room: Entity, second_room: Entity) -> LoadingGroup {
+    scene.world_mut().entity_mut(second_room).insert(Hidden);
+    let first = scene.request(first_room, assets, Priority::Urgent);
+    scene.request(second_room, assets, Priority::Background); // le thread s'en occupe quand il n'a rien de mieux à faire
+    first
+}
+
+/// À chaque frame. `true` : la partie peut commencer.
+fn update_loading_screen(first: &LoadingGroup, bar: &mut f32) -> bool {
+    let progress = first.progress();
+    *bar = progress.fraction();
+    progress.is_complete()
+}
+
+/// Le joueur arrive devant la porte. `true` : elle peut s'ouvrir.
+fn approach_door(scene: &mut Scene, assets: &Assets, second_room: Entity) -> bool {
+    let is_ready = scene.request(second_room, assets, Priority::Urgent).progress().is_complete();
+    if is_ready {
+        scene.world_mut().entity_mut(second_room).remove::<Hidden>();
+    }
+    is_ready
+}
+```
+
+- Une nouvelle demande peut augmenter la priorité d'une pièce, pas la baisser : une même texture peut servir dans deux pièces, et la plus pressée gagne.
+- `request_all` fait pareil pour toute la scène.
+- Ce que le jeu ajoute à la pièce après la demande n'est pas dans le groupe.
+
+L'exemple [`1027_level`](../../oxydoras-example/examples/1027_level/main.rs) réunit tout : un hall derrière un écran de chargement, des pièces préparées pendant qu'on marche, puis un grand jardin que le dessin réclame au fur et à mesure.
 
 ## Mesh
 
@@ -283,5 +358,5 @@ La mémoire n'est rendue que lorsque le GPU a fini : `remove` ne présente aucun
 
 ## Voir aussi
 
-- Exemples [`1006_meshes`](../../oxydoras-example/examples/1006_meshes/main.rs), [`1008_materials`](../../oxydoras-example/examples/1008_materials/main.rs), [`1009_textures`](../../oxydoras-example/examples/1009_textures/main.rs), [`1021_normal_maps`](../../oxydoras-example/examples/1021_normal_maps/main.rs), [`1024_transparency`](../../oxydoras-example/examples/1024_transparency/main.rs), [`1025_streaming`](../../oxydoras-example/examples/1025_streaming/main.rs), [`1026_endless_world`](../../oxydoras-example/examples/1026_endless_world/main.rs).
+- Exemples [`1006_meshes`](../../oxydoras-example/examples/1006_meshes/main.rs), [`1008_materials`](../../oxydoras-example/examples/1008_materials/main.rs), [`1009_textures`](../../oxydoras-example/examples/1009_textures/main.rs), [`1021_normal_maps`](../../oxydoras-example/examples/1021_normal_maps/main.rs), [`1024_transparency`](../../oxydoras-example/examples/1024_transparency/main.rs), [`1025_streaming`](../../oxydoras-example/examples/1025_streaming/main.rs), [`1026_endless_world`](../../oxydoras-example/examples/1026_endless_world/main.rs), [`1027_level`](../../oxydoras-example/examples/1027_level/main.rs).
 - Tests [`011_meshes.rs`](../../oxydoras-core/tests/011_meshes.rs), [`015_meshes.rs`](../../oxydoras-core/tests/015_meshes.rs), [`017_materials.rs`](../../oxydoras-core/tests/017_materials.rs), [`019_textures.rs`](../../oxydoras-core/tests/019_textures.rs), [`030_normal_maps.rs`](../../oxydoras-core/tests/030_normal_maps.rs), [`033_transparency.rs`](../../oxydoras-core/tests/033_transparency.rs), [`034_upload_budget.rs`](../../oxydoras-core/tests/034_upload_budget.rs), [`035_loading_thread.rs`](../../oxydoras-core/tests/035_loading_thread.rs).

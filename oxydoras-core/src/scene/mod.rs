@@ -15,6 +15,7 @@ mod gltf_reader;
 mod hierarchy;
 mod inspection;
 mod light;
+mod loading_group;
 mod model;
 mod projection;
 mod scene_file;
@@ -29,10 +30,11 @@ pub use free_camera_controller::FreeCameraController;
 pub use hierarchy::WorldTransforms;
 pub use inspection::SceneEdit;
 pub use light::{Light, LightKind, LightView};
+pub use loading_group::LoadingGroup;
 pub use model::{Model, ModelFile, ModelProblem};
 pub use projection::Projection;
 pub use scene_file::{SceneFile, SceneProblem, SpawnedScene};
-pub use scene_view::{EntityView, ObjectView, SceneView};
+pub use scene_view::{AwaitedModelView, EntityView, ObjectView, SceneView};
 pub use tone_mapping::{ToneCurve, ToneMapping};
 pub use transform::{PreviousTransform, RenderMatrix, Transform};
 
@@ -41,6 +43,7 @@ use bevy_ecs::prelude::{ChildOf, Children, Entity, Has, IntoScheduleConfigs, Or,
 use bevy_ecs::schedule::{LogLevel, ScheduleBuildSettings};
 use bevy_ecs::system::ScheduleSystem;
 use glam::Mat4;
+use crate::rendering::asset::{Assets, Priority};
 use crate::scene::model::AwaitedModel;
 
 /// La durée du pas de simulation en cours. Un système la demande avec `Res<SimulationStep>`.
@@ -108,7 +111,7 @@ pub struct Scene {
 
 /// Le haut de chaque hiérarchie. Il peut n'être qu'un groupe, sans `Transform`.
 type RootFilter = (Without<ChildOf>, Or<(With<Transform>, With<Children>)>);
-type Node = (Option<(&'static Transform, &'static PreviousTransform, &'static mut RenderMatrix)>, Option<&'static Appearance>, Option<&'static Light>, Has<Hidden>, Option<&'static Children>);
+type Node = (Option<(&'static Transform, &'static PreviousTransform, &'static mut RenderMatrix)>, Option<&'static Appearance>, Option<&'static Light>, Has<Hidden>, Option<&'static AwaitedModel>, Option<&'static Children>);
 
 /// Une entité à parcourir, avec ce qu'elle tient de son parent.
 struct Pending {
@@ -183,7 +186,9 @@ impl Scene {
         // lieu de couper tout droit.
         let mut nodes = self.nodes.query_mut(&mut self.world);
         while let Some(Pending { entity, world_from_parent, hidden }) = self.stack.pop() {
-            let Ok((place, appearance, light, hidden_itself, children)) = nodes.get_mut(entity) else { continue };
+            let Ok((place, appearance, light, hidden_itself, awaited_model, children)) = nodes.get_mut(entity) else {
+                continue;
+            };
             let hidden = hidden || hidden_itself;
 
             let mut world_from_entity = world_from_parent;
@@ -202,8 +207,47 @@ impl Scene {
             {
                 view.lights.push(LightView::new(&world_from_entity, light));
             }
+            if let Some(AwaitedModel(model)) = awaited_model
+                && !hidden
+            {
+                view.awaited_models.push(AwaitedModelView { model: model.clone(), position: world_from_entity.w_axis.truncate() });
+            }
             self.stack.extend(children.into_iter().flatten().map(|&entity| Pending { entity, world_from_parent: world_from_entity, hidden }));
         }
+    }
+
+    /// Demande tout ce qu'il faut pour dessiner une entité et ses descendants : meshes, textures et modèles. Sert à préparer une pièce avant de la
+    /// montrer. Les entités [cachées](Hidden) comptent aussi.
+    ///
+    /// ```
+    /// use bevy_ecs::prelude::Entity;
+    /// use oxydoras_core::rendering::asset::{Assets, Priority};
+    /// use oxydoras_core::scene::{Hidden, LoadingGroup, Scene};
+    ///
+    /// /// Derrière l'écran de chargement. `room` porte tous les objets de la pièce.
+    /// fn enter(scene: &mut Scene, assets: &Assets, room: Entity) -> LoadingGroup {
+    ///     scene.request(room, assets, Priority::Urgent) // la partie commence quand `progress().is_complete()`
+    /// }
+    ///
+    /// /// Pendant la partie. La pièce est prête avant que la porte s'ouvre.
+    /// fn prepare(scene: &mut Scene, assets: &Assets, next_room: Entity) {
+    ///     scene.world_mut().entity_mut(next_room).insert(Hidden);
+    ///     scene.request(next_room, assets, Priority::Background);
+    /// }
+    /// ```
+    ///
+    /// La priorité est imposée : elle ne dépend plus de la distance. Une nouvelle demande peut l'augmenter, mais pas la baisser, car une ressource
+    /// peut servir dans deux pièces. Ce que le jeu ajoute ensuite à la pièce n'est pas dans le groupe.
+    pub fn request(&mut self, entity: Entity, assets: &Assets, priority: Priority) -> LoadingGroup {
+        self.world.flush();
+        LoadingGroup::request(&self.world, [entity], assets, priority)
+    }
+
+    /// Comme [`request`](Self::request), pour toute la scène.
+    pub fn request_all(&mut self, assets: &Assets, priority: Priority) -> LoadingGroup {
+        self.world.flush();
+        let roots: Vec<_> = self.world.query_filtered::<Entity, Without<ChildOf>>().iter(&self.world).collect();
+        LoadingGroup::request(&self.world, roots, assets, priority)
     }
 
     /// La place d'une entité dans le monde au dernier pas de simulation, sans interpolation. `None` si elle n'existe plus ou n'a pas de

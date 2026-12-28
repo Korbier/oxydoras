@@ -7,7 +7,7 @@
 //!
 //! Le monde est coupé en parcelles. Quand la caméra approche d'une parcelle, le jeu, dans `world.rs` :
 //! 1. déclare son mesh et sa texture, avec la fonction qui les calcule, et reçoit leurs handles ;
-//! 2. les demande, et pose tout de suite la parcelle dans la scène ;
+//! 2. pose tout de suite la parcelle dans la scène : le moteur demande ce qui lui manque, le plus proche d'abord ;
 //! 3. y pose aussi un robot. Le premier est posé avant même que `robot.gltf` soit lu.
 //!
 //! Tout le calcul se fait dans le thread de chargement : le jeu ne s'arrête jamais. Chaque parcelle apparaît quand elle est complète, et libère sa mémoire
@@ -26,7 +26,8 @@ use oxydoras_core::application::Application;
 use oxydoras_core::application::config::{EngineConfig, WindowConfig};
 use oxydoras_core::error::ErrorReport;
 use oxydoras_core::rendering::asset::{Assets, LoadingReport};
-use oxydoras_core::rendering::debug::value_channel;
+use oxydoras_core::rendering::debug::{Ui, loading_window, value_channel};
+use oxydoras_core::scene::SceneView;
 use oxydoras_example::{FREE_CAMERA, QUIT, print_controls};
 
 use crate::renderer::StreamingRenderer;
@@ -42,7 +43,8 @@ fn main() -> Result<(), ErrorReport> {
     };
     // Le jeu remplit `assets`, le `Renderer` vide `updates`.
     let (assets, updates) = Assets::new();
-    let (sender, receiver) = value_channel(LoadingReport::default());
-    Application::new(config, Box::new(EndlessWorld::new(assets, sender)), |context| Ok(Box::new(StreamingRenderer::new(context, updates, receiver)?))).run()?;
+    let (sender, mut loading) = value_channel(LoadingReport::default());
+    let panels = move |ui: &Ui, _view: &SceneView| loading_window(ui, loading.latest());
+    Application::new(config, Box::new(EndlessWorld::new(assets, sender)), |context| Ok(Box::new(StreamingRenderer::new(context, updates, panels)?))).run()?;
     Ok(())
 }

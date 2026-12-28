@@ -99,16 +99,14 @@ impl EndlessWorld {
         }
 
         let around = (-NEAR..=NEAR).flat_map(|z| (-NEAR..=NEAR).map(move |x| center + IVec2::new(x, z)));
-        let mut missing: Vec<_> = around.filter(|place| !self.parcels.contains_key(place)).collect();
-        // Le thread prend les demandes dans l'ordre : les plus proches d'abord.
-        missing.sort_by_key(distance);
+        let missing: Vec<_> = around.filter(|place| !self.parcels.contains_key(place)).collect();
         for place in missing {
             let parcel = self.create_parcel(place);
             self.parcels.insert(place, parcel);
         }
     }
 
-    /// Ne calcule rien : les deux fonctions partent dans le thread de chargement.
+    /// Ne calcule rien : le thread de chargement appellera les deux fonctions quand la parcelle sera dessinée, les plus proches d'abord.
     fn create_parcel(&mut self, place: IVec2) -> Parcel {
         let center = place.as_vec2() * PARCEL_SIZE;
         let Assets { meshes, textures, materials, .. } = &self.assets;
@@ -118,8 +116,6 @@ impl EndlessWorld {
             Ok(Texture::from_fn(TEXTURE_SIZE, TEXTURE_SIZE, |x, y| ground_color(center.x + world(x), center.y + world(y))))
         });
         let material = materials.add(Material { roughness: 0.95, ..Material::textured(texture) });
-        meshes.request(mesh);
-        textures.request(texture);
 
         let world = self.scene.world_mut();
         let entity = world.spawn((Appearance::new(mesh, material), Transform::from_translation(Vec3::new(center.x, 0.0, center.y)))).id();

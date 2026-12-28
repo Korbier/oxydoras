@@ -111,9 +111,15 @@ impl Renderer for TextureRenderer {
 /// envoyer au GPU, en octets.
 #[allow(dead_code)]
 pub fn draw_textured_objects(size: (u32, u32), upload_budget: u64, play: impl FnOnce(&Assets, &mut dyn FnMut(&[ObjectView]) -> Result<(), CoreError>) -> Result<(), CoreError>) -> Result<Option<Vec<[u8; 4]>>, CoreError> {
+    draw_textured_views(size, upload_budget, |assets, draw| play(assets, &mut |objects| draw(&SceneView { objects: objects.to_vec(), ..Default::default() })))
+}
+
+/// Comme [`draw_textured_objects`], avec des vues entières.
+#[allow(dead_code)]
+pub fn draw_textured_views(size: (u32, u32), upload_budget: u64, play: impl FnOnce(&Assets, &mut dyn FnMut(&SceneView) -> Result<(), CoreError>) -> Result<(), CoreError>) -> Result<Option<Vec<[u8; 4]>>, CoreError> {
     let device = DeviceDescription { prefer_draw_indirect: true, use_bindless_descriptor: true, ..Default::default() };
     let create = |context: &RenderContext, updates: AssetUpdates, picture: Picture| TextureRenderer::new(context, updates, picture, "texture.frag.spv");
-    draw_views_with_budget(device, size, upload_budget, create, |assets, draw| play(assets, &mut |objects| draw(&SceneView { objects: objects.to_vec(), ..Default::default() })))
+    draw_views_with_budget(device, size, upload_budget, create, play)
 }
 
 /// Dessine une frame avec un matériau par colonne.

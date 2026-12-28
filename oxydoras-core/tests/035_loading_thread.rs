@@ -83,7 +83,8 @@ fn the_game_goes_on_during_a_reading() {
     assert_eq!((assets.textures.state(slow), assets.meshes.state(next)), (AssetState::Reading, AssetState::Reading));
     let progress = assets.progress();
     assert_eq!((progress.count, progress.to_read, progress.fraction()), (2, 2, 0.0));
-    assert_eq!(assets.loading_report().assets, [("Texture#0".to_string(), AssetState::Reading), ("Mesh#0".to_string(), AssetState::Reading)]);
+    let report = assets.loading_report();
+    assert_eq!(report.assets.iter().map(|asset| (asset.name.as_str(), asset.state)).collect::<Vec<_>>(), [("Texture#0", AssetState::Reading), ("Mesh#0", AssetState::Reading)]);
 
     open.send(()).unwrap();
     play_until(|| assets.progress().to_read == 0);
@@ -134,8 +135,9 @@ fn a_model_is_placed_before_being_read() -> Result<(), CoreError> {
     let robot = Model::declare_file(folder.join("robot.gltf"), &assets);
     assert_eq!(robot.state(), AssetState::Declared);
     let root = robot.spawn(scene.world_mut());
-    assert_eq!(robot.state(), AssetState::Reading, "le poser suffit à le demander");
-    assert!(assets.loading_report().assets[0].0.ends_with("robot.gltf"));
+    assert_eq!(robot.state(), AssetState::Declared, "il n'est pas encore dessiné");
+    robot.request();
+    assert!(assets.loading_report().assets.iter().any(|asset| asset.name.ends_with("robot.gltf")));
 
     // Le jeu s'en sert déjà.
     scene.world_mut().entity_mut(root).insert(Transform::from_translation(Vec3::X));
@@ -169,10 +171,8 @@ fn a_model_can_fail_then_succeed() {
     let mut scene = Scene::new();
     let robot = Model::declare_file(&path, &assets);
     let root = robot.spawn(scene.world_mut());
+    robot.request();
     play_until(|| robot.state() == AssetState::Failed);
-    let second = robot.spawn(scene.world_mut());
-    assert_eq!(robot.state(), AssetState::Failed, "poser un autre exemplaire ne relit pas le fichier");
-    scene.world_mut().despawn(second);
     let mut view = SceneView::default();
     scene.build_view(1.0, &mut view);
     assert!(view.objects.is_empty() && scene.world().get::<Transform>(root).is_some());
@@ -201,6 +201,7 @@ fn what_is_removed_does_not_come_back() {
     let robot = Model::declare_file(&path, &assets);
     assets.textures.request(texture);
     robot.spawn(scene.world_mut());
+    robot.request();
 
     // La texture est en cours de calcul, et le modèle attend son tour.
     is_started.recv().unwrap();

@@ -5,7 +5,8 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use tracing::error;
 use crate::error::{CoreError, ErrorReport};
 use crate::rendering::asset::loader::Recipes;
-use crate::rendering::asset::{AssetState, Handle, Loader, Progress, Texture, TextureKind, Tracker};
+use crate::rendering::asset::priority::Rank;
+use crate::rendering::asset::{AssetState, Handle, Loader, LoadingAsset, Priority, Progress, Texture, TextureKind, Tracker};
 
 /// Les textures du jeu, côté jeu. Comme [`Meshes`](crate::rendering::asset::Meshes), se clone pour servir à plusieurs endroits et dans d'autres threads.
 ///
@@ -102,12 +103,38 @@ impl Textures {
     }
 
     /// Demande une texture déclarée. Elle arrive toute seule, quelques frames plus tard : voir [`state`](Self::state). Sans effet si elle est déjà en
-    /// route ou prête.
+    /// route ou prête. Le moteur le fait seul pour ce qui est dessiné : à appeler pour préparer la suite.
     ///
     /// Si elle est illisible, les journaux disent pourquoi, et du magenta la remplace. La demander de nouveau relance la lecture.
     pub fn request(&self, handle: Handle<Texture>) {
+        self.start(handle, true);
+    }
+
+    /// Comme [`request`](Self::request), avec une priorité qui ne dépend plus de la distance. Appelée de nouveau, elle la change, tant que la texture
+    /// attend. Marche aussi pour une texture déjà en mémoire, qui attend le GPU.
+    pub fn request_with(&self, handle: Handle<Texture>, priority: Priority) {
+        self.tracker.force(handle.index(), priority);
+        self.start(handle, true);
+    }
+
+    /// Demandée avec d'autres. Ne remplace pas une priorité plus pressée.
+    pub(crate) fn raise(&self, handle: Handle<Texture>, priority: Priority) {
+        self.tracker.raise(handle.index(), priority);
+        self.start(handle, false);
+    }
+
+    /// Un objet dessiné s'en sert.
+    pub(crate) fn request_seen(&self, handle: Handle<Texture>, distance: f32) {
+        self.tracker.see(handle.index(), distance);
+        self.start(handle, false);
+    }
+
+    fn start(&self, handle: Handle<Texture>, retry: bool) {
+        if !self.tracker.can_start(handle.index(), retry) {
+            return;
+        }
         let (tracker, updates) = (Arc::clone(&self.tracker), self.updates.clone());
-        self.recipes.request(handle.index(), &self.tracker, move |levels| match levels {
+        self.recipes.request(handle.index(), &self.tracker, retry, move |levels| match levels {
             Ok(levels) => tracker.finish_reading(handle.index(), size(&levels), || send(&updates, TextureUpdate::Add(handle, levels))),
             Err(reason) => {
                 error!("{handle:?} est remplacée par du magenta : {}", ErrorReport::from(reason));
@@ -144,13 +171,17 @@ impl Textures {
         self.tracker.remove(texture.index(), || send(&self.updates, TextureUpdate::Remove(texture)));
     }
 
+    pub(crate) fn tracker(&self) -> &Tracker {
+        &self.tracker
+    }
+
     /// Où en est cette texture. À jour à chaque frame, et lisible de partout.
     pub fn state(&self, handle: Handle<Texture>) -> AssetState {
         self.tracker.state(handle.index())
     }
 
     /// Tout ce qui est en route, avec son nom.
-    pub(super) fn loading(&self) -> Vec<(String, AssetState)> {
+    pub(super) fn loading(&self) -> Vec<(Rank, LoadingAsset)> {
         self.tracker.loading("Texture")
     }
 }

@@ -4,9 +4,10 @@ use glam::Vec3;
 use oxydoras_ext_vulkan::errors::vk_error::VkError;
 use oxydoras_ext_vulkan::toolkit::buffer::Buffer;
 use oxydoras_ext_vulkan::toolkit::vk::{VkAccessFlags, VkBufferUsageFlags, VkPipelineStageFlags};
-use crate::rendering::asset::{Handle, Material, MaterialUpdate, MaterialUpdates, Texture, Transparency};
+use crate::rendering::asset::{Handle, Material, MaterialUpdate, MaterialUpdates, Transparency};
 use crate::rendering::gpu::shared_buffer::{Access, SharedBuffer};
 use crate::rendering::{GpuTextures, RenderContext, RenderFrame};
+use crate::scene::SceneView;
 
 /// Tous les matériaux, dans un seul storage buffer sur le GPU. Chaque objet donne le numéro du sien au shader : changer de matériau ne demande
 /// aucune commande, et un seul dessin indirect suffit pour tous.
@@ -136,10 +137,6 @@ fn magenta() -> Material {
     Material { base_color: Vec3::ZERO, emissive: Vec3::new(1.0, 0.0, 1.0), ..Default::default() }
 }
 
-fn cited_textures(material: &Material) -> impl Iterator<Item = Handle<Texture>> {
-    [material.base_color_texture, material.normal_map, material.surface_texture, material.emissive_texture].into_iter().flatten()
-}
-
 const SHADER_READ: Access =
     (VkPipelineStageFlags::from_bits_retain(VkPipelineStageFlags::VK_PIPELINE_STAGE_VERTEX_SHADER_BIT.bits() | VkPipelineStageFlags::VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT.bits()), VkAccessFlags::VK_ACCESS_SHADER_READ_BIT);
 
@@ -164,7 +161,8 @@ impl GpuMaterials {
         })
     }
 
-    /// Copie sur le GPU les matériaux ajoutés ou changés depuis la dernière frame, et rend la place de ceux qui sont partis.
+    /// Copie sur le GPU les matériaux ajoutés ou changés depuis la dernière frame, et rend la place de ceux qui sont partis. Demande les
+    /// textures que les objets de la vue attendent, si elles sont seulement déclarées.
     ///
     /// À appeler une fois par frame, après [`GpuTextures::update`] et avant `begin_rendering` : Vulkan interdit les copies pendant le dessin.
     /// Ne coûte rien quand rien ne change.
@@ -200,13 +198,14 @@ impl GpuMaterials {
                 }
             }
         }
+        self.request_missing(frame.view);
         self.show_complete_materials(textures);
         // Une texture enlevée rend son numéro, qui servira à une autre : plus aucun matériau ne doit le citer.
         if !textures.changed().is_empty() {
             let changed: HashSet<_> = textures.changed().iter().copied().collect();
             for place in &self.placed {
                 if let Place::Placed(PlacedMaterial { index, shown, .. }) = place
-                    && cited_textures(shown).any(|texture| changed.contains(&texture))
+                    && shown.textures().any(|texture| changed.contains(&texture))
                 {
                     self.changes.insert(*index, *shown);
                 }
@@ -228,13 +227,25 @@ impl GpuMaterials {
         Ok(())
     }
 
+    /// Demande les textures qui manquent aux objets de la vue, et mesure leur distance pour la priorité.
+    fn request_missing(&self, view: &SceneView) {
+        if self.waiting.is_empty() {
+            return;
+        }
+        for object in &view.objects {
+            if self.placed(object.material).is_some_and(|placed| !placed.is_ready || placed.next.is_some()) {
+                self.updates.materials.request_seen(object.material, view.camera_distance(object.position()));
+            }
+        }
+    }
+
     /// Montre les matériaux dont toutes les textures sont arrivées.
     fn show_complete_materials(&mut self, textures: &GpuTextures) {
         let Self { placed, waiting, changes, updates, .. } = self;
         waiting.retain(|handle| {
             // Enlevé entre-temps : il n'attend plus.
             let Place::Placed(material) = &mut placed[handle.index()] else { return false };
-            if !cited_textures(material.next.as_ref().unwrap_or(&material.shown)).all(|texture| textures.is_settled(texture)) {
+            if !material.next.as_ref().unwrap_or(&material.shown).textures().all(|texture| textures.is_settled(texture)) {
                 return true;
             }
             if let Some(next) = material.next.take() {

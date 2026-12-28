@@ -1,9 +1,10 @@
 use oxydoras_core::error::GameError;
-use oxydoras_core::rendering::asset::{AssetUpdates, LoadingReport};
-use oxydoras_core::rendering::debug::{ValueReader, loading_window};
+use oxydoras_core::rendering::asset::AssetUpdates;
+use oxydoras_core::rendering::debug::Ui;
 use oxydoras_core::rendering::graph::RenderGraph;
 use oxydoras_core::rendering::passes::{FullScreenPass, GuiPass};
 use oxydoras_core::rendering::{GpuMaterials, GpuMeshes, GpuTextures, HDR_FORMAT, RenderContext, RenderFrame, Renderer};
+use oxydoras_core::scene::SceneView;
 
 use crate::scene_pass::ScenePass;
 
@@ -20,7 +21,7 @@ pub struct StreamingRenderer {
 }
 
 impl StreamingRenderer {
-    pub fn new(context: &RenderContext, updates: AssetUpdates, mut loading: ValueReader<LoadingReport>) -> Result<Self, GameError> {
+    pub fn new(context: &RenderContext, updates: AssetUpdates, panels: impl FnMut(&Ui, &SceneView) + 'static) -> Result<Self, GameError> {
         let resources = Resources {
             meshes: GpuMeshes::new(context, updates.meshes)?,
             textures: GpuTextures::new(context, updates.textures)?,
@@ -35,7 +36,7 @@ impl StreamingRenderer {
         // scène en HDR ──▶ tone mapping ──▶ interface ──▶ fenêtre
         graph.add_pass(ScenePass::new(context, &resources, scene, depth)?)?;
         graph.add_pass(FullScreenPass::tone_mapping(context, scene, window)?)?;
-        graph.add_pass(GuiPass::new(context, window, move |ui, _view| loading_window(ui, loading.latest()))?)?;
+        graph.add_pass(GuiPass::new(context, window, panels)?)?;
         Ok(Self { resources, graph })
     }
 }

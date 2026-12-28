@@ -44,7 +44,7 @@ pub struct GpuTextures {
     updates: TextureUpdates,
     /// À la place donnée par le handle.
     places: Vec<Place>,
-    /// Celles qui ne sont pas encore copiées en entier, dans l'ordre d'arrivée.
+    /// Celles qui ne sont pas encore copiées en entier. Triées à chaque frame, la plus pressée d'abord.
     uploads: VecDeque<TextureUpload>,
     /// Les textures devenues prêtes ou parties pendant cette frame : les matériaux qui les citent sont à refaire.
     changed: Vec<Handle<Texture>>,
@@ -126,7 +126,7 @@ impl GpuTextures {
         })
     }
 
-    /// Copie sur le GPU les textures en attente, autant que le budget de la frame le permet, et rend la place de celles qui sont parties.
+    /// Copie sur le GPU les textures en attente, la plus pressée d'abord, autant que le budget de la frame le permet, et rend la place de celles qui sont parties.
     ///
     /// À appeler une fois par frame, avant `begin_rendering` et avant [`GpuMaterials::update`](crate::rendering::GpuMaterials::update).
     pub fn update(&mut self, frame: &RenderFrame) -> Result<(), VkError> {
@@ -173,6 +173,7 @@ impl GpuTextures {
 
     /// Reprend les copies là où elles en étaient, jusqu'à la fin de la file ou du budget.
     fn continue_uploads(&mut self, frame: &RenderFrame) -> Result<(), VkError> {
+        self.uploads.make_contiguous().sort_by_cached_key(|upload| self.updates.tracker.rank(upload.handle.index()));
         while let Some(mut upload) = self.uploads.pop_front() {
             let handle = upload.handle;
             if upload.started.is_none() {
