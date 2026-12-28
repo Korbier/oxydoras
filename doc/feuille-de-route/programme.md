@@ -14,7 +14,7 @@ J2 : un `GameState` remplit une `SceneView`, que le `Renderer` reçoit avec chaq
 
 J3 : les entités du jeu sont dans une `Scene`, avec bevy_ecs. Elles peuvent avoir un parent et le suivre, et se décrire dans un fichier TOML. Les exemples `1004_solar_system` et `1005_scene_file` le montrent.
 
-J4, des objets, est fini : voir [plus bas](#j4--des-objets-fait). J9, [plusieurs passes](#j9--plusieurs-passes-fait), a été avancé et il est fini aussi. J5, [le tableau de bord](#j5--un-tableau-de-bord-fait), est fini lui aussi. La suite est J6, la lumière.
+J4, des objets, est fini : voir [plus bas](#j4--des-objets-fait). J9, [plusieurs passes](#j9--plusieurs-passes-fait), a été avancé et il est fini aussi. J5, [le tableau de bord](#j5--un-tableau-de-bord-fait), est fini lui aussi. La suite est J6, [la lumière](#j6--la-lumière-en-cours), en cours.
 
 ## J2 : un monde en 3D (fait)
 
@@ -125,13 +125,27 @@ Avancé avant J5 par Stéphane le 26 décembre 2026 : imgui devient une passe de
 
 **Couper une passe.** Le graphe n'est pas reconstruit. À la place d'un effet coupé, il recopie l'image que l'effet devait lire : les passes suivantes, dont les pipelines attendent un format précis, ne voient pas la différence. Une passe qui ne transforme pas une image ne dessine rien. L'état choisit les passes, par leur nom, et la vue les donne au graphe, comme pour le tone mapping.
 
+## J6 : la lumière (en cours)
+
+| Morceau | Ce qu'on ajoute | Repris de l'ancien moteur | Ce qui change |
+| --- | --- | --- | --- |
+| **1. Les lumières** (fait) | `Light`, `push_lighting`, `lighting.glsl`, et l'exemple `1019_lights` | Les trois sortes de lumières, Blinn-Phong, la conversion du métal et de la rugosité | Un composant et un buffer au lieu de trois. Un seul ambiant pour la scène, au lieu d'un par lumière. Le reflet d'une surface lisse est plus fort |
+| **2. Les outils** | Les lumières dans le fichier de scène et dans l'inspecteur | `Lights` dans `scene_file.rs`, les tableaux de l'inspecteur | |
+| **3. Le relief** | Les normal maps : une tangente par sommet, et des textures qui ne sont pas des couleurs | La matrice `tbn` du shader | |
+
+Décidé par Stéphane le 28 décembre 2026, pour le premier morceau :
+
+- **La place d'une lumière** est celle de son entité, dans `Transform`, au lieu d'être dans le composant. Un phare suit ainsi son mech.
+- **L'atténuation** suit `1 / distance²`, avec une portée, au lieu de trois coefficients.
+- **Le calcul** est dans un fichier GLSL de core, que le shader du jeu inclut. Le jeu garde sa passe.
+
 ## Ensuite
 
 | Jalon | Ce que l'ancien moteur apporte | Ce qui est à écrire ou à revoir |
 | --- | --- | --- |
 | **J9. Plusieurs passes** (fait) | Render graph, barrières calculées | HDR et tone mapping |
 | **J5. Un tableau de bord** (fait) | Passe imgui, inspecteurs, mesures de temps | La capture des entrées, le texte tapé, le coût des statistiques |
-| **J6. La lumière** | Blinn-Phong, trois sortes de lumières, normal maps | Peu de chose |
+| **J6. La lumière** (en cours) | Blinn-Phong, trois sortes de lumières, normal maps | Peu de chose |
 | **J7. De vrais modèles** | Lecture glTF, mipmaps sur le CPU | Les `.glb` et les images embarquées |
 | **J8. Sans accroc** | Thread de chargement, file d'envoi | Un budget en octets, au lieu d'un nombre de demandes |
 | **J10. Du mouvement** | Squelettes, animations, skinning | Peu de chose |

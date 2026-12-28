@@ -77,7 +77,7 @@ La passe qui dessine la scène est écrite dans [`oxydoras-alpha`](../../oxydora
 
 ## FrameArena
 
-Pour ce qui change à chaque frame : la caméra, la place des objets, les lampes. `push` copie les valeurs et dit où elles sont. Rien à créer, rien à libérer.
+Pour ce qui change à chaque frame : la caméra, la place des objets, les lumières. `push` copie les valeurs et dit où elles sont. Rien à créer, rien à libérer.
 
 ```rust
 use bytemuck::NoUninit;
@@ -173,11 +173,56 @@ layout(std430, set = 0, binding = 2) readonly buffer Materials {
 - `index(handle)` donne le numéro à envoyer avec chaque objet.
 - `buffer()` est à lier **à chaque frame** : le buffer change quand il grandit.
 
+## Les lumières
+
+![Des boules de plastique et d'or, de plus en plus rugueuses de gauche à droite](images/lumieres.png)
+
+Deux morceaux vont ensemble : `push_lighting`, qui envoie les [lumières de la scène](05-scene.md#les-lumières), et [`lighting.glsl`](../../oxydoras-core/shaders/lighting.glsl), qui calcule l'éclairage. Ta passe et ton shader restent à toi : ils appellent seulement ces deux-là.
+
+Dans la passe, un storage buffer de plus, lu par le fragment shader :
+
+```rust
+use oxydoras_core::error::GameError;
+use oxydoras_core::rendering::{RenderFrame, push_lighting};
+use oxydoras_ext_vulkan::toolkit::descriptor_set::DescriptorSet;
+
+fn link_lighting(frame: &RenderFrame, frame_set: &DescriptorSet) -> Result<(), GameError> {
+    // Une fois par caméra : les reflets dépendent d'où on regarde.
+    frame_set.link(3, &push_lighting(frame, frame.view.cameras.main())?)?;
+    Ok(())
+}
+```
+
+Dans le fragment shader, `reflected_light` donne la lumière renvoyée vers la caméra :
+
+```glsl
+#extension GL_GOOGLE_include_directive : require
+#define LIGHTING_BINDING 3
+#include "lighting.glsl"
+
+// Avec `material`, le matériau de l'objet, et `base_color`, sa couleur, texture comprise :
+vec3 light = reflected_light(Surface(world_position, world_normal, base_color, material.metallic, material.roughness));
+pixel = vec4(light + material.emissive, 1.0);
+```
+
+Pour le compiler, `-I` dit où trouver le fichier inclus : `glslangValidator -V -Ioxydoras-core/shaders …`, depuis la racine du dépôt. Le `.spv` en contient une copie : si `lighting.glsl` change, recompile tes shaders.
+
+Pour chaque lumière, trois questions :
+
+1. **Combien de lumière arrive ?** Moins avec la distance, rien au-delà de la portée ou hors du cône.
+2. **Combien en reçoit la surface ?** Tout de face, la moitié à 60°, rien de dos.
+3. **Combien en repart vers la caméra ?** Une part mate, de la couleur de l'objet, égale dans toutes les directions. Et un reflet, le plus fort quand la normale est à mi-chemin entre la lumière et la caméra : c'est le modèle de Blinn-Phong.
+
+`roughness` étale le reflet et l'affaiblit d'autant. `metallic` supprime la part mate et donne au reflet la couleur de l'objet. Un métal lisse paraît donc presque noir en dehors de ses reflets : dans la réalité, il refléterait tout ce qui l'entoure, ce que le moteur ne fait pas.
+
+- **Dessine en HDR**, avec un [tone mapping](09-effets.md#tone-mapping) : un reflet dépasse vite 1.
+- Chaque pixel parcourt toutes les lumières. Une vingtaine ne pose pas de problème.
+
 ## Presenter
 
 C'est lui qui fait passer les images du `Renderer` à la fenêtre. `Application` s'en sert toute seule. Il ne connaît que la surface, pas la fenêtre : les tests l'utilisent pour dessiner sans écran. Voir [`005_presenter.rs`](../../oxydoras-core/tests/005_presenter.rs).
 
 ## Voir aussi
 
-- Exemples [`1002_triangle_core`](../../oxydoras-example/examples/1002_triangle_core/renderer.rs), sans render graph, et [`1007_indirect_draw`](../../oxydoras-example/examples/1007_indirect_draw/main.rs), pour mesurer le dessin indirect.
-- Tests [`009_frame_arena.rs`](../../oxydoras-core/tests/009_frame_arena.rs), [`010_depth.rs`](../../oxydoras-core/tests/010_depth.rs), [`016_indirect_draw.rs`](../../oxydoras-core/tests/016_indirect_draw.rs), [`018_staging.rs`](../../oxydoras-core/tests/018_staging.rs).
+- Exemples [`1002_triangle_core`](../../oxydoras-example/examples/1002_triangle_core/renderer.rs), sans render graph, et [`1007_indirect_draw`](../../oxydoras-example/examples/1007_indirect_draw/main.rs), pour mesurer le dessin indirect. [`1019_lights`](../../oxydoras-example/examples/1019_lights/light_pass.rs), pour une passe éclairée.
+- Tests [`009_frame_arena.rs`](../../oxydoras-core/tests/009_frame_arena.rs), [`010_depth.rs`](../../oxydoras-core/tests/010_depth.rs), [`016_indirect_draw.rs`](../../oxydoras-core/tests/016_indirect_draw.rs), [`018_staging.rs`](../../oxydoras-core/tests/018_staging.rs), [`029_lights.rs`](../../oxydoras-core/tests/029_lights.rs).

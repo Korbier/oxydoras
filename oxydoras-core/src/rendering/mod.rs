@@ -3,6 +3,7 @@
 //! Le jeu fournit un [`Renderer`]. Le [`Presenter`] s'occupe du reste : demander une image de la fenêtre, envoyer les commandes au
 //! GPU, présenter l'image et suivre les changements de taille. [`GpuMeshes`] range les meshes du jeu sur le GPU et dessine
 //! les objets qui s'en servent ; [`GpuTextures`] et [`GpuMaterials`] rangent les textures et les matériaux.
+//! [`push_lighting`] envoie les lumières, et le shader calcule l'éclairage avec `lighting.glsl`.
 //!
 //! Pour dessiner en plusieurs passes, un `Renderer` se sert d'un [`RenderGraph`](graph::RenderGraph). Les passes fournies par le moteur sont dans
 //! [`passes`].
@@ -18,7 +19,7 @@ pub mod mesh;
 pub mod passes;
 
 pub use frame::{FrameArena, FrameSlice, Presenter, PresenterDescription};
-pub use gpu::{GpuMaterials, GpuMeshes, GpuTextures, MeshRange, Staging};
+pub use gpu::{GpuMaterials, GpuMeshes, GpuTextures, MeshRange, Staging, push_lighting};
 
 use oxydoras_ext_vulkan::toolkit::command::command_buffer::CommandBuffer;
 use oxydoras_ext_vulkan::toolkit::context::device::Device;

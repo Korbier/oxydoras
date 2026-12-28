@@ -20,10 +20,11 @@ pub struct Material {
     /// Une image, multipliée par `base_color`. Sans elle, la couleur est la même partout.
     pub base_color_texture: Option<Handle<Texture>>,
 
-    /// 0 pour du plastique, du bois ou de la pierre, 1 pour un métal. Sans effet tant que le shader ne calcule pas de reflets.
+    /// 0 pour du plastique, du bois ou de la pierre, 1 pour un métal, qui n'a que des reflets, de sa propre
+    /// couleur. Se voit avec un shader éclairé par [`push_lighting`](crate::rendering::push_lighting).
     pub metallic: f32,
 
-    /// 0 pour un miroir, 1 pour une surface mate. Sans effet tant que le shader ne calcule pas de reflets.
+    /// 0 pour un miroir, 1 pour une surface mate. Se voit avec les mêmes shaders que `metallic`.
     pub roughness: f32,
 
     /// La lumière que la surface émet elle-même, visible aussi dans le noir. Elle n'éclaire pas les autres objets. Noir par défaut.

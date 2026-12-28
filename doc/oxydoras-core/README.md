@@ -35,6 +35,7 @@ Pour la logique d'un jeu, les pages 02 à 06 suffisent, avec la 12 pour la musiq
 | Créer des objets et les faire bouger | `Scene`, `Transform` | [05](05-scene.md#scene) |
 | Accrocher un objet à un autre | `ChildOf`, `WorldTransforms` | [05](05-scene.md#la-hiérarchie) |
 | Cacher un objet | `Hidden` | [05](05-scene.md#montrer-et-cacher) |
+| Éclairer la scène | `Light` | [05](05-scene.md#les-lumières) |
 | Décrire un niveau dans un fichier | `SceneFile` | [05](05-scene.md#scenefile) |
 | Placer une caméra | `Camera`, `Cameras` | [05](05-scene.md#les-caméras) |
 | Me promener dans la scène | `FreeCameraController` | [05](05-scene.md#freecameracontroller) |
@@ -44,6 +45,7 @@ Pour la logique d'un jeu, les pages 02 à 06 suffisent, avec la 12 pour la musiq
 | Décider de ce qui est dessiné | `Renderer` | [07](07-rendu.md#renderer) |
 | Envoyer des données au GPU à chaque frame | `FrameArena` | [07](07-rendu.md#framearena) |
 | Dessiner tous les objets d'un coup | `GpuMeshes` | [07](07-rendu.md#gpumeshes) |
+| Calculer l'éclairage dans mon shader | `push_lighting`, `lighting.glsl` | [07](07-rendu.md#les-lumières) |
 | Dessiner en plusieurs étapes | `RenderGraph`, `Pass` | [08](08-render-graph.md) |
 | Afficher de fortes lumières | `FullScreenPass::tone_mapping` | [09](09-effets.md#tone-mapping) |
 | Entourer les objets d'un trait | `FullScreenPass::outline` | [09](09-effets.md#contours) |

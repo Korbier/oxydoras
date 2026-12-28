@@ -86,7 +86,7 @@ L'aspect d'une surface. Finis toujours par `..Default::default()` : ton code n'a
 | `metallic` | 0 | 0 pour du plastique ou du bois, 1 pour un métal |
 | `roughness` | 0,5 | 0 pour un miroir, 1 pour une surface mate |
 
-`metallic` et `roughness` arrivent bien au shader, mais aucun de ceux du dépôt ne calcule encore de reflets : ils n'ont donc pas d'effet visible.
+`metallic` et `roughness` se voient avec un shader qui calcule l'[éclairage du moteur](07-rendu.md#les-lumières), comme celui de l'exemple `1019_lights`. Les autres exemples et le casse-briques ne s'en servent pas.
 
 Un matériau sert à autant d'entités qu'on veut, et `set` les change toutes d'un coup :
 
