@@ -8,7 +8,7 @@ mod common;
 use std::path::Path;
 
 use common::{ToolkitContext, copy_image_to_buffer};
-use oxydoras_ext_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkDescriptorType, VkFormat, VkImageLayout, VkVertexInputRate};
+use oxydoras_ext_vulkan::binding::vk_vulkan_1_0::vk_constants::{VkDescriptorType, VkDynamicState, VkFormat, VkFrontFace, VkImageLayout, VkVertexInputRate};
 use oxydoras_ext_vulkan::binding::vk_vulkan_1_0::vk_descriptor_set_layout_binding::VkDescriptorSetLayoutBinding;
 use oxydoras_ext_vulkan::binding::vk_vulkan_1_0::vk_flags::{VkBufferUsageFlags, VkCullModeFlags, VkImageAspectFlags, VkImageUsageFlags, VkShaderStageFlags};
 use oxydoras_ext_vulkan::binding::vk_vulkan_1_0::vk_pipeline_color_blend_attachment_state::VkPipelineColorBlendAttachmentState;
@@ -17,6 +17,7 @@ use oxydoras_ext_vulkan::binding::vk_vulkan_1_0::vk_types::{VkBufferImageCopy, V
 use oxydoras_ext_vulkan::binding::vk_vulkan_1_3::vk_rendering_attachment_info::VkRenderingAttachmentInfo;
 use oxydoras_ext_vulkan::errors::vk_error::VkError;
 use oxydoras_ext_vulkan::toolkit::buffer::{Buffer, BufferDescription};
+use oxydoras_ext_vulkan::toolkit::command::command_buffer::CommandBuffer;
 use oxydoras_ext_vulkan::toolkit::descriptor_set::descriptor_set_layout::DescriptorSetLayout;
 use oxydoras_ext_vulkan::toolkit::image::{Image, ImageDescription};
 use oxydoras_ext_vulkan::toolkit::memory::MemoryAccess;
@@ -81,6 +82,29 @@ fn back_faces_are_not_drawn() -> Result<(), VkError> {
     Ok(())
 }
 
+/// Un seul pipeline suffit pour les objets normaux, à deux faces et en miroir : le command buffer choisit au moment de dessiner.
+#[test]
+fn faces_can_change_between_two_draws() -> Result<(), VkError> {
+    let context = ToolkitContext::new()?;
+    let layout = create_layout(&context, &[])?;
+    let dynamic_states = [VkDynamicState::VK_DYNAMIC_STATE_VIEWPORT, VkDynamicState::VK_DYNAMIC_STATE_SCISSOR, VkDynamicState::VK_DYNAMIC_STATE_CULL_MODE, VkDynamicState::VK_DYNAMIC_STATE_FRONT_FACE];
+    let pipeline = create_pipeline(&context, &layout, &PipelineDescription { dynamic_states: &dynamic_states, ..Default::default() })?;
+    let show = |cull_mode, front_face, first_vertex| {
+        draw_with(&context, &layout, &[(&pipeline, first_vertex, ORANGE, 0.5)], |commands| {
+            commands.set_cull_mode(cull_mode);
+            commands.set_front_face(front_face);
+        })
+    };
+    let (hide_back, hide_nothing) = (VkCullModeFlags::VK_CULL_MODE_BACK_BIT, VkCullModeFlags::empty());
+    let (usual, mirrored) = (VkFrontFace::VK_FRONT_FACE_COUNTER_CLOCKWISE, VkFrontFace::VK_FRONT_FACE_CLOCKWISE);
+    assert_eq!(show(hide_back, usual, FRONT)?, PIXEL_ORANGE);
+    assert_eq!(show(hide_back, usual, BACK)?, PIXEL_BACKGROUND);
+    assert_eq!(show(hide_nothing, usual, BACK)?, PIXEL_ORANGE);
+    assert_eq!(show(hide_back, mirrored, BACK)?, PIXEL_ORANGE, "un miroir échange l'avant et l'arrière");
+    assert_eq!(show(hide_back, mirrored, FRONT)?, PIXEL_BACKGROUND);
+    Ok(())
+}
+
 /// Les sets du layout sont ceux que les shaders pourront lire. Ceux de ce fichier n'en lisent aucun, ce qui est permis.
 #[test]
 fn a_layout_describes_the_shader_resources() -> Result<(), VkError> {
@@ -142,6 +166,11 @@ fn create_pipeline(context: &ToolkitContext, layout: &PipelineLayout, settings: 
 
 /// Dessine les triangles dans l'ordre, et renvoie le pixel au centre de l'image.
 fn draw(context: &ToolkitContext, layout: &PipelineLayout, draws: &[Draw]) -> Result<[u8; 4], VkError> {
+    draw_with(context, layout, draws, |_| {})
+}
+
+/// Comme [`draw`], avec des commandes de plus avant le premier triangle.
+fn draw_with(context: &ToolkitContext, layout: &PipelineLayout, draws: &[Draw], prepare: impl Fn(&CommandBuffer)) -> Result<[u8; 4], VkError> {
     let device = &context.device;
     let size = VkExtent2D::new(SIDE, SIDE);
 
@@ -159,6 +188,7 @@ fn draw(context: &ToolkitContext, layout: &PipelineLayout, draws: &[Draw]) -> Re
 
         commands.begin_rendering(&size, Some(VkRenderingAttachmentInfo::depth(depth.image_view()?.handle())), &[VkRenderingAttachmentInfo::color(color.image_view()?.handle(), BACKGROUND)]);
         commands.set_viewport_and_scissor(&size);
+        prepare(commands);
         commands.bind_vertex_buffers(0, &[(&vertices, 0)]);
         for (pipeline, first_vertex, [r, g, b], depth) in draws {
             commands.bind_graphic_pipeline(pipeline);

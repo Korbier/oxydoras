@@ -31,7 +31,7 @@ Chaque test est aussi un exemple : il montre comment se servir du binding, puis 
 | `024_copies.rs` | Remplir un buffer et une image en plusieurs morceaux, et ce qui arrive quand une copie déborde |
 | `025_queue.rs` | Envoyer des command buffers avec la `Queue` de toolkit : plusieurs à la fois, ou l'un après l'autre avec un sémaphore |
 | `026_indirect_draw.rs` | Dessiner plusieurs objets en une commande, avec des paramètres que le GPU lit dans un buffer, et une couleur donnée par push constant |
-| `027_pipeline.rs` | Créer des pipelines avec toolkit : ce que font la profondeur et l'ordre des sommets, partager un layout, et comprendre un refus |
+| `027_pipeline.rs` | Créer des pipelines avec toolkit : ce que font la profondeur et l'ordre des sommets, choisir les faces à dessiner, partager un layout, et comprendre un refus |
 | `028_descriptor_sets.rs` | Donner des buffers et des textures aux shaders : `link` avec ses propres types, tableaux, décalages dynamiques, bindless, et réutiliser un pool |
 | `029_frames.rs` | Tout créer avec le `Context` de toolkit, puis enchaîner les frames : deux en vol, `acquire`, `submit`, `present`, changement de taille et fenêtre réduite |
 | `030_buffer_rewrite.rs` | Changer un vertex buffer déjà utilisé par la frame précédente, sans attendre le GPU : où mettre les barrières |

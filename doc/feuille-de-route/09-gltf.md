@@ -2,7 +2,7 @@
 
 [Sommaire](README.md) · Précédent : [Streaming](08-streaming.md) · Suivant : [Éclairage Phong](10-phong.md)
 
-> **Où en est-on ?** Les étapes 1 à 3 de la liste [Une taille raisonnable](#une-taille-raisonnable) sont faites : voir [Modèles 3D](../oxydoras-core/13-modeles.md). La suite est dans le [programme](programme.md#j7--les-vrais-modèles).
+> **Où en est-on ?** Les étapes 1 à 4 de la liste [Une taille raisonnable](#une-taille-raisonnable) sont faites : voir [Modèles 3D](../oxydoras-core/13-modeles.md). La suite est dans le [programme](programme.md#j7--les-vrais-modèles-fait).
 
 ## But
 
@@ -82,7 +82,7 @@ Le `reader` cache la grande variété des formats de stockage : entrelacés ou n
 ## Les matériaux
 
 - `alphaMode` : `OPAQUE` et `MASK` vont dans la passe opaque, avec `discard` pour le second. `BLEND` demande une passe transparente, triée du plus loin au plus près, avec `depth_write_enable: false`.
-- `doubleSided` : `VK_CULL_MODE_NONE`, donc un autre pipeline. Dans le shader, retourner la normale si `gl_FrontFacing` est faux.
+- `doubleSided` : `VK_CULL_MODE_NONE`, choisi par `vkCmdSetCullMode` plutôt que par un autre pipeline. Dans le shader, retourner la normale si `gl_FrontFacing` est faux.
 - **sRGB ou linéaire** : la couleur de base et l'émission sont en sRGB. La normal map, le métal et la rugosité, l'occlusion sont linéaires.
 - Métal et rugosité partagent une texture : rugosité dans le vert, métal dans le bleu.
 
@@ -102,7 +102,7 @@ Le format est vaste. Dans cet ordre :
 
 - **Index hors limites.** Un fichier abîmé peut en contenir. Le GPU lirait alors les sommets d'un autre mesh, ou de la mémoire quelconque. L'extrait vérifie : ne pas l'enlever.
 - **Chemins des images.** Un `.gltf` peut citer `../../../autre/fichier.png`. Si le moteur charge un jour des fichiers venus d'internet, refuser tout ce qui sort du dossier du modèle.
-- **Échelle négative.** La spécification demande d'inverser le sens des triangles quand le déterminant de la matrice est négatif. Toolkit fixe ce sens dans le pipeline. Le plus simple : inverser l'ordre des indices à la lecture, dans une copie du mesh réservée à ces nœuds.
+- **Échelle négative.** La spécification demande d'inverser le sens des triangles quand le déterminant de la matrice est négatif. `SortedObjects` le fait au moment de dessiner, avec `vkCmdSetFrontFace` : le mesh reste partagé.
 - **Tangentes absentes.** Il faut les calculer avec l'algorithme MikkTSpace, celui de Blender (crate `mikktspace`). Une autre méthode laisse des coutures visibles.
 - **Images sans espace de couleur déclaré.** Le crate `image` rend des octets, sans dire s'ils sont en sRGB. C'est l'usage dans le matériau qui décide. Une même image peut donc, en théorie, demander deux formats.
 - **Tester sur un seul modèle.** Le dépôt [glTF-Sample-Assets](https://github.com/KhronosGroup/glTF-Sample-Assets) de Khronos a un modèle par difficulté.

@@ -22,5 +22,5 @@ layout(location = 0) out vec4 pixel;
 
 void main() {
     Point point = points[int(gl_FragCoord.x)];
-    pixel = vec4(reflected_light(Surface(point.position, point.normal, point.base_color, point.metallic, point.roughness, point.occlusion, vec3(0.0))), 1.0);
+    pixel = vec4(reflected_light(Surface(point.position, point.normal, point.base_color, point.metallic, point.roughness, point.occlusion, vec3(0.0), 1.0)), 1.0);
 }

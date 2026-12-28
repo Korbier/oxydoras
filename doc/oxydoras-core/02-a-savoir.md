@@ -70,7 +70,7 @@ Ce que core ne propose pas encore, pour ne pas le chercher :
 
 | Absent | En attendant |
 | --- | --- |
-| Une passe toute faite pour dessiner la scène | Copier `scene_pass.rs` et ses shaders depuis [`oxydoras-alpha`](../../oxydoras-alpha/src/scene_pass.rs) : elle dessine n'importe quelle `Scene` |
+| Une passe toute faite pour dessiner la scène | Copier `scene_pass.rs` et ses shaders depuis [`oxydoras-alpha`](../../oxydoras-alpha/src/rendering/scene_pass.rs) : elle dessine n'importe quelle `Scene` |
 | Des lumières | Les mettre dans son propre shader, comme l'exemple `1011_hdr` |
 | Lire une image seule, un PNG par exemple | La mettre dans un [modèle glTF](13-modeles.md), ou calculer la texture avec `Texture::from_fn` |
 | Ombres, flou, bloom, anticrénelage | Rien de prêt. Un effet qui ne lit qu'une image s'[écrit en quelques lignes](09-effets.md#écrire-ton-effet) |

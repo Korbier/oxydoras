@@ -75,7 +75,7 @@ Une image en mémoire : une largeur, une hauteur, et des pixels rouge, vert, ble
 
 `kind` dit ce que veulent dire les nombres. `TextureKind::Color`, par défaut, contient des couleurs en sRGB, que le GPU convertit. `TextureKind::Data` contient des nombres à lire tels quels, comme ceux d'une normal map.
 
-Les images PNG et JPEG arrivent avec les [modèles glTF](13-modeles.md). Le moteur ne lit pas encore une image seule. L'opacité est gardée, mais rien ne dessine encore de transparence.
+Les images PNG et JPEG arrivent avec les [modèles glTF](13-modeles.md). Le moteur ne lit pas encore une image seule. L'opacité, le quatrième nombre, sert à la [transparence](#la-transparence).
 
 ## Material
 
@@ -91,6 +91,8 @@ L'aspect d'une surface. Finis toujours par `..Default::default()` : ton code n'a
 | `emissive_texture` | `None` | Une texture, multipliée par `emissive` : où la surface brille |
 | `metallic` | 0 | 0 pour du plastique ou du bois, 1 pour un métal |
 | `roughness` | 0,5 | 0 pour un miroir, 1 pour une surface mate |
+| `transparency` | `Opaque` | Ce qu'on voit à travers la surface : [découpe ou verre](#la-transparence) |
+| `double_sided` | `false` | `true` pour voir la surface des deux côtés, comme une feuille ou un drapeau |
 
 `metallic` et `roughness` se voient avec un shader qui calcule l'[éclairage du moteur](07-rendu.md#les-lumières), comme celui de l'exemple `1019_lights`. Les autres exemples et le casse-briques ne s'en servent pas.
 
@@ -166,6 +168,37 @@ fn stripes(assets: &Assets) -> Result<Handle<Material>, CoreError> {
 - **Le métal paraît sombre** loin des reflets des lampes, car le moteur ne reflète pas le décor. Un peu de lumière ambiante aide.
 - **Le shader** doit appeler `read_surface` : voir [Rendu](07-rendu.md#gpumaterials). L'exemple [`1023_surface_textures`](../../oxydoras-example/examples/1023_surface_textures/main.rs) coupe chaque texture avec une touche.
 
+## La transparence
+
+![Un grillage et des plantes découpés, des vitres de couleur, et un F à côté de son reflet](images/transparence.png)
+
+`Material::transparency` dit quoi faire de l'opacité de `base_color_texture` :
+
+| `Transparency` | Ce qu'on voit | Pour |
+| --- | --- | --- |
+| `Opaque` | La couleur, sans regarder l'opacité | Presque tout |
+| `Cutout { threshold }` | Rien sous le seuil, une surface opaque au-dessus | Un grillage, des feuilles |
+| `Blended { opacity }` | Un mélange avec ce qui est derrière. `opacity` multiplie l'opacité de la texture | Du verre, un hologramme |
+
+```rust
+use oxydoras_core::error::CoreError;
+use oxydoras_core::glam::Vec3;
+use oxydoras_core::rendering::asset::{Assets, Material, Texture, Transparency};
+
+fn window_and_fence(assets: &Assets) -> Result<[Material; 2], CoreError> {
+    let glass = Material { transparency: Transparency::Blended { opacity: 0.3 }, ..Material::color(Vec3::new(0.2, 0.5, 1.0)) };
+    // Des barreaux verticaux, et rien entre eux.
+    let bars = Texture::from_fn(64, 64, |x, _| [180, 180, 180, if x % 16 < 4 { 255 } else { 0 }]);
+    let fence = Material { transparency: Transparency::Cutout { threshold: 0.5 }, double_sided: true, ..Material::textured(assets.textures.add(bars)?) };
+    Ok([glass, fence])
+}
+```
+
+- **Préfère la découpe** quand elle suffit. Elle se dessine avec les objets opaques, sans question d'ordre.
+- **Le verre se dessine en dernier**, de l'objet le plus loin au plus proche. Le tri se fait par objet : deux vitres qui se traversent, ou les faces d'un même objet creux, peuvent se mélanger dans le mauvais ordre.
+- **Le reflet d'une lampe** sur du verre pâlit avec `opacity`, comme sa couleur.
+- **Le `Renderer`** doit suivre : voir [Rendu](07-rendu.md#sortedobjects). L'exemple [`1024_transparency`](../../oxydoras-example/examples/1024_transparency/main.rs) est complet. Les exemples plus anciens et le casse-briques ne montrent pas la transparence.
+
 ## Libérer
 
 | Après `remove` | Les entités qui l'utilisent encore |
@@ -178,5 +211,5 @@ La mémoire n'est rendue que lorsque le GPU a fini : `remove` ne présente aucun
 
 ## Voir aussi
 
-- Exemples [`1006_meshes`](../../oxydoras-example/examples/1006_meshes/main.rs), [`1008_materials`](../../oxydoras-example/examples/1008_materials/main.rs), [`1009_textures`](../../oxydoras-example/examples/1009_textures/main.rs), [`1021_normal_maps`](../../oxydoras-example/examples/1021_normal_maps/main.rs).
-- Tests [`011_meshes.rs`](../../oxydoras-core/tests/011_meshes.rs), [`015_meshes.rs`](../../oxydoras-core/tests/015_meshes.rs), [`017_materials.rs`](../../oxydoras-core/tests/017_materials.rs), [`019_textures.rs`](../../oxydoras-core/tests/019_textures.rs), [`030_normal_maps.rs`](../../oxydoras-core/tests/030_normal_maps.rs).
+- Exemples [`1006_meshes`](../../oxydoras-example/examples/1006_meshes/main.rs), [`1008_materials`](../../oxydoras-example/examples/1008_materials/main.rs), [`1009_textures`](../../oxydoras-example/examples/1009_textures/main.rs), [`1021_normal_maps`](../../oxydoras-example/examples/1021_normal_maps/main.rs), [`1024_transparency`](../../oxydoras-example/examples/1024_transparency/main.rs).
+- Tests [`011_meshes.rs`](../../oxydoras-core/tests/011_meshes.rs), [`015_meshes.rs`](../../oxydoras-core/tests/015_meshes.rs), [`017_materials.rs`](../../oxydoras-core/tests/017_materials.rs), [`019_textures.rs`](../../oxydoras-core/tests/019_textures.rs), [`030_normal_maps.rs`](../../oxydoras-core/tests/030_normal_maps.rs), [`033_transparency.rs`](../../oxydoras-core/tests/033_transparency.rs).

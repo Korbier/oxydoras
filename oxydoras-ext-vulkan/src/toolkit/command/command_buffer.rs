@@ -3,8 +3,8 @@ use crate::binding::constants::miscs::VK_QUEUE_FAMILY_IGNORED;
 use crate::binding::vk_vulkan::VkVulkan;
 use crate::binding::vk_vulkan_1_0::vk_buffer_memory_barrier::VkBufferMemoryBarrier;
 use crate::binding::vk_vulkan_1_0::vk_command_buffer_begin_info::VkCommandBufferBeginInfo;
-use crate::binding::vk_vulkan_1_0::vk_constants::{VkImageLayout, VkIndexType, VkPipelineBindPoint};
-use crate::binding::vk_vulkan_1_0::vk_flags::{VkAccessFlags, VkCommandBufferResetFlags, VkCommandBufferUsageFlags, VkDependencyFlags, VkPipelineStageFlags, VkShaderStageFlags};
+use crate::binding::vk_vulkan_1_0::vk_constants::{VkFrontFace, VkImageLayout, VkIndexType, VkPipelineBindPoint};
+use crate::binding::vk_vulkan_1_0::vk_flags::{VkAccessFlags, VkCommandBufferResetFlags, VkCommandBufferUsageFlags, VkCullModeFlags, VkDependencyFlags, VkPipelineStageFlags, VkShaderStageFlags};
 use crate::binding::vk_vulkan_1_0::vk_handle::VkHandle;
 use crate::binding::vk_vulkan_1_0::vk_image_memory_barrier::VkImageMemoryBarrier;
 use crate::binding::vk_vulkan_1_0::vk_types::{VkBufferCopy, VkBufferImageCopy, VkDeviceSize, VkExtent2D, VkOffset2D, VkRect2D, VkViewport};
@@ -133,6 +133,23 @@ impl CommandBuffer {
     pub fn set_viewport_and_scissor(&self, vk_extent: &VkExtent2D) {
         self.set_viewport(vk_extent);
         self.set_scissor(vk_extent);
+    }
+}
+
+//Faces
+impl CommandBuffer {
+    /// Les faces à ne pas dessiner, pour les dessins suivants. Le pipeline doit avoir `VK_DYNAMIC_STATE_CULL_MODE` dans ses `dynamic_states` : son
+    /// `cull_mode` ne sert alors plus.
+    pub fn set_cull_mode(&self, cull_mode: VkCullModeFlags) {
+        // SAFETY: voir `CommandBuffer`.
+        unsafe { self.vulkan().v1_3().vk_cmd_set_cull_mode(&self.handle(), cull_mode) };
+    }
+
+    /// Le sens dans lequel tournent, à l'écran, les sommets d'une face avant. Le pipeline doit avoir `VK_DYNAMIC_STATE_FRONT_FACE` dans ses
+    /// `dynamic_states`. Un objet en miroir a besoin de `VK_FRONT_FACE_CLOCKWISE`, les autres de `VK_FRONT_FACE_COUNTER_CLOCKWISE`.
+    pub fn set_front_face(&self, front_face: VkFrontFace) {
+        // SAFETY: voir `CommandBuffer`.
+        unsafe { self.vulkan().v1_3().vk_cmd_set_front_face(&self.handle(), front_face) };
     }
 }
 

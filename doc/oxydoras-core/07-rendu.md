@@ -73,7 +73,7 @@ impl Renderer for GameRenderer {
 }
 ```
 
-La passe qui dessine la scène est écrite dans [`oxydoras-alpha`](../../oxydoras-alpha/src/scene_pass.rs), prête à copier. La suite de cette page explique de quoi elle est faite.
+La passe qui dessine la scène est écrite dans [`oxydoras-alpha`](../../oxydoras-alpha/src/rendering/scene_pass.rs), prête à copier. Elle ne montre pas la transparence : pour cela, copie plutôt celle de l'exemple [`1024_transparency`](../../oxydoras-example/examples/1024_transparency/scene_pass.rs). La suite de cette page explique de quoi elle est faite.
 
 ## FrameArena
 
@@ -137,6 +137,49 @@ void main() {
 
 La liste des objets envoyée au shader et celle donnée à `draw` doivent donc être **dans le même ordre**. Trie-les par mesh : ceux qui partagent le même se dessinent ensemble.
 
+## SortedObjects
+
+Un objet transparent se mélange à ce qui est déjà dans l'image. Il faut donc dessiner les vitres après tout le reste, de la plus loin à la plus proche. `SortedObjects` range les objets dans cet ordre, une fois par caméra, et choisit les faces à montrer pour chacun :
+
+```rust
+use oxydoras_core::error::GameError;
+use oxydoras_core::rendering::{GpuMaterials, GpuMeshes, RenderFrame, SortedObjects};
+use oxydoras_ext_vulkan::toolkit::pipeline::Pipeline;
+
+fn draw(frame: &RenderFrame, meshes: &GpuMeshes, materials: &GpuMaterials, opaque: &Pipeline, blended: &Pipeline) -> Result<(), GameError> {
+    let sorted = SortedObjects::new(&frame.view.objects, frame.view.cameras.main(), materials, meshes);
+    for object in sorted.objects() {
+        // ... remplir la liste envoyée au shader, dans cet ordre
+    }
+    frame.commands.bind_graphic_pipeline(opaque);
+    sorted.draw_opaque(frame, meshes)?;
+    frame.commands.bind_graphic_pipeline(blended);
+    sorted.draw_blended(frame, meshes)?;
+    Ok(())
+}
+```
+
+**Deux pipelines** suffisent. Celui du verre a en plus `with_blending()`, et `depth_write_enable: false` : une vitre ne doit pas cacher la suivante. Les deux ont `dynamic_states: &SortedObjects::DYNAMIC_STATES`.
+
+**Les faces** se choisissent au moment de dessiner, sans changer de pipeline :
+
+- un matériau `double_sided` montre les deux ;
+- un objet en miroir, avec une échelle négative, voit ses triangles tourner dans l'autre sens. Le GPU prendrait l'avant pour l'arrière, et montrerait l'intérieur de l'objet.
+
+**Le fragment shader** a deux lignes à ajouter. `surface.opacity` vaut 1 pour un objet opaque, 0 ou 1 pour une découpe :
+
+```glsl
+Surface surface = read_surface(material_index, world_position, world_normal, world_tangent, uv);
+if (surface.opacity == 0.0) {
+    discard; // ni couleur, ni profondeur : on voit ce qui est derrière
+}
+pixel = vec4(reflected_light(surface) + surface.emissive, surface.opacity);
+```
+
+`read_surface` retourne aussi la normale quand on voit l'arrière d'une face, pour l'éclairer du bon côté.
+
+Un `Renderer` sans transparence peut se passer de `SortedObjects` : il appelle `GpuMeshes::draw` lui-même.
+
 ## GpuTextures
 
 Toutes les textures sont dans un seul tableau, que le fragment shader lit par un numéro. C'est ce qu'on appelle le **bindless** : changer de texture ne demande aucune commande. [`material.glsl`](#gpumaterials) déclare ce tableau et le lit.
@@ -153,7 +196,7 @@ Tous les matériaux sont dans un seul storage buffer. [`material.glsl`](../../ox
 #define MATERIALS_BINDING 2
 #include "material.glsl"
 
-// `Surface` contient la couleur, la normale, le métal, la rugosité, l'occlusion et l'émission de ce pixel.
+// `Surface` contient la couleur, la normale, le métal, la rugosité, l'occlusion, l'émission et l'opacité de ce pixel.
 Surface surface = read_surface(material_index, world_position, world_normal, world_tangent, uv);
 ```
 
@@ -214,10 +257,11 @@ L'**occlusion** n'assombrit que la lumière ambiante, celle qui vient de partout
 
 ### Le relief
 
-`read_surface` penche la normale d'une surface qui a une [normal map](06-ressources.md#les-normal-maps). Il lui faut la tangente. Dans le vertex shader, la tangente est le champ `tangent` de `Vertex`, au format `R32G32B32A32_SFLOAT`. La matrice de l'objet la tourne, et `w` ne change pas :
+`read_surface` penche la normale d'une surface qui a une [normal map](06-ressources.md#les-normal-maps). Il lui faut la tangente. Dans le vertex shader, la tangente est le champ `tangent` de `Vertex`, au format `R32G32B32A32_SFLOAT`. La matrice de l'objet la tourne. `w` ne change que dans un miroir, où la droite et la gauche s'échangent :
 
 ```glsl
-world_tangent = vec4(normalize(mat3(object.world_from_object) * tangent.xyz), tangent.w);
+float mirror = determinant(mat3(object.world_from_object)) < 0.0 ? -1.0 : 1.0;
+world_tangent = vec4(normalize(mat3(object.world_from_object) * tangent.xyz), tangent.w * mirror);
 ```
 
 Un matériau sans normal map en lit une plate : le shader n'a pas de cas à part. Si ton vertex shader ne donne pas de tangente, passe `vec4(0.0)` : la normal map est alors sans effet. Pour ne faire que ce calcul, `mapped_normal` est dans [`surface.glsl`](../../oxydoras-core/shaders/surface.glsl), que les deux autres fichiers incluent.
@@ -228,5 +272,5 @@ C'est lui qui fait passer les images du `Renderer` à la fenêtre. `Application`
 
 ## Voir aussi
 
-- Exemples [`1002_triangle_core`](../../oxydoras-example/examples/1002_triangle_core/renderer.rs), sans render graph, et [`1007_indirect_draw`](../../oxydoras-example/examples/1007_indirect_draw/main.rs), pour mesurer le dessin indirect. [`1019_lights`](../../oxydoras-example/examples/1019_lights/light_pass.rs), pour une passe éclairée, et [`1021_normal_maps`](../../oxydoras-example/examples/1021_normal_maps/relief_pass.rs), pour la même avec du relief.
-- Tests [`009_frame_arena.rs`](../../oxydoras-core/tests/009_frame_arena.rs), [`010_depth.rs`](../../oxydoras-core/tests/010_depth.rs), [`016_indirect_draw.rs`](../../oxydoras-core/tests/016_indirect_draw.rs), [`018_staging.rs`](../../oxydoras-core/tests/018_staging.rs), [`029_lights.rs`](../../oxydoras-core/tests/029_lights.rs), [`030_normal_maps.rs`](../../oxydoras-core/tests/030_normal_maps.rs).
+- Exemples [`1002_triangle_core`](../../oxydoras-example/examples/1002_triangle_core/renderer.rs), sans render graph, et [`1007_indirect_draw`](../../oxydoras-example/examples/1007_indirect_draw/main.rs), pour mesurer le dessin indirect. [`1019_lights`](../../oxydoras-example/examples/1019_lights/light_pass.rs), pour une passe éclairée, et [`1021_normal_maps`](../../oxydoras-example/examples/1021_normal_maps/relief_pass.rs), pour la même avec du relief. [`1024_transparency`](../../oxydoras-example/examples/1024_transparency/scene_pass.rs), pour la plus complète.
+- Tests [`009_frame_arena.rs`](../../oxydoras-core/tests/009_frame_arena.rs), [`010_depth.rs`](../../oxydoras-core/tests/010_depth.rs), [`016_indirect_draw.rs`](../../oxydoras-core/tests/016_indirect_draw.rs), [`018_staging.rs`](../../oxydoras-core/tests/018_staging.rs), [`029_lights.rs`](../../oxydoras-core/tests/029_lights.rs), [`030_normal_maps.rs`](../../oxydoras-core/tests/030_normal_maps.rs), [`033_transparency.rs`](../../oxydoras-core/tests/033_transparency.rs).

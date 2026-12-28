@@ -43,7 +43,7 @@ use crate::scene::{Appearance, SpawnedScene, Transform, gltf_reader};
 /// calculées dans l'autre. Les faire pendant un chargement, et de préférence avec `--release`.
 ///
 /// Un fichier abîmé, ou qui demande une extension inconnue, est refusé. Une image illisible devient magenta, avec un avertissement. Ce que le moteur
-/// ne sait pas encore montrer, comme la transparence ou les animations, est ignoré, avec un avertissement aussi.
+/// ne sait pas encore montrer, comme les squelettes ou les animations, est ignoré, avec un avertissement aussi.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ModelFile {
     /// Le nom du fichier, sans son extension.

@@ -48,6 +48,30 @@ pub struct Material {
     /// Une image, multipliée par `emissive`, pour que seule une partie de la surface brille. Sans effet si `emissive` est noir. Se voit avec les mêmes
     /// shaders que `surface_texture`.
     pub emissive_texture: Option<Handle<Texture>>,
+
+    /// Laisse voir ou non ce qui est derrière. Se voit avec un `Renderer` qui dessine avec [`SortedObjects`](crate::rendering::SortedObjects), et un
+    /// shader qui se sert de `Surface::opacity`.
+    pub transparency: Transparency,
+
+    /// Montre aussi l'arrière des faces, pour une feuille, un drapeau ou un verre. Sans cela, le GPU ne le dessine pas : dans un objet fermé, il est
+    /// toujours caché. Se voit avec les mêmes `Renderer` que `transparency`.
+    pub double_sided: bool,
+}
+
+/// Ce qu'une surface laisse voir à travers elle. L'opacité d'un pixel est la quatrième valeur de `base_color_texture`, de 0 à 255.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub enum Transparency {
+    /// Rien. L'opacité de la texture est ignorée.
+    #[default]
+    Opaque,
+
+    /// Des trous aux bords nets, pour un feuillage ou un grillage. Un pixel dont l'opacité est sous le seuil, de 0 à 1, n'est pas dessiné. Les autres
+    /// sont opaques. Aussi simple à dessiner qu'un objet opaque : ces objets peuvent se croiser.
+    Cutout { threshold: f32 },
+
+    /// Un mélange avec ce qui est derrière, pour du verre ou de la fumée. `opacity`, de 0 à 1, multiplie celle de la texture. Coûte plus cher, et demande
+    /// de dessiner les objets du plus loin au plus près.
+    Blended { opacity: f32 },
 }
 
 impl Default for Material {
@@ -61,6 +85,8 @@ impl Default for Material {
             roughness: 0.5,
             emissive: Vec3::ZERO,
             emissive_texture: None,
+            transparency: Transparency::Opaque,
+            double_sided: false,
         }
     }
 }

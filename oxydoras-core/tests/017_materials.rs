@@ -9,7 +9,7 @@ mod picture;
 
 use std::path::Path;
 
-use oxydoras_core::rendering::asset::{AssetUpdates, Handle, Material, Materials};
+use oxydoras_core::rendering::asset::{AssetUpdates, Handle, Material, Materials, Transparency};
 use oxydoras_core::error::{CoreError, GameError};
 use oxydoras_core::glam::{Mat4, Vec2, Vec3};
 use oxydoras_core::rendering::mesh::{Mesh, Vertex};
@@ -37,6 +37,9 @@ fn a_color_is_a_shared_material() {
     assert_eq!(materials.shared(gold), materials.shared(gold));
     assert_ne!(materials.shared(gold), materials.shared(Material { roughness: 0.1, ..gold }));
     assert_eq!(materials.shared(Material::color(Vec3::X)), red);
+    let glass = |opacity| materials.shared(Material { transparency: Transparency::Blended { opacity }, ..gold });
+    assert!(glass(0.5) == glass(0.5) && glass(0.5) != glass(0.4));
+    assert_ne!(materials.shared(Material { double_sided: true, ..gold }), materials.shared(gold));
 
     // Repeindre ce matériau ne doit pas changer ce que « rouge » veut dire pour la suite.
     materials.set(red, Material::color(Vec3::Z));

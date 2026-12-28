@@ -35,8 +35,6 @@
 // - `shininess` vient d'une autre formule : pour une rugosité de 0,5, 30 au lieu de 64, donc un reflet plus large ;
 // - le reflet d'une surface lisse est plus fort (`peak`), et faiblit quand la lumière arrive de biais (`facing`) ;
 // - le bord du cône suit une autre courbe que `smoothstep`.
-//
-// Pas encore repris : la transparence.
 
 #ifndef LIGHTING_GLSL
 #define LIGHTING_GLSL

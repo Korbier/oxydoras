@@ -20,7 +20,7 @@ mod texture;
 mod textures;
 
 pub use handle::Handle;
-pub use material::Material;
+pub use material::{Material, Transparency};
 pub use materials::{MaterialUpdates, Materials};
 pub use meshes::{MeshUpdates, Meshes};
 pub use texture::{Texture, TextureKind};

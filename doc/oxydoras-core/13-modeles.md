@@ -65,7 +65,7 @@ fn arm_the_robot(scene: &mut Scene, robot: &Model, sword: &Model) -> Result<(), 
 
 ## Les matériaux
 
-Chaque matériau du fichier devient un [`Material`](06-ressources.md#material), avec toutes ses textures. glTF range l'occlusion d'un côté, le métal et la rugosité de l'autre, parfois dans deux images. `load` les réunit alors en une seule [texture de surface](06-ressources.md#la-texture-de-surface), à la taille de la plus grande : le shader n'en lit qu'une par pixel.
+Chaque matériau du fichier devient un [`Material`](06-ressources.md#material), avec toutes ses textures, sa [transparence](06-ressources.md#la-transparence) et ses faces. glTF range l'occlusion d'un côté, le métal et la rugosité de l'autre, parfois dans deux images. `load` les réunit alors en une seule [texture de surface](06-ressources.md#la-texture-de-surface), à la taille de la plus grande : le shader n'en lit qu'une par pixel.
 
 Un modèle en métal paraît plus sombre que dans Blender : le moteur ne reflète que les lampes, pas le décor.
 
@@ -89,7 +89,6 @@ Rien n'oblige un modèle à mesurer une taille raisonnable. `ModelFile::bounds` 
 
 ## Ce qui n'est pas encore lu
 
-- La transparence et les matériaux à deux faces. Un objet en miroir (échelle négative) montre l'intérieur de ses faces.
 - Les squelettes et les animations : le modèle garde sa pose de départ.
 - Les secondes coordonnées de texture. Une occlusion qui s'en sert est ignorée, car ses ombres tomberaient au mauvais endroit.
 - Les caméras et les lumières du fichier, les couleurs des sommets, et les réglages de lecture des textures : une texture se répète toujours, et ses pixels sont toujours lissés.

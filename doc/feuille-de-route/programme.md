@@ -14,7 +14,7 @@ J2 : un `GameState` remplit une `SceneView`, que le `Renderer` reçoit avec chaq
 
 J3 : les entités du jeu sont dans une `Scene`, avec bevy_ecs. Elles peuvent avoir un parent et le suivre, et se décrire dans un fichier TOML. Les exemples `1004_solar_system` et `1005_scene_file` le montrent.
 
-J4, des objets, est fini : voir [plus bas](#j4--des-objets-fait). J9, [plusieurs passes](#j9--plusieurs-passes-fait), a été avancé et il est fini aussi. J5, [le tableau de bord](#j5--un-tableau-de-bord-fait), est fini lui aussi. La suite est J6, [la lumière](#j6--la-lumière-en-cours), en cours.
+J4, des objets, est fini : voir [plus bas](#j4--des-objets-fait). J9, [plusieurs passes](#j9--plusieurs-passes-fait), a été avancé et il est fini aussi. J5, [le tableau de bord](#j5--un-tableau-de-bord-fait), est fini lui aussi. La suite est J6, [la lumière](#j6--la-lumière-fait), en cours.
 
 ## J2 : un monde en 3D (fait)
 
@@ -151,13 +151,13 @@ Et pour le troisième :
 - **MikkTSpace**, la méthode de Blender, la calcule quand le mesh ne la donne pas.
 - **La texture** dit elle-même si elle contient des couleurs ou des nombres.
 
-## J7 : les vrais modèles
+## J7 : les vrais modèles (fait)
 
 | Morceau | Ce qu'on ajoute | Repris de l'ancien moteur | Ce qui change |
 | --- | --- | --- | --- |
 | **1. Lire un modèle** (fait) | `ModelFile`, `Model`, et l'exemple `1022_models` | La lecture des primitives, les crates `gltf` et `image` | Les `.glb` et les images embarquées sont lus. Un mesh cité par dix nœuds n'est lu qu'une fois. Une primitive sans matériau n'emprunte plus celui d'une autre |
 | **2. Les textures manquantes** (fait) | Métal, rugosité, occlusion, émission, `material.glsl`, et l'exemple `1023_surface_textures` | La fusion de l'occlusion, de la rugosité et du métal en une texture | Le métal de la texture est lu : l'ancien shader ne prenait que celui du matériau. Deux images de tailles différentes gardent les détails de la plus grande |
-| **3. La transparence** | Découpe, verre, matériaux à deux faces, objets en miroir | `alpha_cutoff` | La passe transparente n'était jamais utilisée |
+| **3. La transparence** (fait) | Découpe, verre, matériaux à deux faces, objets en miroir, avec `Transparency`, `SortedObjects`, et l'exemple `1024_transparency` | `alpha_cutoff` | La passe transparente n'était jamais utilisée. Les vitres sont triées à chaque frame |
 
 Décidé par Stéphane le 28 décembre 2026, pour le premier morceau :
 
@@ -169,6 +169,11 @@ Et pour le deuxième, le même jour :
 
 - **Une seule texture** contient l'occlusion, la rugosité et le métal, comme dans l'ancien moteur.
 - **`material.glsl`** déclare et lit les matériaux dans le shader, au lieu d'une copie dans chacun.
+
+Et pour le troisième, toujours le même jour :
+
+- **Le tri** des objets opaques et transparents est dans core, avec `SortedObjects`, et non dans la passe du jeu.
+- **Les faces** à montrer sont choisies par une commande avant chaque dessin : deux pipelines suffisent, au lieu de six.
 
 ## Ensuite
 
