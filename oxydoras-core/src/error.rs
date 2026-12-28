@@ -46,11 +46,12 @@ pub enum CoreError {
         reason: String,
     },
 
+    /// Un fichier de musique ou de bruitage illisible.
     MusicFileError {
         path: PathBuf,
         cause: std::io::Error,
     },
-    /// Une faute dans un morceau. La cause donne la ligne et la colonne.
+    /// Une faute dans un morceau ou un bruitage. La cause donne la ligne et la colonne.
     MusicInvalid {
         path: PathBuf,
         cause: SyntaxError,
@@ -99,8 +100,8 @@ impl Display for CoreError {
             CoreError::MeshInvalid { reason } => write!(f, "[Mesh] mesh refusé : {reason}"),
             CoreError::TextureInvalid { reason } => write!(f, "[Texture] texture refusée : {reason}"),
             CoreError::RenderGraphInvalid { reason } => write!(f, "[RenderGraph] {reason}"),
-            CoreError::MusicFileError { path, .. } => write!(f, "[Music] lecture impossible : {}", path.display()),
-            CoreError::MusicInvalid { path, .. } => write!(f, "[Music] morceau invalide : {}", path.display()),
+            CoreError::MusicFileError { path, .. } => write!(f, "[Audio] lecture impossible : {}", path.display()),
+            CoreError::MusicInvalid { path, .. } => write!(f, "[Audio] fichier Strudel invalide : {}", path.display()),
             CoreError::SceneFileError { path, .. } => write!(f, "[Scene] lecture impossible : {}", path.display()),
             CoreError::SceneInvalidToml { path, .. } | CoreError::SceneInvalidContent { path, .. } => write!(f, "[Scene] fichier invalide : {}", path.display()),
             CoreError::SceneUnknownEntity { name } => write!(f, "[Scene] aucune entité ne s'appelle « {name} »"),

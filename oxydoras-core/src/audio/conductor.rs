@@ -1,4 +1,4 @@
-//! Le thread qui prépare la musique. Il possède aussi la carte son : l'ouvrir peut prendre du temps, et le jeu n'a pas à l'attendre.
+//! Le thread qui prépare la musique et transmet les bruitages. Il possède aussi la carte son : l'ouvrir peut prendre du temps, et le jeu n'a pas à l'attendre.
 
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
@@ -8,7 +8,19 @@ use oxydoras_ext_strudel::live::Sequencer;
 use crate::audio::device::Device;
 use crate::audio::mixer::{Fader, Mixer, MixerLink, Source};
 use crate::audio::song_watcher::SongWatcher;
+use crate::audio::sound::{Playback, Sound, SoundVoice};
 use crate::error::ErrorReport;
+
+/// Ce que le jeu demande.
+pub(super) enum Order {
+    Music(Box<Playing>),
+    Sound {
+        sound: Sound,
+        playback: Playback,
+        /// L'instant de la demande.
+        time: Instant,
+    },
+}
 
 /// Un morceau en cours.
 pub(super) struct Playing {
@@ -25,9 +37,11 @@ struct Output {
 }
 
 /// Tourne jusqu'à la destruction d'[`Audio`](crate::audio::Audio).
-pub(super) fn run(new_songs: &Receiver<Playing>, master: &Arc<Fader>) {
+pub(super) fn run(orders: &Receiver<Order>, master: &Arc<Fader>) {
     /// Bien plus court que l'avance des séquenceurs, qui est de 100 ms.
     const PERIOD: Duration = Duration::from_millis(10);
+    /// Pendant que la carte son s'ouvre, les demandes s'accumulent. Un choc entendu bien après l'image serait pire que pas de choc.
+    const MAX_LATENESS: Duration = Duration::from_millis(100);
     const RETRY: Duration = Duration::from_secs(1);
 
     let mut songs: Vec<Playing> = Vec::new();
@@ -73,12 +87,21 @@ pub(super) fn run(new_songs: &Receiver<Playing>, master: &Arc<Fader>) {
         // Sans carte son, personne ne dira qu'un morceau arrêté a fini de s'éteindre.
         songs.retain(|song| !song.fader.is_finished() && !(output.is_none() && song.fader.is_stopped()));
 
-        match new_songs.recv_timeout(PERIOD) {
-            Ok(mut song) => {
+        // Une demande réveille ce thread aussitôt : un bruitage n'attend pas la fin de `PERIOD`.
+        match orders.recv_timeout(PERIOD) {
+            Ok(Order::Music(mut song)) => {
                 if let Some(output) = &mut output {
                     connect(&mut song, &mut output.link, output.sample_rate);
                 }
-                songs.push(song);
+                songs.push(*song);
+            }
+            Ok(Order::Sound { sound, playback, time }) => {
+                // Un refus n'est pas signalé : il y a déjà bien assez de bruit, et le jeu n'y peut rien.
+                if let Some(output) = &mut output
+                    && time.elapsed() <= MAX_LATENESS
+                {
+                    output.link.add_sound(SoundVoice::new(sound, playback, output.sample_rate));
+                }
             }
             Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => break,

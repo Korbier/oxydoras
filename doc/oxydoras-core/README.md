@@ -19,9 +19,9 @@ Tu veux d'abord voir une fenêtre ? La page [Démarrage](03-demarrage.md) contie
 | [09. Effets](09-effets.md) | Tone mapping, contours, vieille photo : à quoi ils ressemblent, comment ils marchent, et comment écrire le tien |
 | [10. Outils de débogage](10-debogage.md) | `GuiPass`, les mesures de temps, l'inspecteur de scène, couper une passe |
 | [11. Erreurs et dépannage](11-erreurs.md) | `CoreError`, `ErrorReport`, et que faire quand rien ne s'affiche |
-| [12. Audio](12-audio.md) | `Audio`, `Music` : jouer un morceau et le faire évoluer |
+| [12. Audio](12-audio.md) | `Audio`, `Music`, `Sound` : jouer un morceau et le faire évoluer, jouer un bruitage |
 
-Pour la logique d'un jeu, les pages 02 à 06 suffisent, avec la 12 pour la musique. Les pages 07 à 09 servent à changer ce qui s'affiche.
+Pour la logique d'un jeu, les pages 02 à 06 suffisent, avec la 12 pour le son. Les pages 07 à 09 servent à changer ce qui s'affiche.
 
 ## Trouver un objet
 
@@ -54,6 +54,7 @@ Pour la logique d'un jeu, les pages 02 à 06 suffisent, avec la 12 pour la musiq
 | Afficher des panneaux de réglage | `GuiPass` | [10](10-debogage.md#guipass) |
 | Savoir ce qui ralentit le jeu | `StatService`, `stats_window` | [10](10-debogage.md#les-mesures-de-temps) |
 | Jouer une musique | `Audio` | [12](12-audio.md#jouer-un-morceau) |
+| Jouer un bruitage | `Audio`, `Sound` | [12](12-audio.md#jouer-un-bruitage) |
 | Faire évoluer la musique, ou en changer | `Music` | [12](12-audio.md#changer-de-morceau) |
 | Comprendre une erreur | `CoreError` | [11](11-erreurs.md) |
 

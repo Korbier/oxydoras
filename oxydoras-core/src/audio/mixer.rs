@@ -1,13 +1,16 @@
-//! Ce qui tourne dans le thread de la carte son : l'addition des morceaux. Rien ici n'alloue, ne libère ou n'attend.
+//! Ce qui tourne dans le thread de la carte son : l'addition des morceaux et des bruitages. Rien ici n'alloue, ne libère ou n'attend.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use oxydoras_ext_strudel::live::Engine;
 use oxydoras_ext_strudel::synth::Frame;
 use rtrb::{Consumer, Producer, PushError, RingBuffer};
+use crate::audio::sound::SoundVoice;
 
 /// Deux morceaux se croisent quand le jeu en change. Au-delà de ce nombre, le jeu a sans doute oublié d'en arrêter.
 const MAX_SOURCES: usize = 8;
+/// Les bruitages joués en même temps. Au-delà, les nouveaux sont perdus : dans un tel vacarme, personne ne les entendrait.
+const MAX_SOUNDS: usize = 32;
 
 /// Le temps d'un changement de volume, en secondes. Un saut s'entendrait comme un clic.
 const VOLUME_TIME: f32 = 0.02;
@@ -74,12 +77,16 @@ impl Source {
     }
 }
 
-/// Additionne les morceaux.
+/// Additionne les morceaux et les bruitages.
 pub(super) struct Mixer {
     sources: Vec<Source>,
     incoming: Consumer<Source>,
     /// Les morceaux finis repartent d'où ils viennent : les détruire ici libérerait de la mémoire, ce qui peut prendre du temps.
     outgoing: Producer<Source>,
+    sounds: Vec<SoundVoice>,
+    incoming_sounds: Consumer<SoundVoice>,
+    /// Même raison que pour `outgoing` : le jeu a peut-être déjà oublié ce bruitage, et le détruire libérerait sa mémoire.
+    outgoing_sounds: Producer<SoundVoice>,
     master: Arc<Fader>,
     level: f32,
     sample_rate: f32,
@@ -89,6 +96,8 @@ pub(super) struct Mixer {
 pub(super) struct MixerLink {
     incoming: Producer<Source>,
     outgoing: Consumer<Source>,
+    incoming_sounds: Producer<SoundVoice>,
+    outgoing_sounds: Consumer<SoundVoice>,
 }
 
 impl MixerLink {
@@ -97,9 +106,15 @@ impl MixerLink {
         self.incoming.push(source).is_ok()
     }
 
-    /// Détruit les morceaux finis.
+    /// Joue un bruitage dès le prochain appel de la carte son. Rend `false` s'il y en a déjà trop.
+    pub fn add_sound(&mut self, voice: SoundVoice) -> bool {
+        self.incoming_sounds.push(voice).is_ok()
+    }
+
+    /// Détruit les morceaux et les bruitages finis.
     pub fn clean_up(&mut self) {
         while self.outgoing.pop().is_ok() {}
+        while self.outgoing_sounds.pop().is_ok() {}
     }
 }
 
@@ -107,9 +122,20 @@ impl Mixer {
     pub fn new(master: Arc<Fader>, sample_rate: u32) -> (Self, MixerLink) {
         let (to_mixer, incoming) = RingBuffer::new(MAX_SOURCES);
         let (outgoing, from_mixer) = RingBuffer::new(MAX_SOURCES);
-        let level = master.target();
-        let mixer = Self { sources: Vec::with_capacity(MAX_SOURCES), incoming, outgoing, master, level, sample_rate: sample_rate as f32 };
-        (mixer, MixerLink { incoming: to_mixer, outgoing: from_mixer })
+        let (sounds_to_mixer, incoming_sounds) = RingBuffer::new(MAX_SOUNDS);
+        let (outgoing_sounds, sounds_from_mixer) = RingBuffer::new(MAX_SOUNDS);
+        let mixer = Self {
+            sources: Vec::with_capacity(MAX_SOURCES),
+            incoming,
+            outgoing,
+            sounds: Vec::with_capacity(MAX_SOUNDS),
+            incoming_sounds,
+            outgoing_sounds,
+            level: master.target(),
+            master,
+            sample_rate: sample_rate as f32,
+        };
+        (mixer, MixerLink { incoming: to_mixer, outgoing: from_mixer, incoming_sounds: sounds_to_mixer, outgoing_sounds: sounds_from_mixer })
     }
 
     /// Remplit `output` avec la suite du son.
@@ -119,6 +145,7 @@ impl Mixer {
         {
             self.sources.push(source);
         }
+        self.receive_sounds();
 
         // Sur la pile : ce thread n'a pas le droit d'allouer.
         let mut sound = [Frame::default(); 256];
@@ -136,6 +163,10 @@ impl Mixer {
                 }
             }
 
+            for voice in &mut self.sounds {
+                voice.add_to(block);
+            }
+
             let target = self.master.target();
             for frame in block {
                 self.level = approach(self.level, target, 1.0 / (VOLUME_TIME * self.sample_rate));
@@ -143,6 +174,32 @@ impl Mixer {
             }
         }
         self.remove_finished();
+        self.remove_finished_sounds();
+    }
+
+    fn receive_sounds(&mut self) {
+        // Un bruitage refusé repart aussitôt : il lui faut une place au retour avant de le prendre.
+        while !self.outgoing_sounds.is_full()
+            && let Ok(voice) = self.incoming_sounds.pop()
+        {
+            if self.sounds.len() < MAX_SOUNDS {
+                self.sounds.push(voice);
+            } else {
+                _ = self.outgoing_sounds.push(voice);
+            }
+        }
+    }
+
+    fn remove_finished_sounds(&mut self) {
+        let mut index = 0;
+        while index < self.sounds.len() {
+            // Sans place au retour, un bruitage fini reste ici : il est muet, et on réessaiera au prochain appel.
+            if self.sounds[index].is_finished() && !self.outgoing_sounds.is_full() {
+                _ = self.outgoing_sounds.push(self.sounds.swap_remove(index));
+            } else {
+                index += 1;
+            }
+        }
     }
 
     fn remove_finished(&mut self) {
@@ -180,6 +237,7 @@ fn limit(sample: f32) -> f32 {
 #[cfg(test)]
 mod tests {
     use oxydoras_ext_strudel::live::Sequencer;
+    use crate::audio::sound::{Playback, SAMPLE_RATE as SOUND_RATE, Sound};
     use super::*;
 
     const SAMPLE_RATE: u32 = 48_000;
@@ -278,5 +336,86 @@ mod tests {
         assert!(!stage.link.add(Source::new(engine, Arc::new(Fader::default()))));
         let output = stage.play(0.5);
         assert!(output.iter().all(|frame| frame.left.abs() <= 1.0) && loudness(&output) > 0.5);
+    }
+
+    const HALF: Frame = Frame { left: 0.5, right: 0.25 };
+
+    fn sound(length: usize) -> Sound {
+        Sound::new(vec![HALF; length])
+    }
+
+    fn voice(sound: &Sound, playback: Playback) -> SoundVoice {
+        SoundVoice::new(sound.clone(), playback, SAMPLE_RATE)
+    }
+
+    /// Le nombre d'échantillons audibles.
+    fn audible(frames: &[Frame]) -> usize {
+        frames.iter().filter(|frame| frame.left != 0.0).count()
+    }
+
+    /// Le premier échantillon demandé après `add_sound` est déjà le bruitage, à l'identique, et sa voix repart une fois finie.
+    #[test]
+    fn a_sound_starts_at_once_and_leaves() {
+        let mut stage = Stage::new();
+        let sound = sound(1000);
+        assert!(stage.link.add_sound(voice(&sound, Playback::default())));
+        let output = stage.play(0.05);
+        assert!(output[..1000].iter().all(|frame| *frame == HALF));
+        assert_eq!(audible(&output), 1000);
+        assert_eq!((stage.mixer.sounds.len(), stage.link.outgoing_sounds.slots()), (0, 1));
+        stage.link.clean_up();
+        assert_eq!(Arc::strong_count(sound.frames()), 1);
+    }
+
+    /// Le même bruitage deux fois : la seconde lecture commence pendant la première, et s'y ajoute.
+    #[test]
+    fn a_sound_overlaps_itself() {
+        let mut stage = Stage::new();
+        let sound = sound(960);
+        let quiet = Playback { volume: 0.5, ..Default::default() };
+        stage.link.add_sound(voice(&sound, quiet));
+        let begin = stage.play(0.01);
+        stage.link.add_sound(voice(&sound, quiet));
+        let end = stage.play(0.03);
+        assert_eq!((begin[0].left, end[0].left, end[479].left, end[480].left, end[960].left), (0.25, 0.5, 0.5, 0.25, 0.0));
+    }
+
+    /// Plus haut, donc plus court. Une carte son à une autre fréquence ne change ni la hauteur ni la durée.
+    #[test]
+    fn the_pitch_changes_the_duration() {
+        let sound = sound(1000);
+        let length = |pitch, sample_rate| {
+            let mut output = [Frame::default(); 8000];
+            SoundVoice::new(sound.clone(), Playback { pitch, ..Default::default() }, sample_rate).add_to(&mut output);
+            audible(&output)
+        };
+        assert_eq!((length(1.0, SOUND_RATE), length(2.0, SOUND_RATE), length(0.5, SOUND_RATE)), (1000, 500, 2000));
+        assert_eq!(length(1.0, 2 * SOUND_RATE), 2000);
+        assert_eq!((length(f32::NAN, SOUND_RATE), length(0.0, SOUND_RATE), length(f32::INFINITY, SOUND_RATE)), (1000, 4000, 250));
+    }
+
+    /// Trop de bruitages, et personne pour reprendre ceux qui sont finis : rien ne se bloque ni n'est détruit dans le thread audio.
+    #[test]
+    fn survives_too_many_sounds() {
+        let mut stage = Stage::new();
+        let sound = sound(4800);
+        for _ in 0..3 {
+            for _ in 0..MAX_SOUNDS {
+                stage.link.add_sound(voice(&sound, Playback::default()));
+            }
+            assert!(!stage.link.add_sound(voice(&sound, Playback::default())));
+            let output = stage.play(0.01);
+            assert!(output.iter().all(|frame| frame.left.abs() <= 1.0));
+            assert!(stage.mixer.sounds.len() <= MAX_SOUNDS);
+        }
+        // Le retour est plein, donc ces voix attendent leur tour, muettes.
+        assert_eq!(audible(&stage.play(0.2)[4800..]), 0);
+        for _ in 0..4 {
+            stage.link.clean_up();
+            stage.play(0.2);
+        }
+        stage.link.clean_up();
+        assert!(stage.mixer.sounds.is_empty());
+        assert_eq!(Arc::strong_count(sound.frames()), 1);
     }
 }
