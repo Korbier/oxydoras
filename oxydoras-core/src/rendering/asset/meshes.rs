@@ -1,7 +1,7 @@
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
-use crate::rendering::asset::Handle;
+use crate::rendering::asset::{AssetState, Handle, Tracker};
 use crate::error::CoreError;
 use crate::rendering::mesh::{Mesh, Shape};
 
@@ -26,6 +26,7 @@ use crate::rendering::mesh::{Mesh, Shape};
 #[derive(Debug, Clone)]
 pub struct Meshes {
     shared: Arc<Shared>,
+    tracker: Arc<Tracker>,
     updates: Sender<MeshUpdate>,
 }
 
@@ -39,7 +40,10 @@ struct Shared {
 /// Les meshes en route vers le GPU. Il n'y en a qu'un par [`Meshes`] : il va au `Renderer`, qui le donne à
 /// [`GpuMeshes`](crate::rendering::GpuMeshes).
 #[derive(Debug)]
-pub struct MeshUpdates(Receiver<MeshUpdate>);
+pub struct MeshUpdates {
+    receiver: Receiver<MeshUpdate>,
+    pub(crate) tracker: Arc<Tracker>,
+}
 
 #[derive(Debug)]
 pub(crate) enum MeshUpdate {
@@ -49,11 +53,16 @@ pub(crate) enum MeshUpdate {
 
 impl Meshes {
     pub fn new() -> (Self, MeshUpdates) {
-        let (sender, receiver) = mpsc::channel();
-        (Self { shared: Arc::default(), updates: sender }, MeshUpdates(receiver))
+        Self::tracked_by(Tracker::default())
     }
 
-    /// Envoie un mesh au GPU. Il est prêt dès la prochaine frame.
+    pub(super) fn tracked_by(tracker: Tracker) -> (Self, MeshUpdates) {
+        let (sender, receiver) = mpsc::channel();
+        let tracker = Arc::new(tracker);
+        (Self { shared: Arc::default(), tracker: Arc::clone(&tracker), updates: sender }, MeshUpdates { receiver, tracker })
+    }
+
+    /// Envoie un mesh au GPU. Il est prêt dès la prochaine frame, ou après quelques-unes s'il est gros : voir [`state`](Self::state).
     ///
     /// Ses tangentes sont calculées ici, s'il en manque. Cela se passe sur le CPU, dans le thread qui appelle.
     ///
@@ -75,6 +84,7 @@ impl Meshes {
         // Une forme enlevée sera recréée à la prochaine demande.
         let mut shapes = self.shared.shapes.lock().expect("aucune panique possible pendant que le verrou est tenu");
         shapes.iter_mut().filter(|shape| **shape == Some(mesh)).for_each(|shape| *shape = None);
+        self.tracker.remove(mesh.index());
         self.push(MeshUpdate::Remove(mesh));
     }
 
@@ -83,8 +93,20 @@ impl Meshes {
             mesh.compute_tangents();
         }
         let handle = Handle::new(self.shared.next_id.fetch_add(1, Ordering::Relaxed));
+        // Avant l'envoi : le rendu peut le recevoir aussitôt.
+        self.tracker.add(handle.index(), mesh.size());
         self.push(MeshUpdate::Add(handle, mesh));
         handle
+    }
+
+    /// Où en est ce mesh. À jour à chaque frame, et lisible de partout.
+    pub fn state(&self, handle: Handle<Mesh>) -> AssetState {
+        self.tracker.state(handle.index())
+    }
+
+    /// Tout ce qui est en route, avec son nom.
+    pub(super) fn loading(&self) -> Vec<(String, AssetState)> {
+        self.tracker.loading().into_iter().map(|(index, state)| (format!("{:?}", Handle::<Mesh>::new(index as u32)), state)).collect()
     }
 
     fn push(&self, update: MeshUpdate) {
@@ -96,6 +118,6 @@ impl Meshes {
 impl MeshUpdates {
     /// Dans l'ordre d'arrivée. `None` quand il ne reste rien : n'attend jamais.
     pub(crate) fn next(&self) -> Option<MeshUpdate> {
-        self.0.try_recv().ok()
+        self.receiver.try_recv().ok()
     }
 }

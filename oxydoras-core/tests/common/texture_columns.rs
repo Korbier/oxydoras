@@ -6,7 +6,7 @@ use oxydoras_core::error::{CoreError, GameError};
 use oxydoras_core::glam::{Mat4, Vec2, Vec3};
 use oxydoras_core::rendering::mesh::{Mesh, Vertex};
 use oxydoras_core::rendering::{GpuMaterials, GpuMeshes, GpuTextures, RenderContext, RenderFrame, Renderer};
-use oxydoras_core::scene::ObjectView;
+use oxydoras_core::scene::{ObjectView, SceneView};
 use oxydoras_ext_vulkan::toolkit::context::device::DeviceDescription;
 use oxydoras_ext_vulkan::toolkit::descriptor_set::DescriptorSet;
 use oxydoras_ext_vulkan::toolkit::descriptor_set::descriptor_pool::{DescriptorPool, DescriptorPoolDescription};
@@ -15,7 +15,7 @@ use oxydoras_ext_vulkan::toolkit::pipeline::pipeline_layout::{PipelineLayout, Pi
 use oxydoras_ext_vulkan::toolkit::pipeline::{Pipeline, PipelineDescription};
 use oxydoras_ext_vulkan::toolkit::vk::{VkDescriptorSetLayoutBinding, VkDescriptorType, VkFormat, VkShaderStageFlags, VkVertexInputAttributeDescription, VkVertexInputBindingDescription, VkVertexInputRate};
 
-use crate::picture::{FORMAT, Picture, draw_picture};
+use crate::picture::{FORMAT, Picture, draw_picture, draw_views_with_budget};
 
 const FRAGMENT: VkShaderStageFlags = VkShaderStageFlags::VK_SHADER_STAGE_FRAGMENT_BIT;
 const SHADERS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/shaders");
@@ -101,10 +101,19 @@ impl Renderer for TextureRenderer {
         frame.commands.bind_graphic_pipeline(&self.pipeline);
         frame.commands.bind_graphic_descriptor_sets(&self.layout, 0, &[frame_set, self.textures.set()], &[]);
         frame.commands.bind_vertex_buffers(1, &[(numbers.buffer, numbers.offset)]);
-        self.meshes.draw(frame, 0, objects.iter().map(|object| object.mesh))?;
+        self.meshes.draw_objects(frame, 0, objects, &self.materials)?;
         self.picture.end(frame);
         Ok(())
     }
+}
+
+/// Laisse `play` dessiner ses propres objets, sans colonnes, puis renvoie les pixels de la dernière frame. `upload_budget` : ce que chaque frame peut
+/// envoyer au GPU, en octets.
+#[allow(dead_code)]
+pub fn draw_textured_objects(size: (u32, u32), upload_budget: u64, play: impl FnOnce(&Assets, &mut dyn FnMut(&[ObjectView]) -> Result<(), CoreError>) -> Result<(), CoreError>) -> Result<Option<Vec<[u8; 4]>>, CoreError> {
+    let device = DeviceDescription { prefer_draw_indirect: true, use_bindless_descriptor: true, ..Default::default() };
+    let create = |context: &RenderContext, updates: AssetUpdates, picture: Picture| TextureRenderer::new(context, updates, picture, "texture.frag.spv");
+    draw_views_with_budget(device, size, upload_budget, create, |assets, draw| play(assets, &mut |objects| draw(&SceneView { objects: objects.to_vec(), ..Default::default() })))
 }
 
 /// Dessine une frame avec un matériau par colonne.
@@ -112,6 +121,7 @@ pub type Draw<'a> = &'a mut dyn FnMut([Handle<Material>; COLUMNS as usize]) -> R
 
 /// Laisse `play` dessiner autant de frames qu'il veut, puis renvoie les deux lignes de la dernière. `fragment_shader` choisit ce qu'elles montrent :
 /// `texture.frag.spv` la couleur du matériau, et `surface.frag.spv` ses autres textures.
+#[allow(dead_code)]
 pub fn rows_after(fragment_shader: &'static str, play: impl FnOnce(&Assets, Draw) -> Result<(), CoreError>) -> Result<Option<Vec<[u8; 4]>>, CoreError> {
     let device = DeviceDescription { prefer_draw_indirect: true, use_bindless_descriptor: true, ..Default::default() };
     draw_picture(

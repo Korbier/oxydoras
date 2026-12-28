@@ -6,7 +6,7 @@ use crate::rendering::asset::Transparency;
 use crate::rendering::{GpuMaterials, GpuMeshes, RenderFrame};
 use crate::scene::{Camera, ObjectView};
 
-/// Les objets d'une scène, dans l'ordre où il faut les dessiner : ceux qui cachent ce qui est derrière eux, puis ceux qui le laissent voir.
+/// Les objets prêts d'une scène, dans l'ordre où il faut les dessiner : ceux qui cachent ce qui est derrière eux, puis ceux qui le laissent voir.
 ///
 /// Un objet transparent se mélange à ce qui est déjà dans l'image : il passe donc après tout le reste, du plus loin au plus près. L'ordre des
 /// opaques, lui, ne se voit pas : ils sont rangés pour coûter le moins de commandes possible.
@@ -76,7 +76,8 @@ impl SortedObjects {
     pub fn new(objects: &[ObjectView], camera: &Camera, materials: &GpuMaterials, meshes: &GpuMeshes) -> Self {
         let mut opaque = Vec::with_capacity(objects.len());
         let mut blended = Vec::new();
-        for object in objects {
+        // Ce qui n'est pas encore arrivé en entier n'est pas dessiné.
+        for object in objects.iter().filter(|object| meshes.range(object.mesh).is_some() && materials.is_ready(object.material)) {
             let material = materials.description(object.material);
             let faces = Faces {
                 is_double_sided: material.double_sided,
@@ -99,7 +100,7 @@ impl SortedObjects {
         Self { objects, faces, opaque_count }
     }
 
-    /// Tous les objets, dans l'ordre du dessin : dans le shader, `gl_InstanceIndex` est leur place dans cette liste.
+    /// Les objets prêts, dans l'ordre du dessin : dans le shader, `gl_InstanceIndex` est leur place dans cette liste.
     pub fn objects(&self) -> &[ObjectView] {
         &self.objects
     }

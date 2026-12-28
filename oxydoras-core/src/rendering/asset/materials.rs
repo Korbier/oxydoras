@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, MutexGuard};
 use glam::Vec3;
-use crate::rendering::asset::{Handle, Material, Texture, Transparency};
+use crate::rendering::asset::{AssetState, Handle, Material, Texture, Tracker, Transparency};
 
 /// Les matériaux du jeu, côté jeu. Comme [`Meshes`](crate::rendering::asset::Meshes), se clone pour servir à plusieurs endroits et dans d'autres threads.
 ///
@@ -22,6 +22,7 @@ use crate::rendering::asset::{Handle, Material, Texture, Transparency};
 #[derive(Debug, Clone)]
 pub struct Materials {
     shared: Arc<Shared>,
+    tracker: Arc<Tracker>,
     updates: Sender<MaterialUpdate>,
 }
 
@@ -62,7 +63,10 @@ fn key(material: &Material) -> Key {
 /// Les matériaux en route vers le GPU. Il n'y en a qu'un par [`Materials`] : il va au `Renderer`, qui le donne à
 /// [`GpuMaterials`](crate::rendering::GpuMaterials).
 #[derive(Debug)]
-pub struct MaterialUpdates(Receiver<MaterialUpdate>);
+pub struct MaterialUpdates {
+    receiver: Receiver<MaterialUpdate>,
+    pub(crate) tracker: Arc<Tracker>,
+}
 
 #[derive(Debug)]
 pub(crate) enum MaterialUpdate {
@@ -73,13 +77,20 @@ pub(crate) enum MaterialUpdate {
 
 impl Materials {
     pub fn new() -> (Self, MaterialUpdates) {
-        let (sender, receiver) = mpsc::channel();
-        (Self { shared: Arc::default(), updates: sender }, MaterialUpdates(receiver))
+        Self::tracked_by(Tracker::default())
     }
 
-    /// Envoie un matériau au GPU. Il est prêt dès la prochaine frame.
+    pub(super) fn tracked_by(tracker: Tracker) -> (Self, MaterialUpdates) {
+        let (sender, receiver) = mpsc::channel();
+        let tracker = Arc::new(tracker);
+        (Self { shared: Arc::default(), tracker: Arc::clone(&tracker), updates: sender }, MaterialUpdates { receiver, tracker })
+    }
+
+    /// Envoie un matériau au GPU. Il est prêt en même temps que la dernière de ses textures. D'ici là, ses objets ne sont pas dessinés.
     pub fn add(&self, material: Material) -> Handle<Material> {
         let handle = Handle::new(self.shared.next_id.fetch_add(1, Ordering::Relaxed));
+        // Avant l'envoi : le rendu peut le recevoir aussitôt. Sa taille ne compte pas : seules ses textures le font attendre.
+        self.tracker.add(handle.index(), 0);
         self.push(MaterialUpdate::Add(handle, material));
         handle
     }
@@ -96,6 +107,8 @@ impl Materials {
     }
 
     /// Remplace un matériau, pour toutes les entités qui le portent. Sans effet s'il a été enlevé.
+    ///
+    /// Si le nouveau a des textures encore en route, l'ancien reste affiché jusqu'à leur arrivée.
     pub fn set(&self, handle: Handle<Material>, material: Material) {
         self.forget_description(handle);
         self.push(MaterialUpdate::Set(handle, material));
@@ -105,6 +118,7 @@ impl Materials {
     /// s'il est déjà enlevé.
     pub fn remove(&self, handle: Handle<Material>) {
         self.forget_description(handle);
+        self.tracker.remove(handle.index());
         self.push(MaterialUpdate::Remove(handle));
     }
 
@@ -117,6 +131,16 @@ impl Materials {
         self.shared.descriptions.lock().expect("aucune panique possible pendant que le verrou est tenu")
     }
 
+    /// Où en est ce matériau : `Queued` tant qu'il attend ses textures, puis `Ready`. À jour à chaque frame, et lisible de partout.
+    pub fn state(&self, handle: Handle<Material>) -> AssetState {
+        self.tracker.state(handle.index())
+    }
+
+    /// Tout ce qui est en route, avec son nom.
+    pub(super) fn loading(&self) -> Vec<(String, AssetState)> {
+        self.tracker.loading().into_iter().map(|(index, state)| (format!("{:?}", Handle::<Material>::new(index as u32)), state)).collect()
+    }
+
     fn push(&self, update: MaterialUpdate) {
         // N'échoue que si le `Renderer` n'est plus là : le jeu se ferme, et plus rien ne sera dessiné.
         let _ = self.updates.send(update);
@@ -126,6 +150,6 @@ impl Materials {
 impl MaterialUpdates {
     /// Dans l'ordre d'arrivée. `None` quand il ne reste rien : n'attend jamais.
     pub(crate) fn next(&self) -> Option<MaterialUpdate> {
-        self.0.try_recv().ok()
+        self.receiver.try_recv().ok()
     }
 }

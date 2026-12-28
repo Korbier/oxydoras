@@ -178,6 +178,22 @@ Pour une lumière, il règle la couleur, l'intensité, la portée et le cône, e
 
 Il ne montre que les composants du moteur. Si un système change la même valeur à chaque pas, c'est lui qui gagne. L'exemple [`1014_scene_inspector`](../../oxydoras-example/examples/1014_scene_inspector/main.rs) est complet, et [`1020_night_scene`](../../oxydoras-example/examples/1020_night_scene/main.rs) a des lumières à régler.
 
+## Suivre un chargement
+
+`loading_window` montre l'avancement du [chargement](06-ressources.md#le-chargement) en cours, et l'état de chaque ressource en route. L'état du jeu envoie `assets.loading_report()` à chaque frame dans un `value_channel`, et le panneau l'affiche :
+
+```rust
+use oxydoras_core::rendering::asset::LoadingReport;
+use oxydoras_core::rendering::debug::{Ui, ValueReader, loading_window};
+use oxydoras_core::scene::SceneView;
+
+fn panels(mut loading: ValueReader<LoadingReport>) -> impl FnMut(&Ui, &SceneView) {
+    move |ui, _view| loading_window(ui, loading.latest())
+}
+```
+
+L'exemple [`1025_streaming`](../../oxydoras-example/examples/1025_streaming/main.rs) est complet.
+
 ## Couper des passes
 
 `passes_window` affiche une case par passe du render graph, avec son temps sur le GPU. C'est la façon la plus rapide de voir ce qu'un [effet](09-effets.md) apporte, et ce qu'il coûte.

@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use oxydoras_core::rendering::asset::{AssetUpdates, Assets};
 use oxydoras_core::error::{CoreError, GameError};
-use oxydoras_core::rendering::{Presenter, PresenterDescription, RenderContext, RenderFrame, Renderer};
+use oxydoras_core::rendering::{Presenter, PresenterDescription, RenderContext, RenderFrame, Renderer, Staging};
 use oxydoras_core::scene::{ObjectView, SceneView};
 use oxydoras_ext_vulkan::errors::vk_error::VkError;
 use oxydoras_ext_vulkan::toolkit::buffer::{Buffer, BufferDescription};
@@ -78,7 +78,18 @@ pub fn draw_picture<R: Renderer + 'static>(
 /// Laisse `play` dessiner autant de frames qu'il veut, puis renvoie les pixels de la dernière, ligne par ligne. `None` sans surface de test.
 pub fn draw_views<R: Renderer + 'static>(
     device: DeviceDescription,
+    size: (u32, u32),
+    create: impl FnOnce(&RenderContext, AssetUpdates, Picture) -> Result<R, GameError> + 'static,
+    play: impl FnOnce(&Assets, &mut dyn FnMut(&SceneView) -> Result<(), CoreError>) -> Result<(), CoreError>,
+) -> Result<Option<Vec<[u8; 4]>>, CoreError> {
+    draw_views_with_budget(device, size, Staging::DEFAULT_BUDGET, create, play)
+}
+
+/// La même chose, en choisissant ce que chaque frame peut envoyer au GPU, en octets.
+pub fn draw_views_with_budget<R: Renderer + 'static>(
+    device: DeviceDescription,
     (width, height): (u32, u32),
+    upload_budget: u64,
     create: impl FnOnce(&RenderContext, AssetUpdates, Picture) -> Result<R, GameError> + 'static,
     play: impl FnOnce(&Assets, &mut dyn FnMut(&SceneView) -> Result<(), CoreError>) -> Result<(), CoreError>,
 ) -> Result<Option<Vec<[u8; 4]>>, CoreError> {
@@ -95,7 +106,7 @@ pub fn draw_views<R: Renderer + 'static>(
         let picture = Picture::new(context, instance, VkExtent2D::new(width, height), destination)?;
         Ok(Box::new(create(context, updates, picture)?))
     };
-    let mut presenter = Presenter::new(context, &description, Box::new(create))?;
+    let mut presenter = Presenter::new(context, &description, Box::new(create))?.with_upload_budget(upload_budget);
     play(&assets, &mut |view| presenter.draw(width, height, view))?;
     drop(presenter); // attend le GPU
     assert_no_validation_message();

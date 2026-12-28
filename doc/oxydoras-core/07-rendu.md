@@ -111,7 +111,7 @@ fn send(frame: &RenderFrame, frame_sets: &[DescriptorSet], lamps: &[Lamp]) -> Re
 
 ## Staging
 
-Pour ce qui reste sur le GPU. `GpuMeshes`, `GpuTextures` et `GpuMaterials` s'en servent tout seuls. Tu n'en as besoin que pour remplir un buffer à toi : la référence de `Staging` donne un exemple.
+Pour ce qui reste sur le GPU. `GpuMeshes`, `GpuTextures` et `GpuMaterials` s'en servent tout seuls. Tu n'en as besoin que pour remplir un buffer à toi : la référence de `Staging` donne un exemple. Pour un gros envoi, `remaining()` dit ce qui reste du [budget de la frame](06-ressources.md#le-chargement).
 
 ## GpuMeshes
 
@@ -136,6 +136,8 @@ void main() {
 ```
 
 La liste des objets envoyée au shader et celle donnée à `draw` doivent donc être **dans le même ordre**. Trie-les par mesh : ceux qui partagent le même se dessinent ensemble.
+
+Pour des objets avec un matériau, préfère `draw_objects` : il laisse de côté ceux qui attendent encore une texture. `draw` ne connaît que les meshes, et montrerait ces objets en blanc.
 
 ## SortedObjects
 
@@ -178,7 +180,7 @@ pixel = vec4(reflected_light(surface) + surface.emissive, surface.opacity);
 
 `read_surface` retourne aussi la normale quand on voit l'arrière d'une face, pour l'éclairer du bon côté.
 
-Un `Renderer` sans transparence peut se passer de `SortedObjects` : il appelle `GpuMeshes::draw` lui-même.
+Un `Renderer` sans transparence peut se passer de `SortedObjects` : il appelle `GpuMeshes::draw_objects` lui-même.
 
 ## GpuTextures
 

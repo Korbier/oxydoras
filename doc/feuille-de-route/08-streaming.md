@@ -6,6 +6,8 @@
 
 Charger une grosse scène pendant que le jeu tourne, sans qu'une seule frame ne s'allonge.
 
+**Avancement.** L'envoi au GPU par morceaux est fait : `renderer.upload_budget`, `AssetState` et `Assets::progress`. Le code réel est dans [`gpu_textures.rs`](../../oxydoras-core/src/rendering/gpu/gpu_textures.rs) et [`gpu_meshes.rs`](../../oxydoras-core/src/rendering/gpu/gpu_meshes.rs). Il reste le thread de chargement, puis la demande par le dessin : voir [le programme](programme.md#j8--sans-accroc-en-cours).
+
 ## Ce qu'on a déjà
 
 - `transfer_buffer_to_image_region` et [`BufferImageRegion`](../../oxydoras-ext-vulkan/src/toolkit/command/image_copy.rs) : copier quelques lignes d'une image, niveau par niveau. Écrits pour cette fiche.
@@ -88,7 +90,7 @@ Commencer par la première, puis passer à la seconde pour les vraies scènes. *
 
 ## De la RAM au GPU
 
-**Déjà dans core.** [`Staging`](../../oxydoras-core/src/rendering/gpu/staging.rs), dans `RenderFrame::staging` : un par frame en vol, séparé de l'arène. Il grandit encore selon les besoins. Il reste à fixer sa taille et à couper les gros envois, comme ci-dessous.
+**Déjà dans core.** [`Staging`](../../oxydoras-core/src/rendering/gpu/staging.rs), dans `RenderFrame::staging` : un par frame en vol, séparé de l'arène. Il grandit selon les besoins, mais `GpuMeshes` et `GpuTextures` s'arrêtent au budget de la frame.
 
 Un buffer de passage par frame en vol, de taille fixe. **Sa taille est le budget de la frame** : quand il est plein, on s'arrête et on reprend à la suivante.
 

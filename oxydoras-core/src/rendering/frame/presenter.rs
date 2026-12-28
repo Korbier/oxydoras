@@ -48,6 +48,8 @@ pub struct Presenter {
     /// Le swapchain ne convient plus à la fenêtre : le recréer avant de dessiner.
     needs_recreation: bool,
 
+    /// Voir `Staging`.
+    upload_budget: u64,
     stats: StatService,
     context: Context,
 }
@@ -72,6 +74,7 @@ impl Presenter {
             swap_chain,
             depth,
             needs_recreation: false,
+            upload_budget: Staging::DEFAULT_BUDGET,
             stats: StatService::default(),
             context,
         })
@@ -80,6 +83,12 @@ impl Presenter {
     /// Le service qui recevra les mesures de temps. Sans lui, elles sont perdues.
     pub fn with_stat_service(mut self, stats: StatService) -> Self {
         self.stats = stats;
+        self
+    }
+
+    /// Ce qu'une frame peut envoyer dans la mémoire du GPU, en octets : voir [`Staging`]. Au moins 64 Kio, et [`Staging::DEFAULT_BUDGET`] par défaut.
+    pub fn with_upload_budget(mut self, bytes: u64) -> Self {
+        self.upload_budget = bytes.max(Staging::MIN_BUDGET);
         self
     }
 
@@ -138,7 +147,7 @@ impl Presenter {
             depth: &self.depth,
             size: self.swap_chain.extent2d(),
             arena: FrameArena { device, storage: &frame.arena },
-            staging: Staging { device, storage: &frame.staging },
+            staging: Staging { device, storage: &frame.staging, budget: self.upload_budget },
             stats: &self.stats,
             index: self.next_frame,
         })?;

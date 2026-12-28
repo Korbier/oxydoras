@@ -108,7 +108,7 @@ impl Renderer for ObjectsRenderer {
         commands.bind_graphic_pipeline(&self.pipeline);
         commands.bind_graphic_descriptor_sets(&self.layout, 0, &[frame_set, self.textures.set()], &[]);
         // Dans le même ordre que `objects` : le shader y lit l'objet qui porte le numéro du dessin.
-        self.meshes.draw(frame, 0, views.iter().map(|object| object.mesh))?;
+        self.meshes.draw_objects(frame, 0, views, &self.materials)?;
         commands.end_rendering();
         Ok(())
     }

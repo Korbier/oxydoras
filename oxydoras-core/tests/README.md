@@ -38,6 +38,7 @@ Chaque test est aussi un exemple : il montre comment se servir d'une partie du m
 | `031_models.rs` | Lire un modèle glTF, en poser plusieurs exemplaires dans la scène, et comprendre un fichier refusé |
 | `032_surface_textures.rs` | Changer le métal, la rugosité, l'occlusion et l'émission à chaque pixel, avec deux textures |
 | `033_transparency.rs` | Dessiner du verre dans le bon ordre, une découpe, une surface à deux faces et un objet en miroir |
+| `034_upload_budget.rs` | Envoyer une grande texture et un gros mesh en plusieurs frames, suivre leur état, annuler en route |
 
 Les numéros vont du plus simple au plus évolué. Un nouveau fichier prend le numéro suivant.
 
@@ -45,6 +46,6 @@ Les numéros vont du plus simple au plus évolué. Un nouveau fichier prend le n
 cargo test -p oxydoras-core
 ```
 
-Aucun n'ouvre de fenêtre. Seuls `005`, `009`, `010`, `015`, `016`, `017`, `018`, `019`, `020`, `021`, `022`, `023`, `024`, `025`, `029`, `030`, `031`, `032` et `033` ont besoin d'un pilote Vulkan et des validation layers : voir le [mode d'emploi](../../oxydoras-ext-vulkan/tests/README.md) d'`oxydoras-ext-vulkan`. Ils sont ignorés si le pilote ne propose pas `VK_EXT_headless_surface`.
+Aucun n'ouvre de fenêtre. Seuls `005`, `009`, `010`, `015`, `016`, `017`, `018`, `019`, `020`, `021`, `022`, `023`, `024`, `025`, `029`, `030`, `031`, `032`, `033` et `034` ont besoin d'un pilote Vulkan et des validation layers : voir le [mode d'emploi](../../oxydoras-ext-vulkan/tests/README.md) d'`oxydoras-ext-vulkan`. Ils sont ignorés si le pilote ne propose pas `VK_EXT_headless_surface`.
 
 La fenêtre et la boucle, dans `application`, s'essaient avec les [exemples](../../oxydoras-example/README.md) `1002_triangle_core`, `1003_cubes`, `1004_solar_system`, `1005_scene_file`, `1006_meshes`, `1007_indirect_draw` et `1008_materials`.

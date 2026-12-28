@@ -4,7 +4,7 @@
 
 ## Assets
 
-Le jeu dépose ses ressources dans `Assets`, et reçoit un `Handle` pour chacune. Elles partent dans une file, que le `Renderer` vide au début de chaque frame.
+Le jeu dépose ses ressources dans `Assets`, et reçoit un `Handle` pour chacune. Elles partent dans une file, que le `Renderer` envoie au GPU, quelques Mio par frame.
 
 ```mermaid
 flowchart LR
@@ -30,7 +30,42 @@ fn create_crate(assets: &Assets) -> Result<Appearance, CoreError> {
 
 `Assets::new` rend un couple : `assets` va au jeu, et `updates` au `Renderer`. `Assets` se clone, et tous les clones partagent les mêmes ressources, y compris dans un autre thread.
 
-Tout ce qui arrive est copié sur le GPU dans la frame suivante, quelle que soit sa taille. Un gros chargement peut donc faire sauter une image.
+## Le chargement
+
+Copier une grande texture d'un coup ferait sauter une image. Chaque frame a donc un budget, `renderer.upload_budget`, de 8 Mio par défaut. Une ressource plus grosse arrive par morceaux : une texture de 4096 pixels de côté pèse 85 Mio avec ses mipmaps, donc 11 frames.
+
+**Un objet n'est dessiné qu'une fois complet** : son mesh, son matériau et toutes ses textures. Tu peux le poser dans la scène tout de suite, il apparaîtra tout seul.
+
+Le handle reçu au début reste le même jusqu'à la fin, et donne à tout moment l'état de la ressource, avec `assets.textures.state(handle)`, et de même pour `meshes` et `materials` :
+
+| `AssetState` | Sens |
+| --- | --- |
+| `Queued { size }` | En mémoire, attend son tour. Un matériau attend ainsi ses textures |
+| `Uploading { sent, size }` | En cours de copie vers le GPU, en octets |
+| `Ready` | Sur le GPU |
+| `Failed` | Pas de place : une texture est remplacée par du magenta |
+| `Removed` | Enlevée |
+
+Pour un écran de chargement, `progress` résume le tout :
+
+```rust
+use oxydoras_core::rendering::asset::Assets;
+
+/// Appelée à chaque frame. `true` : la partie peut commencer.
+fn update_loading_bar(assets: &Assets, bar: &mut f32) -> bool {
+    let progress = assets.progress();
+    *bar = progress.fraction(); // de 0 à 1, en octets
+    progress.is_complete()
+}
+```
+
+- Rien n'interdit d'ajouter une ressource pendant le jeu : elle prend le même chemin.
+- **Changer de texture** : quand `materials.set` cite une texture encore en route, l'ancienne reste affichée jusqu'à son arrivée. N'enlève donc l'ancienne qu'une fois la nouvelle `Ready`.
+- `assets.loading_report()` donne la liste de tout ce qui est en route, et [`loading_window`](10-debogage.md#suivre-un-chargement) l'affiche.
+- Les meshes passent avant les textures. Dans chaque sorte, l'ordre est celui des ajouts.
+- `add` calcule encore les mipmaps et les tangentes dans le thread qui l'appelle. Un thread de chargement viendra avec la suite du [streaming](../feuille-de-route/08-streaming.md).
+
+L'exemple [`1025_streaming`](../../oxydoras-example/examples/1025_streaming/main.rs) montre une barre, puis des ressources ajoutées pendant le jeu.
 
 ## Mesh
 
@@ -211,5 +246,5 @@ La mémoire n'est rendue que lorsque le GPU a fini : `remove` ne présente aucun
 
 ## Voir aussi
 
-- Exemples [`1006_meshes`](../../oxydoras-example/examples/1006_meshes/main.rs), [`1008_materials`](../../oxydoras-example/examples/1008_materials/main.rs), [`1009_textures`](../../oxydoras-example/examples/1009_textures/main.rs), [`1021_normal_maps`](../../oxydoras-example/examples/1021_normal_maps/main.rs), [`1024_transparency`](../../oxydoras-example/examples/1024_transparency/main.rs).
-- Tests [`011_meshes.rs`](../../oxydoras-core/tests/011_meshes.rs), [`015_meshes.rs`](../../oxydoras-core/tests/015_meshes.rs), [`017_materials.rs`](../../oxydoras-core/tests/017_materials.rs), [`019_textures.rs`](../../oxydoras-core/tests/019_textures.rs), [`030_normal_maps.rs`](../../oxydoras-core/tests/030_normal_maps.rs), [`033_transparency.rs`](../../oxydoras-core/tests/033_transparency.rs).
+- Exemples [`1006_meshes`](../../oxydoras-example/examples/1006_meshes/main.rs), [`1008_materials`](../../oxydoras-example/examples/1008_materials/main.rs), [`1009_textures`](../../oxydoras-example/examples/1009_textures/main.rs), [`1021_normal_maps`](../../oxydoras-example/examples/1021_normal_maps/main.rs), [`1024_transparency`](../../oxydoras-example/examples/1024_transparency/main.rs), [`1025_streaming`](../../oxydoras-example/examples/1025_streaming/main.rs).
+- Tests [`011_meshes.rs`](../../oxydoras-core/tests/011_meshes.rs), [`015_meshes.rs`](../../oxydoras-core/tests/015_meshes.rs), [`017_materials.rs`](../../oxydoras-core/tests/017_materials.rs), [`019_textures.rs`](../../oxydoras-core/tests/019_textures.rs), [`030_normal_maps.rs`](../../oxydoras-core/tests/030_normal_maps.rs), [`033_transparency.rs`](../../oxydoras-core/tests/033_transparency.rs), [`034_upload_budget.rs`](../../oxydoras-core/tests/034_upload_budget.rs).

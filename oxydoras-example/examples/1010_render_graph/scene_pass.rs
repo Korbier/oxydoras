@@ -107,7 +107,7 @@ impl Pass<Resources> for ScenePass {
 
         frame.commands.bind_graphic_pipeline(&self.pipeline);
         frame.commands.bind_graphic_descriptor_sets(&self.layout, 0, &[frame_set, resources.textures.set()], &[]);
-        resources.meshes.draw(frame, 0, views.iter().map(|object| object.mesh))?;
+        resources.meshes.draw_objects(frame, 0, views, &resources.materials)?;
         Ok(())
     }
 }

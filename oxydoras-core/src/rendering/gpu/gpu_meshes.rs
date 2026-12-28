@@ -1,4 +1,6 @@
+use std::collections::VecDeque;
 use std::ops::Range;
+use bytemuck::NoUninit;
 use glam::Vec3;
 use oxydoras_ext_vulkan::errors::vk_error::VkError;
 use oxydoras_ext_vulkan::toolkit::buffer::Buffer;
@@ -8,7 +10,8 @@ use crate::rendering::asset::{Handle, MeshUpdate, MeshUpdates};
 use crate::rendering::mesh::{Mesh, Vertex};
 use crate::rendering::gpu::draw_list::DrawList;
 use crate::rendering::gpu::shared_buffer::{Access, SharedBuffer};
-use crate::rendering::{RenderContext, RenderFrame};
+use crate::rendering::{GpuMaterials, RenderContext, RenderFrame};
+use crate::scene::ObjectView;
 
 /// Tous les meshes, dans deux grands buffers sur le GPU : un pour les sommets, un pour les indices.
 ///
@@ -34,7 +37,7 @@ use crate::rendering::{RenderContext, RenderFrame};
 ///     fn render(&mut self, frame: &RenderFrame) -> Result<(), GameError> {
 ///         self.meshes.update(frame)?; // avant `begin_rendering`
 ///         // ... begin_rendering, pipeline, descriptor sets
-///         self.meshes.draw(frame, 0, frame.view.objects.iter().map(|object| object.mesh))?;
+///         self.meshes.draw(frame, 0, frame.view.objects.iter().map(|object| object.mesh))?; // ou `draw_objects`, avec des matériaux
 ///         Ok(())
 ///     }
 /// }
@@ -44,6 +47,8 @@ pub struct GpuMeshes {
     updates: MeshUpdates,
     /// À la place donnée par le handle. `None` pour un mesh enlevé.
     placed: Vec<Option<PlacedMesh>>,
+    /// Ceux qui ne sont pas encore copiés en entier, dans l'ordre d'arrivée.
+    uploads: VecDeque<MeshUpload>,
     vertices: SharedBuffer,
     indices: SharedBuffer,
 
@@ -67,6 +72,18 @@ struct PlacedMesh {
     vertices: Range<u32>,
     indices: Range<u32>,
     middle: Vec3,
+    /// Entièrement copié : il peut être dessiné.
+    is_ready: bool,
+}
+
+/// Un mesh en cours de copie, repris à chaque frame là où il s'était arrêté.
+#[derive(Debug)]
+struct MeshUpload {
+    handle: Handle<Mesh>,
+    mesh: Mesh,
+    /// Le nombre de sommets et d'indices déjà partis.
+    sent_vertices: usize,
+    sent_indices: usize,
 }
 
 /// Le dessin lit les sommets et les indices à la même étape.
@@ -81,26 +98,27 @@ impl GpuMeshes {
         Ok(Self {
             updates,
             placed: Vec::new(),
+            uploads: VecDeque::new(),
             vertices: SharedBuffer::new(context.device, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, DRAW_READ, size_of::<Vertex>(), Self::INITIAL_VERTICES)?,
             indices: SharedBuffer::new(context.device, VkBufferUsageFlags::VK_BUFFER_USAGE_INDEX_BUFFER_BIT, DRAW_READ, size_of::<u32>(), Self::INITIAL_INDICES)?,
             retired: (0..context.frames_in_flight).map(|_| Vec::new()).collect(),
         })
     }
 
-    /// Copie sur le GPU les meshes arrivés depuis la dernière frame, et rend la place de ceux qui sont partis.
+    /// Copie sur le GPU les meshes en attente, autant que le budget de la frame le permet, et rend la place de ceux qui sont partis.
     ///
     /// À appeler une fois par frame, avant `begin_rendering` : Vulkan interdit les copies pendant le dessin. Ne coûte rien quand rien ne change.
     pub fn update(&mut self, frame: &RenderFrame) -> Result<(), VkError> {
         self.retired[frame.index].clear();
 
-        let mut added = Vec::new();
         while let Some(update) = self.updates.next() {
             match update {
                 MeshUpdate::Add(handle, mesh) => {
                     self.place(handle, &mesh);
-                    added.push((handle, mesh));
+                    self.uploads.push_back(MeshUpload { handle, mesh, sent_vertices: 0, sent_indices: 0 });
                 }
                 MeshUpdate::Remove(handle) => {
+                    self.uploads.retain(|upload| upload.handle != handle);
                     // La place peut resservir tout de suite, même si une frame précédente la lit encore : les copies attendent sa fin, grâce à
                     // la barrière de `SharedBuffer::begin_copies`.
                     if let Some(mesh) = self.placed.get_mut(handle.index()).and_then(Option::take) {
@@ -110,9 +128,7 @@ impl GpuMeshes {
                 }
             }
         }
-        // Un mesh ajouté puis enlevé avant d'être dessiné n'a plus de place.
-        added.retain(|(handle, _)| self.placed[handle.index()].is_some());
-        if added.is_empty() {
+        if self.uploads.is_empty() {
             return Ok(());
         }
 
@@ -120,11 +136,18 @@ impl GpuMeshes {
         let retired = &mut self.retired[frame.index];
         self.vertices.begin_copies(frame, retired)?;
         self.indices.begin_copies(frame, retired)?;
-        for (handle, mesh) in &added {
-            if let Some(placed) = &self.placed[handle.index()] {
-                self.vertices.copy(frame, &mesh.vertices, placed.vertices.start)?;
-                self.indices.copy(frame, &mesh.indices, placed.indices.start)?;
+        while let Some(MeshUpload { handle, mesh, sent_vertices, sent_indices }) = self.uploads.front_mut() {
+            let placed = self.placed[handle.index()].as_mut().expect("un mesh enlevé n'est plus dans la file");
+            let bytes = copy_part(&self.vertices, frame, &mesh.vertices, sent_vertices, placed.vertices.start)? + copy_part(&self.indices, frame, &mesh.indices, sent_indices, placed.indices.start)?;
+            if bytes > 0 {
+                self.updates.tracker.advance(handle.index(), bytes);
             }
+            if *sent_vertices < mesh.vertices.len() || *sent_indices < mesh.indices.len() {
+                break; // le budget est épuisé
+            }
+            placed.is_ready = true;
+            self.updates.tracker.finish(handle.index());
+            self.uploads.pop_front();
         }
         self.vertices.end_copies(frame.commands);
         self.indices.end_copies(frame.commands);
@@ -134,15 +157,26 @@ impl GpuMeshes {
     /// Dessine un objet par mesh de la liste, dans cet ordre, avec le pipeline et les descriptor sets déjà liés.
     ///
     /// Le shader trouve le numéro de l'objet dans `gl_InstanceIndex` : `first_object` pour le premier, puis un de plus à chaque fois. Avec
-    /// plusieurs pipelines, un appel pour chacun, où `first_object` est le nombre d'objets déjà dessinés : [`SortedObjects`](crate::rendering::SortedObjects) le fait. Un objet dont le mesh a été enlevé
-    /// n'est pas dessiné, mais il garde son numéro.
+    /// plusieurs pipelines, un appel pour chacun, où `first_object` est le nombre d'objets déjà dessinés : [`SortedObjects`](crate::rendering::SortedObjects) le fait. Un objet dont le mesh a été enlevé,
+    /// ou n'est pas encore arrivé en entier, n'est pas dessiné, mais il garde son numéro.
     ///
     /// Une seule commande indirecte dessine le tout, si le GPU sait le faire. Sinon, il en faut une par mesh. Dans les deux cas, les objets
     /// qui ont le même mesh coûtent moins cher quand ils se suivent : trier la liste par mesh, sauf si l'ordre compte.
     pub fn draw(&self, frame: &RenderFrame, first_object: u32, meshes: impl IntoIterator<Item = Handle<Mesh>>) -> Result<(), VkError> {
+        self.draw_ranges(frame, first_object, meshes.into_iter().map(|mesh| self.range(mesh)))
+    }
+
+    /// Comme [`draw`](Self::draw), pour des objets qui ont aussi un matériau : ceux dont le matériau attend encore une texture ne sont pas dessinés
+    /// non plus. Chaque objet apparaît ainsi d'un coup, complet.
+    pub fn draw_objects<'a>(&self, frame: &RenderFrame, first_object: u32, objects: impl IntoIterator<Item = &'a ObjectView>, materials: &GpuMaterials) -> Result<(), VkError> {
+        self.draw_ranges(frame, first_object, objects.into_iter().map(|object| self.range(object.mesh).filter(|_| materials.is_ready(object.material))))
+    }
+
+    /// Un `None` n'est pas dessiné.
+    fn draw_ranges(&self, frame: &RenderFrame, first_object: u32, ranges: impl Iterator<Item = Option<MeshRange>>) -> Result<(), VkError> {
         let mut draws = DrawList::default();
-        for (object, mesh) in (first_object..).zip(meshes) {
-            if let Some(range) = self.range(mesh) {
+        for (object, range) in (first_object..).zip(ranges) {
+            if let Some(range) = range {
                 draws.push(object, range);
             }
         }
@@ -156,9 +190,9 @@ impl GpuMeshes {
         commands.bind_index_buffer(&self.indices.buffer, 0, VkIndexType::VK_INDEX_TYPE_UINT32);
     }
 
-    /// `None` si le mesh a été enlevé : ne pas dessiner l'objet.
+    /// `None` si le mesh a été enlevé, ou n'est pas encore prêt : ne pas dessiner l'objet.
     pub fn range(&self, mesh: Handle<Mesh>) -> Option<MeshRange> {
-        let placed = self.placed.get(mesh.index())?.as_ref()?;
+        let placed = self.placed.get(mesh.index())?.as_ref().filter(|placed| placed.is_ready)?;
         Some(MeshRange {
             first_index: placed.indices.start,
             index_count: placed.indices.end - placed.indices.start,
@@ -178,6 +212,7 @@ impl GpuMeshes {
             middle: min.zip(max).map_or(Vec3::ZERO, |(min, max)| min.midpoint(max)),
             vertices: self.vertices.allocator.allocate(mesh.vertices.len() as u32),
             indices: self.indices.allocator.allocate(mesh.indices.len() as u32),
+            is_ready: false,
         };
         // Avec plusieurs threads, les numéros peuvent arriver un peu dans le désordre.
         if self.placed.len() <= handle.index() {
@@ -185,4 +220,16 @@ impl GpuMeshes {
         }
         self.placed[handle.index()] = Some(placed);
     }
+}
+
+/// Copie la suite de `content`, tant que le budget de la frame le permet, et compte ce qui est parti. `first` est la place du premier élément dans le
+/// buffer. Renvoie le nombre d'octets copiés.
+fn copy_part<T: NoUninit>(buffer: &SharedBuffer, frame: &RenderFrame, content: &[T], sent: &mut usize, first: u32) -> Result<u64, VkError> {
+    let count = (frame.staging.remaining() as usize / size_of::<T>()).min(content.len() - *sent);
+    if count == 0 {
+        return Ok(0);
+    }
+    buffer.copy(frame, &content[*sent..*sent + count], first + *sent as u32)?;
+    *sent += count;
+    Ok((count * size_of::<T>()) as u64)
 }

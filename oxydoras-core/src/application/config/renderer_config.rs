@@ -20,11 +20,21 @@ pub struct RendererConfig {
     /// Le nombre de frames préparées en même temps, de 1 à [`MAX_FRAMES_IN_FLIGHT`](Self::MAX_FRAMES_IN_FLIGHT). Chacune ajoute de
     /// la fluidité, mais aussi de la mémoire et du retard entre une action et son affichage.
     pub frames_in_flight: u32,
+
+    /// Ce qu'une frame peut envoyer dans la mémoire du GPU, en Mio : meshes et textures. Le reste attend la suivante. Plus grand : un
+    /// chargement plus court, mais des images qui peuvent durer plus longtemps pendant qu'il a lieu.
+    pub upload_budget: u32,
 }
 
 impl Default for RendererConfig {
     fn default() -> Self {
-        Self { enable_debugging: cfg!(debug_assertions), enable_vsync: true, enable_indirect_draw: true, frames_in_flight: 3 }
+        Self {
+            enable_debugging: cfg!(debug_assertions),
+            enable_vsync: true,
+            enable_indirect_draw: true,
+            frames_in_flight: 3,
+            upload_budget: 8,
+        }
     }
 }
 
@@ -35,6 +45,9 @@ impl RendererConfig {
         if !(1..=Self::MAX_FRAMES_IN_FLIGHT).contains(&self.frames_in_flight) {
             let reason = format!("{} n'est pas entre 1 et {}", self.frames_in_flight, Self::MAX_FRAMES_IN_FLIGHT);
             return Err(CoreError::ConfigInvalidValue { field: "renderer.frames_in_flight", reason });
+        }
+        if self.upload_budget == 0 {
+            return Err(CoreError::ConfigInvalidValue { field: "renderer.upload_budget", reason: "0 : rien n'arriverait jamais sur le GPU".to_string() });
         }
         Ok(())
     }
