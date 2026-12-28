@@ -13,6 +13,7 @@ mod cameras;
 mod free_camera_controller;
 mod hierarchy;
 mod inspection;
+mod light;
 mod projection;
 mod scene_file;
 mod scene_view;
@@ -25,6 +26,7 @@ pub use cameras::{CameraId, Cameras};
 pub use free_camera_controller::FreeCameraController;
 pub use hierarchy::WorldTransforms;
 pub use inspection::SceneEdit;
+pub use light::{Light, LightKind, LightView};
 pub use projection::Projection;
 pub use scene_file::{SceneFile, SceneProblem, SpawnedScene};
 pub use scene_view::{EntityView, ObjectView, SceneView};
@@ -44,8 +46,8 @@ pub struct SimulationStep(pub Duration);
 /// Les entités du jeu, et les systèmes qui les font avancer.
 ///
 /// Une entité n'est qu'un numéro. Ce qu'elle est vient de ses composants : un [`Transform`] lui donne une place, une [`Appearance`] un
-/// mesh et une couleur, `ChildOf` un parent. Un système est une fonction, appelée à chaque pas de simulation, qui demande les composants dont
-/// elle a besoin.
+/// mesh et une couleur, une [`Light`] de la lumière, `ChildOf` un parent. Un système est une fonction, appelée à chaque pas de simulation, qui
+/// demande les composants dont elle a besoin.
 ///
 /// ```
 /// use std::time::Duration;
@@ -101,7 +103,7 @@ pub struct Scene {
 
 /// Le haut de chaque hiérarchie. Il peut n'être qu'un groupe, sans `Transform`.
 type RootFilter = (Without<ChildOf>, Or<(With<Transform>, With<Children>)>);
-type Node = (Option<(&'static Transform, &'static PreviousTransform, &'static mut RenderMatrix)>, Option<&'static Appearance>, Has<Hidden>, Option<&'static Children>);
+type Node = (Option<(&'static Transform, &'static PreviousTransform, &'static mut RenderMatrix)>, Option<&'static Appearance>, Option<&'static Light>, Has<Hidden>, Option<&'static Children>);
 
 /// Une entité à parcourir, avec ce qu'elle tient de son parent.
 struct Pending {
@@ -165,7 +167,7 @@ impl Scene {
         // lieu de couper tout droit.
         let mut nodes = self.nodes.query_mut(&mut self.world);
         while let Some(Pending { entity, world_from_parent, hidden }) = self.stack.pop() {
-            let Ok((place, appearance, hidden_itself, children)) = nodes.get_mut(entity) else { continue };
+            let Ok((place, appearance, light, hidden_itself, children)) = nodes.get_mut(entity) else { continue };
             let hidden = hidden || hidden_itself;
 
             let mut world_from_entity = world_from_parent;
@@ -178,6 +180,11 @@ impl Scene {
                 && !hidden
             {
                 view.objects.push(ObjectView { world_from_object: world_from_entity, mesh, material });
+            }
+            if let Some(&light) = light
+                && !hidden
+            {
+                view.lights.push(LightView::new(&world_from_entity, light));
             }
             self.stack.extend(children.into_iter().flatten().map(|&entity| Pending { entity, world_from_parent: world_from_entity, hidden }));
         }

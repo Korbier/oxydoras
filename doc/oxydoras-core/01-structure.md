@@ -64,6 +64,7 @@ Chaque domaine a son module à la racine de `core`. Un nouveau fichier va dans l
 ```text
 oxydoras-core/
 ├── Cargo.toml
+├── shaders/                  lighting.glsl, à inclure dans les shaders du jeu
 ├── src/
 │   ├── lib.rs
 │   ├── documentation.rs      fait compiler les exemples de ces pages par cargo test
@@ -75,12 +76,12 @@ oxydoras-core/
 │   │   └── stats/            StatService, Stats
 │   ├── audio/                Audio, Music
 │   ├── input/                Input, InputView
-│   ├── scene/                Scene, Transform, Camera, SceneFile, SceneView
+│   ├── scene/                Scene, Transform, Light, Camera, SceneFile, SceneView
 │   └── rendering/            Renderer
 │       ├── mesh/             Mesh, Shape
 │       ├── asset/            Assets, Meshes, Textures, Materials, Handle
 │       ├── frame/            Presenter, FrameArena : ce qui sert le temps d'une frame
-│       ├── gpu/              GpuMeshes, GpuTextures, GpuMaterials, Staging
+│       ├── gpu/              GpuMeshes, GpuTextures, GpuMaterials, Staging, push_lighting
 │       ├── graph/            RenderGraph, Pass, GraphImage
 │       ├── passes/           FullScreenPass, GuiPass
 │       │   ├── effects.rs    les effets prêts à l'emploi
