@@ -1,10 +1,10 @@
 use std::collections::BTreeSet;
 use bevy_ecs::prelude::Entity;
-use glam::Mat4;
+use glam::{Mat4, Vec3};
 use crate::rendering::asset::{Handle, Material};
 use crate::application::game_state::FrameContext;
 use crate::rendering::mesh::Mesh;
-use crate::scene::{Appearance, Cameras, ToneMapping, Transform};
+use crate::scene::{Appearance, Cameras, LightView, ToneMapping, Transform};
 
 /// Une photo de la scène : tout ce que le [`Renderer`](crate::rendering::Renderer) sait du jeu pour dessiner une frame.
 ///
@@ -17,6 +17,14 @@ pub struct SceneView {
 
     /// Ce qu'il y a à dessiner, dans un ordre quelconque. Rempli par [`Scene::build_view`](crate::scene::Scene::build_view).
     pub objects: Vec<ObjectView>,
+
+    /// Ce qui les éclaire. Rempli lui aussi par [`Scene::build_view`](crate::scene::Scene::build_view), et envoyé au shader par
+    /// [`push_lighting`](crate::rendering::push_lighting).
+    pub lights: Vec<LightView>,
+
+    /// La lumière qui a rebondi partout : rouge, vert, bleu. Une seule pour toute la scène. Elle évite que les ombres soient noires, donc une
+    /// petite valeur suffit, comme 0,03. Noire par défaut.
+    pub ambient_light: Vec3,
 
     /// Les entités, pour l'[inspecteur](crate::rendering::debug::SceneInspector). `None` tant que le jeu n'appelle pas
     /// [`Scene::list_entities`](crate::scene::Scene::list_entities).

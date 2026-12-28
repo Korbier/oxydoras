@@ -12,7 +12,7 @@
 //! 2. `FullScreenPass::tone_mapping`, fournie par le moteur, multiplie la lumière selon l'exposition, puis la ramène entre 0 et 1 ;
 //! 3. le jeu choisit la courbe et l'exposition dans `SceneView::tone_mapping`, à chaque frame.
 //!
-//! Les lampes sont celles de l'exemple, sans ombre ni reflet : le moteur n'a pas encore de lumières.
+//! Les lampes sont celles de l'exemple, sans ombre ni reflet. Celles du moteur sont dans l'exemple 1019.
 //!
 //! Il a besoin de Windows, seul système dont le binding sait créer les surfaces.
 

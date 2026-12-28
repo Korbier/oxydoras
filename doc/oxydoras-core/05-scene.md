@@ -54,7 +54,8 @@ assert_eq!(view.objects.len(), 1);
 | --- | --- | --- |
 | `Transform` | Le jeu | Position, rotation et taille, par rapport au parent |
 | `Appearance` | Le jeu | Le mesh et le matériau. Sans elle, l'entité n'est pas dessinée |
-| `Hidden` | Le jeu | Cache l'entité et ses descendants |
+| `Light` | Le jeu | Une [lumière](#les-lumières), à la place de l'entité |
+| `Hidden` | Le jeu | Cache l'entité et ses descendants, et éteint leurs lumières |
 | `ChildOf` | Le jeu | Le parent. Vient de `bevy_ecs` |
 | `Name` | Le jeu, ou un `SceneFile` | Un nom, montré par l'[inspecteur](10-debogage.md#linspecteur-de-scène). Vient de `bevy_ecs` |
 | `PreviousTransform` | Le moteur | La place au pas précédent, pour l'interpolation |
@@ -101,6 +102,42 @@ fn set_hidden(scene: &mut Scene, entity: Entity, hidden: bool) {
     }
 }
 ```
+
+### Les lumières
+
+Une lumière est un composant, `Light`, posé sur une entité. Le `Transform` donne sa place et sa direction : sans rotation, elle éclaire vers -Z, comme une caméra. Attachée à un parent, elle le suit.
+
+| Sorte | Créer | Ce qui compte |
+| --- | --- | --- |
+| Directionnelle, comme le soleil | `Light::directional(color, intensity)` | Sa direction. Aussi forte partout |
+| Ponctuelle, comme une ampoule | `Light::point(color, intensity, range)` | Sa place. Deux fois plus loin, quatre fois moins de lumière, et plus rien à `range` mètres |
+| Projecteur, comme un phare | `Light::spot(color, intensity, range, angle)` | Sa place et sa direction. `angle`, en radians, va de l'axe au bord du cône |
+
+```rust
+use std::f32::consts::FRAC_PI_4;
+use bevy_ecs::prelude::{ChildOf, Entity};
+use oxydoras_core::glam::{Quat, Vec3};
+use oxydoras_core::scene::{Light, Scene, SceneView, Transform};
+
+fn add_lights(scene: &mut Scene, mech: Entity) {
+    let world = scene.world_mut();
+    // Un soleil, à mi-hauteur dans le ciel.
+    world.spawn((Light::directional(Vec3::ONE, 1.0), Transform::default().with_rotation(Quat::from_rotation_x(-FRAC_PI_4))));
+    // Le phare du mech : il avance et tourne avec lui.
+    world.spawn((Light::spot(Vec3::ONE, 40.0, 15.0, 0.3), Transform::from_translation(Vec3::Y * 2.0), ChildOf(mech)));
+}
+
+/// Dans `GameState::build_view`.
+fn show(scene: &mut Scene, interpolation: f32, view: &mut SceneView) {
+    view.ambient_light = Vec3::splat(0.03); // pour que les ombres ne soient pas noires
+    scene.build_view(interpolation, view);
+}
+```
+
+- `intensity` est la lumière reçue à un mètre ou, pour une lumière directionnelle, partout. À 10 mètres, une ampoule de 100 éclaire comme un soleil de 1.
+- Une lumière ne se voit pas elle-même. Pour montrer l'ampoule, ajoute une `Appearance` avec un matériau `emissive`.
+- Les objets ne font pas encore d'ombre : la lumière traverse les murs.
+- Rien n'est éclairé tout seul : le shader de ta passe doit s'en servir. Voir [Rendu](07-rendu.md#les-lumières).
 
 ## SceneFile
 
@@ -211,6 +248,8 @@ Ce que le jeu montre au rendu. `build_view` la remplit, et elle repart de zéro 
 | --- | --- | --- |
 | `cameras` | Les caméras | Le jeu |
 | `objects` | Ce qu'il y a à dessiner : une matrice, un mesh et un matériau par objet | `Scene::build_view` |
+| `lights` | Les lumières allumées, à leur place dans le monde | `Scene::build_view` |
+| `ambient_light` | La lumière qui a rebondi partout. Noire par défaut | Le jeu |
 | `tone_mapping` | La courbe et l'exposition, pour le [tone mapping](09-effets.md#tone-mapping) | Le jeu |
 | `disabled_passes` | Les passes à [couper](08-render-graph.md#couper-une-passe) | Le jeu |
 | `entities` | L'arbre des entités, pour l'[inspecteur](10-debogage.md#linspecteur-de-scène) | `Scene::list_entities` |
@@ -218,5 +257,5 @@ Ce que le jeu montre au rendu. `build_view` la remplit, et elle repart de zéro 
 
 ## Voir aussi
 
-- Exemples [`1003_cubes`](../../oxydoras-example/examples/1003_cubes/main.rs), [`1004_solar_system`](../../oxydoras-example/examples/1004_solar_system/main.rs), [`1005_scene_file`](../../oxydoras-example/examples/1005_scene_file/main.rs).
-- Tests [`006_camera.rs`](../../oxydoras-core/tests/006_camera.rs), [`007_scene_view.rs`](../../oxydoras-core/tests/007_scene_view.rs), [`008_cameras.rs`](../../oxydoras-core/tests/008_cameras.rs), [`012_scene.rs`](../../oxydoras-core/tests/012_scene.rs), [`013_objects.rs`](../../oxydoras-core/tests/013_objects.rs), [`014_scene_file.rs`](../../oxydoras-core/tests/014_scene_file.rs).
+- Exemples [`1003_cubes`](../../oxydoras-example/examples/1003_cubes/main.rs), [`1004_solar_system`](../../oxydoras-example/examples/1004_solar_system/main.rs), [`1005_scene_file`](../../oxydoras-example/examples/1005_scene_file/main.rs), [`1019_lights`](../../oxydoras-example/examples/1019_lights/main.rs).
+- Tests [`006_camera.rs`](../../oxydoras-core/tests/006_camera.rs), [`007_scene_view.rs`](../../oxydoras-core/tests/007_scene_view.rs), [`008_cameras.rs`](../../oxydoras-core/tests/008_cameras.rs), [`012_scene.rs`](../../oxydoras-core/tests/012_scene.rs), [`013_objects.rs`](../../oxydoras-core/tests/013_objects.rs), [`014_scene_file.rs`](../../oxydoras-core/tests/014_scene_file.rs), [`029_lights.rs`](../../oxydoras-core/tests/029_lights.rs).

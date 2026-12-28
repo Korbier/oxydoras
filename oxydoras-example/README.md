@@ -21,6 +21,7 @@ De petits programmes complets, pour apprendre à se servir du moteur. Chacun mon
 | `1016_music` | core | Le morceau de `3002` joué en direct sur la carte son. Il change quand on enregistre `song.strudel`, ou quand on écrit `+lead`, `-hats`, `tension=0.8` ou `volume=0.5` dans la console |
 | `1017_gui_channels` | core | Une balle qui rebondit, et un panneau relié au jeu dans les deux sens : il affiche les rebonds, et relance la balle. La console montre chaque échange |
 | `1018_sounds` | core | Cinq bruitages de casse-briques, joués quand on écrit leur nom dans la console. `combo` joue huit briques de plus en plus aiguës. Un fichier `.strudel` modifié s'entend au prochain appel |
+| `1019_lights` | core | Le soleil, deux ampoules et le phare d'un robot, sur des boules de plastique et d'or de plus en plus rugueuses. Un panneau règle chaque lumière. Son shader inclut `lighting.glsl`, l'éclairage du moteur |
 | `2000_triangle_binding` | binding | Un triangle avec les fonctions de Vulkan seules, pour voir tout ce que le moteur fait à ta place |
 | `2001_triangle_toolkit` | toolkit | Un triangle avec `Context`, `SwapChain` et `Pipeline` : deux frames en vol, `acquire`, `submit`, `present`, changement de taille et fenêtre réduite |
 | `3000_patterns` | strudel | Des rythmes écrits en mini-notation, affichés dans la console : ce qui se joue, et quand. Donne ton propre motif avec ` -- "bd(3,8), hh*8"`. |
@@ -60,3 +61,11 @@ cd oxydoras-example/examples/2001_triangle_toolkit/shaders
 glslangValidator -V triangle.vert -o triangle.vert.spv
 glslangValidator -V triangle.frag -o triangle.frag.spv
 ```
+
+Un shader qui inclut `lighting.glsl`, comme celui de `1019_lights`, a besoin d'une option de plus, `-I`, qui donne le dossier où le chercher. Depuis la racine du dépôt :
+
+```sh
+glslangValidator -V -Ioxydoras-core/shaders oxydoras-example/examples/1019_lights/shaders/lit.frag -o oxydoras-example/examples/1019_lights/shaders/lit.frag.spv
+```
+
+Le `.spv` contient une copie de `lighting.glsl` : après une modification de ce fichier, recompile tous les shaders qui l'incluent, avec cette même option. Il y a aussi `oxydoras-core/tests/shaders/lighting.frag`.
