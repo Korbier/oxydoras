@@ -41,6 +41,7 @@ use bevy_ecs::prelude::{ChildOf, Children, Entity, Has, IntoScheduleConfigs, Or,
 use bevy_ecs::schedule::{LogLevel, ScheduleBuildSettings};
 use bevy_ecs::system::ScheduleSystem;
 use glam::Mat4;
+use crate::scene::model::AwaitedModel;
 
 /// La durée du pas de simulation en cours. Un système la demande avec `Res<SimulationStep>`.
 #[derive(Resource, Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -87,7 +88,7 @@ pub struct SimulationStep(pub Duration);
 /// scene.world_mut().despawn(mech); // la tourelle part avec lui
 /// ```
 ///
-/// Pour décrire les entités dans un fichier plutôt que dans le code : [`SceneFile`]. Pour un modèle fait dans Blender : [`ModelFile`].
+/// Pour décrire les entités dans un fichier plutôt que dans le code : [`SceneFile`]. Pour un modèle fait dans Blender : [`Model`].
 ///
 /// Une entité s'affiche entre ses deux dernières places. Déplacer les entités dans des systèmes, et non dans `GameState::input` : appelé à
 /// chaque image, il donnerait un mouvement saccadé.
@@ -99,6 +100,7 @@ pub struct Scene {
     moving: QueryState<(&'static Transform, &'static mut PreviousTransform)>,
     roots: QueryState<Entity, RootFilter>,
     nodes: QueryState<Node>,
+    awaited_models: QueryState<(Entity, &'static AwaitedModel)>,
 
     /// Ce qu'il reste à parcourir dans `build_view`. Vide entre deux appels, mais garde sa mémoire.
     stack: Vec<Pending>,
@@ -132,7 +134,15 @@ impl Scene {
         let ambiguity_detection = if cfg!(debug_assertions) { LogLevel::Warn } else { LogLevel::Ignore };
         systems.set_build_settings(ScheduleBuildSettings { ambiguity_detection, ..Default::default() });
 
-        Self { moving: world.query(), roots: world.query_filtered(), nodes: world.query(), world, systems, stack: Vec::new() }
+        Self {
+            moving: world.query(),
+            roots: world.query_filtered(),
+            nodes: world.query(),
+            awaited_models: world.query(),
+            world,
+            systems,
+            stack: Vec::new(),
+        }
     }
 
     pub fn world(&self) -> &World {
@@ -151,8 +161,9 @@ impl Scene {
         self
     }
 
-    /// Avance d'un pas de simulation : retient où est chaque entité, puis lance les systèmes.
+    /// Avance d'un pas de simulation : complète les [modèles](Model) qui viennent d'être lus, retient où est chaque entité, puis lance les systèmes.
     pub fn update(&mut self, step: Duration) {
+        model::fill_awaited_models(&mut self.world, &mut self.awaited_models);
         for (transform, mut previous) in self.moving.iter_mut(&mut self.world) {
             previous.0 = Some(*transform);
         }
@@ -164,6 +175,8 @@ impl Scene {
     /// [`GameState::build_view`](crate::application::game_state::GameState::build_view), qui donne les deux paramètres. Les caméras restent au jeu.
     pub fn build_view(&mut self, interpolation: f32, view: &mut SceneView) {
         self.world.flush();
+        // Ici aussi : un jeu en pause ou un écran de chargement dessine sans simuler.
+        model::fill_awaited_models(&mut self.world, &mut self.awaited_models);
         self.stack.extend(self.roots.iter(&self.world).map(|entity| Pending { entity, world_from_parent: Mat4::IDENTITY, hidden: false }));
 
         // Du parent vers les enfants. Chacun est interpolé par rapport à son parent : une lune reste ainsi sur son orbite entre deux pas, au

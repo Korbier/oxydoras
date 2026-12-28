@@ -69,6 +69,7 @@ enum Place {
     /// Pas encore prête, ou même pas encore reçue : avec plusieurs threads, un matériau peut arriver avant sa texture.
     Waiting,
     Ready(u32, TextureKind, Image),
+    /// Ou en échec, et alors le jeu peut la redemander.
     Removed,
 }
 
@@ -93,7 +94,7 @@ impl GpuTextures {
     /// Une texture blanche, pour les matériaux qui n'en ont pas : multiplier par du blanc ne change rien, et le shader n'a pas de cas à part.
     const WHITE: u32 = 0;
 
-    /// Une texture magenta, à la place de celles qui ont été enlevées.
+    /// Une texture magenta, à la place de celles qui sont illisibles ou enlevées.
     const MISSING: u32 = 1;
 
     /// Une normal map sans relief, pour les matériaux qui n'en ont pas.
@@ -153,12 +154,14 @@ impl GpuTextures {
                     self.uploads.push_back(TextureUpload { handle, levels, started: None, level: 0, row: 0 });
                 }
                 TextureUpdate::Remove(handle) => {
-                    let Some(place) = self.places.get_mut(handle.index()) else { continue };
-                    let removed = match std::mem::replace(place, Place::Removed) {
+                    // Peut-être jamais reçue, si elle est illisible : les matériaux qui l'attendent doivent le savoir.
+                    if self.places.len() <= handle.index() {
+                        self.places.resize_with(handle.index() + 1, || Place::Waiting);
+                    }
+                    let removed = match std::mem::replace(&mut self.places[handle.index()], Place::Removed) {
                         Place::Ready(index, _, image) => Some((index, image)),
-                        // Peut-être à moitié copiée : le GPU y écrit encore.
-                        Place::Waiting => self.uploads.iter().position(|upload| upload.handle == handle).and_then(|position| self.uploads.remove(position)).and_then(|upload| upload.started),
-                        Place::Removed => continue,
+                        // Peut-être à moitié copiée : le GPU y écrit encore. Une texture en échec peut l'être aussi, si le jeu l'a redemandée.
+                        Place::Waiting | Place::Removed => self.uploads.iter().position(|upload| upload.handle == handle).and_then(|position| self.uploads.remove(position)).and_then(|upload| upload.started),
                     };
                     self.retired[frame.index].extend(removed);
                     self.changed.push(handle);

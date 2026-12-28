@@ -72,7 +72,7 @@ impl Showroom {
         let world = self.scene.world_mut();
         // Un plateau, qui tourne et qui porte le modèle.
         let stand = world.spawn((Transform::from_translation(place), Spin(0.5))).id();
-        let root = self.model.spawn(world).root();
+        let root = self.model.spawn(world);
         world.entity_mut(root).insert((self.fit, ChildOf(stand)));
     }
 }

@@ -180,7 +180,7 @@ Et pour le troisième, toujours le même jour :
 | Morceau | Ce qu'on ajoute | Repris de l'ancien moteur | Ce qui change |
 | --- | --- | --- | --- |
 | **1. L'envoi par morceaux** (fait) | `renderer.upload_budget`, `AssetState`, `Assets::progress`, `loading_window` et l'exemple `1025_streaming` | L'état de chaque ressource, les textures envoyées par lignes | Un budget en octets, au lieu de 5 demandes par frame. Les meshes sont découpés aussi |
-| **2. Le thread de chargement** | Lire un fichier ou générer une ressource sans bloquer le jeu | `AssetLoader` | Le handle retient une recette, un chemin ou une fonction, au lieu de garder les données en RAM |
+| **2. Le thread de chargement** (fait) | Lire un fichier ou générer une ressource sans bloquer le jeu, avec `declare`, `request`, `Model::declare_file`, et l'exemple `1026_endless_world` | `AssetLoader` | Le handle retient une recette, un chemin ou une fonction, au lieu de garder les données en RAM |
 | **3. La demande par le dessin** | Un objet visible réclame ce qui lui manque | `request_mesh`, `request_material` | Le jeu peut aussi demander en avance, et ce qui est visible passe en premier |
 
 Décidé par Stéphane le 28 décembre 2026 :
@@ -188,6 +188,12 @@ Décidé par Stéphane le 28 décembre 2026 :
 - **Qui déclenche** : les deux. Un écran de chargement prépare ce qui va être affiché, puis le dessin peut réclamer le reste à la volée, par exemple pour un niveau généré.
 - **En attendant**, un objet incomplet n'est pas dessiné. Un matériau déjà visible garde son ancien contenu.
 - **Un seul handle** par ressource, côté CPU comme GPU, et un état à lire en temps réel pour chaque étape.
+
+Et pour le thread, le même jour :
+
+- **Un modèle glTF** se pose avant d'être lu : sa racine est vide, et se remplit à l'arrivée du fichier.
+- **Un seul thread** de chargement.
+- **Un échec** n'arrête pas le jeu : du magenta pour une texture, rien pour un mesh ou un modèle, l'état `Failed` et un message dans les journaux.
 
 ## Ensuite
 
@@ -216,8 +222,8 @@ Les services de l'ancien moteur faisaient chacun plusieurs métiers. Le programm
 | `gpu_resource_manager` : `BindlessRegistry` | Toutes les textures dans un tableau | `DescriptorSetLayout::bindless` de toolkit, et sa table dans core | J4 |
 | `gpu_resource_manager` : destruction différée | Attendre le GPU avant de détruire | `DeletionQueue` | J4 |
 | `stat_service`, `imgui_pass` | Mesures et inspecteurs | Le tableau de bord | J5 |
-| `asset_service` : `AssetLoader`, `AssetCacheByPath` | Lire le glTF et les textures, sans relire deux fois un fichier | `ModelFile` et `Model`, avec un chargement bloquant. Le jeu garde le `Model` pour ne pas relire | J7 |
-| `asset_service` : le thread | Fichier vers RAM sans bloquer le jeu | `LoadRequest` et `Loaded`, dans un thread de chargement | J8 |
+| `asset_service` : `AssetLoader`, `AssetCacheByPath` | Lire le glTF et les textures, sans relire deux fois un fichier | `ModelFile` et `Model`. Le jeu garde le `Model` pour ne pas relire | J7 |
+| `asset_service` : le thread | Fichier vers RAM sans bloquer le jeu | `declare` et `request`, et le thread de `loader.rs` | J8 |
 | `gpu_resource_manager` : `UploadContext` et sa file | RAM vers GPU, quelques morceaux par frame | `Staging` et `TextureUpload` | J8 |
 | `render_graph` | Enchaîner les passes | `RenderGraph` | J9 |
 

@@ -1,12 +1,13 @@
 use std::collections::HashMap;
 use std::error::Error;
 use std::fmt::{Display, Formatter};
-use std::path::Path;
-use std::sync::Arc;
-use bevy_ecs::prelude::{ChildOf, Name, World};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, OnceLock};
+use bevy_ecs::prelude::{ChildOf, Component, Entity, Name, QueryState, World};
 use glam::{Mat4, Vec3};
-use crate::error::CoreError;
-use crate::rendering::asset::{Assets, Handle, Material, Texture};
+use tracing::error;
+use crate::error::{CoreError, ErrorReport};
+use crate::rendering::asset::{AssetState, Assets, Handle, Material, Texture, catch_panic};
 use crate::rendering::mesh::Mesh;
 use crate::scene::{Appearance, SpawnedScene, Transform, gltf_reader};
 
@@ -30,7 +31,7 @@ use crate::scene::{Appearance, SpawnedScene, Transform, gltf_reader};
 ///     let lantern = ModelFile::load("lantern.glb")?.upload(assets)?;
 ///     for x in 0..10 {
 ///         // Dix exemplaires, mais un seul mesh sur le GPU.
-///         let root = lantern.spawn(scene.world_mut()).root();
+///         let root = lantern.spawn(scene.world_mut());
 ///         scene.world_mut().entity_mut(root).insert(Transform::from_translation(Vec3::X * x as f32 * 5.0));
 ///     }
 ///     Ok(())
@@ -40,7 +41,7 @@ use crate::scene::{Appearance, SpawnedScene, Transform, gltf_reader};
 /// Chaque nœud du fichier devient une entité, enfant de celle de son parent. Le jeu peut donc y attacher les siennes.
 ///
 /// `load` et `upload` prennent du temps, et bloquent le thread qui les appelle : les images sont décompressées dans l'un, les mipmaps et les tangentes
-/// calculées dans l'autre. Les faire pendant un chargement, et de préférence avec `--release`.
+/// calculées dans l'autre. Pour que le jeu continue pendant ce temps : [`Model::declare_file`].
 ///
 /// Un fichier abîmé, ou qui demande une extension inconnue, est refusé. Une image illisible devient magenta, avec un avertissement. Ce que le moteur
 /// ne sait pas encore montrer, comme les squelettes ou les animations, est ignoré, avec un avertissement aussi.
@@ -114,6 +115,13 @@ impl ModelFile {
 
     /// Envoie au GPU les meshes, les textures et les matériaux.
     pub fn upload(self, assets: &Assets) -> Result<Model, CoreError> {
+        let name = self.name.clone();
+        let content = self.send(assets)?;
+        let index = assets.models.insert_next(AssetState::Ready, None);
+        Ok(Model(Arc::new(Shared { index, name, path: None, assets: assets.clone(), content: Arc::new(OnceLock::from(content)) })))
+    }
+
+    fn send(self, assets: &Assets) -> Result<ModelContent, CoreError> {
         let textures = self.textures.into_iter().map(|texture| assets.textures.add(texture)).collect::<Result<Vec<_>, _>>()?;
         let meshes = self.meshes.into_iter().map(|mesh| assets.meshes.add(mesh)).collect::<Result<Vec<_>, _>>()?;
         let texture = |place: Option<usize>| place.map(|place| textures[place]);
@@ -130,30 +138,135 @@ impl ModelFile {
                 })
             })
             .collect();
-        Ok(Model(Arc::new(Uploaded { name: self.name, nodes: self.nodes, meshes, textures, materials })))
+        Ok(ModelContent { nodes: self.nodes, meshes, textures, materials })
     }
 }
 
-/// Un modèle envoyé au GPU, prêt à être posé dans la scène. Se clone sans rien copier.
+/// Un modèle à poser dans la scène, autant de fois qu'on veut. Se clone sans rien copier.
+///
+/// Déclaré avec son fichier, il se pose tout de suite, même si rien n'est encore lu :
+///
+/// ```no_run
+/// use oxydoras_core::error::CoreError;
+/// use oxydoras_core::glam::Vec3;
+/// use oxydoras_core::rendering::asset::Assets;
+/// use oxydoras_core::scene::{Model, Scene, SpawnedScene, Transform};
+///
+/// # fn play(scene: &mut Scene, assets: &Assets) -> Result<(), CoreError> {
+/// let robot = Model::declare_file("robot.glb", assets);
+/// let root = robot.spawn(scene.world_mut()); // demande la lecture, et n'attend pas
+/// scene.world_mut().entity_mut(root).insert(Transform::from_translation(Vec3::X));
+///
+/// // Plus tard. La racine reçoit ce composant en même temps que ses enfants.
+/// if let Some(parts) = scene.world().get::<SpawnedScene>(root) {
+///     let hand = parts.entity("Hand")?;
+/// }
+/// # Ok(())
+/// # }
+/// ```
+///
+/// Avec [`ModelFile::upload`], le modèle est déjà lu : [`spawn`](Self::spawn) crée toutes ses entités sur place.
 #[derive(Debug, Clone)]
-pub struct Model(Arc<Uploaded>);
+pub struct Model(Arc<Shared>);
 
 #[derive(Debug)]
-struct Uploaded {
+struct Shared {
+    /// Sa place dans `Assets::models`.
+    index: usize,
+    /// Le nom du fichier, sans son extension.
     name: String,
+    /// `None` s'il est venu d'un `ModelFile`.
+    path: Option<PathBuf>,
+    assets: Assets,
+    /// Rempli par le thread de chargement, juste avant que le modèle soit prêt.
+    content: Arc<OnceLock<ModelContent>>,
+}
+
+/// Le fichier, une fois ses ressources envoyées.
+#[derive(Debug)]
+struct ModelContent {
     nodes: Vec<ModelNode>,
     meshes: Vec<Handle<Mesh>>,
     textures: Vec<Handle<Texture>>,
     materials: Vec<Handle<Material>>,
 }
 
+/// Sur la racine d'un modèle posé avant d'être lu. [`Scene`](crate::scene::Scene) l'enlève en créant les autres entités.
+#[derive(Component, Debug)]
+pub(super) struct AwaitedModel(Model);
+
 impl Model {
-    /// Crée les entités d'un exemplaire. La racine s'ajoute à celles du fichier : elle a un [`Transform`], qui place tout le modèle.
+    /// Un modèle à lire dans un fichier `.gltf` ou `.glb`. Rien n'est lu avant le premier [`spawn`](Self::spawn), ou [`request`](Self::request).
+    pub fn declare_file(path: impl Into<PathBuf>, assets: &Assets) -> Self {
+        let path = path.into();
+        let index = assets.models.insert_next(AssetState::Declared, Some(path.display().to_string()));
+        Self(Arc::new(Shared { index, name: file_name(&path), path: Some(path), assets: assets.clone(), content: Arc::default() }))
+    }
+
+    /// Demande la lecture sans poser le modèle, par exemple derrière un écran de chargement. Sans effet s'il est déjà en route ou prêt.
     ///
-    /// glTF permet à deux nœuds d'avoir le même nom : [`SpawnedScene::entity`] donne alors le premier.
-    pub fn spawn(&self, world: &mut World) -> SpawnedScene {
-        let Uploaded { name, nodes, meshes, materials, .. } = &*self.0;
-        let root = world.spawn((Name::new(name.clone()), Transform::default())).id();
+    /// Si le fichier est refusé, les journaux disent pourquoi, et la racine de ses exemplaires reste vide. Le demander de nouveau relance la lecture.
+    pub fn request(&self) {
+        let Shared { index, path, assets, content, .. } = &*self.0;
+        let Some(path) = path.clone() else { return };
+        if !assets.models.request(*index) {
+            return;
+        }
+        let (index, content, loader) = (*index, Arc::clone(content), &assets.loader);
+        let assets = assets.for_loader();
+        loader.run(move || {
+            // Peut-être enlevé pendant l'attente.
+            if !assets.models.is_reading(index) {
+                return;
+            }
+            match catch_panic(|| ModelFile::load(&path)?.send(&assets)) {
+                Ok(read) => {
+                    let read = content.get_or_init(|| read);
+                    // Enlevé pendant la lecture : `remove` ne pouvait pas encore libérer ses ressources.
+                    if !assets.models.finish(index) {
+                        read.remove(&assets);
+                    }
+                }
+                Err(reason) => {
+                    error!("{} ne sera pas dessiné : {}", path.display(), ErrorReport::from(reason));
+                    assets.models.fail(index);
+                }
+            }
+        });
+    }
+
+    /// Où en est le modèle. [`Ready`](AssetState::Ready) : le fichier est lu, et ses entités peuvent être créées. Ses meshes et ses textures ont chacun
+    /// leur propre état, et peuvent être encore en route vers le GPU.
+    pub fn state(&self) -> AssetState {
+        self.0.assets.models.state(self.0.index)
+    }
+
+    /// Crée un exemplaire, et renvoie sa racine. Elle s'ajoute aux entités du fichier : son [`Transform`] place tout le modèle, et la détruire les
+    /// détruit toutes.
+    ///
+    /// Les autres entités sont créées ici si le modèle est prêt. Sinon il est [demandé](Self::request), et la [`Scene`](crate::scene::Scene) les
+    /// créera à son arrivée. La racine reçoit alors un [`SpawnedScene`], pour les retrouver par leur nom. glTF permet à deux nœuds d'avoir le même :
+    /// il donne le premier.
+    pub fn spawn(&self, world: &mut World) -> Entity {
+        let root = world.spawn((Name::new(self.0.name.clone()), Transform::default())).id();
+        // Pas après un échec : chaque exemplaire relirait un fichier abîmé.
+        if self.state() == AssetState::Declared {
+            self.request();
+        }
+        if !self.fill(world, root) {
+            world.entity_mut(root).insert(AwaitedModel(self.clone()));
+        }
+        root
+    }
+
+    /// Crée les entités du fichier sous `root`. `false` s'il n'est pas encore lu.
+    fn fill(&self, world: &mut World, root: Entity) -> bool {
+        match self.state() {
+            AssetState::Ready => {}
+            AssetState::Removed => return true, // plus rien à attendre
+            _ => return false,
+        }
+        let Some(ModelContent { nodes, meshes, materials, .. }) = self.0.content.get() else { return false };
         let mut entities = Vec::with_capacity(nodes.len());
         let mut names = HashMap::new();
         for node in nodes {
@@ -176,17 +289,43 @@ impl Model {
                 }),
             }
         }
-        SpawnedScene { root, names }
+        world.entity_mut(root).insert(SpawnedScene { root, names });
+        true
     }
 
-    /// Libère sur le GPU tout ce qui vient du fichier. À faire quand aucun exemplaire ne reste dans la scène : ceux qui restent ne sont plus dessinés.
-    /// Les clones de ce `Model` ne servent plus à rien non plus.
-    pub fn remove(self, assets: &Assets) {
-        let Uploaded { meshes, textures, materials, .. } = &*self.0;
-        meshes.iter().for_each(|mesh| assets.meshes.remove(*mesh));
-        materials.iter().for_each(|material| assets.materials.remove(*material));
-        textures.iter().for_each(|texture| assets.textures.remove(*texture));
+    /// Libère sur le GPU tout ce qui vient du fichier, ou annule sa lecture. À faire quand aucun exemplaire ne reste dans la scène : ceux qui restent ne
+    /// sont plus dessinés. Les clones de ce `Model` ne servent plus à rien non plus.
+    pub fn remove(self) {
+        let Shared { index, assets, content, .. } = &*self.0;
+        if assets.models.remove(*index, || ()) == AssetState::Ready
+            && let Some(content) = content.get()
+        {
+            content.remove(assets);
+        }
     }
+}
+
+impl ModelContent {
+    fn remove(&self, assets: &Assets) {
+        self.meshes.iter().for_each(|mesh| assets.meshes.remove(*mesh));
+        self.materials.iter().for_each(|material| assets.materials.remove(*material));
+        self.textures.iter().for_each(|texture| assets.textures.remove(*texture));
+    }
+}
+
+/// Complète les modèles posés avant d'être lus, et arrivés depuis.
+pub(super) fn fill_awaited_models(world: &mut World, awaited: &mut QueryState<(Entity, &'static AwaitedModel)>) {
+    // Presque toujours vide, et alors rien n'est alloué.
+    let arrived: Vec<_> = awaited.iter(world).filter(|(_, AwaitedModel(model))| matches!(model.state(), AssetState::Ready | AssetState::Removed)).map(|(root, AwaitedModel(model))| (root, model.clone())).collect();
+    for (root, model) in arrived {
+        world.entity_mut(root).remove::<AwaitedModel>();
+        model.fill(world, root);
+    }
+}
+
+/// Le nom du fichier, sans son extension.
+pub(super) fn file_name(path: &Path) -> String {
+    path.file_stem().map_or_else(|| "model".to_string(), |name| name.to_string_lossy().into_owned())
 }
 
 /// Ce qui ne va pas dans un modèle, alors que sa structure est celle d'un fichier glTF.

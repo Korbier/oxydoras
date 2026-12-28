@@ -10,8 +10,8 @@
 //! 2. lit `Assets::progress` pour remplir une barre, et savoir quand lancer la partie : voir `loading_screen.rs` ;
 //! 3. envoie `Assets::loading_report` aux panneaux, où `loading_window` montre l'état de chaque ressource.
 //!
-//! Le budget est ici de 1 Mio au lieu de 8, pour que le chargement dure assez longtemps pour être vu. Les textures sont encore calculées dans le
-//! thread du jeu : N peut donc faire sauter une image, surtout sans `--release`.
+//! Le budget est ici de 1 Mio au lieu de 8, pour que le chargement dure assez longtemps pour être vu. Les textures sont calculées dans le thread
+//! du jeu : N peut donc faire sauter une image, surtout sans `--release`. L'exemple `1026_endless_world` les calcule dans un autre.
 //!
 //! Il a besoin de Windows, seul système dont le binding sait créer les surfaces.
 

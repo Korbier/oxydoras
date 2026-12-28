@@ -18,7 +18,7 @@ use image::{ImageFormat, Rgb, RgbImage, Rgba, RgbaImage};
 use oxydoras_core::error::{CoreError, ErrorReport};
 use oxydoras_core::glam::{Quat, Vec3, Vec4};
 use oxydoras_core::rendering::asset::{Assets, Handle, Material};
-use oxydoras_core::scene::{Appearance, ModelFile, ModelProblem, Scene, SceneView, Transform};
+use oxydoras_core::scene::{Appearance, ModelFile, ModelProblem, Scene, SceneView, SpawnedScene, Transform};
 use texture_columns::rows_after;
 
 /// Un dossier propre à chaque test : ils tournent en même temps.
@@ -99,12 +99,13 @@ fn each_node_becomes_an_entity() -> Result<(), CoreError> {
     let file = load("arm", &square_json(ARM), &square_data(SQUARE))?;
     assert_eq!(file.meshes().len(), 3, "les deux mains partagent leur mesh");
     let model = file.upload(&assets)?;
-    let first = model.spawn(scene.world_mut());
+    let first_root = model.spawn(scene.world_mut());
+    let first = scene.world().get::<SpawnedScene>(first_root).expect("le modèle est déjà lu").clone();
 
     let arm = first.entity("arm")?;
     let hand = first.entity("hand")?; // la première des deux
-    assert_eq!(scene.world().get::<Name>(first.root()).map(Name::as_str), Some("model")); // le nom du fichier
-    assert_eq!(scene.world().get::<ChildOf>(arm), Some(&ChildOf(first.root())));
+    assert_eq!(scene.world().get::<Name>(first_root).map(Name::as_str), Some("model")); // le nom du fichier
+    assert_eq!(scene.world().get::<ChildOf>(arm), Some(&ChildOf(first_root)));
     assert_eq!(scene.world().get::<ChildOf>(hand), Some(&ChildOf(arm)));
     assert!(first.entity("not in the scene").is_err());
 
@@ -124,10 +125,11 @@ fn each_node_becomes_an_entity() -> Result<(), CoreError> {
     assert_eq!(parts[0], hands[0].1.material);
 
     // Un second exemplaire a ses entités, mais partage les ressources.
-    let second = model.spawn(scene.world_mut());
+    let second_root = model.spawn(scene.world_mut());
+    let second = scene.world().get::<SpawnedScene>(second_root).expect("le modèle est déjà lu");
     let appearance = |entity| scene.world().get::<Appearance>(entity);
     assert_eq!(appearance(second.entity("hand")?), appearance(hand));
-    scene.world_mut().despawn(first.root());
+    scene.world_mut().despawn(first_root);
     let mut view = SceneView::default();
     scene.build_view(1.0, &mut view);
     assert_eq!(view.objects.len(), 4, "il reste tout le second");

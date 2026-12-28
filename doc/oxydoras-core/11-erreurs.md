@@ -38,6 +38,9 @@ fn reload(scene: &mut Scene, assets: &Assets) {
 | `ConfigSerializeError` | La configuration ne se convertit pas en TOML | Ne devrait pas arriver |
 | `MeshInvalid` | Aucun triangle, un nombre d'indices qui n'est pas un multiple de 3, ou un indice trop grand | Corriger le `Mesh` |
 | `TextureInvalid` | Plus de 4096 pixels de côté, ou un nombre de pixels qui ne va pas avec la taille | Corriger la `Texture` |
+| `TextureFileError` | Une image illisible ou absente | Le message donne le chemin |
+| `TextureInvalidImage` | Ni un PNG, ni un JPEG, ou une image abîmée | Réexporter l'image |
+| `AssetPanicked` | Une panique dans une fonction donnée à `declare`, ou dans la lecture d'un fichier. Seulement dans les journaux | Le message de la panique |
 | `ModelFileError` | Un modèle, ou un fichier qu'il cite, est illisible ou absent | Le message donne le chemin |
 | `ModelInvalidGltf`, `ModelInvalidContent` | Un modèle abîmé, ou qui demande une extension inconnue | La cause nomme le mesh ou le nœud. Souvent, réexporter depuis Blender suffit |
 | `RenderGraphInvalid` | Un graphe qui ne peut pas marcher | Voir [Les refus](08-render-graph.md#les-refus) |

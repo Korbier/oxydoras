@@ -62,7 +62,7 @@ Pendant que le CPU prépare une frame, le GPU dessine encore les précédentes. 
 
 ## Les threads
 
-`Application::run` occupe le thread principal, et tout Vulkan y reste. Les `Assets`, eux, se clonent et marchent dans n'importe quel thread : un chargement peut calculer une texture à part et l'ajouter dès qu'elle est prête.
+`Application::run` occupe le thread principal, et tout Vulkan y reste. Les `Assets`, eux, se clonent et marchent dans n'importe quel thread : et le moteur a son propre [thread de chargement](06-ressources.md#le-thread-de-chargement), pour lire un fichier ou calculer une texture sans arrêter le jeu.
 
 ## Les limites actuelles
 

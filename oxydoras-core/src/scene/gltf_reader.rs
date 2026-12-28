@@ -22,7 +22,7 @@ use tracing::warn;
 use crate::error::CoreError;
 use crate::rendering::asset::{Material, Texture, TextureKind, Transparency};
 use crate::rendering::mesh::{Mesh, Vertex};
-use crate::scene::model::{FileMaterial, ModelFile, ModelNode, ModelProblem, Part};
+use crate::scene::model::{FileMaterial, ModelFile, ModelNode, ModelProblem, Part, file_name};
 use crate::scene::Transform;
 
 pub(super) fn read(path: &Path) -> Result<ModelFile, CoreError> {
@@ -75,8 +75,7 @@ pub(super) fn read(path: &Path) -> Result<ModelFile, CoreError> {
 
 impl ModelFile {
     fn empty(path: &Path) -> Self {
-        let name = path.file_stem().map_or_else(|| "model".to_string(), |name| name.to_string_lossy().into_owned());
-        Self { name, nodes: Vec::new(), meshes: Vec::new(), textures: Vec::new(), materials: Vec::new() }
+        Self { name: file_name(path), nodes: Vec::new(), meshes: Vec::new(), textures: Vec::new(), materials: Vec::new() }
     }
 }
 
@@ -358,17 +357,7 @@ impl Reader<'_> {
                 &outside_file.0
             }
         };
-        let image = image::load_from_memory(encoded).map_err(|error| error.to_string())?.into_rgba8();
-        let (width, height) = image.dimensions();
-        let mut texture = Texture { width, height, pixels: image.into_raw().as_chunks::<4>().0.to_vec(), kind: TextureKind::Color };
-        while texture.width.max(texture.height) > Texture::MAX_SIZE
-            && let Some(smaller) = texture.next_mip_level()
-        {
-            texture = smaller;
-        }
-        if (texture.width, texture.height) != (width, height) {
-            warn!("[Model] {} : une image de {width} × {height} pixels est réduite à {} × {}", self.path.display(), texture.width, texture.height);
-        }
+        let texture = Texture::decode(encoded, TextureKind::Color, &self.path.display().to_string()).map_err(|error| error.to_string())?;
         texture.validate().map_err(|error| error.to_string())?;
         Ok(texture)
     }

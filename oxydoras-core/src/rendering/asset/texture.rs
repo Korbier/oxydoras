@@ -1,6 +1,9 @@
+use std::fs;
+use std::path::Path;
 use std::sync::LazyLock;
 
 use glam::Vec3;
+use tracing::warn;
 use crate::error::CoreError;
 
 /// Une image à poser sur un mesh. Le jeu la donne à [`Textures`](crate::rendering::asset::Textures), et met le handle reçu dans un
@@ -37,6 +40,32 @@ pub enum TextureKind {
 impl Texture {
     /// Ce que tout GPU accepte.
     pub const MAX_SIZE: u32 = 4096;
+
+    /// Lit une image PNG ou JPEG. Trop grande, elle est réduite jusqu'à [`MAX_SIZE`](Self::MAX_SIZE), avec un avertissement. `kind` ne se devine pas :
+    /// [`TextureKind::Data`] pour une normal map, [`TextureKind::Color`] pour le reste.
+    ///
+    /// Bloque le thread qui appelle. Pendant le jeu, préférer [`Textures::declare_file`](crate::rendering::asset::Textures::declare_file).
+    pub fn load(path: impl AsRef<Path>, kind: TextureKind) -> Result<Self, CoreError> {
+        let path = path.as_ref();
+        let content = fs::read(path).map_err(|cause| CoreError::TextureFileError { path: path.to_path_buf(), cause })?;
+        Self::decode(&content, kind, &path.display().to_string()).map_err(|cause| CoreError::TextureInvalidImage { path: path.to_path_buf(), cause })
+    }
+
+    /// `source` dit d'où vient l'image, pour les avertissements.
+    pub(crate) fn decode(content: &[u8], kind: TextureKind, source: &str) -> Result<Self, image::ImageError> {
+        let image = image::load_from_memory(content)?.into_rgba8();
+        let (width, height) = image.dimensions();
+        let mut texture = Self { width, height, pixels: image.into_raw().as_chunks::<4>().0.to_vec(), kind };
+        while texture.width.max(texture.height) > Self::MAX_SIZE
+            && let Some(smaller) = texture.next_mip_level()
+        {
+            texture = smaller;
+        }
+        if (texture.width, texture.height) != (width, height) {
+            warn!("[Texture] {source} : une image de {width} × {height} pixels est réduite à {} × {}", texture.width, texture.height);
+        }
+        Ok(texture)
+    }
 
     /// Une texture de couleur, calculée. `color` reçoit la colonne et la ligne de chaque pixel, à partir d'en haut à gauche.
     pub fn from_fn(width: u32, height: u32, color: impl Fn(u32, u32) -> [u8; 4]) -> Self {
