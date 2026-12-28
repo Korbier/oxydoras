@@ -19,11 +19,11 @@
 //       atténuation  window * window / square_distance
 //
 // - `reflected_light` : combien en repart vers la caméra ? Le même calcul pour toutes les lumières.
-//       ambiant      ambient_light * base_color, une seule fois, avant la boucle
+//       ambiant      ambient_light * base_color * occlusion, une seule fois, avant la boucle
 //       diffus       light * facing * diffuse_color
 //       spéculaire   light * facing * specular_color * highlight
 //
-// `mapped_normal` se place avant : elle penche la normale d'une surface qui a une normal map.
+// La `Surface` à éclairer est décrite dans `surface.glsl`. `read_surface`, de `material.glsl`, la remplit à partir d'un matériau.
 //
 // PAR RAPPORT À L'ANCIEN MOTEUR (`geometry_shader.frag`, sur la branche `import-old-code`)
 //
@@ -36,7 +36,7 @@
 // - le reflet d'une surface lisse est plus fort (`peak`), et faiblit quand la lumière arrive de biais (`facing`) ;
 // - le bord du cône suit une autre courbe que `smoothstep`.
 //
-// Pas encore repris : l'occlusion ambiante, les textures de métal, de rugosité et d'émission, et la transparence.
+// Pas encore repris : la transparence.
 
 #ifndef LIGHTING_GLSL
 #define LIGHTING_GLSL
@@ -44,6 +44,8 @@
 #ifndef LIGHTING_SET
 #define LIGHTING_SET 0
 #endif
+
+#include "surface.glsl"
 
 // Même disposition que `GpuLight`, dans `lighting.rs`.
 struct Light {
@@ -62,26 +64,6 @@ layout(std430, set = LIGHTING_SET, binding = LIGHTING_BINDING) readonly buffer L
     vec3 ambient_light;
     Light lights[];
 } lighting;
-
-// Le point à éclairer. Tout est dans le repère du monde.
-struct Surface {
-    vec3 position;
-    vec3 normal; // pas forcément de longueur 1
-    vec3 base_color;
-    float metallic;
-    float roughness;
-};
-
-// La normale d'une surface qui a une normal map, à mettre dans `Surface`. Tout est dans le repère du monde, sauf `texel`, la couleur lue dans la
-// normal map : elle est écrite par rapport à la texture.
-vec3 mapped_normal(vec3 normal, vec4 tangent, vec3 texel) {
-    // De 0..1 à -1..1. 128 sur 255 donne exactement zéro.
-    vec3 tilt = texel * (255.0 / 127.0) - 128.0 / 127.0;
-    // La droite de la texture, son haut, et l'extérieur. On ne leur rend pas leur longueur de 1 ici : Blender ne le fait pas non plus quand il crée
-    // la normal map, et ces deux calculs doivent s'annuler.
-    vec3 up = cross(normal, tangent.xyz) * tangent.w;
-    return normalize(tangent.xyz * tilt.x + up * tilt.y + normal * tilt.z);
-}
 
 // La lumière qui arrive en un point. `to_light` reçoit la direction d'où elle vient.
 vec3 incoming_light(Light light, vec3 position, out vec3 to_light) {
@@ -105,7 +87,7 @@ vec3 incoming_light(Light light, vec3 position, out vec3 to_light) {
     return light.color * (window * window * cone * cone / square_distance);
 }
 
-// La lumière que la surface renvoie vers la caméra, sans celle qu'elle émet elle-même.
+// La lumière que la surface renvoie vers la caméra, sans celle qu'elle émet elle-même : ajouter `surface.emissive`.
 vec3 reflected_light(Surface surface) {
     // Entre les sommets d'un triangle, le mélange des normales les raccourcit.
     vec3 normal = normalize(surface.normal);
@@ -121,7 +103,8 @@ vec3 reflected_light(Surface surface) {
     // Un reflet plus petit doit être plus fort, car il renvoie autant de lumière. Sans cela, une surface lisse paraîtrait éteinte.
     float peak = (shininess + 8.0) / 8.0;
 
-    vec3 result = lighting.ambient_light * surface.base_color;
+    // L'occlusion ne touche que l'ambiant : une lampe, elle, peut éclairer le fond d'une rainure.
+    vec3 result = lighting.ambient_light * surface.base_color * surface.occlusion;
     for (uint index = 0; index < lighting.light_count; index++) {
         vec3 to_light;
         vec3 light = incoming_light(lighting.lights[index], surface.position, to_light);

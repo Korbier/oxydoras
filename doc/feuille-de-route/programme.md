@@ -156,7 +156,7 @@ Et pour le troisième :
 | Morceau | Ce qu'on ajoute | Repris de l'ancien moteur | Ce qui change |
 | --- | --- | --- | --- |
 | **1. Lire un modèle** (fait) | `ModelFile`, `Model`, et l'exemple `1022_models` | La lecture des primitives, les crates `gltf` et `image` | Les `.glb` et les images embarquées sont lus. Un mesh cité par dix nœuds n'est lu qu'une fois. Une primitive sans matériau n'emprunte plus celui d'une autre |
-| **2. Les textures manquantes** | Métal, rugosité, occlusion, émission | La fusion de l'occlusion, de la rugosité et du métal en une texture | |
+| **2. Les textures manquantes** (fait) | Métal, rugosité, occlusion, émission, `material.glsl`, et l'exemple `1023_surface_textures` | La fusion de l'occlusion, de la rugosité et du métal en une texture | Le métal de la texture est lu : l'ancien shader ne prenait que celui du matériau. Deux images de tailles différentes gardent les détails de la plus grande |
 | **3. La transparence** | Découpe, verre, matériaux à deux faces, objets en miroir | `alpha_cutoff` | La passe transparente n'était jamais utilisée |
 
 Décidé par Stéphane le 28 décembre 2026, pour le premier morceau :
@@ -164,6 +164,11 @@ Décidé par Stéphane le 28 décembre 2026, pour le premier morceau :
 - **Un nœud** devient une entité, au lieu de rester dans un `NodeTree` à part de la scène.
 - **Le chargement** bloque le jeu. Le thread viendra en J8 : `ModelFile::load` ne touche déjà ni au GPU, ni à la scène.
 - **Un fichier imparfait** est refusé si le modèle serait faux. Une image illisible devient magenta.
+
+Et pour le deuxième, le même jour :
+
+- **Une seule texture** contient l'occlusion, la rugosité et le métal, comme dans l'ancien moteur.
+- **`material.glsl`** déclare et lit les matériaux dans le shader, au lieu d'une copie dans chacun.
 
 ## Ensuite
 

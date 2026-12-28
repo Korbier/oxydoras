@@ -114,7 +114,7 @@ impl GameState for Showroom {
 
     fn build_view(&mut self, interpolation: f32, view: &mut SceneView) -> Result<(), GameError> {
         view.cameras = self.cameras.clone();
-        view.ambient_light = Vec3::splat(0.06);
+        view.ambient_light = Vec3::splat(0.2);
         self.scene.build_view(interpolation, view);
         Ok(())
     }

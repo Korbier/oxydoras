@@ -47,6 +47,7 @@ Pour la logique d'un jeu, les pages 02 à 06 suffisent, avec la 12 pour le son e
 | Décider de ce qui est dessiné | `Renderer` | [07](07-rendu.md#renderer) |
 | Envoyer des données au GPU à chaque frame | `FrameArena` | [07](07-rendu.md#framearena) |
 | Dessiner tous les objets d'un coup | `GpuMeshes` | [07](07-rendu.md#gpumeshes) |
+| Lire un matériau et ses textures dans mon shader | `GpuMaterials`, `material.glsl` | [07](07-rendu.md#gpumaterials) |
 | Calculer l'éclairage dans mon shader | `push_lighting`, `lighting.glsl` | [07](07-rendu.md#les-lumières) |
 | Dessiner en plusieurs étapes | `RenderGraph`, `Pass` | [08](08-render-graph.md) |
 | Afficher de fortes lumières | `FullScreenPass::tone_mapping` | [09](09-effets.md#tone-mapping) |
@@ -64,7 +65,7 @@ Pour la logique d'un jeu, les pages 02 à 06 suffisent, avec la 12 pour le son e
 
 - **La référence de chaque méthode** est dans le code, sous forme de commentaires. `cargo doc -p oxydoras-core --no-deps --open` l'ouvre dans le navigateur.
 - **Les [tests](../../oxydoras-core/tests/README.md)** montrent chaque fonctionnalité en action, résultat vérifié à l'appui.
-- **Les [exemples](../../oxydoras-example/README.md)** sont de petits programmes complets, avec une fenêtre. Ceux de core vont de `1002` à `1022`.
+- **Les [exemples](../../oxydoras-example/README.md)** sont de petits programmes complets, avec une fenêtre. Ceux de core vont de `1002` à `1023`.
 - **La [documentation d'`oxydoras-ext-vulkan`](../oxydoras-ext-vulkan/README.md)** explique les objets Vulkan dont se sert un `Renderer`.
 - **La [feuille de route](../feuille-de-route/programme.md)** dit ce qui vient ensuite.
 

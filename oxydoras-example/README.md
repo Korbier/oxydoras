@@ -25,6 +25,7 @@ De petits programmes complets, pour apprendre à se servir du moteur. Chacun mon
 | `1020_night_scene` | core | Une rue la nuit, décrite dans `night.toml` avec ses lampadaires, sa lune et le phare d'un robot. R relit le fichier, et l'inspecteur règle chaque lumière |
 | `1021_normal_maps` | core | Un mur de briques plat, une boule, et une lampe qui passe devant. Une normal map leur donne du relief, et R la coupe. Ses textures sont calculées |
 | `1022_models` | core | Un robot lu dans `robot.gltf`, ou ton propre modèle avec ` -- "C:\modèles\lantern.glb"`. N en ajoute un exemplaire, sans relire le fichier. Son `Renderer` est celui de `1021` |
+| `1023_surface_textures` | core | Des plaques d'acier peintes, usées et éclairées par de petites lampes, avec un seul matériau. T, O et L coupent la texture de surface, l'occlusion et l'émission. Son `Renderer` est celui de `1021` |
 | `2000_triangle_binding` | binding | Un triangle avec les fonctions de Vulkan seules, pour voir tout ce que le moteur fait à ta place |
 | `2001_triangle_toolkit` | toolkit | Un triangle avec `Context`, `SwapChain` et `Pipeline` : deux frames en vol, `acquire`, `submit`, `present`, changement de taille et fenêtre réduite |
 | `3000_patterns` | strudel | Des rythmes écrits en mini-notation, affichés dans la console : ce qui se joue, et quand. Donne ton propre motif avec ` -- "bd(3,8), hh*8"`. |
@@ -65,10 +66,10 @@ glslangValidator -V triangle.vert -o triangle.vert.spv
 glslangValidator -V triangle.frag -o triangle.frag.spv
 ```
 
-Un shader qui inclut `lighting.glsl`, comme celui de `1019_lights`, a besoin d'une option de plus, `-I`, qui donne le dossier où le chercher. Depuis la racine du dépôt :
+Un shader qui inclut `lighting.glsl` ou `material.glsl`, comme celui de `1019_lights`, a besoin d'une option de plus, `-I`, qui donne le dossier où le chercher. Depuis la racine du dépôt :
 
 ```sh
 glslangValidator -V -Ioxydoras-core/shaders oxydoras-example/examples/1019_lights/shaders/lit.frag -o oxydoras-example/examples/1019_lights/shaders/lit.frag.spv
 ```
 
-Le `.spv` contient une copie de `lighting.glsl` : après une modification de ce fichier, recompile tous les shaders qui l'incluent, avec cette même option. Il y a aussi `oxydoras-core/tests/shaders/lighting.frag`.
+Le `.spv` contient une copie de ces fichiers : après une modification dans `oxydoras-core/shaders`, recompile tous les shaders qui les incluent, avec cette même option. Il y en a aussi dans `oxydoras-core/tests/shaders` et `oxydoras-alpha/res/shaders`.

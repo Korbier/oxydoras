@@ -251,7 +251,7 @@ fn images_come_with_the_model() -> Result<(), CoreError> {
     fs::write(folder("broken image").join("broken.png"), &green[..20]).unwrap();
     let broken = load("broken image", &textured(r#"{ "uri": "broken.png" }"#), &square_data(SQUARE))?;
 
-    let rows = rows_after(|assets, draw| {
+    let rows = rows_after("texture.frag.spv", |assets, draw| {
         let mut materials = Vec::new();
         for file in [inside, beside, missing, broken] {
             let mut scene = Scene::new();
@@ -263,6 +263,62 @@ fn images_come_with_the_model() -> Result<(), CoreError> {
     if let Some(rows) = rows {
         let (green, blue, magenta) = ([0, 255, 0, 255], [0, 0, 255, 255], [255, 0, 255, 255]);
         assert_eq!(rows[..8], [green, green, blue, blue, magenta, magenta, magenta, magenta]);
+    }
+    Ok(())
+}
+
+/// Le métal, la rugosité et l'occlusion arrivent dans une ou deux images, et le shader n'en lit qu'une.
+#[test]
+fn the_surface_images_become_one() -> Result<(), CoreError> {
+    let picture = |name: &str, side, color| RgbImage::from_pixel(side, side, Rgb(color)).save(folder("surface").join(name)).unwrap();
+    picture("metal.png", 4, [0, 200, 100]);
+    picture("occlusion.png", 8, [40, 9, 9]);
+    picture("glow.png", 4, [255, 0, 0]);
+    fs::write(folder("surface").join("broken.png"), b"bonjour").unwrap();
+    let materials = |fields: &str| {
+        let images = r#""textures": [{ "source": 0 }, { "source": 1 }, { "source": 2 }, { "source": 3 }],
+            "images": [{ "uri": "metal.png" }, { "uri": "occlusion.png" }, { "uri": "glow.png" }, { "uri": "broken.png" }]"#;
+        let square = ONE_SQUARE.replace(r#""indices": 2"#, r#""indices": 2, "material": 0"#);
+        load("surface", &square_json(&format!(r#""materials": [{{ {fields} }}], {images}, {square}"#)), &square_data(SQUARE))
+    };
+    let metal = |texture: u32| format!(r#""pbrMetallicRoughness": {{ "metallicRoughnessTexture": {{ "index": {texture} }} }}"#);
+    let show = |fields: [String; 4]| -> Result<Option<Vec<[u8; 4]>>, CoreError> {
+        let files = fields.iter().map(|fields| materials(fields)).collect::<Result<Vec<_>, _>>()?;
+        rows_after("surface.frag.spv", |assets, draw| {
+            let mut materials = Vec::new();
+            for file in files {
+                let mut scene = Scene::new();
+                file.upload(assets)?.spawn(scene.world_mut());
+                materials.push(scene.world_mut().query::<&Appearance>().single(scene.world()).unwrap().material);
+            }
+            draw(materials.try_into().unwrap())
+        })
+    };
+
+    let rows = show([
+        metal(0), // le rouge de cette image n'est pas une occlusion
+        format!(r#"{}, "occlusionTexture": {{ "index": 1 }}"#, metal(0)),
+        format!(r#"{}, "occlusionTexture": {{ "index": 0, "strength": 0.2 }}, "emissiveFactor": [0.6, 1, 1], "emissiveTexture": {{ "index": 2 }}"#, metal(0)),
+        r#""occlusionTexture": { "index": 1 }, "emissiveTexture": { "index": 2 }"#.to_string(),
+    ])?;
+    if let Some(rows) = rows {
+        let surfaces: Vec<_> = rows[..8].iter().step_by(2).copied().collect();
+        assert_eq!(surfaces, [[255, 200, 100, 255], [40, 200, 100, 255], [204, 200, 100, 255], [40, 255, 255, 255]]);
+        let lights: Vec<_> = rows[8..].iter().step_by(2).copied().collect();
+        // `emissiveFactor` est noir par défaut : la dernière image ne brille pas.
+        assert_eq!(lights, [[0, 0, 0, 255], [0, 0, 0, 255], [153, 0, 0, 255], [0, 0, 0, 255]]);
+    }
+
+    let rows = show([
+        metal(3), // illisible : pas de métal
+        format!(r#"{}, "occlusionTexture": {{ "index": 3 }}"#, metal(0)),
+        format!(r#"{}, "occlusionTexture": {{ "index": 1, "texCoord": 1 }}"#, metal(0)),
+        r#""emissiveFactor": [1, 1, 1], "emissiveTexture": { "index": 3 }"#.to_string(),
+    ])?;
+    if let Some(rows) = rows {
+        let surfaces: Vec<_> = rows[..8].iter().step_by(2).copied().collect();
+        assert_eq!(surfaces, [[255, 255, 0, 255], [255, 200, 100, 255], [255, 200, 100, 255], [255, 255, 255, 255]]);
+        assert_eq!(rows[14], [255, 0, 255, 255], "magenta, comme une couleur illisible");
     }
     Ok(())
 }

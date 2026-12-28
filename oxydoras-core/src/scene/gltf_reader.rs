@@ -16,6 +16,8 @@ use gltf::material::AlphaMode;
 use gltf::mesh::Mode;
 use gltf::texture::{MagFilter, MinFilter, WrappingMode};
 use gltf::{Accessor, Gltf, Primitive, Semantic, buffer};
+use image::imageops::{self, FilterType};
+use image::{Rgba, RgbaImage};
 use tracing::warn;
 use crate::error::CoreError;
 use crate::rendering::asset::{Material, Texture, TextureKind};
@@ -63,6 +65,7 @@ pub(super) fn read(path: &Path) -> Result<ModelFile, CoreError> {
         meshes: HashMap::new(),
         materials: HashMap::new(),
         textures: HashMap::new(),
+        surface_textures: HashMap::new(),
         ignored: BTreeSet::new(),
     };
     reader.read_nodes(&document).map_err(refuse)?;
@@ -95,6 +98,9 @@ fn read_buffers(path: &Path, folder: &Path, document: &gltf::Document, mut blob:
         .collect()
 }
 
+/// L'image du métal et de la rugosité, puis celle de l'occlusion avec les bits de sa force.
+type SurfaceKey = (Option<usize>, Option<(usize, u32)>);
+
 /// Ne lit que ce que les nœuds utilisent, et une seule fois : dix nœuds peuvent montrer le même mesh.
 struct Reader<'a> {
     path: &'a Path,
@@ -108,6 +114,7 @@ struct Reader<'a> {
     materials: HashMap<Option<usize>, usize>,
     /// Une même image peut servir de couleur et de donnée : il en faut alors deux.
     textures: HashMap<(usize, TextureKind), Option<usize>>,
+    surface_textures: HashMap<SurfaceKey, usize>,
 
     /// Ce que le modèle contient et que le moteur ne montre pas encore.
     ignored: BTreeSet<&'static str>,
@@ -225,25 +232,13 @@ impl Reader<'_> {
         }
         let surface = material.pbr_metallic_roughness();
         let [red, green, blue, _] = surface.base_color_factor();
-        let mut read = Material {
+        let read = Material {
             base_color: Vec3::new(red, green, blue),
             metallic: surface.metallic_factor(),
             roughness: surface.roughness_factor(),
             emissive: material.emissive_factor().into(),
             ..Default::default()
         };
-        // Ces nombres multiplient une texture que le moteur ne lit pas encore. Sans elle, tout serait métallique, ou lumineux.
-        if surface.metallic_roughness_texture().is_some() {
-            self.ignored.insert("textures de métal et de rugosité");
-            Material { metallic: read.metallic, roughness: read.roughness, .. } = Material::default();
-        }
-        if material.emissive_texture().is_some() {
-            self.ignored.insert("textures d'émission");
-            read.emissive = Vec3::ZERO;
-        }
-        if material.occlusion_texture().is_some() {
-            self.ignored.insert("textures d'occlusion");
-        }
         if material.alpha_mode() != AlphaMode::Opaque {
             self.ignored.insert("transparence");
         }
@@ -258,7 +253,10 @@ impl Reader<'_> {
             }
             self.read_texture(&info.texture(), info.tex_coord(), TextureKind::Data)
         });
-        self.file.materials.push(FileMaterial { material: read, base_color_texture, normal_map });
+        let surface_texture = self.read_surface_texture(material);
+        // Multipliée par du noir, elle ne se verrait pas.
+        let emissive_texture = material.emissive_texture().filter(|_| read.emissive != Vec3::ZERO).and_then(|info| self.read_texture(&info.texture(), info.tex_coord(), TextureKind::Color));
+        self.file.materials.push(FileMaterial { material: read, base_color_texture, normal_map, surface_texture, emissive_texture });
         let place = self.file.materials.len() - 1;
         self.materials.insert(material.index(), place);
         place
@@ -266,6 +264,73 @@ impl Reader<'_> {
 
     /// `None` pour une normal map illisible : du magenta y donnerait un faux relief, et une surface plate vaut mieux.
     fn read_texture(&mut self, texture: &gltf::Texture, uv_set: u32, kind: TextureKind) -> Option<usize> {
+        self.check_settings(texture, uv_set);
+        let image = texture.source();
+        if let Some(place) = self.textures.get(&(image.index(), kind)) {
+            return *place;
+        }
+        let read = match self.read_image(&image) {
+            Some(texture) => Some(Texture { kind, ..texture }),
+            None => (kind == TextureKind::Color).then(|| Texture::from_fn(1, 1, |_, _| [255, 0, 255, 255])),
+        };
+        let place = read.map(|texture| self.push_texture(texture));
+        self.textures.insert((image.index(), kind), place);
+        place
+    }
+
+    /// Le fichier a deux images : l'une pour le métal, dans le bleu, et la rugosité, dans le vert ; l'autre pour l'occlusion, dans le rouge. Souvent, c'est
+    /// la même. Sinon, elles sont réunies ici, et le shader n'en lit qu'une par pixel.
+    fn read_surface_texture(&mut self, material: &gltf::Material) -> Option<usize> {
+        let metal = material.pbr_metallic_roughness().metallic_roughness_texture().map(|info| {
+            self.check_settings(&info.texture(), info.tex_coord());
+            info.texture().source()
+        });
+        let occlusion = material.occlusion_texture().and_then(|info| {
+            self.check_settings(&info.texture(), info.tex_coord());
+            // Avec d'autres coordonnées, les ombres tomberaient au mauvais endroit : mieux vaut aucune.
+            (info.tex_coord() == 0).then(|| (info.texture().source(), info.strength().clamp(0.0, 1.0)))
+        });
+        if metal.is_none() && occlusion.is_none() {
+            return None;
+        }
+        let key = (metal.as_ref().map(gltf::Image::index), occlusion.as_ref().map(|(image, strength)| (image.index(), strength.to_bits())));
+        if let Some(place) = self.surface_textures.get(&key) {
+            return Some(*place);
+        }
+
+        let one_pixel = |color| Texture::from_fn(1, 1, |_, _| color);
+        let mut surface = match &metal {
+            // Une image illisible ne dit pas où est le métal : nulle part, plutôt que partout.
+            Some(image) => self.read_image(image).unwrap_or_else(|| one_pixel([255, 255, 0, 255])),
+            None => one_pixel([255; 4]),
+        };
+        match &occlusion {
+            Some((image, strength)) if metal.as_ref().is_some_and(|metal| metal.index() == image.index()) => surface.pixels.iter_mut().for_each(|pixel| pixel[0] = weaken(pixel[0], *strength)),
+            // Le rouge de l'image du métal n'a pas de sens pour glTF : il ne faut pas le lire comme une occlusion.
+            _ => surface.pixels.iter_mut().for_each(|pixel| pixel[0] = 255),
+        }
+        if let Some((image, strength)) = &occlusion
+            && metal.as_ref().is_none_or(|metal| metal.index() != image.index())
+            && let Some(occlusion) = self.read_image(image)
+        {
+            // À la taille de la plus grande, pour ne perdre aucun détail.
+            let size = (surface.width.max(occlusion.width), surface.height.max(occlusion.height));
+            let occlusion = resized(occlusion, size);
+            surface = resized(surface, size);
+            surface.pixels.iter_mut().zip(&occlusion.pixels).for_each(|(pixel, occlusion)| pixel[0] = weaken(occlusion[0], *strength));
+        }
+        let place = self.push_texture(Texture { kind: TextureKind::Data, ..surface });
+        self.surface_textures.insert(key, place);
+        Some(place)
+    }
+
+    fn push_texture(&mut self, texture: Texture) -> usize {
+        self.file.textures.push(texture);
+        self.file.textures.len() - 1
+    }
+
+    /// Note ce que le fichier demande et que le moteur ne sait pas faire.
+    fn check_settings(&mut self, texture: &gltf::Texture, uv_set: u32) {
         if uv_set != 0 {
             self.ignored.insert("secondes coordonnées de texture");
         }
@@ -275,27 +340,14 @@ impl Reader<'_> {
         if !repeats || !is_smooth {
             self.ignored.insert("réglages de lecture des textures");
         }
-
-        let image = texture.source();
-        if let Some(place) = self.textures.get(&(image.index(), kind)) {
-            return *place;
-        }
-        let read = match self.read_image(&image) {
-            Ok(texture) => Some(Texture { kind, ..texture }),
-            Err(reason) => {
-                warn!("[Model] {}, {} illisible : {reason}", self.path.display(), label("image", image.name(), image.index()));
-                (kind == TextureKind::Color).then(|| Texture::from_fn(1, 1, |_, _| [255, 0, 255, 255]))
-            }
-        };
-        let place = read.map(|texture| {
-            self.file.textures.push(texture);
-            self.file.textures.len() - 1
-        });
-        self.textures.insert((image.index(), kind), place);
-        place
     }
 
-    fn read_image(&self, image: &gltf::Image) -> Result<Texture, String> {
+    /// `None`, avec un avertissement, si elle est illisible.
+    fn read_image(&self, image: &gltf::Image) -> Option<Texture> {
+        self.decode_image(image).inspect_err(|reason| warn!("[Model] {}, {} illisible : {reason}", self.path.display(), label("image", image.name(), image.index()))).ok()
+    }
+
+    fn decode_image(&self, image: &gltf::Image) -> Result<Texture, String> {
         let outside_file;
         let encoded = match image.source() {
             Source::View { view, .. } => view_bytes(&view, &self.buffers).ok_or("ses données dépassent la fin du fichier")?,
@@ -362,6 +414,22 @@ fn read_tangent(tangent: Vec4) -> Vec4 {
         Some(direction) => direction.extend(if tangent.w < 0.0 { -1.0 } else { 1.0 }),
         None => Vec4::ZERO,
     }
+}
+
+/// L'occlusion d'un pixel, quand le fichier n'en veut qu'une partie. À une force de 0, tout est à découvert.
+fn weaken(occlusion: u8, strength: f32) -> u8 {
+    (255.0 - strength * (255.0 - f32::from(occlusion))).round() as u8
+}
+
+/// Les nouveaux pixels sont des mélanges de leurs voisins.
+fn resized(texture: Texture, (width, height): (u32, u32)) -> Texture {
+    if (texture.width, texture.height) == (width, height) {
+        return texture;
+    }
+    let pixel = |x, y| texture.pixels[(y * texture.width + x) as usize];
+    let source = RgbaImage::from_fn(texture.width, texture.height, |x, y| Rgba(pixel(x, y)));
+    let image = imageops::resize(&source, width, height, FilterType::Triangle);
+    Texture { width, height, pixels: image.into_raw().as_chunks::<4>().0.to_vec(), kind: texture.kind }
 }
 
 /// Le mesh a des facettes, comme le demande glTF quand le fichier ne donne pas de normales. Chaque triangle a alors ses propres sommets. Le mesh doit

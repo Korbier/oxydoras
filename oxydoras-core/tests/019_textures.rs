@@ -58,7 +58,7 @@ fn plain(color: [u8; 4]) -> Texture {
 
 #[test]
 fn a_texture_covers_the_object() -> Result<(), CoreError> {
-    let rows = rows_after(|assets, draw| {
+    let rows = rows_after("texture.frag.spv", |assets, draw| {
         let four_colors = assets.textures.add(Texture { width: 2, height: 2, pixels: vec![RED, GREEN, BLUE, WHITE], kind: TextureKind::Color })?;
         let white = assets.textures.add(plain(WHITE))?;
         // De loin, un damier fin se réduit à sa couleur moyenne.
@@ -79,7 +79,7 @@ fn a_texture_covers_the_object() -> Result<(), CoreError> {
 /// Le GPU dessine encore les frames précédentes pendant que le tableau change.
 #[test]
 fn replaces_textures_while_the_gpu_is_drawing() -> Result<(), CoreError> {
-    let rows = rows_after(|assets, draw| {
+    let rows = rows_after("texture.frag.spv", |assets, draw| {
         let kept = assets.materials.add(Material::textured(assets.textures.add(plain(RED))?));
         let removed = assets.textures.add(plain(WHITE))?;
         let orphan = assets.materials.add(Material::textured(removed));
@@ -106,7 +106,7 @@ fn replaces_textures_while_the_gpu_is_drawing() -> Result<(), CoreError> {
 
 #[test]
 fn replaces_what_does_not_fit() -> Result<(), CoreError> {
-    let rows = rows_after(|assets, draw| {
+    let rows = rows_after("texture.frag.spv", |assets, draw| {
         // Trois places sont prises par le moteur : du blanc, du magenta, et une normal map sans relief.
         let textures = (0..GpuTextures::MAX_TEXTURES - 2).map(|_| assets.textures.add(Texture::from_fn(1, 1, |_, _| GREEN))).collect::<Result<Vec<_>, _>>()?;
         let [first, .., last, too_many] = textures[..] else { unreachable!() };

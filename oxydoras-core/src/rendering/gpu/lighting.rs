@@ -68,9 +68,8 @@ impl GpuLight {
 /// #define LIGHTING_BINDING 3 // dans le set 0, sauf si LIGHTING_SET est défini aussi
 /// #include "lighting.glsl"
 ///
-/// // `material` : le matériau de l'objet.
-/// vec3 light = reflected_light(Surface(world_position, world_normal, base_color, material.metallic, material.roughness));
-/// pixel = vec4(light + material.emissive, 1.0);
+/// // `surface` : donnée par `read_surface`, de `material.glsl`. Voir `GpuMaterials`.
+/// pixel = vec4(reflected_light(surface) + surface.emissive, 1.0);
 /// ```
 ///
 /// Pour compiler le shader : `glslangValidator -V -Ioxydoras-core/shaders …`, depuis la racine du dépôt.

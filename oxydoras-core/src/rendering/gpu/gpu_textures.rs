@@ -16,17 +16,8 @@ use crate::rendering::{RenderContext, RenderFrame};
 /// Toutes les textures, dans un seul tableau que lit le fragment shader. Chaque matériau y donne le numéro de la sienne : changer de texture ne
 /// demande aucune commande, et un seul dessin indirect suffit pour tous les objets. C'est ce qu'on appelle le bindless.
 ///
-/// Le tableau a son propre descriptor set, commun à toutes les frames. Dans le fragment shader, s'il est le set 1, avec `surface` un matériau de
-/// [`GpuMaterials`](crate::rendering::GpuMaterials) :
-///
-/// ```glsl
-/// #extension GL_EXT_nonuniform_qualifier : require
-///
-/// layout(set = 1, binding = 0) uniform sampler2D textures[];
-///
-/// // `nonuniformEXT` : deux pixels voisins peuvent lire deux textures différentes.
-/// vec4 color = texture(textures[nonuniformEXT(surface.base_color_texture)], uv);
-/// ```
+/// Le tableau a son propre descriptor set, commun à toutes les frames. Dans le fragment shader, `material.glsl` le déclare et le lit : voir
+/// [`GpuMaterials`](crate::rendering::GpuMaterials).
 ///
 /// Dans le `Renderer`, donner [`set_layout`](Self::set_layout) au `PipelineLayout`, puis à chaque frame :
 ///
@@ -181,16 +172,26 @@ impl GpuTextures {
 
     /// Comme [`index`](Self::index), pour une normal map : `None` donne une surface sans relief.
     pub fn normal_map_index(&self, texture: Option<Handle<Texture>>) -> u32 {
-        let Some(texture) = texture else { return Self::FLAT };
+        self.data_index(texture, Self::FLAT, "de normal map : son relief")
+    }
+
+    /// Comme [`index`](Self::index), pour la [`surface_texture`](crate::rendering::asset::Material::surface_texture) d'un matériau.
+    pub fn surface_texture_index(&self, texture: Option<Handle<Texture>>) -> u32 {
+        self.data_index(texture, Self::WHITE, "de texture de surface : son aspect")
+    }
+
+    /// `default` remplace une texture absente. `usage` complète le message donné pour une texture de couleurs.
+    fn data_index(&self, texture: Option<Handle<Texture>>, default: u32, usage: &str) -> u32 {
+        let Some(texture) = texture else { return default };
         match self.places.get(texture.index()) {
             Some(Place::Ready(index, kind, _)) => {
                 if *kind == TextureKind::Color {
-                    warn!("{texture:?} sert de normal map, mais contient des couleurs : son relief sera faux. Lui donner `TextureKind::Data`");
+                    warn!("{texture:?} contient des couleurs, mais sert {usage} sera faux. Lui donner `TextureKind::Data`");
                 }
                 *index
             }
             Some(Place::Removed) => Self::MISSING,
-            Some(Place::Waiting) | None => Self::FLAT,
+            Some(Place::Waiting) | None => default,
         }
     }
 

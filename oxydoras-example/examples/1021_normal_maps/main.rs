@@ -13,7 +13,7 @@
 //! 1. `bricks.rs` donne la hauteur de chaque pixel, et `Texture::normal_map` en fait des normales. Un vrai jeu lirait plutôt une image ;
 //! 2. le jeu la met dans `Material::normal_map` ;
 //! 3. `Meshes` calcule la tangente de chaque sommet : la direction de la droite de la texture ;
-//! 4. `relief.vert` la tourne avec l'objet, et `relief.frag` appelle `mapped_normal`, de `lighting.glsl`, avant de calculer l'éclairage.
+//! 4. `relief.vert` la tourne avec l'objet, et `relief.frag` appelle `read_surface`, de `material.glsl`, qui penche la normale avant l'éclairage.
 //!
 //! Il a besoin de Windows, seul système dont le binding sait créer les surfaces.
 

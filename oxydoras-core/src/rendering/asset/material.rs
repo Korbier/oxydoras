@@ -24,8 +24,16 @@ pub struct Material {
     /// Rouge pour la droite de l'image, vert pour le haut, bleu vers l'extérieur, comme dans glTF et Blender. Une normal map faite pour DirectX a son
     /// vert à l'envers : les creux y deviennent des bosses.
     ///
-    /// Se voit avec un shader qui appelle `mapped_normal`, de `lighting.glsl`.
+    /// Se voit avec un shader qui appelle `read_surface`, de `material.glsl`.
     pub normal_map: Option<Handle<Texture>>,
+
+    /// Trois informations dans une image, pour les changer à chaque pixel. À créer avec `TextureKind::Data` :
+    /// - rouge : l'occlusion. 255 à découvert, 0 au fond d'un creux, où la lumière ambiante n'arrive pas ;
+    /// - vert : multiplié par `roughness` ;
+    /// - bleu : multiplié par `metallic`. Mettre `metallic` à 1 pour que l'image décide seule.
+    ///
+    /// Se voit avec un shader qui appelle `read_surface`, de `material.glsl`.
+    pub surface_texture: Option<Handle<Texture>>,
 
     /// 0 pour du plastique, du bois ou de la pierre, 1 pour un métal, qui n'a que des reflets, de sa propre
     /// couleur. Se voit avec un shader éclairé par [`push_lighting`](crate::rendering::push_lighting).
@@ -36,6 +44,10 @@ pub struct Material {
 
     /// La lumière que la surface émet elle-même, visible aussi dans le noir. Elle n'éclaire pas les autres objets. Noir par défaut.
     pub emissive: Vec3,
+
+    /// Une image, multipliée par `emissive`, pour que seule une partie de la surface brille. Sans effet si `emissive` est noir. Se voit avec les mêmes
+    /// shaders que `surface_texture`.
+    pub emissive_texture: Option<Handle<Texture>>,
 }
 
 impl Default for Material {
@@ -44,9 +56,11 @@ impl Default for Material {
             base_color: Vec3::ONE,
             base_color_texture: None,
             normal_map: None,
+            surface_texture: None,
             metallic: 0.0,
             roughness: 0.5,
             emissive: Vec3::ZERO,
+            emissive_texture: None,
         }
     }
 }
