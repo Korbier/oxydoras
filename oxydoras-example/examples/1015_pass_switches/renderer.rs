@@ -1,7 +1,6 @@
-use std::sync::mpsc::Sender;
-
 use oxydoras_core::rendering::asset::AssetUpdates;
 use oxydoras_core::error::GameError;
+use oxydoras_core::rendering::debug::CommandSender;
 use oxydoras_core::rendering::graph::RenderGraph;
 use oxydoras_core::rendering::passes::{FullScreenPass, GuiPass};
 use oxydoras_core::rendering::{GpuMaterials, GpuMeshes, GpuTextures, RenderContext, RenderFrame, Renderer};
@@ -23,7 +22,7 @@ pub struct SwitchRenderer {
 }
 
 impl SwitchRenderer {
-    pub fn new(context: &RenderContext, updates: AssetUpdates, commands: Sender<VillageCommand>) -> Result<Self, GameError> {
+    pub fn new(context: &RenderContext, updates: AssetUpdates, commands: CommandSender<VillageCommand>) -> Result<Self, GameError> {
         let resources = Resources {
             meshes: GpuMeshes::new(context, updates.meshes)?,
             textures: GpuTextures::new(context, updates.textures)?,

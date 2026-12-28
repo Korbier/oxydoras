@@ -19,6 +19,7 @@ De petits programmes complets, pour apprendre à se servir du moteur. Chacun mon
 | `1014_scene_inspector` | core | Le mech de `1005`, avec la fenêtre du moteur qui montre l'arbre des entités et permet de les modifier pendant que le jeu tourne |
 | `1015_pass_switches` | core | Le village de `1010`, avec une case à cocher par passe du render graph, pour voir ce que chaque effet apporte et ce qu'il coûte |
 | `1016_music` | core | Le morceau de `3002` joué en direct sur la carte son. Il change quand on enregistre `song.strudel`, ou quand on écrit `+lead`, `-hats`, `tension=0.8` ou `volume=0.5` dans la console |
+| `1017_gui_channels` | core | Une balle qui rebondit, et un panneau relié au jeu dans les deux sens : il affiche les rebonds, et relance la balle. La console montre chaque échange |
 | `2000_triangle_binding` | binding | Un triangle avec les fonctions de Vulkan seules, pour voir tout ce que le moteur fait à ta place |
 | `2001_triangle_toolkit` | toolkit | Un triangle avec `Context`, `SwapChain` et `Pipeline` : deux frames en vol, `acquire`, `submit`, `present`, changement de taille et fenêtre réduite |
 | `3000_patterns` | strudel | Des rythmes écrits en mini-notation, affichés dans la console : ce qui se joue, et quand. Donne ton propre motif avec ` -- "bd(3,8), hh*8"`. |
@@ -46,7 +47,7 @@ Les exemples activent les validation layers, fournies par le [SDK Vulkan](https:
 
 Règle du projet : une nouvelle fonctionnalité du moteur, un nouvel exemple. Le code est en anglais, les commentaires et la documentation en français.
 
-1. Crée un dossier avec le numéro suivant de son module, comme `examples/1016_my_topic/main.rs` pour core : cargo le trouve tout seul. Les exemples existants gardent leur numéro.
+1. Crée un dossier avec le numéro suivant de son module, comme `examples/1018_my_topic/main.rs` pour core : cargo le trouve tout seul. Les exemples existants gardent leur numéro.
 2. Mets ses shaders dans le même dossier, `.spv` compris, pour qu'il se lise sans chercher ailleurs. Seule exception : si le `Renderer` d'un autre exemple convient sans rien changer, comme dans `1005_scene_file`.
 3. Au début de `main`, affiche ses commandes avec `print_controls`, de [`src/lib.rs`](src/lib.rs).
 4. Ajoute une ligne au tableau ci-dessus.

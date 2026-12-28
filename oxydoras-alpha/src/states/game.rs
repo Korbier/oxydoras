@@ -1,11 +1,11 @@
 use std::rc::Rc;
-use std::sync::mpsc::Sender;
 use std::time::Duration;
 
 use bevy_ecs::prelude::IntoScheduleConfigs;
 use bevy_ecs::query::With;
 use oxydoras_core::audio::{Audio, Music};
 use oxydoras_core::rendering::asset::Assets;
+use oxydoras_core::rendering::debug::ValueSender;
 use oxydoras_core::error::GameError;
 use oxydoras_core::application::game_state::{FrameContext, GameState, GameStateCommands};
 use oxydoras_core::glam::Vec3;
@@ -35,7 +35,7 @@ pub enum Status {
     Lost,
 }
 
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Hud {
     pub score: u32,
     pub lives: u32,
@@ -49,13 +49,13 @@ pub struct Game {
     scene: Scene,
     cameras: Cameras,
     assets: Assets,
-    hud: Sender<Hud>,
+    hud: ValueSender<Hud>,
     audio: Rc<Audio>,
     music: Option<Music>,
 }
 
 impl Game {
-    pub fn new(assets: Assets, hud: Sender<Hud>, audio: Rc<Audio>) -> Self {
+    pub fn new(assets: Assets, hud: ValueSender<Hud>, audio: Rc<Audio>) -> Self {
         let mut scene = Scene::new();
         insert_resources(&mut scene);
         insert_systems(&mut scene);
@@ -160,7 +160,7 @@ impl GameState for Game {
             status = Status::Won
         }
 
-        _ = self.hud.send(self.hud_values(status));
+        self.hud.send(self.hud_values(status));
 
         if let Some(music) = &self.music {
             let progress = 1.0 - remaining_bricks as f32 / (BRICK_COUNT_X * BRICK_COUNT_Y) as f32;

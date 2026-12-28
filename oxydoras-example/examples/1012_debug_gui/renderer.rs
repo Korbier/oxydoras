@@ -1,7 +1,6 @@
-use std::sync::mpsc::Sender;
-
 use oxydoras_core::rendering::asset::AssetUpdates;
 use oxydoras_core::error::GameError;
+use oxydoras_core::rendering::debug::CommandSender;
 use oxydoras_core::rendering::graph::RenderGraph;
 use oxydoras_core::rendering::passes::{FullScreenPass, GuiPass};
 use oxydoras_core::rendering::{GpuMaterials, GpuMeshes, GpuTextures, HDR_FORMAT, RenderContext, RenderFrame, Renderer};
@@ -23,7 +22,7 @@ pub struct GuiRenderer {
 }
 
 impl GuiRenderer {
-    pub fn new(context: &RenderContext, updates: AssetUpdates, lamps: Vec<Lamp>, commands: Sender<GalleryCommand>) -> Result<Self, GameError> {
+    pub fn new(context: &RenderContext, updates: AssetUpdates, lamps: Vec<Lamp>, commands: CommandSender<GalleryCommand>) -> Result<Self, GameError> {
         let resources = Resources {
             meshes: GpuMeshes::new(context, updates.meshes)?,
             textures: GpuTextures::new(context, updates.textures)?,

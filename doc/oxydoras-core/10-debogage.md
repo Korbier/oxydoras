@@ -32,41 +32,40 @@ fn add_gui(context: &RenderContext, graph: &mut RenderGraph) -> Result<(), GameE
 
 ### Changer le jeu depuis un panneau
 
-Un panneau ne voit que la `SceneView`, et ne peut pas la modifier. Il envoie une commande dans un canal, que l'état lit à la frame suivante :
+Un panneau ne voit que la `SceneView`, et ne peut pas la modifier. Il envoie une commande dans un `command_channel`, que l'état lit à la frame suivante :
 
 ```rust
-use std::sync::mpsc::{Receiver, Sender};
 use oxydoras_core::error::GameError;
 use oxydoras_core::application::game_state::{FrameContext, GameState, GameStateCommands};
-use oxydoras_core::rendering::debug::Ui;
+use oxydoras_core::rendering::debug::{CommandReader, CommandSender, Ui};
 use oxydoras_core::scene::SceneView;
 
 /// Tout ce que les panneaux peuvent demander.
+#[derive(Debug)] // pour les traces
 enum LevelCommand {
     SetExposure(f32),
 }
 
 /// À donner à `GuiPass::new`.
-fn panels(commands: Sender<LevelCommand>) -> impl FnMut(&Ui, &SceneView) {
+fn panels(commands: CommandSender<LevelCommand>) -> impl FnMut(&Ui, &SceneView) {
     move |ui, view| {
         ui.window("Niveau").build(|| {
             let mut exposure = view.tone_mapping.exposure; // une copie
             if ui.slider("exposition", &mut exposure, -4.0, 4.0) {
-                // N'échoue que si le jeu se ferme.
-                let _ = commands.send(LevelCommand::SetExposure(exposure));
+                commands.send(LevelCommand::SetExposure(exposure));
             }
         });
     }
 }
 
 struct Level {
-    commands: Receiver<LevelCommand>,
+    commands: CommandReader<LevelCommand>,
     exposure: f32,
 }
 
 impl GameState for Level {
     fn input(&mut self, _frame: &FrameContext, _commands: &mut GameStateCommands) -> Result<(), GameError> {
-        for command in self.commands.try_iter() {
+        for command in self.commands.read() {
             match command {
                 LevelCommand::SetExposure(exposure) => self.exposure = exposure,
             }
@@ -81,7 +80,54 @@ impl GameState for Level {
 }
 ```
 
-Le canal se crée dans `main`, avec `std::sync::mpsc::channel()` : un bout pour le `Renderer`, l'autre pour l'état.
+Le canal se crée dans `main`, avec `command_channel()` : un bout pour le `Renderer`, l'autre pour l'état.
+
+### Montrer une valeur du jeu
+
+La `SceneView` ne contient que ce qui se dessine. Pour afficher un score ou un nombre de vies, le jeu l'envoie dans un `value_channel` :
+
+```rust
+use oxydoras_core::rendering::debug::{Ui, ValueReader, value_channel};
+use oxydoras_core::scene::SceneView;
+
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+struct Hud {
+    score: u32,
+}
+
+fn panels(mut hud: ValueReader<Hud>) -> impl FnMut(&Ui, &SceneView) {
+    move |ui, _| {
+        let hud = hud.latest(); // à chaque frame, même si le panneau est caché
+        ui.window("Partie").build(|| ui.text(format!("Score : {}", hud.score)));
+    }
+}
+
+// Dans `main`, avec la valeur affichée avant le premier envoi.
+let (sender, reader) = value_channel(Hud::default());
+let build_gui = panels(reader); // pour `GuiPass::new`
+// Dans `update`, à chaque pas. Chaque état du jeu peut garder une copie de `sender`.
+sender.send(Hud { score: 10 });
+```
+
+| Canal | Sens | Ce qui compte |
+| --- | --- | --- |
+| `value_channel` | jeu vers panneaux | La dernière valeur envoyée |
+| `command_channel` | panneaux vers jeu | Toutes les commandes, dans l'ordre |
+
+### Suivre les échanges
+
+Ces deux canaux laissent des traces, au niveau `debug` et sous le nom `gui` :
+
+```text
+DEBUG gui: interface -> jeu : SetExposure(1.5)
+DEBUG gui: reçu par le jeu : SetExposure(1.5)
+DEBUG gui: jeu -> interface : Hud { score: 10 }
+```
+
+- Une valeur n'est écrite que quand elle change, même si le jeu l'envoie 60 fois par seconde.
+- Une commande envoyée mais jamais reçue : l'état en haut de la pile ne lit pas le canal.
+
+`tracing_subscriber::fmt().init()` ne montre rien sous le niveau `info`. Il faut un filtre, comme dans l'exemple [`1017_gui_channels`](../../oxydoras-example/examples/1017_gui_channels/main.rs).
 
 ### Partager la souris et le clavier
 
@@ -136,20 +182,19 @@ Il ne montre que les composants du moteur. Si un système change la même valeur
 
 ```rust
 use std::collections::BTreeSet;
-use std::sync::mpsc::Sender;
 use oxydoras_core::error::GameError;
-use oxydoras_core::rendering::debug::passes_window;
+use oxydoras_core::rendering::debug::{CommandSender, passes_window};
 use oxydoras_core::rendering::RenderContext;
 use oxydoras_core::rendering::graph::RenderGraph;
 use oxydoras_core::rendering::passes::GuiPass;
 
 /// L'état reçoit les noms, et les met dans `view.disabled_passes`.
-fn add_switches(context: &RenderContext, graph: &mut RenderGraph, disabled_passes: Sender<BTreeSet<String>>) -> Result<(), GameError> {
+fn add_switches(context: &RenderContext, graph: &mut RenderGraph, disabled_passes: CommandSender<BTreeSet<String>>) -> Result<(), GameError> {
     // Demandés avant d'ajouter l'interface : elle ne pourra pas se couper elle-même.
     let names = graph.pass_names();
     let switches = GuiPass::new(context, graph.window(), move |ui, view| {
         if let Some(disabled) = passes_window(ui, view, &names) {
-            let _ = disabled_passes.send(disabled);
+            disabled_passes.send(disabled);
         }
     })?;
     graph.add_pass(switches)?;
@@ -159,5 +204,5 @@ fn add_switches(context: &RenderContext, graph: &mut RenderGraph, disabled_passe
 
 ## Voir aussi
 
-- Exemples [`1012_debug_gui`](../../oxydoras-example/examples/1012_debug_gui/main.rs), [`1013_stats`](../../oxydoras-example/examples/1013_stats/main.rs), [`1014_scene_inspector`](../../oxydoras-example/examples/1014_scene_inspector/main.rs), [`1015_pass_switches`](../../oxydoras-example/examples/1015_pass_switches/main.rs).
-- Tests [`022_debug_gui.rs`](../../oxydoras-core/tests/022_debug_gui.rs), [`023_stats.rs`](../../oxydoras-core/tests/023_stats.rs), [`024_scene_inspector.rs`](../../oxydoras-core/tests/024_scene_inspector.rs), [`025_pass_switches.rs`](../../oxydoras-core/tests/025_pass_switches.rs).
+- Exemples [`1012_debug_gui`](../../oxydoras-example/examples/1012_debug_gui/main.rs), [`1013_stats`](../../oxydoras-example/examples/1013_stats/main.rs), [`1014_scene_inspector`](../../oxydoras-example/examples/1014_scene_inspector/main.rs), [`1015_pass_switches`](../../oxydoras-example/examples/1015_pass_switches/main.rs), [`1017_gui_channels`](../../oxydoras-example/examples/1017_gui_channels/main.rs).
+- Tests [`022_debug_gui.rs`](../../oxydoras-core/tests/022_debug_gui.rs), [`023_stats.rs`](../../oxydoras-core/tests/023_stats.rs), [`024_scene_inspector.rs`](../../oxydoras-core/tests/024_scene_inspector.rs), [`025_pass_switches.rs`](../../oxydoras-core/tests/025_pass_switches.rs), [`027_gui_channels.rs`](../../oxydoras-core/tests/027_gui_channels.rs).

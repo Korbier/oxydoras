@@ -7,6 +7,8 @@
 //! - `rendering/` : le rendu. Il dessine tout ce que la scène contient, et affiche le score reçu du jeu par un canal ;
 //! - `res/music/` : la musique, un fichier Strudel que l'on peut modifier pendant que le jeu tourne.
 //!
+//! `RUST_LOG=info,gui=debug` affiche dans la console tout ce que le jeu envoie à l'interface.
+//!
 //! Il a besoin de Windows, seul système dont le binding sait créer les surfaces.
 
 mod states;
@@ -17,14 +19,23 @@ use std::rc::Rc;
 use oxydoras_core::application::Application;
 use oxydoras_core::audio::Audio;
 use oxydoras_core::rendering::asset::Assets;
+use oxydoras_core::rendering::debug::value_channel;
 use oxydoras_core::application::config::{EngineConfig, RendererConfig, WindowConfig};
 use oxydoras_core::error::ErrorReport;
+use tracing_subscriber::filter::{LevelFilter, Targets};
+use tracing_subscriber::prelude::*;
 
-use crate::states::game::Game;
+use crate::states::game::{Game, Hud};
 use crate::rendering::renderer::GameRenderer;
 
+/// Affiche les messages du moteur et du jeu dans la console. La variable d'environnement `RUST_LOG` choisit lesquels, `info` par défaut.
+fn show_traces() {
+    let filter = std::env::var("RUST_LOG").ok().and_then(|filter| filter.parse().ok()).unwrap_or(Targets::new().with_default(LevelFilter::INFO));
+    tracing_subscriber::registry().with(tracing_subscriber::fmt::layer()).with(filter).init();
+}
+
 fn main() -> Result<(), ErrorReport> {
-    tracing_subscriber::fmt().init();
+    show_traces();
 
     let config = EngineConfig {
         window: WindowConfig { title: "Oxydoras : casse-briques".to_string(), width: 1280, height: 720, ..Default::default() },
@@ -33,7 +44,7 @@ fn main() -> Result<(), ErrorReport> {
 
     // Le jeu remplit `assets`, le `Renderer` vide `updates`.
     let (assets, updates) = Assets::new();
-    let (hud_sender, hud_receiver) = std::sync::mpsc::channel();
+    let (hud_sender, hud_receiver) = value_channel(Hud::default());
 
     let audio = Rc::new(Audio::new());
 

@@ -1,9 +1,7 @@
-use std::sync::mpsc::Receiver;
-
 use oxydoras_core::rendering::asset::AssetUpdates;
 use oxydoras_core::error::GameError;
 use oxydoras_core::rendering::debug::imgui::Condition;
-use oxydoras_core::rendering::debug::Ui;
+use oxydoras_core::rendering::debug::{Ui, ValueReader};
 use oxydoras_core::rendering::graph::RenderGraph;
 use oxydoras_core::rendering::passes::{FullScreenPass, GuiPass};
 use oxydoras_core::rendering::{GpuMaterials, GpuMeshes, GpuTextures, RenderContext, RenderFrame, Renderer};
@@ -27,7 +25,7 @@ pub struct GameRenderer {
 }
 
 impl GameRenderer {
-    pub fn new(context: &RenderContext, updates: AssetUpdates, hud: Receiver<Hud>) -> Result<Self, GameError> {
+    pub fn new(context: &RenderContext, updates: AssetUpdates, hud: ValueReader<Hud>) -> Result<Self, GameError> {
         let resources = Resources {
             meshes: GpuMeshes::new(context, updates.meshes)?,
             textures: GpuTextures::new(context, updates.textures)?,
@@ -57,19 +55,15 @@ impl Renderer for GameRenderer {
     }
 }
 
-pub fn panels(hud: Receiver<Hud>) -> impl FnMut(&Ui, &SceneView) {
-    let mut last = Hud::default();
-
+pub fn panels(mut hud: ValueReader<Hud>) -> impl FnMut(&Ui, &SceneView) {
     move |ui, _| {
-        if let Some(hud) = hud.try_iter().last() {
-            last = hud;
-        }
+        let hud = hud.latest();
         ui.window("Partie").position([20.0, 480.0], Condition::FirstUseEver).size([200.0, 90.0], Condition::FirstUseEver).build(|| {
-            ui.text(format!("Score : {}", last.score));
-            ui.text(format!("Vies : {}", last.lives));
+            ui.text(format!("Score : {}", hud.score));
+            ui.text(format!("Vies : {}", hud.lives));
             ui.text(format!(
                 "Statut : {}",
-                match last.status {
+                match hud.status {
                     crate::states::game::Status::Lost => "You lost !",
                     crate::states::game::Status::Paused => "Game paused",
                     crate::states::game::Status::Playing => "Playing ...",

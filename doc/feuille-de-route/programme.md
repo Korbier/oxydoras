@@ -115,7 +115,7 @@ Avancé avant J5 par Stéphane le 26 décembre 2026 : imgui devient une passe de
 
 **Une passe comme une autre.** Décidé par Stéphane le 26 décembre 2026 : le moteur ne sait pas qu'imgui existe. Le jeu donne ses panneaux à `GuiPass::new`. Ils lisent la `SceneView`, où le moteur ajoute le temps écoulé et les entrées, que toute passe peut lire.
 
-**Changer le jeu depuis un panneau.** Le panneau envoie une commande dans un canal, et l'état la lit au début de la frame suivante. Chaque jeu écrit son enum : `SceneCommand` était dans core, et une commande propre à un jeu obligeait à y toucher.
+**Changer le jeu depuis un panneau.** Le panneau envoie une commande dans un canal, et l'état la lit au début de la frame suivante. Chaque jeu écrit son enum : `SceneCommand` était dans core, et une commande propre à un jeu obligeait à y toucher. Depuis le 28 décembre 2026, le canal est un `command_channel` de core, qui laisse des traces ; `value_channel` fait le sens inverse.
 
 **Le clavier et la souris.** Le jeu les reçoit aussi quand ils servent à un panneau, comme dans l'ancien moteur. Le panneau peut le dire à l'état, par le canal.
 
