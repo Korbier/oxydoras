@@ -2,7 +2,7 @@ use std::cmp::Reverse;
 use bevy_ecs::prelude::{Children, Entity, Name};
 use glam::{Quat, Vec3};
 use crate::rendering::asset::{Handle, Material};
-use crate::scene::{Appearance, EntityView, Hidden, PreviousTransform, Scene, SceneView, Transform};
+use crate::scene::{Appearance, EntityView, Hidden, Light, PreviousTransform, Scene, SceneView, Transform};
 
 /// Un changement à faire sur une entité, demandé par l'[inspecteur](crate::rendering::debug::SceneInspector). À donner à [`Scene::apply`].
 ///
@@ -13,6 +13,8 @@ pub enum SceneEdit {
     SetRotation(Entity, Quat),
     SetScale(Entity, Vec3),
     SetMaterial(Entity, Handle<Material>),
+    /// Remplace la lumière que porte l'entité.
+    SetLight(Entity, Light),
     /// Cache l'entité et ses descendants, ou les montre à nouveau.
     SetHidden(Entity, bool),
 }
@@ -37,6 +39,7 @@ impl Scene {
                 name: self.world.get::<Name>(entity).map(|name| name.as_str().to_string()),
                 transform: self.world.get(entity).copied(),
                 appearance: self.world.get(entity).copied(),
+                light: self.world.get(entity).copied(),
                 hidden: self.world.get::<Hidden>(entity).is_some(),
             });
             let children = self.world.get::<Children>(entity);
@@ -53,12 +56,17 @@ impl Scene {
             SceneEdit::SetTranslation(entity, translation) if translation.is_finite() => self.edit_transform(entity, |transform| transform.translation = translation),
             SceneEdit::SetRotation(entity, rotation) if rotation.is_finite() => self.edit_transform(entity, |transform| transform.rotation = rotation),
             SceneEdit::SetScale(entity, scale) if scale.is_finite() => self.edit_transform(entity, |transform| transform.scale = scale),
-            SceneEdit::SetTranslation(..) | SceneEdit::SetRotation(..) | SceneEdit::SetScale(..) => {}
             SceneEdit::SetMaterial(entity, material) => {
                 if let Some(mut appearance) = self.world.get_mut::<Appearance>(entity) {
                     appearance.material = material;
                 }
             }
+            SceneEdit::SetLight(entity, light) if light.is_finite() => {
+                if let Some(mut current) = self.world.get_mut::<Light>(entity) {
+                    *current = light;
+                }
+            }
+            SceneEdit::SetTranslation(..) | SceneEdit::SetRotation(..) | SceneEdit::SetScale(..) | SceneEdit::SetLight(..) => {}
             SceneEdit::SetHidden(entity, hidden) => {
                 let Ok(mut entity) = self.world.get_entity_mut(entity) else { return };
                 if hidden {

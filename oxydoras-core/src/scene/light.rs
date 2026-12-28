@@ -75,6 +75,16 @@ impl Light {
     pub fn spot(color: Vec3, intensity: f32, range: f32, angle: f32) -> Self {
         Self { color, intensity, kind: LightKind::Spot { range, inner_angle: angle * 0.8, outer_angle: angle } }
     }
+
+    /// Faux si un nombre est infini ou n'en est pas un.
+    pub(super) fn is_finite(&self) -> bool {
+        let of_kind = match self.kind {
+            LightKind::Directional => true,
+            LightKind::Point { range } => range.is_finite(),
+            LightKind::Spot { range, inner_angle, outer_angle } => range.is_finite() && inner_angle.is_finite() && outer_angle.is_finite(),
+        };
+        self.color.is_finite() && self.intensity.is_finite() && of_kind
+    }
 }
 
 /// Une lumière, à sa place dans le monde.

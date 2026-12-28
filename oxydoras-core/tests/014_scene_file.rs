@@ -4,11 +4,11 @@ use std::fs;
 use std::path::PathBuf;
 
 use bevy_ecs::prelude::*;
-use oxydoras_core::rendering::asset::Assets;
+use oxydoras_core::rendering::asset::{Assets, Material};
 use oxydoras_core::error::{CoreError, ErrorReport};
 use oxydoras_core::glam::{Mat4, Vec3};
 use oxydoras_core::rendering::mesh::Shape;
-use oxydoras_core::scene::{Appearance, Hidden, Projection, Scene, SceneFile, SceneProblem, SceneView};
+use oxydoras_core::scene::{Appearance, Hidden, Light, LightKind, Projection, Scene, SceneFile, SceneProblem, SceneView};
 
 /// `name` est propre à chaque test : ils tournent en même temps.
 fn load_text(name: &str, content: &str) -> Result<SceneFile, CoreError> {
@@ -101,6 +101,78 @@ fn reads_the_camera() -> Result<(), CoreError> {
     Ok(())
 }
 
+const STREET: &str = r#"
+ambient_light = [0.01, 0.02, 1.5] # une lumière peut dépasser 1
+
+[[entities]]
+name = "sun"
+light = { kind = "directional" }
+
+[[entities]]
+name = "bulb"
+shape = "sphere"
+color = [0, 0, 0]
+metallic = 1
+roughness = 0.2
+emissive = [4, 2, 0]
+light = { kind = "point", color = [1, 0.5, 0], intensity = 9, range = 6 }
+
+[[entities]]
+name = "headlight"
+parent = "bulb"
+light = { kind = "spot", range = 12, angle = 30 }
+
+[[entities]]
+name = "sharp"
+light = { kind = "spot", range = 12, angle = 30, inner_angle = 30 }
+"#;
+
+#[test]
+fn reads_lights_and_materials() -> Result<(), CoreError> {
+    let mut scene = Scene::new();
+    let (assets, _updates) = Assets::new();
+    let file = load_text("street.toml", STREET)?;
+    assert_eq!(file.ambient_light(), Vec3::new(0.01, 0.02, 1.5));
+    let street = file.spawn(scene.world_mut(), &assets);
+
+    let light = |name: &str| scene.world().get::<Light>(street.entity(name).unwrap()).copied().unwrap();
+    let angle = 30_f32.to_radians();
+    assert_eq!(light("sun"), Light::directional(Vec3::ONE, 1.0));
+    assert_eq!(light("bulb"), Light::point(Vec3::new(1.0, 0.5, 0.0), 9.0, 6.0));
+    assert_eq!(light("headlight"), Light::spot(Vec3::ONE, 1.0, 12.0, angle));
+    assert_eq!(light("sharp").kind, LightKind::Spot { range: 12.0, inner_angle: angle, outer_angle: angle });
+
+    // Relire le fichier ne crée pas d'autre matériau.
+    let glass = assets.materials.shared(Material {
+        base_color: Vec3::ZERO,
+        metallic: 1.0,
+        roughness: 0.2,
+        emissive: Vec3::new(4.0, 2.0, 0.0),
+        ..Default::default()
+    });
+    for spawned in [street.clone(), file.spawn(scene.world_mut(), &assets)] {
+        assert_eq!(scene.world().get::<Appearance>(spawned.entity("bulb")?).unwrap().material, glass);
+    }
+    Ok(())
+}
+
+#[test]
+fn explains_what_is_wrong_with_a_light() {
+    let cases = [
+        ("sun_range", "kind = \"directional\", range = 5", "light.range : ne sert à rien pour directional, qui éclaire partout"),
+        ("no_range", "kind = \"point\"", "light.range : obligatoire pour point et spot : une distance en mètres, plus grande que 0"),
+        ("point_angle", "kind = \"point\", range = 5, angle = 20", "light.angle : ne sert que pour spot"),
+        ("no_angle", "kind = \"spot\", range = 5", "light.angle : obligatoire pour spot : plus de 0, et 90 degrés au plus"),
+        ("inner", "kind = \"spot\", range = 5, angle = 20, inner_angle = 25", "light.inner_angle : doit être entre 0 et angle"),
+        ("light_color", "kind = \"directional\", color = [255, 255, 255]", "light.color : chaque valeur va de 0 à 1, et non de 0 à 255"),
+        ("intensity", "kind = \"directional\", intensity = -1", "light.intensity : doit être un vrai nombre, 0 ou plus"),
+    ];
+    for (name, light, expected) in cases {
+        let content = format!("[[entities]]\nname = \"a\"\nlight = {{ {light} }}");
+        assert_eq!(problem(&format!("wrong_{name}.toml"), &content).to_string(), format!("entité « a », {expected}"));
+    }
+}
+
 /// Les trois angles s'appliquent l'un après l'autre, autour des axes de l'entité, comme dans l'ancien moteur.
 #[test]
 fn rotates_around_x_then_y_then_z() -> Result<(), CoreError> {
@@ -128,6 +200,10 @@ fn explains_what_is_wrong() {
         ("self", "[[entities]]\nname = \"a\"\nparent = \"a\"", "entité « a » descend d'elle-même : ses parents forment une boucle"),
         ("color", "[[entities]]\n[[entities]]\nshape = \"cube\"\ncolor = [255, 0, 0]", "entité n° 2 du fichier, color : chaque valeur va de 0 à 1, et non de 0 à 255"),
         ("no_shape", "[[entities]]\nname = \"a\"\ncolor = [1, 0, 0]", "entité « a », color : ne sert à rien sans shape"),
+        ("useless_metallic", "[[entities]]\nname = \"a\"\nmetallic = 1", "entité « a », metallic : ne sert à rien sans shape"),
+        ("roughness", "[[entities]]\nname = \"a\"\nshape = \"cube\"\nroughness = 2", "entité « a », roughness : doit être entre 0 et 1"),
+        ("emissive", "[[entities]]\nname = \"a\"\nshape = \"cube\"\nemissive = [-1, 0, 0]", "entité « a », emissive : doit être faite de vrais nombres, 0 ou plus"),
+        ("ambient", "ambient_light = [inf, 0, 0]", "scène, ambient_light : doit être faite de vrais nombres, 0 ou plus"),
         ("nan", "[[entities]]\nname = \"a\"\nscale = [1, nan, 1]", "entité « a », scale : doit être faite de vrais nombres"),
         ("target", "[camera]\nposition = [1, 1, 1]\ntarget = [1, 1, 1]", "caméra, target : doit être ailleurs que la caméra"),
         ("fov", "[camera]\nposition = [1, 1, 1]\ntarget = [0, 0, 0]\nvertical_fov = 180", "caméra, vertical_fov : doit être entre 0 et 180 degrés"),
