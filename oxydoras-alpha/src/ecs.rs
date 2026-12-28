@@ -9,7 +9,7 @@ pub const FIELD_DEPTH: f32 = 1.0;
 pub const WALL_WIDTH: f32 = 2.0;
 
 pub const PADDLE_WIDTH: f32 = 3.0;
-pub const PADDLE_HEIGHT: f32 = 0.2;
+pub const PADDLE_HEIGHT: f32 = 1.0;
 pub const PADDLE_SPEED: f32 = 20.0;
 pub const PADDLE_LIMIT: f32 = FIELD_WIDTH / 2.0 - PADDLE_WIDTH / 2.0;
 
@@ -20,11 +20,11 @@ pub const BALL_LIMIT_X: f32 = FIELD_WIDTH / 2.0 - BALL_RADIUS;
 pub const BALL_LIMIT_Y: f32 = FIELD_HEIGHT / 2.0 - BALL_RADIUS;
 pub const BALL_LOST_Y: f32 = -FIELD_HEIGHT / 2.0 - BALL_RADIUS;
 
-pub const BRICK_COUNT_X: u32 = 10;
-pub const BRICK_COUNT_Y: u32 = 5;
+pub const BRICK_COUNT_X: u32 = 30;
+pub const BRICK_COUNT_Y: u32 = 7;
 pub const BRICK_WIDTH: f32 = FIELD_WIDTH / BRICK_COUNT_X as f32;
 pub const BRICK_HEIGHT: f32 = 1.0;
-pub const BRICK_GAP: f32 = 0.1;
+pub const BRICK_GAP: f32 = 0.05;
 
 #[derive(Component)]
 pub struct Paddle;
@@ -74,12 +74,20 @@ pub fn bounce_on_paddle(mut balls: Query<(&Transform, &mut Velocity), With<Ball>
     let Ok(paddle) = paddles.single() else { return };
 
     for (ball, mut velocity) in &mut balls {
-        // L'écart entre les deux centres, sans signe.
-        let distance = (ball.translation - paddle.translation).abs();
-        let touches = distance.x < PADDLE_WIDTH / 2.0 + BALL_RADIUS && distance.y < PADDLE_HEIGHT / 2.0 + BALL_RADIUS;
-        if touches && velocity.0.y < 0.0 {
-            velocity.0.y = velocity.0.y.abs(); // toujours vers le haut
+
+        let offset = ball.translation - paddle.translation; // de la brique vers la balle
+        let overlap_x = PADDLE_WIDTH / 2.0 + BALL_RADIUS - offset.x.abs();
+        let overlap_y = PADDLE_HEIGHT / 2.0 + BALL_RADIUS - offset.y.abs();
+        
+        if overlap_x > 0.0 && overlap_y > 0.0 {
+            if overlap_x < overlap_y {
+                velocity.0.x = velocity.0.x.abs() * offset.x.signum();
+            } else {
+                velocity.0.y = velocity.0.y.abs() * offset.y.signum();
+            }
+            break;
         }
+
     }
 }
 
@@ -87,16 +95,18 @@ pub fn bounce_on_bricks(mut commands: Commands, mut balls: Query<(&Transform, &m
     
     for (ball, mut velocity) in &mut balls {
         for (entity, brick) in &bricks {
-            // même test `touches` que pour la raquette, avec BRICK_WIDTH et BRICK_HEIGHT
-            // si elle touche : commands.entity(entity).despawn(), rebond, puis break
-            let distance = (ball.translation - brick.translation).abs();   
-            let touche_x = distance.x < PADDLE_WIDTH / 2.0 + BRICK_WIDTH / 2.0;
-            let touche_y = distance.y < PADDLE_HEIGHT / 2.0 + BRICK_HEIGHT / 2.0;
-            let touches = touche_x && touche_y;
-
-            if touches {
+           
+            let offset = ball.translation - brick.translation; // de la brique vers la balle
+            let overlap_x = BRICK_WIDTH / 2.0 + BALL_RADIUS - offset.x.abs();
+            let overlap_y = BRICK_HEIGHT / 2.0 + BALL_RADIUS - offset.y.abs();
+            
+            if overlap_x > 0.0 && overlap_y > 0.0 {
                 commands.entity(entity).despawn();
-                velocity.0.y = -1.0 * velocity.0.y.abs();
+                if overlap_x < overlap_y {
+                    velocity.0.x = velocity.0.x.abs() * offset.x.signum();
+                } else {
+                    velocity.0.y = velocity.0.y.abs() * offset.y.signum();
+                }
                 break;
             }
 

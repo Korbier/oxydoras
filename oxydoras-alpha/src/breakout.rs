@@ -10,7 +10,7 @@ use oxydoras_core::rendering::mesh::Shape;
 use oxydoras_core::scene::{Appearance, Camera, Cameras, Scene, SceneView, Transform};
 
 use crate::ecs::{
-    BALL_INITIAL_POS, BALL_INITIAL_SPEED, BRICK_COUNT_X, BRICK_COUNT_Y, BRICK_GAP, BRICK_HEIGHT, BRICK_WIDTH, Ball, Brick, FIELD_DEPTH, FIELD_HEIGHT, FIELD_WIDTH, PADDLE_HEIGHT, PADDLE_WIDTH, Paddle, PaddleInput, Velocity, WALL_WIDTH, bounce_on_bricks, bounce_on_paddle, bounce_on_walls, move_ball, move_paddle, respawn_lost_ball,
+    BALL_INITIAL_POS, BALL_INITIAL_SPEED, BALL_RADIUS, BRICK_COUNT_X, BRICK_COUNT_Y, BRICK_GAP, BRICK_HEIGHT, BRICK_WIDTH, Ball, Brick, FIELD_DEPTH, FIELD_HEIGHT, FIELD_WIDTH, PADDLE_HEIGHT, PADDLE_WIDTH, Paddle, PaddleInput, Velocity, WALL_WIDTH, bounce_on_bricks, bounce_on_paddle, bounce_on_walls, move_ball, move_paddle, respawn_lost_ball,
 };
 
 /// La distance de la caméra au plan du jeu. À 15 m, on voit environ 17 m de haut et, dans une fenêtre en 16/9, 30 m de large.
@@ -56,7 +56,7 @@ fn spawn_paddle(scene: &mut Scene, assets: &Assets) {
 
 fn spawn_ball(scene: &mut Scene, assets: &Assets) {
     let ball = Appearance::new(assets.meshes.shape(Shape::Sphere), assets.materials.color(Vec3::new(1.0, 1.0, 0.0)));
-    scene.world_mut().spawn((Ball, ball, Transform::from_translation(BALL_INITIAL_POS), Velocity(BALL_INITIAL_SPEED)));
+    scene.world_mut().spawn((Ball, ball, Transform::from_translation(BALL_INITIAL_POS).with_scale(Vec3::new(BALL_RADIUS, BALL_RADIUS, BALL_RADIUS)), Velocity(BALL_INITIAL_SPEED)));
 }
 
 fn spawn_walls(scene: &mut Scene, assets: &Assets) {
