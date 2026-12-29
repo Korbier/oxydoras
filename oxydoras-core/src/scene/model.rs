@@ -9,7 +9,8 @@ use tracing::error;
 use crate::error::{CoreError, ErrorReport};
 use crate::rendering::asset::{AssetState, Assets, Handle, LoadingProgress, Material, Priority, Texture, catch_panic};
 use crate::rendering::mesh::Mesh;
-use crate::scene::{Appearance, SpawnedScene, Transform, gltf_reader};
+use crate::scene::animation::AnimatedModel;
+use crate::scene::{Animation, Appearance, SpawnedScene, Transform, gltf_reader};
 
 /// Un modèle lu dans un fichier glTF, `.gltf` ou `.glb`, et encore en mémoire : ni le GPU, ni la scène ne le connaissent.
 ///
@@ -43,8 +44,10 @@ use crate::scene::{Appearance, SpawnedScene, Transform, gltf_reader};
 /// `load` et `upload` prennent du temps, et bloquent le thread qui les appelle : les images sont décompressées dans l'un, les mipmaps et les tangentes
 /// calculées dans l'autre. Pour que le jeu continue pendant ce temps : [`Model::declare_file`].
 ///
+/// Ses [animations](Animation) sont jouées par un [`AnimationPlayer`](crate::scene::AnimationPlayer).
+///
 /// Un fichier abîmé, ou qui demande une extension inconnue, est refusé. Une image illisible devient magenta, avec un avertissement. Ce que le moteur
-/// ne sait pas encore montrer, comme les squelettes ou les animations, est ignoré, avec un avertissement aussi.
+/// ne sait pas encore montrer, comme les squelettes, est ignoré, avec un avertissement aussi.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ModelFile {
     /// Le nom du fichier, sans son extension.
@@ -54,6 +57,7 @@ pub struct ModelFile {
     pub(super) meshes: Vec<Mesh>,
     pub(super) textures: Vec<Texture>,
     pub(super) materials: Vec<FileMaterial>,
+    pub(super) animations: Vec<Animation>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -94,10 +98,15 @@ impl ModelFile {
         &self.meshes
     }
 
+    /// Les mouvements du fichier, dans son ordre.
+    pub fn animations(&self) -> &[Animation] {
+        &self.animations
+    }
+
     /// Les deux coins opposés de la boîte qui contient tout le modèle, dans son repère : le plus petit et le plus grand `x`, `y` et `z`. `None` si le
     /// modèle n'a rien à dessiner. Rien n'oblige un modèle à faire une taille raisonnable : ceci permet de le mettre à l'échelle.
     ///
-    /// Tous les sommets sont parcourus.
+    /// Tous les sommets sont parcourus, dans la pose de départ : un bras levé par une animation peut dépasser.
     pub fn bounds(&self) -> Option<(Vec3, Vec3)> {
         let mut matrices: Vec<Mat4> = Vec::with_capacity(self.nodes.len());
         let mut bounds = None;
@@ -138,7 +147,7 @@ impl ModelFile {
                 })
             })
             .collect();
-        Ok(ModelContent { nodes: self.nodes, meshes, textures, materials })
+        Ok(ModelContent { nodes: self.nodes, animations: self.animations, meshes, textures, materials })
     }
 }
 
@@ -186,6 +195,7 @@ struct Shared {
 #[derive(Debug)]
 struct ModelContent {
     nodes: Vec<ModelNode>,
+    animations: Vec<Animation>,
     meshes: Vec<Handle<Mesh>>,
     textures: Vec<Handle<Texture>>,
     materials: Vec<Handle<Material>>,
@@ -292,6 +302,16 @@ impl Model {
         self.0.assets.models.state(self.0.index)
     }
 
+    /// Les mouvements du fichier, dans son ordre. Vide tant que le modèle n'est pas lu.
+    pub fn animations(&self) -> &[Animation] {
+        self.0.content.get().map_or(&[], |content| &content.animations)
+    }
+
+    /// La place d'un nœud dans le fichier, sans animation. Le modèle doit être lu.
+    pub(super) fn rest_transform(&self, node: usize) -> &Transform {
+        &self.0.content.get().expect("un modèle animé est déjà lu").nodes[node].transform
+    }
+
     /// Crée un exemplaire, et renvoie sa racine. Elle s'ajoute aux entités du fichier : son [`Transform`] place tout le modèle, et la détruire les
     /// détruit toutes.
     ///
@@ -336,7 +356,7 @@ impl Model {
                 }),
             }
         }
-        world.entity_mut(root).insert(SpawnedScene { root, names });
+        world.entity_mut(root).insert((SpawnedScene { root, names }, AnimatedModel { model: self.clone(), nodes: entities }));
         true
     }
 
@@ -399,6 +419,10 @@ pub enum ModelProblem {
         mesh: String,
         reason: String,
     },
+    InvalidAnimation {
+        animation: String,
+        reason: String,
+    },
     /// Un fichier de données plus court que prévu.
     BufferTooShort {
         buffer: usize,
@@ -414,6 +438,7 @@ impl Display for ModelProblem {
             ModelProblem::NotATree { node } => write!(f, "{node} a deux parents, ou descend de lui-même"),
             ModelProblem::InvalidNode { node, reason } => write!(f, "{node} : {reason}"),
             ModelProblem::InvalidMesh { mesh, reason } => write!(f, "{mesh} : {reason}"),
+            ModelProblem::InvalidAnimation { animation, reason } => write!(f, "{animation} : {reason}"),
             ModelProblem::BufferTooShort { buffer, expected, actual } => write!(f, "données n° {buffer} : {actual} octets au lieu de {expected}"),
         }
     }

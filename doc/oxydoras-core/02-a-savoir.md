@@ -71,7 +71,7 @@ Ce que core ne propose pas encore, pour ne pas le chercher :
 | Absent | En attendant |
 | --- | --- |
 | Une passe toute faite pour dessiner la scène | Copier celle du [casse-briques](../../oxydoras-alpha/src/rendering/scene_pass.rs), la plus simple, ou celle de [`1024_transparency`](../../oxydoras-example/examples/1024_transparency/scene_pass.rs), avec les lumières, le relief et le verre. Les deux dessinent n'importe quelle `Scene` |
-| Des squelettes et des animations | Bouger les nœuds d'un [modèle](13-modeles.md#les-nœuds-deviennent-des-entités) par leur `Transform` |
+| Des squelettes, pour déformer une peau | Animer des modèles en [pièces rigides](13-modeles.md#les-animations), comme un robot |
 | Ombres | Rien de prêt. L'[occlusion ambiante](14-galerie-effets.md#occlusion-ambiante) assombrit au moins les coins |
 | Images d'une taille fixe, ou plus grandes que la fenêtre, dans le render graph | Rien : elles viendront avec les ombres. Pour plus petit, [`create_reduced_image`](08-render-graph.md#les-images) |
 | Libérer tout seul ce qui ne sert plus | Appeler [`remove`](06-ressources.md#libérer) |

@@ -7,11 +7,14 @@
 //! [`Mesh`].
 
 use std::collections::{BTreeSet, HashMap};
+use std::fs;
 use std::path::{Path, PathBuf};
-use std::{fs, mem};
 use glam::{Quat, Vec2, Vec3, Vec4};
 use gltf::accessor::{DataType, Dimensions};
+use gltf::animation::Property;
+use gltf::animation::util::ReadOutputs;
 use gltf::image::Source;
+use gltf::json::validation::Checked;
 use gltf::material::AlphaMode;
 use gltf::mesh::Mode;
 use gltf::texture::{MagFilter, MinFilter, WrappingMode};
@@ -22,6 +25,7 @@ use tracing::warn;
 use crate::error::CoreError;
 use crate::rendering::asset::{Material, Texture, TextureKind, Transparency};
 use crate::rendering::mesh::{Mesh, Vertex};
+use crate::scene::animation::{Animation, Interpolation, Keys, Track, TrackValues};
 use crate::scene::model::{FileMaterial, ModelFile, ModelNode, ModelProblem, Part, file_name};
 use crate::scene::Transform;
 
@@ -54,6 +58,15 @@ pub(super) fn read(path: &Path) -> Result<ModelFile, CoreError> {
             }));
         }
     }
+    // Elle ne regarde pas non plus ce qu'une piste anime.
+    for (index, animation) in json.animations.iter().enumerate() {
+        if animation.channels.iter().any(|channel| channel.target.node.value() >= json.nodes.len() || channel.target.path == Checked::Invalid) {
+            return Err(refuse(ModelProblem::InvalidAnimation {
+                animation: label("animation", animation.name.as_deref(), index),
+                reason: "une piste anime un nœud ou une propriété qui n'existe pas".to_string(),
+            }));
+        }
+    }
     let document = gltf::Document::from_json(json).map_err(invalid)?;
 
     let folder = path.parent().unwrap_or(Path::new(""));
@@ -68,14 +81,22 @@ pub(super) fn read(path: &Path) -> Result<ModelFile, CoreError> {
         surface_textures: HashMap::new(),
         ignored: BTreeSet::new(),
     };
-    reader.read_nodes(&document).map_err(refuse)?;
+    let places = reader.read_nodes(&document).map_err(refuse)?;
+    reader.read_animations(&document, &places).map_err(refuse)?;
     reader.warn_about_ignored(&document);
     Ok(reader.file)
 }
 
 impl ModelFile {
     fn empty(path: &Path) -> Self {
-        Self { name: file_name(path), nodes: Vec::new(), meshes: Vec::new(), textures: Vec::new(), materials: Vec::new() }
+        Self {
+            name: file_name(path),
+            nodes: Vec::new(),
+            meshes: Vec::new(),
+            textures: Vec::new(),
+            materials: Vec::new(),
+            animations: Vec::new(),
+        }
     }
 }
 
@@ -120,7 +141,8 @@ struct Reader<'a> {
 }
 
 impl Reader<'_> {
-    fn read_nodes(&mut self, document: &gltf::Document) -> Result<(), ModelProblem> {
+    /// Renvoie la place de chaque nœud dans `file`, ou `None` s'il n'est pas dans la scène.
+    fn read_nodes(&mut self, document: &gltf::Document) -> Result<Vec<Option<usize>>, ModelProblem> {
         let mut has_parent = vec![false; document.nodes().len()];
         document.nodes().flat_map(|node| node.children()).for_each(|child| has_parent[child.index()] = true);
         // Un fichier peut contenir plusieurs scènes, ou aucune s'il sert de bibliothèque.
@@ -130,11 +152,12 @@ impl Reader<'_> {
         };
         stack.reverse();
 
-        let mut seen = vec![false; has_parent.len()];
+        let mut places = vec![None; has_parent.len()];
         while let Some((node, parent)) = stack.pop() {
             let label = label("nœud", node.name(), node.index());
             // Le crate ne le vérifie pas, et une boucle ne finirait jamais.
-            if mem::replace(&mut seen[node.index()], true) {
+            let place = self.file.nodes.len();
+            if places[node.index()].replace(place).is_some() {
                 return Err(ModelProblem::NotATree { node: label });
             }
             let transform = read_transform(&node).ok_or_else(|| ModelProblem::InvalidNode { node: label, reason: "sa place n'est pas faite de vrais nombres".to_string() })?;
@@ -142,13 +165,58 @@ impl Reader<'_> {
                 Some(mesh) => self.read_mesh(&mesh)?,
                 None => Vec::new(),
             };
-            let place = self.file.nodes.len();
             self.file.nodes.push(ModelNode { name: node.name().map(str::to_string), parent, transform, parts });
             // À l'envers : le dernier empilé est lu en premier.
             let children: Vec<_> = node.children().map(|child| (child, Some(place))).collect();
             stack.extend(children.into_iter().rev());
         }
+        Ok(places)
+    }
+
+    fn read_animations(&mut self, document: &gltf::Document, places: &[Option<usize>]) -> Result<(), ModelProblem> {
+        for animation in document.animations() {
+            let invalid = |reason| ModelProblem::InvalidAnimation { animation: label("animation", animation.name(), animation.index()), reason };
+            let mut tracks = Vec::new();
+            for channel in animation.channels() {
+                if channel.target().property() == Property::MorphTargetWeights {
+                    self.ignored.insert("déformations (morph targets)");
+                    continue;
+                }
+                // Une autre scène du fichier peut avoir ses propres nœuds.
+                let Some(node) = places[channel.target().node().index()] else { continue };
+                tracks.push(Track { node, values: self.read_track(&channel).map_err(invalid)? });
+            }
+            let name = animation.name().map_or_else(|| format!("animation {}", animation.index()), str::to_string);
+            self.file.animations.push(Animation::new(name, tracks));
+        }
         Ok(())
+    }
+
+    fn read_track(&self, channel: &gltf::animation::Channel) -> Result<TrackValues, String> {
+        let (sampler, property) = (channel.sampler(), channel.target().property());
+        let (dimensions, types): (_, &[DataType]) = match property {
+            Property::Rotation => (Dimensions::Vec4, &[DataType::F32, DataType::I8, DataType::U8, DataType::I16, DataType::U16]),
+            _ => (Dimensions::Vec3, &[DataType::F32]),
+        };
+        check_accessor(&sampler.input(), Dimensions::Scalar, &[DataType::F32], &self.buffers).map_err(|reason| format!("instants des clés, {reason}"))?;
+        check_accessor(&sampler.output(), dimensions, types, &self.buffers).map_err(|reason| format!("{property:?}, {reason}"))?;
+
+        let reader = channel.reader(|buffer| self.buffers.get(buffer.index()).map(Vec::as_slice));
+        let times: Vec<f32> = reader.read_inputs().ok_or("aucun instant")?.collect();
+        if times.iter().any(|time| !time.is_finite()) || !times.is_sorted() {
+            return Err("les instants de ses clés ne sont pas dans l'ordre".to_string());
+        }
+        let interpolation = match sampler.interpolation() {
+            gltf::animation::Interpolation::Step => Interpolation::Step,
+            gltf::animation::Interpolation::Linear => Interpolation::Linear,
+            gltf::animation::Interpolation::CubicSpline => Interpolation::CubicSpline,
+        };
+        Ok(match reader.read_outputs().ok_or("aucune valeur")? {
+            ReadOutputs::Translations(values) => TrackValues::Translation(read_keys(times, values.map(Vec3::from), interpolation, Vec3::is_finite)?),
+            ReadOutputs::Scales(values) => TrackValues::Scale(read_keys(times, values.map(Vec3::from), interpolation, Vec3::is_finite)?),
+            ReadOutputs::Rotations(values) => TrackValues::Rotation(read_keys(times, values.into_f32().map(Quat::from_array), interpolation, Quat::is_finite)?),
+            ReadOutputs::MorphTargetWeights(_) => return Err("propriété inattendue".to_string()),
+        })
     }
 
     fn read_mesh(&mut self, mesh: &gltf::Mesh) -> Result<Vec<Part>, ModelProblem> {
@@ -364,9 +432,6 @@ impl Reader<'_> {
 
     /// Un seul message, pour ne pas noyer les autres.
     fn warn_about_ignored(&mut self, document: &gltf::Document) {
-        if document.animations().len() > 0 {
-            self.ignored.insert("animations");
-        }
         if document.skins().len() > 0 {
             self.ignored.insert("squelettes");
         }
@@ -383,6 +448,17 @@ fn label(kind: &str, name: Option<&str>, index: usize) -> String {
         Some(name) => format!("{kind} n° {index} « {name} »"),
         None => format!("{kind} n° {index}"),
     }
+}
+
+fn read_keys<T: Copy>(times: Vec<f32>, values: impl Iterator<Item = T>, interpolation: Interpolation, is_finite: impl Fn(T) -> bool) -> Result<Keys<T>, String> {
+    let values: Vec<_> = values.collect();
+    if values.len() != times.len() * interpolation.values_per_key() {
+        return Err(format!("{} valeurs pour {} clés", values.len(), times.len()));
+    }
+    if !values.iter().all(|value| is_finite(*value)) {
+        return Err("une clé n'est pas faite de vrais nombres".to_string());
+    }
+    Ok(Keys { times, values, interpolation })
 }
 
 /// `None` si un nombre est infini. Le repère du moteur est celui de glTF : il n'y a rien à convertir.

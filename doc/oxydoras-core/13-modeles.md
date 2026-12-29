@@ -86,6 +86,68 @@ fn arm_the_robot(scene: &mut Scene, robot: Entity, sword: &Model) -> Result<bool
 
 **Un piège de vocabulaire.** Un « mesh » de glTF peut avoir plusieurs matériaux. Il est découpé en *primitives*, une par matériau, et c'est la primitive qui correspond à un `Mesh` du moteur. Un nœud à trois matériaux donne donc une entité, et trois enfants sans nom qui portent les `Appearance`.
 
+## Les animations
+
+![Des robots qui saluent, dans l'exemple 1030](images/animations.png)
+
+Une **animation** est une liste de clés : « à 0,5 seconde, ce nœud a cette rotation ». Entre deux clés, le moteur calcule la valeur. Un `AnimationPlayer`, posé sur la racine du modèle, la joue :
+
+```rust
+use bevy_ecs::prelude::*;
+use oxydoras_core::rendering::asset::Assets;
+use oxydoras_core::scene::{AnimationPlayer, Model, Scene};
+
+fn add_a_robot(scene: &mut Scene, assets: &Assets) -> Entity {
+    let robot = Model::declare_file("robot.glb", assets).spawn(scene.world_mut());
+    scene.world_mut().entity_mut(robot).insert(AnimationPlayer::new("walk")); // lu ou non : elle commencera à son arrivée
+    robot
+}
+
+/// Un système du jeu : le robot saute une fois, puis se remet à marcher.
+fn land(mut robots: Query<&mut AnimationPlayer>) {
+    for mut player in &mut robots {
+        if player.is_finished() {
+            player.play("walk");
+        }
+    }
+}
+```
+
+| Pour | Écrire |
+| --- | --- |
+| Passer à une autre animation, en boucle | `player.play("run")`. Sans effet si elle est déjà jouée en boucle : on peut l'appeler à chaque pas |
+| La jouer une seule fois | `player.play_once("jump")`, puis `player.is_finished()`. Le modèle garde la dernière pose |
+| Changer de vitesse, ou reculer | `player.speed = 2.0`, ou un nombre négatif |
+| Figer le modèle | `player.paused = true` |
+| Décaler un exemplaire des autres | `player.seek(0.3)` : sinon, toute une troupe marche au pas |
+| Connaître les noms et les durées | `model.animations()`, vide tant que le fichier n'est pas lu |
+
+- **Un nom inconnu** donne un avertissement, avec la liste des noms du modèle, et le modèle garde sa pose de départ. Une animation sans nom dans le fichier s'appelle `animation 0`, `animation 1`, et ainsi de suite.
+- **Le changement est immédiat**, sans fondu entre les deux animations.
+- **Une animation ne déplace pas le personnage dans le monde**, sauf si son auteur l'a voulu : « walk » marche en général sur place, et le jeu fait avancer la racine à la même vitesse.
+
+### Corriger un nœud après l'animation
+
+`Scene::update` fait avancer les animations, **puis** lance les systèmes du jeu. Le jeu a donc le dernier mot : un mech peut marcher pendant qu'un système tourne son torse vers sa cible.
+
+```rust
+use bevy_ecs::prelude::*;
+use oxydoras_core::glam::Quat;
+use oxydoras_core::scene::Transform;
+
+/// Sur le nœud « torso », trouvé avec `SpawnedScene`.
+#[derive(Component)]
+struct Aim(Quat);
+
+fn turn_torsos(mut torsos: Query<(&Aim, &mut Transform)>) {
+    for (aim, mut transform) in &mut torsos {
+        transform.rotation = aim.0;
+    }
+}
+```
+
+Le système le refait à chaque pas, car l'animation remplace la rotation au pas suivant. Écris une rotation complète, comme ici, plutôt que d'ajouter à celle du `Transform` : sur un nœud que l'animation courante ne touche pas, elle s'ajouterait à chaque pas.
+
 ## Les matériaux
 
 Chaque matériau du fichier devient un [`Material`](06-ressources.md#material), avec toutes ses textures, sa [transparence](06-ressources.md#la-transparence) et ses faces. glTF range l'occlusion d'un côté, le métal et la rugosité de l'autre, parfois dans deux images. `load` les réunit alors en une seule [texture de surface](06-ressources.md#la-texture-de-surface), à la taille de la plus grande : le shader n'en lit qu'une par pixel.
@@ -102,6 +164,7 @@ Rien n'oblige un modèle à mesurer une taille raisonnable. `ModelFile::bounds` 
 | --- | --- |
 | Données abîmées, indice trop grand, boucle de nœuds | Refusé : `ModelInvalidGltf` ou `ModelInvalidContent`, et la cause dit où |
 | Extension obligatoire (`extensionsRequired`) | Refusé, avec son nom |
+| Clés d'animation dans le désordre, ou en nombre incorrect | Refusé |
 | Points, lignes, ou triangles en bande | Refusé |
 | Couleur dont l'image est illisible | Magenta, et un avertissement. Le reste s'affiche |
 | Image de métal et de rugosité illisible | Pas de métal, et un avertissement |
@@ -112,7 +175,8 @@ Rien n'oblige un modèle à mesurer une taille raisonnable. `ModelFile::bounds` 
 
 ## Ce qui n'est pas encore lu
 
-- Les squelettes et les animations : le modèle garde sa pose de départ.
+- Les squelettes : un personnage dont la peau suit des os garde sa forme de départ, même si ses os bougent. Les modèles en pièces rigides, comme un robot, sont complets.
+- Les déformations (« morph targets »), animées ou non.
 - Les secondes coordonnées de texture. Une occlusion qui s'en sert est ignorée, car ses ombres tomberaient au mauvais endroit.
 - Les caméras et les lumières du fichier, les couleurs des sommets, et les réglages de lecture des textures : une texture se répète toujours, et ses pixels sont toujours lissés.
 
@@ -124,5 +188,7 @@ Rien n'oblige un modèle à mesurer une taille raisonnable. `ModelFile::bounds` 
 
 - L'exemple [`1022_models`](../../oxydoras-example/examples/1022_models/main.rs), qui ouvre n'importe quel modèle. Khronos en propose [des dizaines](https://github.com/KhronosGroup/glTF-Sample-Assets).
 - L'exemple [`1026_endless_world`](../../oxydoras-example/examples/1026_endless_world/main.rs), qui pose des robots avant d'avoir lu leur fichier.
+- L'exemple [`1030_animations`](../../oxydoras-example/examples/1030_animations/main.rs), où des robots marchent, saluent et sautent.
+- Le test [`039_animations.rs`](../../oxydoras-core/tests/039_animations.rs).
 - Les tests [`031_models.rs`](../../oxydoras-core/tests/031_models.rs) et [`035_loading_thread.rs`](../../oxydoras-core/tests/035_loading_thread.rs).
 - La [fiche glTF](../feuille-de-route/09-gltf.md), pour ce qui reste à faire.
