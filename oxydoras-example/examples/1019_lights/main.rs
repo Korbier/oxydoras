@@ -3,6 +3,7 @@
 //! - le panneau « Lumières » allume, éteint et règle chaque lumière ;
 //! - ZQSD ou les flèches pour se déplacer, page précédente et page suivante pour monter et descendre ;
 //! - la souris, bouton droit tenu, pour regarder autour de soi ;
+//! - F1 pour ouvrir ou fermer la fenêtre des mesures de temps ;
 //! - Échap pour quitter.
 //!
 //! De gauche à droite, la rugosité va de 0 à 1 : le reflet s'étale et s'affaiblit. Devant, du plastique, dont les reflets sont blancs. Derrière,
@@ -34,7 +35,7 @@ use oxydoras_core::input::KeyCode;
 use oxydoras_core::rendering::asset::Assets;
 use oxydoras_core::rendering::debug::{CommandReader, command_channel};
 use oxydoras_core::scene::{Cameras, FreeCameraController, Light, Scene, SceneView};
-use oxydoras_example::{FREE_CAMERA, QUIT, print_controls};
+use oxydoras_example::{FREE_CAMERA, QUIT, STATS, print_controls};
 
 use crate::panels::{LightSettings, WorkshopCommand};
 use crate::renderer::LightRenderer;
@@ -114,7 +115,7 @@ impl GameState for Workshop {
 
 fn main() -> Result<(), ErrorReport> {
     tracing_subscriber::fmt().init();
-    print_controls(&[&[("Panneau « Lumières »", "régler le soleil, les ampoules, le phare et la lumière ambiante")], FREE_CAMERA, QUIT]);
+    print_controls(&[&[("Panneau « Lumières »", "régler le soleil, les ampoules, le phare et la lumière ambiante")], FREE_CAMERA, STATS, QUIT]);
 
     let config = EngineConfig {
         window: WindowConfig { title: "Oxydoras : lumières".to_string(), width: 1280, height: 720, ..Default::default() },

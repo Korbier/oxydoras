@@ -1,5 +1,5 @@
 use oxydoras_core::rendering::debug::imgui::Condition;
-use oxydoras_core::rendering::debug::{CommandSender, Ui};
+use oxydoras_core::rendering::debug::{CommandSender, StatsPanel, Ui};
 use oxydoras_core::scene::SceneView;
 
 /// L'intensité de chaque lumière. 0 l'éteint.
@@ -32,8 +32,10 @@ pub fn panels(commands: CommandSender<WorkshopCommand>) -> impl FnMut(&Ui, &Scen
     // Le jeu part des mêmes valeurs, et seul ce panneau les change.
     let mut settings = LightSettings::default();
     let mut focus = false;
+    let mut stats = StatsPanel::default();
 
     move |ui, view| {
+        stats.show(ui, view);
         let new_focus = ui.io().want_capture_mouse() || ui.io().want_capture_keyboard();
         if new_focus != focus {
             focus = new_focus;

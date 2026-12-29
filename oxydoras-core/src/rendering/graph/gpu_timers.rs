@@ -8,14 +8,14 @@ use crate::rendering::{RenderContext, RenderFrame};
 /// Le GPU note l'heure avant la première passe et après chacune. Les résultats se lisent quand la même frame en vol revient : son travail est
 /// alors fini, et rien n'attend.
 #[derive(Debug)]
-pub(super) struct GpuTimers {
+pub(in crate::rendering) struct GpuTimers {
     is_supported: bool,
     /// Un par frame en vol, créé à la première frame : le graphe sait alors combien il a de passes.
     pools: Vec<Option<TimestampPool>>,
 }
 
 impl GpuTimers {
-    pub(super) fn new(context: &RenderContext) -> Self {
+    pub(in crate::rendering) fn new(context: &RenderContext) -> Self {
         Self {
             is_supported: TimestampPool::is_supported(context.device),
             pools: (0..context.frames_in_flight).map(|_| None).collect(),
@@ -23,7 +23,7 @@ impl GpuTimers {
     }
 
     /// Commence les mesures de la frame, et renvoie celles d'il y a quelques frames : une durée par passe, dans l'ordre.
-    pub(super) fn start(&mut self, frame: &RenderFrame, pass_count: usize) -> Result<Vec<Duration>, VkError> {
+    pub(in crate::rendering) fn start(&mut self, frame: &RenderFrame, pass_count: usize) -> Result<Vec<Duration>, VkError> {
         if !self.is_supported {
             return Ok(Vec::new());
         }
@@ -43,7 +43,7 @@ impl GpuTimers {
     }
 
     /// À appeler après chaque passe.
-    pub(super) fn end_pass(&self, frame: &RenderFrame) -> Result<(), VkError> {
+    pub(in crate::rendering) fn end_pass(&self, frame: &RenderFrame) -> Result<(), VkError> {
         self.pools[frame.index].as_ref().map_or(Ok(()), |pool| frame.commands.write_timestamp(pool))
     }
 }

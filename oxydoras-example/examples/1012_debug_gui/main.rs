@@ -1,9 +1,10 @@
 //! Une galerie de lampes, avec un panneau pour régler le rendu pendant que le jeu tourne :
 //! `cargo run -p oxydoras-example --example 1012_debug_gui`
 //!
-//! - F1 pour montrer ou cacher l'interface ;
+//! - F2 pour montrer ou cacher l'interface ;
 //! - ZQSD ou les flèches pour se déplacer, page précédente et page suivante pour monter et descendre ;
 //! - la souris, bouton droit tenu, pour regarder autour de soi ;
+//! - F1 pour ouvrir ou fermer la fenêtre des mesures de temps ;
 //! - Échap pour quitter.
 //!
 //! Ce qu'il faut écrire :
@@ -34,7 +35,7 @@ use oxydoras_core::error::{ErrorReport, GameError};
 use oxydoras_core::application::game_state::{FrameContext, GameState, GameStateCommands};
 use oxydoras_core::input::KeyCode;
 use oxydoras_core::scene::{Cameras, FreeCameraController, Scene, SceneView, ToneMapping};
-use oxydoras_example::{FREE_CAMERA, QUIT, print_controls};
+use oxydoras_example::{FREE_CAMERA, QUIT, STATS, print_controls};
 
 use crate::panels::{GalleryCommand, GuiFocus};
 use crate::renderer::GuiRenderer;
@@ -92,7 +93,7 @@ impl GameState for Gallery {
 
 fn main() -> Result<(), ErrorReport> {
     tracing_subscriber::fmt().init();
-    print_controls(&[&[("F1", "montrer ou cacher l'interface"), ("Panneau « Rendu »", "choisir la courbe et l'exposition, ouvrir la démo de Dear ImGui")], FREE_CAMERA, QUIT]);
+    print_controls(&[&[("F2", "montrer ou cacher l'interface"), ("Panneau « Rendu »", "choisir la courbe et l'exposition, ouvrir la démo de Dear ImGui")], FREE_CAMERA, STATS, QUIT]);
 
     let config = EngineConfig {
         window: WindowConfig { title: "Oxydoras : interface de débogage".to_string(), width: 1280, height: 720, ..Default::default() },

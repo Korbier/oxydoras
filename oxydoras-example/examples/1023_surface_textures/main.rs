@@ -6,6 +6,7 @@
 //! - P pour arrêter la lampe qui bouge, et la relancer ;
 //! - ZQSD ou les flèches pour se déplacer, page précédente et page suivante pour monter et descendre ;
 //! - la souris, bouton droit tenu, pour regarder autour de soi ;
+//! - F1 pour ouvrir ou fermer la fenêtre des mesures de temps ;
 //! - Échap pour quitter.
 //!
 //! Un seul `Material` couvre le mur. Ses textures changent ses nombres à chaque pixel :
@@ -34,7 +35,7 @@ use oxydoras_core::input::KeyCode;
 use oxydoras_core::rendering::asset::{Assets, Handle, Material, Texture};
 use oxydoras_core::rendering::mesh::Shape;
 use oxydoras_core::scene::{Appearance, Camera, Cameras, FreeCameraController, Light, Scene, SceneView, SimulationStep, Transform};
-use oxydoras_example::{FREE_CAMERA, QUIT, print_controls};
+use oxydoras_example::{FREE_CAMERA, QUIT, STATS, print_controls};
 
 use crate::renderer::ReliefRenderer;
 
@@ -191,7 +192,12 @@ impl GameState for Wall {
 
 fn main() -> Result<(), ErrorReport> {
     tracing_subscriber::fmt().init();
-    print_controls(&[&[("T", "couper ou remettre la texture de surface"), ("O", "couper ou remettre l'occlusion"), ("L", "éteindre ou rallumer les lampes du mur"), ("P", "arrêter ou relancer la lampe qui bouge")], FREE_CAMERA, QUIT]);
+    print_controls(&[
+        &[("T", "couper ou remettre la texture de surface"), ("O", "couper ou remettre l'occlusion"), ("L", "éteindre ou rallumer les lampes du mur"), ("P", "arrêter ou relancer la lampe qui bouge")],
+        FREE_CAMERA,
+        STATS,
+        QUIT,
+    ]);
 
     let config = EngineConfig {
         window: WindowConfig { title: "Oxydoras : textures de surface".to_string(), width: 1280, height: 720, ..Default::default() },

@@ -17,6 +17,7 @@ mod images;
 mod pass;
 mod render_graph;
 
+pub(super) use gpu_timers::GpuTimers;
 pub use images::GraphImage;
 pub use pass::{Pass, PassFrame};
 pub use render_graph::RenderGraph;

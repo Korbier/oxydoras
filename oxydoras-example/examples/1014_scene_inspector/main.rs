@@ -4,6 +4,7 @@
 //! - F2 pour ouvrir ou fermer l'inspecteur ;
 //! - ZQSD ou les flèches pour se déplacer, page précédente et page suivante pour monter et descendre ;
 //! - la souris, bouton droit tenu, pour regarder autour de soi ;
+//! - F1 pour ouvrir ou fermer la fenêtre des mesures de temps ;
 //! - Échap pour quitter.
 //!
 //! À essayer : cacher `turret`, qui emmène `dome` et `cannon` avec elle, ou agrandir `mech`, dont toutes les pièces suivent. Changer la rotation
@@ -32,7 +33,7 @@ use oxydoras_core::application::game_state::{FrameContext, GameState, GameStateC
 use oxydoras_core::glam::{Quat, Vec3};
 use oxydoras_core::input::KeyCode;
 use oxydoras_core::scene::{Cameras, FreeCameraController, Scene, SceneFile, SceneView, SimulationStep, Transform};
-use oxydoras_example::{FREE_CAMERA, QUIT, print_controls};
+use oxydoras_example::{FREE_CAMERA, QUIT, STATS, print_controls};
 
 use crate::lit_scene_pass::Lamp;
 use crate::panels::{GuiFocus, LevelCommand};
@@ -113,7 +114,7 @@ impl GameState for Level {
 
 fn main() -> Result<(), ErrorReport> {
     tracing_subscriber::fmt().init();
-    print_controls(&[&[("F2", "ouvrir ou fermer l'inspecteur"), ("Clic sur une entité", "voir ses composants"), ("Glisser un nombre", "le modifier (Ctrl+clic pour le taper)")], FREE_CAMERA, QUIT]);
+    print_controls(&[&[("F2", "ouvrir ou fermer l'inspecteur"), ("Clic sur une entité", "voir ses composants"), ("Glisser un nombre", "le modifier (Ctrl+clic pour le taper)")], FREE_CAMERA, STATS, QUIT]);
 
     let config = EngineConfig {
         window: WindowConfig { title: "Oxydoras : inspecteur de scène".to_string(), width: 1280, height: 720, ..Default::default() },

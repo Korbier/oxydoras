@@ -51,6 +51,8 @@ Il faut Windows, car le binding ne sait pas encore créer de surface ailleurs, e
 cargo run -p oxydoras-example --example 1015_pass_switches
 ```
 
+Dans tous les exemples de core qui ont une fenêtre, F1 ouvre et ferme celle des mesures de temps : le nombre d'images par seconde, et le temps de chaque étape sur le CPU et sur le GPU. Pour comparer deux exemples, lance-les avec `--release`, et regarde ces temps plutôt que les images par seconde : l'écran limite celles-ci, sauf dans `1007_indirect_draw`. Les deux triangles `2000` et `2001` n'ont pas cette fenêtre, car ils se passent de core, qui la dessine.
+
 Au démarrage, chaque exemple affiche ses commandes dans la console : les touches, la souris et les options de lancement.
 
 Les exemples activent les validation layers, fournies par le [SDK Vulkan](https://vulkan.lunarg.com/). Sans le SDK, ajoute `--release` : tous s'en passent alors, sauf `2000_triangle_binding`.
@@ -62,7 +64,8 @@ Règle du projet : une nouvelle fonctionnalité du moteur, un nouvel exemple. Le
 1. Crée un dossier avec le numéro suivant de son module, comme `examples/1030_my_topic/main.rs` pour core : cargo le trouve tout seul. Les exemples existants gardent leur numéro.
 2. Mets tout ce dont il a besoin dans ce dossier : `Renderer`, passes, shaders avec leurs `.spv`, modèles et scènes. Si le `Renderer` d'un autre exemple convient, copie-le : chaque exemple se lit sans chercher ailleurs. Le test [`independence.rs`](tests/independence.rs) le vérifie.
 3. Au début de `main`, affiche ses commandes avec `print_controls`, de [`src/lib.rs`](src/lib.rs).
-4. Ajoute une ligne au tableau ci-dessus.
+4. Ajoute la fenêtre des mesures de temps, que F1 ouvre : un `StatsPanel` dans la `GuiPass`, ou `StatsOverlay` autour d'un `Renderer` sans render graph. `STATS`, de `src/lib.rs`, l'annonce dans la console.
+5. Ajoute une ligne au tableau ci-dessus.
 
 Après une modification des shaders, régénère les `.spv` (SDK Vulkan, ou paquet `glslang-tools`) :
 

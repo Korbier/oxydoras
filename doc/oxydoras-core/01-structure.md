@@ -87,7 +87,7 @@ oxydoras-core/
 │       ├── passes/           FullScreenPass, GuiPass
 │       │   ├── effects/      les effets prêts à l'emploi
 │       │   └── shaders/      leur code GLSL, et les .spv inclus dans le programme
-│       └── debug/            SceneInspector, stats_window, loading_window, passes_window, et les canaux
+│       └── debug/            SceneInspector, StatsPanel, StatsOverlay, stats_window, loading_window, passes_window, et les canaux
 └── tests/                    numérotés du plus simple au plus évolué
 ```
 

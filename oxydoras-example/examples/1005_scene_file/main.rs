@@ -3,6 +3,7 @@
 //! - R pour relire le fichier, sans relancer le programme : change une couleur ou une place, enregistre, et appuie ;
 //! - ZQSD ou les flèches pour se déplacer, page précédente et page suivante pour monter et descendre ;
 //! - la souris, bouton droit tenu, pour regarder autour de soi ;
+//! - F1 pour ouvrir ou fermer la fenêtre des mesures de temps ;
 //! - Échap pour quitter.
 //!
 //! Le partage du travail : le fichier dit ce qu'il y a et où, le jeu dit ce qui bouge. Le jeu retrouve par leur nom les entités à animer.
@@ -21,8 +22,9 @@ use oxydoras_core::error::{CoreError, ErrorReport, GameError};
 use oxydoras_core::application::game_state::{FrameContext, GameState, GameStateCommands};
 use oxydoras_core::glam::Quat;
 use oxydoras_core::input::KeyCode;
+use oxydoras_core::rendering::debug::StatsOverlay;
 use oxydoras_core::scene::{Cameras, FreeCameraController, Scene, SceneFile, SceneView, SimulationStep, SpawnedScene, Transform};
-use oxydoras_example::{FREE_CAMERA, QUIT, print_controls};
+use oxydoras_example::{FREE_CAMERA, QUIT, STATS, print_controls};
 
 use crate::renderer::ObjectsRenderer;
 
@@ -114,13 +116,14 @@ impl GameState for Level {
 
 fn main() -> Result<(), ErrorReport> {
     tracing_subscriber::fmt().init();
-    print_controls(&[&[("R", "relire mech.toml, après l'avoir modifié et enregistré")], FREE_CAMERA, QUIT]);
+    print_controls(&[&[("R", "relire mech.toml, après l'avoir modifié et enregistré")], FREE_CAMERA, STATS, QUIT]);
 
     let config = EngineConfig {
         window: WindowConfig { title: "Oxydoras : scène dans un fichier".to_string(), width: 1280, height: 720, ..Default::default() },
         ..Default::default()
     };
     let (assets, updates) = Assets::new();
-    Application::new(config, Box::new(Level::new(assets)?), |context| Ok(Box::new(ObjectsRenderer::new(context, updates)?))).run()?;
+    // Le `Renderer` n'a pas de render graph : `StatsOverlay` le mesure, et ajoute la fenêtre que F1 ouvre.
+    Application::new(config, Box::new(Level::new(assets)?), |context| Ok(Box::new(StatsOverlay::new(context, ObjectsRenderer::new(context, updates)?)?))).run()?;
     Ok(())
 }

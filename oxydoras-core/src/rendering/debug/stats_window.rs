@@ -2,12 +2,26 @@ use std::time::Duration;
 use dear_imgui_rs::{Condition, TableColumnFlags, TableColumnWidth, TableFlags, Ui};
 use crate::application::stats::{Stats, TimeStat};
 
+const WIDTH: f32 = 380.0;
+/// Entre la fenêtre et le bord de l'écran.
+const MARGIN: f32 = 20.0;
+
 /// Une fenêtre avec les mesures de [`stats`](crate::application::stats) : le nombre d'images par seconde, puis le temps de chaque étape du CPU et de chaque
 /// passe du GPU, en millisecondes.
 ///
-/// À appeler depuis les panneaux du jeu, avec `&view.frame.stats`.
+/// À appeler depuis les panneaux du jeu, avec `&view.frame.stats`. Pour l'ouvrir avec une touche : [`StatsPanel`](crate::rendering::debug::StatsPanel).
 pub fn stats_window(ui: &Ui, stats: &Stats) {
-    ui.window("Performances").position([20.0, 20.0], Condition::FirstUseEver).size([380.0, 420.0], Condition::FirstUseEver).build(|| {
+    stats_window_at(ui, stats, [MARGIN, MARGIN]);
+}
+
+/// La même, à droite de l'écran : les panneaux du jeu sont en général à gauche.
+pub(super) fn stats_window_on_the_right(ui: &Ui, stats: &Stats) {
+    let left = ui.io().display_size()[0] - WIDTH - MARGIN;
+    stats_window_at(ui, stats, [left.max(MARGIN), MARGIN]);
+}
+
+fn stats_window_at(ui: &Ui, stats: &Stats, position: [f32; 2]) {
+    ui.window("Performances").position(position, Condition::FirstUseEver).size([WIDTH, 420.0], Condition::FirstUseEver).build(|| {
         if stats.frame.average.is_zero() {
             ui.text("Première mesure dans une seconde...");
             return;

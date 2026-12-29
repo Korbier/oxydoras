@@ -1,5 +1,5 @@
 use oxydoras_core::rendering::debug::imgui::Condition;
-use oxydoras_core::rendering::debug::{CommandSender, Ui};
+use oxydoras_core::rendering::debug::{CommandSender, StatsPanel, Ui};
 use oxydoras_core::scene::SceneView;
 
 use crate::effects::groups;
@@ -17,8 +17,10 @@ pub enum EffectCommand {
 /// La fonction à donner à `GuiPass::new` : une case par effet.
 pub fn panels(commands: CommandSender<EffectCommand>) -> impl FnMut(&Ui, &SceneView) {
     let mut focus = false;
+    let mut stats = StatsPanel::default();
 
     move |ui, view| {
+        stats.show(ui, view);
         let new_focus = ui.io().want_capture_mouse() || ui.io().want_capture_keyboard();
         if new_focus != focus {
             focus = new_focus;

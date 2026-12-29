@@ -4,11 +4,12 @@
 //! - le curseur « boules » change leur nombre : regarder quelles mesures augmentent ;
 //! - ZQSD ou les flèches pour se déplacer, page précédente et page suivante pour monter et descendre ;
 //! - la souris, bouton droit tenu, pour regarder autour de soi ;
+//! - F1 pour ouvrir ou fermer la fenêtre des mesures de temps ;
 //! - Échap pour quitter.
 //!
-//! Le moteur mesure déjà ses étapes sur le CPU, et chaque passe du render graph sur le CPU et le GPU. `stats_window`, fournie par le moteur,
-//! affiche le tout. Il reste à écrire :
-//! 1. dans les panneaux, l'appel à `stats_window` ;
+//! Le moteur mesure déjà ses étapes sur le CPU, et chaque passe du render graph sur le CPU et le GPU. `StatsPanel`, fourni par le moteur,
+//! affiche le tout, et F1 l'ouvre dans tous les exemples de core qui ont une fenêtre. Il reste à écrire :
+//! 1. dans les panneaux, un `StatsPanel`, dont `show` est appelée à chaque frame ;
 //! 2. pour mesurer son propre code, un `StatService` partagé avec `Application`, et un `scoped_timer`. Ici, `simulation::vague`.
 //!
 //! Avec `--release`, comme pour toute mesure : sans optimisation, le CPU est bien plus lent.
@@ -33,7 +34,7 @@ use oxydoras_core::input::KeyCode;
 use oxydoras_core::rendering::mesh::{Mesh, Shape};
 use oxydoras_core::scene::{Appearance, Camera, Cameras, FreeCameraController, Scene, SceneView, SimulationStep, Transform};
 use oxydoras_core::application::stats::StatService;
-use oxydoras_example::{FREE_CAMERA, QUIT, print_controls};
+use oxydoras_example::{FREE_CAMERA, QUIT, STATS, print_controls};
 
 use crate::lit_scene_pass::Lamp;
 use crate::panels::CrowdCommand;
@@ -152,7 +153,7 @@ impl GameState for Crowd {
 
 fn main() -> Result<(), ErrorReport> {
     tracing_subscriber::fmt().init();
-    print_controls(&[&[("Curseur « boules »", "changer le nombre de boules")], FREE_CAMERA, QUIT]);
+    print_controls(&[&[("Curseur « boules »", "changer le nombre de boules")], FREE_CAMERA, STATS, QUIT]);
 
     let config = EngineConfig {
         window: WindowConfig { title: "Oxydoras : mesures de temps".to_string(), width: 1280, height: 720, ..Default::default() },

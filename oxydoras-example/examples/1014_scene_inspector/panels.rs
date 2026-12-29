@@ -1,4 +1,4 @@
-use oxydoras_core::rendering::debug::{CommandSender, SceneInspector, Ui};
+use oxydoras_core::rendering::debug::{CommandSender, SceneInspector, StatsPanel, Ui};
 use oxydoras_core::scene::{SceneEdit, SceneView};
 
 /// Ce que les panneaux peuvent demander au jeu.
@@ -20,8 +20,10 @@ pub struct GuiFocus {
 pub fn panels(commands: CommandSender<LevelCommand>) -> impl FnMut(&Ui, &SceneView) {
     let mut focus = GuiFocus::default();
     let mut inspector = SceneInspector::default();
+    let mut stats = StatsPanel::default();
 
     move |ui, view| {
+        stats.show(ui, view);
         let new_focus = GuiFocus { mouse: ui.io().want_capture_mouse(), keyboard: ui.io().want_capture_keyboard() };
         if new_focus != focus {
             focus = new_focus;

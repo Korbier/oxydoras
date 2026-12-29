@@ -91,6 +91,13 @@ impl<S> RenderGraph<S> {
         }
     }
 
+    /// Un graphe qui dessine par-dessus une fenêtre déjà dessinée pendant la même frame : sa première passe ne l'efface pas.
+    pub(in crate::rendering) fn over_window(context: &RenderContext) -> Self {
+        let mut graph = Self::new(context);
+        graph.written.push(graph.window());
+        graph
+    }
+
     /// L'image de la fenêtre. Au moins une passe doit l'écrire.
     pub fn window(&self) -> GraphImage {
         self.images.window()

@@ -4,6 +4,7 @@
 //! - Espace pour repeindre les murs ;
 //! - ZQSD ou les flèches pour se déplacer, page précédente et page suivante pour monter et descendre ;
 //! - la souris, bouton droit tenu, pour regarder autour de soi ;
+//! - F1 pour ouvrir ou fermer la fenêtre des mesures de temps ;
 //! - Échap pour quitter.
 //!
 //! La vie d'un matériau :
@@ -26,9 +27,10 @@ use oxydoras_core::error::{ErrorReport, GameError};
 use oxydoras_core::application::game_state::{FrameContext, GameState, GameStateCommands};
 use oxydoras_core::glam::Vec3;
 use oxydoras_core::input::KeyCode;
+use oxydoras_core::rendering::debug::StatsOverlay;
 use oxydoras_core::rendering::mesh::Shape;
 use oxydoras_core::scene::{Appearance, Camera, Cameras, FreeCameraController, Scene, SceneView, Transform};
-use oxydoras_example::{FREE_CAMERA, QUIT, print_controls};
+use oxydoras_example::{FREE_CAMERA, QUIT, STATS, print_controls};
 
 use crate::renderer::ObjectsRenderer;
 
@@ -117,7 +119,7 @@ impl GameState for Square {
 
 fn main() -> Result<(), ErrorReport> {
     tracing_subscriber::fmt().init();
-    print_controls(&[&[("Espace", "repeindre les murs")], FREE_CAMERA, QUIT]);
+    print_controls(&[&[("Espace", "repeindre les murs")], FREE_CAMERA, STATS, QUIT]);
 
     let config = EngineConfig {
         window: WindowConfig { title: "Oxydoras : matériaux".to_string(), width: 1280, height: 720, ..Default::default() },
@@ -125,6 +127,7 @@ fn main() -> Result<(), ErrorReport> {
     };
     // Le jeu remplit `assets`, le `Renderer` vide `updates`.
     let (assets, updates) = Assets::new();
-    Application::new(config, Box::new(Square::new(assets)), |context| Ok(Box::new(ObjectsRenderer::new(context, updates)?))).run()?;
+    // Le `Renderer` n'a pas de render graph : `StatsOverlay` le mesure, et ajoute la fenêtre que F1 ouvre.
+    Application::new(config, Box::new(Square::new(assets)), |context| Ok(Box::new(StatsOverlay::new(context, ObjectsRenderer::new(context, updates)?)?))).run()?;
     Ok(())
 }

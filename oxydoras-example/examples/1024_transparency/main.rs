@@ -5,6 +5,7 @@
 //! - P pour arrêter le manège, et le relancer ;
 //! - ZQSD ou les flèches pour se déplacer, page précédente et page suivante pour monter et descendre ;
 //! - la souris, bouton droit tenu, pour regarder autour de soi ;
+//! - F1 pour ouvrir ou fermer la fenêtre des mesures de temps ;
 //! - Échap pour quitter.
 //!
 //! Quatre cas, et ce que chacun demande :
@@ -32,7 +33,7 @@ use oxydoras_core::input::KeyCode;
 use oxydoras_core::rendering::asset::{Assets, Handle, Material, Texture, Transparency};
 use oxydoras_core::rendering::mesh::Shape;
 use oxydoras_core::scene::{Appearance, Camera, Cameras, FreeCameraController, Light, Scene, SceneView, SimulationStep, Transform};
-use oxydoras_example::{FREE_CAMERA, QUIT, print_controls};
+use oxydoras_example::{FREE_CAMERA, QUIT, STATS, print_controls};
 
 use crate::renderer::SceneRenderer;
 
@@ -213,7 +214,7 @@ impl GameState for Greenhouse {
 
 fn main() -> Result<(), ErrorReport> {
     tracing_subscriber::fmt().init();
-    print_controls(&[&[("V", "rendre les vitres opaques ou transparentes"), ("F", "montrer une ou deux faces"), ("P", "arrêter ou relancer le manège")], FREE_CAMERA, QUIT]);
+    print_controls(&[&[("V", "rendre les vitres opaques ou transparentes"), ("F", "montrer une ou deux faces"), ("P", "arrêter ou relancer le manège")], FREE_CAMERA, STATS, QUIT]);
 
     let config = EngineConfig {
         window: WindowConfig { title: "Oxydoras : transparence".to_string(), width: 1280, height: 720, ..Default::default() },

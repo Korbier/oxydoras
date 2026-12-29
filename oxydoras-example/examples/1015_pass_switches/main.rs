@@ -3,6 +3,7 @@
 //! - décocher « contours » ou « vieille photo » enlève l'effet, sans relancer le jeu ;
 //! - ZQSD ou les flèches pour se déplacer, page précédente et page suivante pour monter et descendre ;
 //! - la souris, bouton droit tenu, pour regarder autour de soi ;
+//! - F1 pour ouvrir ou fermer la fenêtre des mesures de temps ;
 //! - Échap pour quitter.
 //!
 //! Le graphe ne change pas : à la place d'un effet coupé, il recopie l'image, et la passe suivante ne voit pas la différence. Couper « scène »,
@@ -28,7 +29,7 @@ use oxydoras_core::error::{ErrorReport, GameError};
 use oxydoras_core::application::game_state::{FrameContext, GameState, GameStateCommands};
 use oxydoras_core::input::KeyCode;
 use oxydoras_core::scene::{Cameras, FreeCameraController, Scene, SceneView};
-use oxydoras_example::{FREE_CAMERA, QUIT, print_controls};
+use oxydoras_example::{FREE_CAMERA, QUIT, STATS, print_controls};
 
 use crate::panels::VillageCommand;
 use crate::renderer::SwitchRenderer;
@@ -87,7 +88,7 @@ impl GameState for Village {
 
 fn main() -> Result<(), ErrorReport> {
     tracing_subscriber::fmt().init();
-    print_controls(&[&[("Cases à cocher", "activer ou couper une passe : scène, contours, vieille photo")], FREE_CAMERA, QUIT]);
+    print_controls(&[&[("Cases à cocher", "activer ou couper une passe : scène, contours, vieille photo")], FREE_CAMERA, STATS, QUIT]);
 
     let config = EngineConfig {
         window: WindowConfig { title: "Oxydoras : couper une passe".to_string(), width: 1280, height: 720, ..Default::default() },

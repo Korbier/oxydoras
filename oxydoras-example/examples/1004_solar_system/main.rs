@@ -3,6 +3,7 @@
 //! - H pour cacher ou montrer la planète, et tout ce qui la suit ;
 //! - ZQSD ou les flèches pour se déplacer, page précédente et page suivante pour monter et descendre ;
 //! - la souris, bouton droit tenu, pour regarder autour de soi ;
+//! - F1 pour ouvrir ou fermer la fenêtre des mesures de temps ;
 //! - Échap pour quitter.
 //!
 //! Un seul système, `spin`, fait tourner des entités sur elles-mêmes. Aucun code ne calcule d'orbite : elles viennent de la hiérarchie.
@@ -28,9 +29,10 @@ use oxydoras_core::error::{ErrorReport, GameError};
 use oxydoras_core::application::game_state::{FrameContext, GameState, GameStateCommands};
 use oxydoras_core::glam::{Quat, Vec3};
 use oxydoras_core::input::KeyCode;
+use oxydoras_core::rendering::debug::StatsOverlay;
 use oxydoras_core::rendering::mesh::Shape;
 use oxydoras_core::scene::{Appearance, Camera, Cameras, FreeCameraController, Hidden, Scene, SceneView, SimulationStep, Transform};
-use oxydoras_example::{FREE_CAMERA, QUIT, print_controls};
+use oxydoras_example::{FREE_CAMERA, QUIT, STATS, print_controls};
 
 use crate::renderer::ObjectsRenderer;
 
@@ -130,7 +132,7 @@ impl GameState for SolarSystem {
 
 fn main() -> Result<(), ErrorReport> {
     tracing_subscriber::fmt().init();
-    print_controls(&[&[("H", "cacher ou montrer la planète et sa lune")], FREE_CAMERA, QUIT]);
+    print_controls(&[&[("H", "cacher ou montrer la planète et sa lune")], FREE_CAMERA, STATS, QUIT]);
 
     let config = EngineConfig {
         window: WindowConfig { title: "Oxydoras : système solaire".to_string(), width: 1280, height: 720, ..Default::default() },
@@ -138,6 +140,7 @@ fn main() -> Result<(), ErrorReport> {
     };
     // Le jeu remplit `assets`, le `Renderer` vide `updates`.
     let (assets, updates) = Assets::new();
-    Application::new(config, Box::new(SolarSystem::new(&assets)), |context| Ok(Box::new(ObjectsRenderer::new(context, updates)?))).run()?;
+    // Le `Renderer` n'a pas de render graph : `StatsOverlay` le mesure, et ajoute la fenêtre que F1 ouvre.
+    Application::new(config, Box::new(SolarSystem::new(&assets)), |context| Ok(Box::new(StatsOverlay::new(context, ObjectsRenderer::new(context, updates)?)?))).run()?;
     Ok(())
 }

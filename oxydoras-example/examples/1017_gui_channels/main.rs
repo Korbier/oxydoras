@@ -2,6 +2,7 @@
 //!
 //! - le bouton « Lancer la balle » la relance, le curseur change son élasticité ;
 //! - la console montre chaque échange : `jeu -> interface`, `interface -> jeu`, puis `reçu par le jeu` ;
+//! - F1 pour ouvrir ou fermer la fenêtre des mesures de temps ;
 //! - Échap pour quitter.
 //!
 //! Le jeu et les panneaux ne se connaissent pas. Deux canaux du moteur les relient :
@@ -32,7 +33,7 @@ use oxydoras_core::rendering::asset::Assets;
 use oxydoras_core::rendering::debug::{CommandReader, ValueSender, command_channel, value_channel};
 use oxydoras_core::rendering::mesh::Shape;
 use oxydoras_core::scene::{Appearance, Camera, Cameras, Scene, SceneView, SimulationStep, Transform};
-use oxydoras_example::{QUIT, print_controls};
+use oxydoras_example::{QUIT, STATS, print_controls};
 use tracing_subscriber::filter::{LevelFilter, Targets};
 use tracing_subscriber::prelude::*;
 
@@ -137,7 +138,7 @@ fn main() -> Result<(), ErrorReport> {
     // Les échanges sont au niveau `debug`, sous le nom `gui`. Pour le reste, `info` suffit.
     let filter = Targets::new().with_default(LevelFilter::INFO).with_target("gui", LevelFilter::DEBUG);
     tracing_subscriber::registry().with(tracing_subscriber::fmt::layer()).with(filter).init();
-    print_controls(&[&[("Bouton « Lancer la balle »", "relancer la balle"), ("Curseur « élasticité »", "changer la hauteur des rebonds")], QUIT]);
+    print_controls(&[&[("Bouton « Lancer la balle »", "relancer la balle"), ("Curseur « élasticité »", "changer la hauteur des rebonds")], STATS, QUIT]);
 
     let config = EngineConfig {
         window: WindowConfig {

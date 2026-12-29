@@ -76,7 +76,7 @@ Pour la logique d'un jeu, les pages 02 à 06 suffisent, avec la 12 pour le son e
 | Voir et modifier les entités pendant le jeu | `SceneInspector` | [10](10-debogage.md#linspecteur-de-scène) |
 | Voir où en est chaque ressource | `loading_window` | [10](10-debogage.md#suivre-un-chargement) |
 | Voir ce qu'apporte chaque passe | `passes_window` | [10](10-debogage.md#couper-des-passes) |
-| Savoir ce qui ralentit le jeu | `StatService`, `stats_window` | [10](10-debogage.md#les-mesures-de-temps) |
+| Savoir ce qui ralentit le jeu | `StatsPanel`, `StatsOverlay`, `StatService` | [10](10-debogage.md#les-mesures-de-temps) |
 | Jouer une musique | `Audio` | [12](12-audio.md#jouer-un-morceau) |
 | Jouer un bruitage | `Audio`, `Sound` | [12](12-audio.md#jouer-un-bruitage) |
 | Faire évoluer la musique, ou en changer | `Music` | [12](12-audio.md#changer-de-morceau) |
