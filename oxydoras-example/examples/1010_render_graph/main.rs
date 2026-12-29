@@ -3,6 +3,7 @@
 //!
 //! - ZQSD ou les flèches pour se déplacer, page précédente et page suivante pour monter et descendre ;
 //! - la souris, bouton droit tenu, pour regarder autour de soi ;
+//! - F1 pour ouvrir ou fermer la fenêtre des mesures de temps ;
 //! - Échap pour quitter.
 //!
 //! Le trajet d'une image :
@@ -29,7 +30,7 @@ use oxydoras_core::error::{ErrorReport, GameError};
 use oxydoras_core::application::game_state::{FrameContext, GameState, GameStateCommands};
 use oxydoras_core::input::KeyCode;
 use oxydoras_core::scene::{Cameras, FreeCameraController, Scene, SceneView};
-use oxydoras_example::{FREE_CAMERA, QUIT, print_controls};
+use oxydoras_example::{FREE_CAMERA, QUIT, STATS, print_controls};
 
 use crate::renderer::GraphRenderer;
 
@@ -73,7 +74,7 @@ impl GameState for Village {
 
 fn main() -> Result<(), ErrorReport> {
     tracing_subscriber::fmt().init();
-    print_controls(&[FREE_CAMERA, QUIT]);
+    print_controls(&[FREE_CAMERA, STATS, QUIT]);
 
     let config = EngineConfig {
         window: WindowConfig { title: "Oxydoras : render graph".to_string(), width: 1280, height: 720, ..Default::default() },

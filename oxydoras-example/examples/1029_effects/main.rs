@@ -5,6 +5,7 @@
 //! - Espace cache les effets, puis les remet, pour comparer avant et après ;
 //! - ZQSD ou les flèches pour se déplacer, page précédente et page suivante pour monter et descendre ;
 //! - la souris, bouton droit tenu, pour regarder autour de soi ;
+//! - F1 pour ouvrir ou fermer la fenêtre des mesures de temps ;
 //! - Échap pour quitter.
 //!
 //! La liste est dans `effects.rs`, et `renderer.rs` les enchaîne. L'ordre est celui du panneau : ceux du haut passent les premiers, et les
@@ -33,7 +34,7 @@ use oxydoras_core::input::KeyCode;
 use oxydoras_core::rendering::asset::Assets;
 use oxydoras_core::rendering::debug::{CommandReader, command_channel};
 use oxydoras_core::scene::{Cameras, FreeCameraController, Scene, SceneView};
-use oxydoras_example::{FREE_CAMERA, QUIT, print_controls};
+use oxydoras_example::{FREE_CAMERA, QUIT, STATS, print_controls};
 
 use crate::panels::EffectCommand;
 use crate::renderer::EffectRenderer;
@@ -134,7 +135,7 @@ impl GameState for Village {
 fn main() -> Result<(), ErrorReport> {
     tracing_subscriber::fmt().init();
     let effect_controls = &[("Panneau « Effets »", "afficher ou cacher chaque effet, ou tous"), ("N / B", "montrer seulement l'effet suivant / précédent"), ("Espace", "cacher les effets, puis les remettre")];
-    print_controls(&[effect_controls, FREE_CAMERA, QUIT]);
+    print_controls(&[effect_controls, FREE_CAMERA, STATS, QUIT]);
 
     let config = EngineConfig {
         window: WindowConfig { title: "Oxydoras : tous les effets".to_string(), width: 1280, height: 720, ..Default::default() },

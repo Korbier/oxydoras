@@ -150,6 +150,40 @@ Le jeu reçoit aussi les clics faits sur un panneau : sans précaution, la camé
 - `attente du GPU` est grande et le total du GPU est proche de la durée de l'image : **le GPU limite**. Moins d'effets, une fenêtre plus petite, des shaders plus simples ;
 - `simulation`, ou `rendu` sans compter `attente de l'écran`, prend presque toute l'image : **le CPU limite**.
 
+### L'ouvrir avec F1
+
+`StatsPanel` ouvre et ferme cette fenêtre avec F1, en haut à droite. Garde-le dans tes panneaux, et appelle `show` à chaque frame, même quand elle est fermée : c'est là que la touche est lue.
+
+```rust
+use oxydoras_core::rendering::debug::{StatsPanel, Ui};
+use oxydoras_core::scene::SceneView;
+
+/// À donner à `GuiPass::new`.
+fn panels() -> impl FnMut(&Ui, &SceneView) {
+    let mut stats = StatsPanel::default(); // ou `StatsPanel::opened()`
+    move |ui, view| stats.show(ui, view)
+}
+```
+
+Un `Renderer` sans render graph n'a ni mesures sur le GPU, ni `GuiPass`. `StatsOverlay` lui ajoute les deux, sans rien y changer :
+
+```rust
+use oxydoras_core::error::GameError;
+use oxydoras_core::rendering::debug::StatsOverlay;
+use oxydoras_core::rendering::{RenderContext, Renderer};
+
+/// À donner à `Application::new`, à la place de `renderer`.
+fn with_stats(context: &RenderContext, renderer: impl Renderer + 'static) -> Result<Box<dyn Renderer>, GameError> {
+    Ok(Box::new(StatsOverlay::new(context, renderer)?))
+}
+```
+
+Son travail s'appelle alors `rendu::commandes` sur le CPU, et `scène` sur le GPU. Ne l'ajoute pas à un `Renderer` qui a déjà une `GuiPass` : Dear ImGui n'accepte qu'une interface à la fois.
+
+Tous les [exemples](../../oxydoras-example/README.md) de core qui ont une fenêtre s'en servent.
+
+### Mesurer juste
+
 Mesure avec `--release` : un programme de développement est bien plus lent.
 
 Le jeu peut ajouter ses mesures. Un nom avec `::` range l'une sous l'autre :
@@ -223,4 +257,4 @@ fn add_switches(context: &RenderContext, graph: &mut RenderGraph, disabled_passe
 ## Voir aussi
 
 - Exemples [`1012_debug_gui`](../../oxydoras-example/examples/1012_debug_gui/main.rs), [`1013_stats`](../../oxydoras-example/examples/1013_stats/main.rs), [`1014_scene_inspector`](../../oxydoras-example/examples/1014_scene_inspector/main.rs), [`1015_pass_switches`](../../oxydoras-example/examples/1015_pass_switches/main.rs), [`1017_gui_channels`](../../oxydoras-example/examples/1017_gui_channels/main.rs), et [`1025_streaming`](../../oxydoras-example/examples/1025_streaming/main.rs) pour suivre un chargement.
-- Tests [`022_debug_gui.rs`](../../oxydoras-core/tests/022_debug_gui.rs), [`023_stats.rs`](../../oxydoras-core/tests/023_stats.rs), [`024_scene_inspector.rs`](../../oxydoras-core/tests/024_scene_inspector.rs), [`025_pass_switches.rs`](../../oxydoras-core/tests/025_pass_switches.rs), [`027_gui_channels.rs`](../../oxydoras-core/tests/027_gui_channels.rs).
+- Tests [`022_debug_gui.rs`](../../oxydoras-core/tests/022_debug_gui.rs), [`023_stats.rs`](../../oxydoras-core/tests/023_stats.rs), [`024_scene_inspector.rs`](../../oxydoras-core/tests/024_scene_inspector.rs), [`025_pass_switches.rs`](../../oxydoras-core/tests/025_pass_switches.rs), [`027_gui_channels.rs`](../../oxydoras-core/tests/027_gui_channels.rs), [`038_stats_with_f1.rs`](../../oxydoras-core/tests/038_stats_with_f1.rs).

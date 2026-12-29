@@ -3,6 +3,7 @@
 //! - Espace pour sauter 500 mètres plus loin, là où rien n'est encore calculé ;
 //! - ZQSD ou les flèches pour se déplacer, page précédente et page suivante pour monter et descendre ;
 //! - la souris, bouton droit tenu, pour regarder autour de soi ;
+//! - F1 pour ouvrir ou fermer la fenêtre des mesures de temps ;
 //! - Échap pour quitter.
 //!
 //! Le monde est coupé en parcelles. Quand la caméra approche d'une parcelle, le jeu, dans `world.rs` :
@@ -23,16 +24,16 @@ use oxydoras_core::application::Application;
 use oxydoras_core::application::config::{EngineConfig, WindowConfig};
 use oxydoras_core::error::ErrorReport;
 use oxydoras_core::rendering::asset::{Assets, LoadingReport};
-use oxydoras_core::rendering::debug::{Ui, loading_window, value_channel};
+use oxydoras_core::rendering::debug::{StatsPanel, Ui, loading_window, value_channel};
 use oxydoras_core::scene::SceneView;
-use oxydoras_example::{FREE_CAMERA, QUIT, print_controls};
+use oxydoras_example::{FREE_CAMERA, QUIT, STATS, print_controls};
 
 use crate::renderer::StreamingRenderer;
 use crate::world::EndlessWorld;
 
 fn main() -> Result<(), ErrorReport> {
     tracing_subscriber::fmt().init();
-    print_controls(&[&[("Espace", "sauter 500 mètres plus loin")], FREE_CAMERA, QUIT]);
+    print_controls(&[&[("Espace", "sauter 500 mètres plus loin")], FREE_CAMERA, STATS, QUIT]);
 
     let config = EngineConfig {
         window: WindowConfig { title: "Oxydoras : monde sans fin".to_string(), width: 1280, height: 720, ..Default::default() },
@@ -41,7 +42,11 @@ fn main() -> Result<(), ErrorReport> {
     // Le jeu remplit `assets`, le `Renderer` vide `updates`.
     let (assets, updates) = Assets::new();
     let (sender, mut loading) = value_channel(LoadingReport::default());
-    let panels = move |ui: &Ui, _view: &SceneView| loading_window(ui, loading.latest());
+    let mut stats = StatsPanel::default();
+    let panels = move |ui: &Ui, view: &SceneView| {
+        stats.show(ui, view);
+        loading_window(ui, loading.latest());
+    };
     Application::new(config, Box::new(EndlessWorld::new(assets, sender)), |context| Ok(Box::new(StreamingRenderer::new(context, updates, panels)?))).run()?;
     Ok(())
 }

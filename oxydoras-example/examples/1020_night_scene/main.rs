@@ -5,6 +5,7 @@
 //! - F2 pour ouvrir ou fermer l'inspecteur ;
 //! - ZQSD ou les flèches pour se déplacer, page précédente et page suivante pour monter et descendre ;
 //! - la souris, bouton droit tenu, pour regarder autour de soi ;
+//! - F1 pour ouvrir ou fermer la fenêtre des mesures de temps ;
 //! - Échap pour quitter.
 //!
 //! À essayer : dans l'inspecteur, choisir `headlight` et ouvrir son cône, ou décocher « visible » sur `left_lamp`, dont l'ampoule s'éteint avec le
@@ -30,7 +31,7 @@ use oxydoras_core::input::KeyCode;
 use oxydoras_core::rendering::asset::Assets;
 use oxydoras_core::rendering::debug::{CommandReader, command_channel};
 use oxydoras_core::scene::{Cameras, FreeCameraController, Scene, SceneFile, SceneView, SimulationStep, SpawnedScene, Transform};
-use oxydoras_example::{FREE_CAMERA, QUIT, print_controls};
+use oxydoras_example::{FREE_CAMERA, QUIT, STATS, print_controls};
 
 use crate::panels::{GuiFocus, LevelCommand};
 use crate::renderer::NightRenderer;
@@ -156,7 +157,7 @@ impl GameState for Street {
 fn main() -> Result<(), ErrorReport> {
     tracing_subscriber::fmt().init();
     let editing = &[("R", "relire night.toml, après l'avoir modifié et enregistré"), ("F2", "ouvrir ou fermer l'inspecteur"), ("Clic sur une entité", "voir ses composants"), ("Glisser un nombre", "le modifier (Ctrl+clic pour le taper)")];
-    print_controls(&[editing, FREE_CAMERA, QUIT]);
+    print_controls(&[editing, FREE_CAMERA, STATS, QUIT]);
 
     let config = EngineConfig {
         window: WindowConfig { title: "Oxydoras : une rue la nuit".to_string(), width: 1280, height: 720, ..Default::default() },

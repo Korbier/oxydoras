@@ -9,12 +9,13 @@
 //!
 //! - ZQSD ou les flèches pour se déplacer, page précédente et page suivante pour monter et descendre ;
 //! - la souris, bouton droit tenu, pour regarder autour de soi ;
+//! - F1 pour ouvrir ou fermer la fenêtre des mesures de temps ;
 //! - Échap pour quitter.
 //!
 //! Il a besoin de Windows, seul système dont le binding sait créer les surfaces.
 
 mod renderer;
-mod timed_renderer;
+mod summary;
 
 use std::env;
 use std::f32::consts::TAU;
@@ -27,15 +28,16 @@ use oxydoras_core::error::{CoreError, ErrorReport, GameError};
 use oxydoras_core::application::game_state::{FrameContext, GameState, GameStateCommands};
 use oxydoras_core::glam::{Quat, Vec3};
 use oxydoras_core::input::KeyCode;
+use oxydoras_core::rendering::debug::StatsOverlay;
 use oxydoras_core::rendering::mesh::{Mesh, Shape};
 use oxydoras_core::rendering::{RenderContext, Renderer};
 use oxydoras_core::scene::{Appearance, Camera, Cameras, FreeCameraController, Scene, SceneView, Transform};
 use oxydoras_core::application::stats::Stats;
-use oxydoras_example::{FREE_CAMERA, QUIT, print_controls};
+use oxydoras_example::{FREE_CAMERA, QUIT, STATS, print_controls};
 use tracing::{info, warn};
 
 use crate::renderer::ObjectsRenderer;
-use crate::timed_renderer::{TimedRenderer, summary};
+use crate::summary::summary;
 
 const ROCKS: u32 = 5_000;
 
@@ -123,7 +125,7 @@ impl GameState for Ring {
 
 fn main() -> Result<(), ErrorReport> {
     tracing_subscriber::fmt().init();
-    print_controls(&[FREE_CAMERA, QUIT]);
+    print_controls(&[FREE_CAMERA, STATS, QUIT]);
     println!("Au lancement, ajouter ` -- direct` à la fin de la ligne pour comparer avec une commande de dessin par rocher.\n");
 
     let enable_indirect_draw = env::args().nth(1).as_deref() != Some("direct");
@@ -140,7 +142,8 @@ fn main() -> Result<(), ErrorReport> {
             (false, false) => info!("Dessin direct : une commande par objet"),
             (true, false) => warn!("Dessin direct : une commande par objet, car ce GPU ne sait pas faire de dessin indirect"),
         }
-        Ok(Box::new(TimedRenderer::new(context, ObjectsRenderer::new(context, updates)?)?))
+        // Le `Renderer` n'a pas de render graph : `StatsOverlay` le mesure, et ajoute la fenêtre que F1 ouvre.
+        Ok(Box::new(StatsOverlay::new(context, ObjectsRenderer::new(context, updates)?)?))
     };
     Application::new(config, Box::new(Ring::new(&assets)?), create_renderer).run()?;
     Ok(())

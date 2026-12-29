@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use oxydoras_core::rendering::debug::{CommandSender, Ui, passes_window, stats_window};
+use oxydoras_core::rendering::debug::{CommandSender, StatsPanel, Ui, passes_window};
 use oxydoras_core::scene::SceneView;
 
 /// Ce que les panneaux peuvent demander au jeu.
@@ -14,6 +14,7 @@ pub enum VillageCommand {
 /// La fonction à donner à `GuiPass::new`. Les deux fenêtres viennent du moteur.
 pub fn panels(commands: CommandSender<VillageCommand>, pass_names: Vec<String>) -> impl FnMut(&Ui, &SceneView) {
     let mut mouse_on_panel = false;
+    let mut stats = StatsPanel::opened();
 
     move |ui, view| {
         if ui.io().want_capture_mouse() != mouse_on_panel {
@@ -21,7 +22,7 @@ pub fn panels(commands: CommandSender<VillageCommand>, pass_names: Vec<String>) 
             commands.send(VillageCommand::SetMouseOnPanel(mouse_on_panel));
         }
 
-        stats_window(ui, &view.frame.stats);
+        stats.show(ui, view);
         if let Some(disabled) = passes_window(ui, view, &pass_names) {
             commands.send(VillageCommand::SetDisabledPasses(disabled));
         }

@@ -101,4 +101,4 @@ La passe `outline` est avant le tone mapping. Voir [l'ordre](09-effets.md#les-aj
 
 ### Le jeu est lent
 
-Lance-le avec `--release`, puis ouvre [`stats_window`](10-debogage.md#les-mesures-de-temps).
+Lance-le avec `--release`, puis ouvre la fenêtre des mesures, avec F1 dans les exemples : [`StatsPanel`](10-debogage.md#les-mesures-de-temps).

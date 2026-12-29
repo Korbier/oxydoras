@@ -1,7 +1,8 @@
 use oxydoras_core::rendering::asset::AssetUpdates;
 use oxydoras_core::error::GameError;
+use oxydoras_core::rendering::debug::StatsPanel;
 use oxydoras_core::rendering::graph::RenderGraph;
-use oxydoras_core::rendering::passes::FullScreenPass;
+use oxydoras_core::rendering::passes::{FullScreenPass, GuiPass};
 use oxydoras_core::rendering::{GpuMaterials, GpuMeshes, GpuTextures, RenderContext, RenderFrame, Renderer};
 use oxydoras_ext_vulkan::toolkit::vk::VkFormat;
 
@@ -34,10 +35,13 @@ impl RetroRenderer {
         let pixels = graph.create_image("gros pixels", VkFormat::VK_FORMAT_R8G8B8A8_SRGB);
         graph.set_background(scene, [0.55, 0.7, 0.85, 1.0]);
 
-        // scène ──▶ pixel art ──▶ écran cathodique ──▶ fenêtre. La console calcule l'image, puis l'écran la montre : l'écran vient donc en dernier.
+        // scène ──▶ pixel art ──▶ écran cathodique ──▶ interface ──▶ fenêtre. La console calcule l'image, puis l'écran la montre : l'écran vient donc en dernier.
         graph.add_pass(ScenePass::new(context, &resources, scene, depth)?)?;
         graph.add_pass(FullScreenPass::pixel_art(context, scene, pixels)?)?;
         graph.add_pass(FullScreenPass::crt(context, pixels, window)?)?;
+        // La fenêtre des mesures de temps, que F1 ouvre et ferme.
+        let mut stats = StatsPanel::default();
+        graph.add_pass(GuiPass::new(context, window, move |ui, view| stats.show(ui, view))?)?;
         Ok(Self { resources, graph })
     }
 }

@@ -4,6 +4,7 @@
 //! - C pour enlever l'écran cathodique, et le remettre ;
 //! - ZQSD ou les flèches pour se déplacer, page précédente et page suivante pour monter et descendre ;
 //! - la souris, bouton droit tenu, pour regarder autour de soi ;
+//! - F1 pour ouvrir ou fermer la fenêtre des mesures de temps ;
 //! - Échap pour quitter.
 //!
 //! Les deux effets sont des `FullScreenPass` fournies par le moteur. Ils vont bien ensemble : chaque rangée de gros pixels a sa ligne sur
@@ -25,7 +26,7 @@ use oxydoras_core::error::{ErrorReport, GameError};
 use oxydoras_core::application::game_state::{FrameContext, GameState, GameStateCommands};
 use oxydoras_core::input::KeyCode;
 use oxydoras_core::scene::{Cameras, FreeCameraController, Scene, SceneView};
-use oxydoras_example::{FREE_CAMERA, QUIT, print_controls};
+use oxydoras_example::{FREE_CAMERA, QUIT, STATS, print_controls};
 
 use crate::renderer::RetroRenderer;
 
@@ -80,7 +81,7 @@ impl GameState for Village {
 
 fn main() -> Result<(), ErrorReport> {
     tracing_subscriber::fmt().init();
-    print_controls(&[&[("P", "enlever ou remettre les gros pixels"), ("C", "enlever ou remettre l'écran cathodique")], FREE_CAMERA, QUIT]);
+    print_controls(&[&[("P", "enlever ou remettre les gros pixels"), ("C", "enlever ou remettre l'écran cathodique")], FREE_CAMERA, STATS, QUIT]);
 
     let config = EngineConfig {
         window: WindowConfig { title: "Oxydoras : effets rétro".to_string(), width: 1280, height: 720, ..Default::default() },

@@ -1,6 +1,6 @@
 //! Les panneaux. Ils ne connaissent pas l'état du jeu : ils lisent la `SceneView`, et envoient des commandes.
 
-use oxydoras_core::rendering::debug::{CommandSender, Ui};
+use oxydoras_core::rendering::debug::{CommandSender, StatsPanel, Ui};
 use oxydoras_core::rendering::debug::imgui::Condition;
 use oxydoras_core::input::KeyCode;
 use oxydoras_core::scene::{SceneView, ToneCurve, ToneMapping};
@@ -24,15 +24,17 @@ pub fn panels(commands: CommandSender<GalleryCommand>) -> impl FnMut(&Ui, &Scene
     let mut show_gui = true;
     let mut show_demo = false;
     let mut focus = GuiFocus::default();
+    let mut stats = StatsPanel::default();
 
     move |ui, view| {
+        stats.show(ui, view);
         let new_focus = GuiFocus { mouse: ui.io().want_capture_mouse(), keyboard: ui.io().want_capture_keyboard() };
         if new_focus != focus {
             focus = new_focus;
             commands.send(GalleryCommand::SetGuiFocus(focus));
         }
 
-        if view.frame.input.is_key_pressed(KeyCode::F1) {
+        if view.frame.input.is_key_pressed(KeyCode::F2) {
             show_gui = !show_gui;
         }
         if !show_gui {

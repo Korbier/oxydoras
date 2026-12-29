@@ -4,6 +4,7 @@
 //! - P pour arrêter la lampe, et la relancer ;
 //! - ZQSD ou les flèches pour se déplacer, page précédente et page suivante pour monter et descendre ;
 //! - la souris, bouton droit tenu, pour regarder autour de soi ;
+//! - F1 pour ouvrir ou fermer la fenêtre des mesures de temps ;
 //! - Échap pour quitter.
 //!
 //! Le mur n'a que deux triangles. Regarde les joints quand la lampe passe : leur côté éclairé change avec elle. De près et de biais, le mur
@@ -34,7 +35,7 @@ use oxydoras_core::input::KeyCode;
 use oxydoras_core::rendering::asset::{Assets, Handle, Material};
 use oxydoras_core::rendering::mesh::Shape;
 use oxydoras_core::scene::{Appearance, Camera, Cameras, FreeCameraController, Light, Scene, SceneView, SimulationStep, Transform};
-use oxydoras_example::{FREE_CAMERA, QUIT, print_controls};
+use oxydoras_example::{FREE_CAMERA, QUIT, STATS, print_controls};
 
 use crate::renderer::ReliefRenderer;
 
@@ -159,7 +160,7 @@ impl GameState for Wall {
 
 fn main() -> Result<(), ErrorReport> {
     tracing_subscriber::fmt().init();
-    print_controls(&[&[("R", "couper ou remettre le relief"), ("P", "arrêter ou relancer la lampe")], FREE_CAMERA, QUIT]);
+    print_controls(&[&[("R", "couper ou remettre le relief"), ("P", "arrêter ou relancer la lampe")], FREE_CAMERA, STATS, QUIT]);
 
     let config = EngineConfig {
         window: WindowConfig { title: "Oxydoras : normal maps".to_string(), width: 1280, height: 720, ..Default::default() },

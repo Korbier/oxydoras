@@ -7,6 +7,7 @@
 //! - R pour tout enlever et recommencer ;
 //! - ZQSD ou les flèches pour se déplacer, page précédente et page suivante pour monter et descendre ;
 //! - la souris, bouton droit tenu, pour regarder autour de soi ;
+//! - F1 pour ouvrir ou fermer la fenêtre des mesures de temps ;
 //! - Échap pour quitter.
 //!
 //! Le niveau entier est posé dans la scène dès le début, mais rien n'est lu. Chaque partie arrive d'une façon différente :
@@ -37,7 +38,7 @@ use oxydoras_core::application::config::{EngineConfig, RendererConfig, WindowCon
 use oxydoras_core::error::ErrorReport;
 use oxydoras_core::rendering::asset::Assets;
 use oxydoras_core::rendering::debug::value_channel;
-use oxydoras_example::{FREE_CAMERA, QUIT, print_controls};
+use oxydoras_example::{FREE_CAMERA, QUIT, STATS, print_controls};
 
 use crate::loading_screen::LoadingScreen;
 use crate::panels::{LevelReport, level_panels};
@@ -45,7 +46,7 @@ use crate::renderer::StreamingRenderer;
 
 fn main() -> Result<(), ErrorReport> {
     tracing_subscriber::fmt().init();
-    print_controls(&[&[("1, 2, 3, 4", "aller dans le hall, la galerie, l'atelier, le jardin"), ("C", "faire venir le colosse du jardin en urgence"), ("R", "tout enlever et recommencer")], FREE_CAMERA, QUIT]);
+    print_controls(&[&[("1, 2, 3, 4", "aller dans le hall, la galerie, l'atelier, le jardin"), ("C", "faire venir le colosse du jardin en urgence"), ("R", "tout enlever et recommencer")], FREE_CAMERA, STATS, QUIT]);
 
     let config = EngineConfig {
         window: WindowConfig { title: "Oxydoras : un niveau".to_string(), width: 1280, height: 720, ..Default::default() },

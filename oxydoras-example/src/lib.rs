@@ -6,15 +6,18 @@ pub type Control = (&'static str, &'static str);
 /// Les commandes de `FreeCameraController`.
 pub const FREE_CAMERA: &[Control] = &[("ZQSD ou les flèches", "se déplacer (WASD sur un clavier QWERTY)"), ("Page préc. / Page suiv.", "monter / descendre"), ("Souris, bouton droit tenu", "regarder autour de soi")];
 
+/// La fenêtre des mesures de temps du moteur, `StatsPanel` ou `StatsOverlay`.
+pub const STATS: &[Control] = &[("F1", "ouvrir ou fermer la fenêtre des mesures de temps")];
+
 /// À mettre en dernier.
 pub const QUIT: &[Control] = &[("Échap", "quitter")];
 
 /// Affiche dans la console ce qu'on peut faire dans l'exemple. À appeler au début de `main` : les messages du moteur viennent après.
 ///
 /// ```
-/// use oxydoras_example::{FREE_CAMERA, QUIT, print_controls};
+/// use oxydoras_example::{FREE_CAMERA, QUIT, STATS, print_controls};
 ///
-/// print_controls(&[&[("Espace", "changer de terrain")], FREE_CAMERA, QUIT]);
+/// print_controls(&[&[("Espace", "changer de terrain")], FREE_CAMERA, STATS, QUIT]);
 /// ```
 pub fn print_controls(groups: &[&[Control]]) {
     println!("{}", format_controls(groups));

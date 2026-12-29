@@ -81,12 +81,16 @@
 //!
 //! Quatre fenêtres sont prêtes à l'emploi : [`stats_window`], pour les mesures de temps, [`SceneInspector`], pour regarder et modifier la scène,
 //! [`passes_window`], pour couper des passes du render graph, et [`loading_window`], pour suivre un chargement.
+//!
+//! La première s'ouvre avec F1 grâce à [`StatsPanel`], ou à [`StatsOverlay`] pour un `Renderer` sans render graph.
 
 mod channels;
 mod gui_input;
 mod loading_window;
 mod passes_window;
 mod scene_inspector;
+mod stats_overlay;
+mod stats_panel;
 mod stats_window;
 
 pub use channels::{CommandReader, CommandSender, ValueReader, ValueSender, command_channel, value_channel};
@@ -94,6 +98,8 @@ pub(crate) use gui_input::send_input;
 pub use loading_window::loading_window;
 pub use passes_window::passes_window;
 pub use scene_inspector::SceneInspector;
+pub use stats_overlay::StatsOverlay;
+pub use stats_panel::StatsPanel;
 pub use stats_window::stats_window;
 
 /// Tout Dear ImGui : les options des fenêtres, les tableaux, les couleurs... Le jeu a ainsi la même version que le moteur.

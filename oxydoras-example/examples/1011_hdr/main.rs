@@ -5,6 +5,7 @@
 //! - R pour éclaircir l'image, F pour l'assombrir ;
 //! - ZQSD ou les flèches pour se déplacer, page précédente et page suivante pour monter et descendre ;
 //! - la souris, bouton droit tenu, pour regarder autour de soi ;
+//! - F1 pour ouvrir ou fermer la fenêtre des mesures de temps ;
 //! - Échap pour quitter.
 //!
 //! Le trajet de la lumière :
@@ -29,7 +30,7 @@ use oxydoras_core::error::{ErrorReport, GameError};
 use oxydoras_core::application::game_state::{FrameContext, GameState, GameStateCommands};
 use oxydoras_core::input::KeyCode;
 use oxydoras_core::scene::{Cameras, FreeCameraController, Scene, SceneView, ToneCurve, ToneMapping};
-use oxydoras_example::{FREE_CAMERA, QUIT, print_controls};
+use oxydoras_example::{FREE_CAMERA, QUIT, STATS, print_controls};
 use tracing::info;
 
 use crate::renderer::HdrRenderer;
@@ -97,7 +98,7 @@ impl GameState for Gallery {
 
 fn main() -> Result<(), ErrorReport> {
     tracing_subscriber::fmt().init();
-    print_controls(&[&[("Espace", "changer de courbe de tone mapping"), ("R / F", "éclaircir / assombrir l'image")], FREE_CAMERA, QUIT]);
+    print_controls(&[&[("Espace", "changer de courbe de tone mapping"), ("R / F", "éclaircir / assombrir l'image")], FREE_CAMERA, STATS, QUIT]);
 
     let config = EngineConfig {
         window: WindowConfig { title: "Oxydoras : HDR et tone mapping".to_string(), width: 1280, height: 720, ..Default::default() },

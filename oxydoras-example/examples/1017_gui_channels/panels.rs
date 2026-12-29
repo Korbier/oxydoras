@@ -1,5 +1,5 @@
 use oxydoras_core::rendering::debug::imgui::Condition;
-use oxydoras_core::rendering::debug::{CommandSender, Ui, ValueReader};
+use oxydoras_core::rendering::debug::{CommandSender, StatsPanel, Ui, ValueReader};
 use oxydoras_core::scene::SceneView;
 
 /// Ce que le jeu montre aux panneaux. La `SceneView` ne contient que ce qui se dessine : elle ne connaît pas ces nombres.
@@ -19,7 +19,10 @@ pub enum BallCommand {
 
 /// La fonction à donner à `GuiPass::new`.
 pub fn panels(mut status: ValueReader<BallStatus>, commands: CommandSender<BallCommand>) -> impl FnMut(&Ui, &SceneView) {
-    move |ui, _| {
+    let mut stats = StatsPanel::default();
+
+    move |ui, view| {
+        stats.show(ui, view);
         let status = status.latest();
         ui.window("Balle").position([20.0, 20.0], Condition::FirstUseEver).size([330.0, 110.0], Condition::FirstUseEver).build(|| {
             ui.text(format!("Rebonds : {}", status.bounces));

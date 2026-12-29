@@ -8,6 +8,7 @@
 //! - Espace pour arrêter la rotation, et la relancer ;
 //! - ZQSD ou les flèches pour se déplacer, page précédente et page suivante pour monter et descendre ;
 //! - la souris, bouton droit tenu, pour regarder autour de soi ;
+//! - F1 pour ouvrir ou fermer la fenêtre des mesures de temps ;
 //! - Échap pour quitter.
 //!
 //! Le trajet d'un modèle :
@@ -28,7 +29,7 @@ use oxydoras_core::application::Application;
 use oxydoras_core::application::config::{EngineConfig, WindowConfig};
 use oxydoras_core::error::ErrorReport;
 use oxydoras_core::rendering::asset::Assets;
-use oxydoras_example::{FREE_CAMERA, QUIT, print_controls};
+use oxydoras_example::{FREE_CAMERA, QUIT, STATS, print_controls};
 
 use crate::renderer::SceneRenderer;
 use crate::showroom::Showroom;
@@ -37,7 +38,7 @@ const ROBOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/1022_models/r
 
 fn main() -> Result<(), ErrorReport> {
     tracing_subscriber::fmt().init();
-    print_controls(&[&[("N", "ajouter un exemplaire"), ("Espace", "arrêter ou relancer la rotation")], FREE_CAMERA, QUIT]);
+    print_controls(&[&[("N", "ajouter un exemplaire"), ("Espace", "arrêter ou relancer la rotation")], FREE_CAMERA, STATS, QUIT]);
     let path = std::env::args().nth(1).unwrap_or_else(|| ROBOT.to_string());
 
     let config = EngineConfig {
