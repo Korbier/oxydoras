@@ -100,6 +100,13 @@ fn react(error: &VkError) -> Reaction {
 | `SwapChainAlreadyReplaced` | Le même `old_swap_chain` a déjà servi. Réessayer avec `None` |
 | `SwapChainNoSuitableSurfaceFormat` | La fenêtre ne propose aucun des formats que toolkit accepte |
 
+### Mesures de temps
+
+| Erreur | Cause |
+| --- | --- |
+| `TimestampsNotSupported` | Le GPU ne sait pas mesurer le temps. Demander d'abord à `TimestampPool::is_supported` |
+| `TimestampPoolFull` | Plus de `write_timestamp` que la taille donnée à `TimestampPool::new`. L'agrandir, ou appeler `reset_timestamps` au début de la frame |
+
 `MemoryInvalidOffset`, `BufferAlreadyBound`, `ImageAlreadyBound`, `DeviceNoSuitableMemoryType`, `DescriptorSetLayoutFlagsMismatch` et `CommandPoolNoBufferCreated` concernent surtout ceux qui utilisent les [wrappers](10-wrappers.md).
 
 ## Les validation layers

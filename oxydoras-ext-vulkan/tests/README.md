@@ -93,7 +93,7 @@ Pour apprendre à se servir du moteur, voir plutôt les [autres exemples](../../
 
 Règle du projet : un nouveau développement, un nouveau test. Le code est en anglais, noms de fichiers et de tests compris. Les commentaires, la documentation et les messages sont en français.
 
-1. Ajoute une fonction `#[test]` dans le fichier du sujet, ou crée un fichier avec le numéro suivant, comme `tests/009_my_topic.rs` : cargo le trouve tout seul. Les fichiers existants gardent leur numéro.
+1. Ajoute une fonction `#[test]` dans le fichier du sujet, ou crée un fichier avec le numéro suivant, comme `tests/033_my_topic.rs` : cargo le trouve tout seul. Les fichiers existants gardent leur numéro.
 2. Pars d'un `TestContext`, qui fournit l'instance, le device et la queue :
 
    ```rust

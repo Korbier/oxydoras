@@ -2,7 +2,13 @@
 
 `oxydoras-ext-vulkan` donne accès à Vulkan 1.3 depuis Rust. Cette documentation s'adresse à qui veut **s'en servir** : comment le crate est rangé, ce qu'il faut savoir avant de commencer, et un exemple pour chaque objet.
 
-Tu veux voir quelque chose à l'écran tout de suite ? Lance l'exemple [`2001_triangle_toolkit`](../../oxydoras-example/README.md), puis reviens lire le [démarrage](03-demarrage.md).
+Pour faire un jeu, tu n'en as pas besoin : [`oxydoras-core`](../oxydoras-core/README.md) s'en charge. Ces pages servent à écrire ses propres passes de rendu, ou à modifier le moteur. Si tu n'as jamais fait de Vulkan, lis d'abord un des tutoriels des [liens utiles](12-liens.md), et garde le [glossaire](../glossaire.md#vulkan-et-le-gpu) à portée de main.
+
+Tu veux voir quelque chose à l'écran tout de suite ? Sous Windows, lance l'exemple `2001_triangle_toolkit`, puis reviens lire le [démarrage](03-demarrage.md) :
+
+```sh
+cargo run -p oxydoras-example --example 2001_triangle_toolkit
+```
 
 ## Sommaire
 
@@ -59,7 +65,8 @@ Pour utiliser le crate, les pages 02 à 09 suffisent. Les pages 10 et 11 servent
 - **Les [tests](../../oxydoras-ext-vulkan/tests/README.md)** montrent chaque fonctionnalité en action, résultat vérifié à l'appui.
 - **Les [exemples](../../oxydoras-example/README.md)** sont de petits programmes complets, avec une fenêtre.
 - **La [documentation d'`oxydoras-core`](../oxydoras-core/README.md)** présente le moteur bâti sur ce crate.
-- **La [feuille de route](../feuille-de-route/README.md)** décrit ce qui viendra au-dessus de ce crate.
+- **Le guide [Développer le moteur](../developper-le-moteur.md)** donne les règles du projet et les vérifications à lancer.
+- **Le [programme](../feuille-de-route/programme.md)** dit ce qui vient ensuite.
 
 ## Les exemples de code
 

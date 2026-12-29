@@ -13,7 +13,7 @@ flowchart TD
     vulkan --> loader["Vulkan installé sur le PC"]
 ```
 
-`oxydoras-ext-vulkan` ne connaît ni fenêtre, ni scène, ni matériau. Il reçoit une surface et des données, et les donne au GPU.
+`oxydoras-ext-vulkan` ne connaît ni fenêtre, ni scène, ni matériau. Il reçoit une surface et des données, et les donne au GPU. `oxydoras-ext-strudel`, qui calcule le son, n'est pas sur ce schéma : les deux crates ne se connaissent pas.
 
 ## Les trois couches
 

@@ -1,8 +1,8 @@
 # Feuille de route du moteur
 
-Ce qu'il reste à construire au-dessus d'`oxydoras-ext-vulkan`, dans quel ordre, et comment je m'y prendrais. C'est une phase de découverte : rien ici n'est décidé, et chaque fiche se discute avant d'être codée.
+**Où on en est, et la suite : voir le [programme](programme.md).** C'est la page à jour. Il tient compte de l'ancien moteur, que ces fiches ne connaissaient pas.
 
-**Où on en est, et la suite : voir le [programme](programme.md).** Il tient compte de l'ancien moteur, que ces fiches ne connaissaient pas.
+Les fiches ci-dessous sont le plan de départ, écrit le 24 décembre 2026, avant la première ligne d'`oxydoras-core`. Elles disent ce qu'il fallait construire au-dessus d'`oxydoras-ext-vulkan`, dans quel ordre, et pourquoi. Presque tout est fait depuis, parfois autrement : le moteur d'aujourd'hui est décrit dans sa [documentation](../README.md), pas ici. Restent utiles les fiches [14](14-dessin-indirect.md) et [15](15-ensuite.md), qui parlent de la suite.
 
 | Date | Commit de départ | Hypothèse |
 | --- | --- | --- |
@@ -69,7 +69,7 @@ Deux choix d'ordre à noter :
 
 ## Ce qui manque dans `oxydoras-ext-vulkan`
 
-Relevé dans le code de `main`. Rien ne bloque avant J4 : ces ajouts se font au moment où une fiche en a besoin.
+Ces ajouts se font au moment où une fiche en a besoin.
 
 | Ajout | Où | Pour | Quand |
 | --- | --- | --- | --- |
@@ -84,11 +84,11 @@ Relevé dans le code de `main`. Rien ne bloque avant J4 : ces ajouts se font au 
 | Nombre d'échantillons | `ImageDescription`, `PipelineDescription` | MSAA | [fiche 15](15-ensuite.md) |
 | Fonctions du cache de pipelines (issue 88) | les trois couches | Démarrer plus vite | quand il y aura des dizaines de pipelines |
 
-## À trancher ensemble
+## Les choix de départ
 
-Mes choix par défaut, si tu n'as pas d'avis contraire. Ton moteur actuel a sans doute déjà une réponse à la plupart : c'est le moment de comparer.
+Ce que ces fiches conseillaient, et que le moteur a suivi.
 
-| Question | Mon conseil | Pourquoi | Fiche |
+| Question | Choix | Pourquoi | Fiche |
 | --- | --- | --- | --- |
 | Thread de rendu séparé ? | Pas au début, mais tout préparer pour | Un seul thread se débogue mieux, et le snapshot garde la porte ouverte | [01](01-architecture.md) |
 | bevy_ecs partout, ou caché ? | Visible dans l'API de core, jamais dans le renderer | Le cacher en entier reviendrait à réécrire son interface | [04](04-ecs-et-scene.md) |

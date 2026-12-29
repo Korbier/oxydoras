@@ -70,7 +70,7 @@ Ce que core ne propose pas encore, pour ne pas le chercher :
 
 | Absent | En attendant |
 | --- | --- |
-| Une passe toute faite pour dessiner la scène | Copier celle du [casse-briques](../../oxydoras-alpha/src/rendering/scene_pass.rs), la plus simple, ou celle de [`1024_transparency`](../../oxydoras-example/examples/1024_transparency/scene_pass.rs), avec les lumières, le relief et le verre. Les deux dessinent n'importe quelle `Scene`. Pour des personnages, prendre celle de [`1031_skinning`](../../oxydoras-example/examples/1031_skinning/scene_pass.rs), qui fait tout cela et plie aussi leur peau |
+| Une passe toute faite pour dessiner la scène | Copier celle de [`1033_first_game`](../../oxydoras-example/examples/1033_first_game/scene_pass.rs), avec son dossier `shaders` : lumières, relief, verre et personnages. Le [tutoriel](../premier-jeu.md#2-copier-laffichage) dit comment. Celle du [casse-briques](../../oxydoras-alpha/src/rendering/scene_pass.rs), sans lumières, est la plus simple à lire |
 | Ombres | Rien de prêt. L'[occlusion ambiante](14-galerie-effets.md#occlusion-ambiante) assombrit au moins les coins |
 | Images d'une taille fixe, ou plus grandes que la fenêtre, dans le render graph | Rien : elles viendront avec les ombres. Pour plus petit, [`create_reduced_image`](08-render-graph.md#les-images) |
 | Libérer tout seul ce qui ne sert plus | Appeler [`remove`](06-ressources.md#libérer) |

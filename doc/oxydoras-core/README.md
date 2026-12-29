@@ -2,7 +2,9 @@
 
 `oxydoras-core` est le moteur : la fenêtre, la boucle de jeu, les entrées, la scène, les ressources, le rendu et le son. Cette documentation s'adresse à qui veut **faire un jeu avec** : comment le crate est rangé, ce qu'il faut savoir avant de commencer, et un exemple pour chaque partie.
 
-Tu veux d'abord voir une fenêtre ? La page [Démarrage](03-demarrage.md) contient un programme complet. Tu cherches ce que le moteur sait faire à une image ? Va directement aux [effets](09-effets.md), ou à leur [galerie](14-galerie-effets.md).
+Tu débutes ? Le tutoriel [Ton premier jeu](../premier-jeu.md) construit un petit jeu pas à pas, et ces pages en expliquent ensuite chaque morceau. Un mot t'échappe ? Il est dans le [glossaire](../glossaire.md).
+
+Tu veux seulement voir une fenêtre ? La page [Démarrage](03-demarrage.md) contient un programme complet. Tu cherches ce que le moteur sait faire à une image ? Va directement aux [effets](09-effets.md), ou à leur [galerie](14-galerie-effets.md).
 
 ## Sommaire
 
@@ -23,7 +25,12 @@ Tu veux d'abord voir une fenêtre ? La page [Démarrage](03-demarrage.md) contie
 | [13. Modèles 3D](13-modeles.md) | `ModelFile`, `Model` : lire un fichier glTF et en poser des exemplaires |
 | [14. Galerie d'effets](14-galerie-effets.md) | 38 effets de plus, en images : bloom, brouillard, profondeur de champ, anticrénelage, pluie, crayon, cassette vidéo… |
 
-Pour la logique d'un jeu, les pages 02 à 06 suffisent, avec la 12 pour le son et la 13 pour les modèles. Les pages 07 à 09, et la 14, servent à changer ce qui s'affiche.
+Les numéros suivent l'ordre où les pages ont été écrites, pas toujours celui où les lire :
+
+- **pour la logique d'un jeu** : 02 à 06, puis 13 pour les modèles et 12 pour le son ;
+- **pour mettre au point** : 10 et 11 ;
+- **pour changer ce qui s'affiche** : 09 et 14 s'il s'agit d'ajouter un effet, 07 et 08 pour écrire ses propres passes ;
+- **pour modifier le moteur** : 01, avec le guide [Développer le moteur](../developper-le-moteur.md).
 
 ## Trouver un objet
 
@@ -87,7 +94,7 @@ Pour la logique d'un jeu, les pages 02 à 06 suffisent, avec la 12 pour le son e
 
 - **La référence de chaque méthode** est dans le code, sous forme de commentaires. `cargo doc -p oxydoras-core --no-deps --open` l'ouvre dans le navigateur.
 - **Les [tests](../../oxydoras-core/tests/README.md)** montrent chaque fonctionnalité en action, résultat vérifié à l'appui.
-- **Les [exemples](../../oxydoras-example/README.md)** sont de petits programmes complets, avec une fenêtre. Ceux de core vont de `1002` à `1032`.
+- **Les [exemples](../../oxydoras-example/README.md)** sont de petits programmes complets, avec une fenêtre. Ceux de core vont de `1002` à `1033`.
 - **La [documentation d'`oxydoras-ext-vulkan`](../oxydoras-ext-vulkan/README.md)** explique les objets Vulkan dont se sert un `Renderer`.
 - **La [documentation d'`oxydoras-ext-strudel`](../oxydoras-ext-strudel/README.md)** apprend à écrire une musique ou un bruitage.
 - **La [feuille de route](../feuille-de-route/programme.md)** dit ce qui vient ensuite.

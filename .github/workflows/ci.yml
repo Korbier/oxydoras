@@ -20,6 +20,7 @@ on:
       - "doc/oxydoras-core/**" # ses exemples sont compilés par les tests
       - "doc/oxydoras-ext-strudel/**" # pareil
       - "doc/oxydoras-ext-vulkan/**" # pareil
+      - "doc/premier-jeu.md" # comparé à l'exemple 1033
       - "tools/verif-binding/**"
       - ".github/workflows/**"
       - "!.github/workflows/executables-windows.yml"

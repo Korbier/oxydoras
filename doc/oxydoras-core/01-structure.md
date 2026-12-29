@@ -98,4 +98,4 @@ oxydoras-core/
 3. **Un exemple** dans `oxydoras-example`, si la fonctionnalité se voit.
 4. **Cette documentation** : une section avec un exemple, et une ligne dans [Trouver un objet](README.md#trouver-un-objet).
 
-Le code est en anglais, les commentaires et la documentation en français.
+Le code est en anglais, les commentaires et la documentation en français. Les fichiers à toucher selon ce que tu ajoutes, les vérifications et les autres règles sont dans [Développer le moteur](../developper-le-moteur.md).

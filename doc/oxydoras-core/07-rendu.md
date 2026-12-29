@@ -73,7 +73,7 @@ impl Renderer for GameRenderer {
 }
 ```
 
-La passe qui dessine la scène est écrite dans [`oxydoras-alpha`](../../oxydoras-alpha/src/rendering/scene_pass.rs), prête à copier. Elle ne montre pas la transparence : pour cela, copie plutôt celle de l'exemple [`1024_transparency`](../../oxydoras-example/examples/1024_transparency/scene_pass.rs). La suite de cette page explique de quoi elle est faite.
+La passe qui dessine la scène est à copier dans ton jeu. Celle de l'exemple [`1033_first_game`](../../oxydoras-example/examples/1033_first_game/scene_pass.rs) fait tout ce que décrit cette page : seuls les deux chemins de ses shaders sont à changer. Celle du [casse-briques](../../oxydoras-alpha/src/rendering/scene_pass.rs), sans lumières ni transparence, est plus courte à lire. La suite de cette page explique de quoi elle est faite.
 
 ## FrameArena
 
