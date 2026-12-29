@@ -34,6 +34,7 @@ De petits programmes complets, pour apprendre à se servir du moteur. Chacun mon
 | `1029_effects` | core | Tous les effets du moteur sur un village au crépuscule, avec une case par effet et deux boutons pour tout afficher ou tout cacher. N et B les passent en revue un par un, Espace compare avec l'image sans effet |
 | `1030_animations` | core | Des robots marchent en rond, et un robot est un modèle glTF animé. 1 à 4 pour marcher, attendre, saluer et sauter, T pour que les têtes suivent la caméra, V pour changer de vitesse, P pour figer |
 | `1031_skinning` | core | Un personnage d'un seul tenant marche, court et salue, une lampe à la main. 1 à 9 pour choisir l'animation, O pour voir ses os, C pour une foule de 100, V pour le ralenti, P pour figer. `-- <fichier>` ouvre un autre modèle, comme le renard de Khronos |
+| `1032_character` | core | Diriger un personnage au clavier : il attend, marche, court avec Maj, et salue avec E. F compare les fondus entre animations, F2 ouvre l'inspecteur, qui change l'animation du second personnage |
 | `2000_triangle_binding` | binding | Un triangle avec les fonctions de Vulkan seules, pour voir tout ce que le moteur fait à ta place |
 | `2001_triangle_toolkit` | toolkit | Un triangle avec `Context`, `SwapChain` et `Pipeline` : deux frames en vol, `acquire`, `submit`, `present`, changement de taille et fenêtre réduite |
 | `3000_patterns` | strudel | Des rythmes écrits en mini-notation, affichés dans la console : ce qui se joue, et quand. Donne ton propre motif avec ` -- "bd(3,8), hh*8"` |
@@ -63,7 +64,7 @@ Les exemples activent les validation layers, fournies par le [SDK Vulkan](https:
 
 Règle du projet : une nouvelle fonctionnalité du moteur, un nouvel exemple. Le code est en anglais, les commentaires et la documentation en français.
 
-1. Crée un dossier avec le numéro suivant de son module, comme `examples/1032_my_topic/main.rs` pour core : cargo le trouve tout seul. Les exemples existants gardent leur numéro.
+1. Crée un dossier avec le numéro suivant de son module, comme `examples/1033_my_topic/main.rs` pour core : cargo le trouve tout seul. Les exemples existants gardent leur numéro.
 2. Mets tout ce dont il a besoin dans ce dossier : `Renderer`, passes, shaders avec leurs `.spv`, modèles et scènes. Si le `Renderer` d'un autre exemple convient, copie-le : chaque exemple se lit sans chercher ailleurs. Le test [`independence.rs`](tests/independence.rs) le vérifie.
 3. Au début de `main`, affiche ses commandes avec `print_controls`, de [`src/lib.rs`](src/lib.rs).
 4. Ajoute la fenêtre des mesures de temps, que F1 ouvre : un `StatsPanel` dans la `GuiPass`, ou `StatsOverlay` autour d'un `Renderer` sans render graph. `STATS`, de `src/lib.rs`, l'annonce dans la console.

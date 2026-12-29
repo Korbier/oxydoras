@@ -119,12 +119,41 @@ fn land(mut robots: Query<&mut AnimationPlayer>) {
 | La jouer une seule fois | `player.play_once("jump")`, puis `player.is_finished()`. Le modèle garde la dernière pose |
 | Changer de vitesse, ou reculer | `player.speed = 2.0`, ou un nombre négatif |
 | Figer le modèle | `player.paused = true` |
+| Régler le fondu, en secondes | `player.fade = 0.1`, ou 0 pour changer d'un coup |
 | Décaler un exemplaire des autres | `player.seek(0.3)` : sinon, toute une troupe marche au pas |
 | Connaître les noms et les durées | `model.animations()`, vide tant que le fichier n'est pas lu |
 
 - **Un nom inconnu** donne un avertissement, avec la liste des noms du modèle, et le modèle garde sa pose de départ. Une animation sans nom dans le fichier s'appelle `animation 0`, `animation 1`, et ainsi de suite.
-- **Le changement est immédiat**, sans fondu entre les deux animations.
+- **Le changement est progressif** : voir le fondu, juste après.
 - **Une animation ne déplace pas le personnage dans le monde**, sauf si son auteur l'a voulu : « walk » marche en général sur place, et le jeu fait avancer la racine à la même vitesse.
+
+### Le fondu
+
+Un personnage qui court a une jambe en l'air. S'il s'arrête d'un coup, elle saute au sol en une image, et l'œil le remarque. À chaque `play` ou `play_once`, le moteur part donc de la pose affichée et rejoint la nouvelle animation en 0,2 seconde. Il n'y a rien à écrire :
+
+```rust
+use bevy_ecs::prelude::*;
+use oxydoras_core::scene::AnimationPlayer;
+
+#[derive(Component)]
+struct Speed(f32);
+
+/// À chaque pas. `play` est sans effet si l'animation est déjà jouée.
+fn animate(mut characters: Query<(&Speed, &mut AnimationPlayer)>) {
+    for (speed, mut player) in &mut characters {
+        player.play(match speed.0 {
+            0.0 => "idle",
+            speed if speed < 2.0 => "walk",
+            _ => "run",
+        });
+    }
+}
+```
+
+- **Plus long**, le mouvement est plus doux, mais le personnage paraît mou. Pour un coup reçu, 0,05 seconde ou rien.
+- **On peut l'interrompre** : le fondu suivant part de la pose du moment, sans saut.
+- **L'ancienne animation n'avance plus** pendant le fondu : c'est sa dernière pose qui s'efface. Cela ne se voit pas sur 0,2 seconde, mais sur une seconde entière, le personnage paraît glisser.
+- La toute première animation d'un modèle commence sans fondu, et `seek` saute toujours.
 
 ### Corriger un nœud après l'animation
 
@@ -206,6 +235,7 @@ Rien n'oblige un modèle à mesurer une taille raisonnable. `ModelFile::bounds` 
 - L'exemple [`1026_endless_world`](../../oxydoras-example/examples/1026_endless_world/main.rs), qui pose des robots avant d'avoir lu leur fichier.
 - L'exemple [`1030_animations`](../../oxydoras-example/examples/1030_animations/main.rs), où des robots marchent, saluent et sautent.
 - L'exemple [`1031_skinning`](../../oxydoras-example/examples/1031_skinning/main.rs) : un personnage, ses os, et une foule de 100. Il ouvre aussi un autre modèle, comme [le renard de Khronos](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Fox).
-- Les tests [`039_animations.rs`](../../oxydoras-core/tests/039_animations.rs) et [`040_skeletons.rs`](../../oxydoras-core/tests/040_skeletons.rs).
+- L'exemple [`1032_character`](../../oxydoras-example/examples/1032_character/main.rs) : un personnage dirigé au clavier, suivi par la caméra. F compare les fondus.
+- Les tests [`039_animations.rs`](../../oxydoras-core/tests/039_animations.rs), [`040_skeletons.rs`](../../oxydoras-core/tests/040_skeletons.rs) et [`041_animation_fade.rs`](../../oxydoras-core/tests/041_animation_fade.rs).
 - Les tests [`031_models.rs`](../../oxydoras-core/tests/031_models.rs) et [`035_loading_thread.rs`](../../oxydoras-core/tests/035_loading_thread.rs).
 - La [fiche glTF](../feuille-de-route/09-gltf.md), pour ce qui reste à faire.

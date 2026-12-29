@@ -59,7 +59,7 @@ L'ordre des fiches n'est pas celui du code. Chaque jalon ci-dessous donne quelqu
 | **J6. La lumière** (fait) | Blinn-Phong, plusieurs lumières | 10 | Une scène éclairée | S |
 | **J7. De vrais modèles** (fait) | glTF sans animation, chargement bloquant | 09 | Un modèle du dépôt Khronos | L |
 | **J8. Sans accroc** (fait) | Thread de chargement, envoi par morceaux | 08 | Une grosse scène arrive sans saccade | L |
-| **J10. Du mouvement** (en cours) | Animations, skinning | 13 | Un personnage qui marche | L |
+| **J10. Du mouvement** (fait) | Animations, skinning | 13 | Un personnage qui marche | L |
 | **J11. Beaucoup d'objets** | Dessin indirect, culling | 14 | 10 000 objets | M |
 
 Deux choix d'ordre à noter :

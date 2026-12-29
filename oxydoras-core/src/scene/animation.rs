@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::ops::{Add, Mul};
 use std::time::Duration;
 use bevy_ecs::prelude::{Component, Entity, Has, Query, World};
@@ -31,6 +32,34 @@ pub(super) enum TrackValues {
     Translation(Keys<Vec3>),
     Rotation(Keys<Quat>),
     Scale(Keys<Vec3>),
+}
+
+/// Ce qu'une piste anime.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Property {
+    Translation,
+    Rotation,
+    Scale,
+}
+
+impl Property {
+    /// Ne touche pas au reste de `transform`, qui est peut-être au jeu. `share` : 0 ne change rien, 1 donne la valeur de `source`.
+    fn approach(self, source: &Transform, transform: &mut Transform, share: f32) {
+        match self {
+            Property::Translation => transform.translation = transform.translation.lerp(source.translation, share),
+            // Par le chemin le plus court.
+            Property::Rotation => transform.rotation = transform.rotation.slerp(source.rotation, share),
+            Property::Scale => transform.scale = transform.scale.lerp(source.scale, share),
+        }
+    }
+
+    fn copy(self, source: &Transform, transform: &mut Transform) {
+        match self {
+            Property::Translation => transform.translation = source.translation,
+            Property::Rotation => transform.rotation = source.rotation,
+            Property::Scale => transform.scale = source.scale,
+        }
+    }
 }
 
 /// Comment passer d'une clé à la suivante.
@@ -113,12 +142,11 @@ impl Track {
         }
     }
 
-    /// Remet la propriété animée comme dans le fichier.
-    fn reset(&self, rest: &Transform, transform: &mut Transform) {
+    fn property(&self) -> Property {
         match &self.values {
-            TrackValues::Translation(_) => transform.translation = rest.translation,
-            TrackValues::Rotation(_) => transform.rotation = rest.rotation,
-            TrackValues::Scale(_) => transform.scale = rest.scale,
+            TrackValues::Translation(_) => Property::Translation,
+            TrackValues::Rotation(_) => Property::Rotation,
+            TrackValues::Scale(_) => Property::Scale,
         }
     }
 }
@@ -175,13 +203,39 @@ pub struct AnimationPlayer {
     /// 1 par défaut, 2 pour aller deux fois plus vite. En dessous de 0, l'animation recule : pour la jouer une seule fois à l'envers, commencer par
     /// [`seek`](Self::seek) vers sa fin.
     pub speed: f32,
-    /// Fige le modèle dans sa pose.
+    /// Fige le modèle dans sa pose, même au milieu d'un fondu.
     pub paused: bool,
+    /// La durée du fondu quand on change d'animation, en secondes. [`DEFAULT_FADE`](Self::DEFAULT_FADE) par défaut ; 0 pour changer d'un coup.
+    ///
+    /// Le modèle part de la pose qu'il a à cet instant, et rejoint peu à peu la nouvelle animation. Un fondu interrompu par un autre ne saute donc pas
+    /// non plus. Cette durée ne dépend pas de `speed`.
+    pub fade: f32,
 
     /// L'animation `name`, cherchée une seule fois.
     found: Found,
     /// Celle dont la pose est dans les entités.
     posed: Option<usize>,
+    /// Le modèle a déjà été placé une fois. Avant, il n'y a aucune pose d'où partir : sa première animation commence sans fondu.
+    started: bool,
+    /// [`play`](Self::play) ou [`play_once`](Self::play_once) a été appelée depuis le dernier pas.
+    changed: bool,
+    fading: Option<Fading>,
+}
+
+/// Un fondu en cours.
+#[derive(Debug, Clone)]
+struct Fading {
+    /// En secondes.
+    elapsed: f32,
+    from: Vec<FadedValue>,
+}
+
+/// Une propriété d'un nœud, telle qu'elle était au début du fondu.
+#[derive(Debug, Clone, Copy)]
+struct FadedValue {
+    node: usize,
+    property: Property,
+    transform: Transform,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -192,6 +246,9 @@ enum Found {
 }
 
 impl AnimationPlayer {
+    /// Assez pour qu'un changement ne se voie pas, et assez court pour que le personnage réponde tout de suite.
+    pub const DEFAULT_FADE: f32 = 0.2;
+
     /// Joue cette animation en boucle.
     pub fn new(name: impl Into<String>) -> Self {
         Self {
@@ -201,12 +258,16 @@ impl AnimationPlayer {
             finished: false,
             speed: 1.0,
             paused: false,
+            fade: Self::DEFAULT_FADE,
             found: Found::NotYet,
             posed: None,
+            started: false,
+            changed: false,
+            fading: None,
         }
     }
 
-    /// Passe à cette animation, en boucle et depuis le début. Sans effet si elle est déjà jouée en boucle : le jeu peut l'appeler à chaque pas.
+    /// Passe à cette animation, en boucle et depuis le début, avec un [fondu](Self::fade). Sans effet si elle est déjà jouée en boucle : le jeu peut l'appeler à chaque pas.
     ///
     /// Un nom que le modèle n'a pas donne un avertissement, avec la liste des siens. Le modèle reprend alors sa pose de départ.
     pub fn play(&mut self, name: &str) {
@@ -225,7 +286,7 @@ impl AnimationPlayer {
             self.name = name.to_string();
             self.found = Found::NotYet;
         }
-        (self.time, self.looping, self.finished) = (0.0, looping, false);
+        (self.time, self.looping, self.finished, self.changed) = (0.0, looping, false, true);
     }
 
     /// Le nom de l'animation demandée.
@@ -285,6 +346,14 @@ impl AnimationPlayer {
     }
 }
 
+impl Fading {
+    /// La part de la pose de départ, de 1 à 0. Une courbe douce : le mouvement ne démarre et ne s'arrête pas d'un coup.
+    fn share(&self, fade: f32) -> f32 {
+        let t = (self.elapsed / fade).min(1.0);
+        1.0 - t * t * (3.0 - 2.0 * t)
+    }
+}
+
 /// Sur la racine d'un modèle lu.
 #[derive(Component, Debug)]
 pub(super) struct AnimatedModel {
@@ -321,24 +390,50 @@ pub(super) fn play_animations(world: &mut World, state: &mut AnimationState, ste
         if step.is_none() && player.posed.is_some() {
             continue;
         }
-        if player.posed != index {
-            // Ce que la nouvelle animation n'anime pas doit revenir comme dans le fichier : un bras levé ne reste pas en l'air.
-            for track in player.posed.iter().flat_map(|posed| &animations[*posed].tracks) {
-                if let Ok(mut transform) = transforms.get_mut(nodes[track.node]) {
-                    track.reset(model.rest_transform(track.node), &mut transform);
-                }
-            }
-            player.posed = index;
+        let step = step.unwrap_or_default().as_secs_f32();
+        let tracks = |index: Option<usize>| index.map_or(&[][..], |index| &animations[index].tracks);
+        if player.changed || player.posed != index {
+            // Ce que l'ancienne animation a changé, et ce que la nouvelle va changer. Un fondu interrompu peut venir d'une animation encore plus ancienne.
+            let interrupted = player.fading.take().into_iter().flat_map(|fading| fading.from).map(|value| (value.node, value.property));
+            let animated = tracks(player.posed).iter().chain(tracks(index)).map(|track| (track.node, track.property()));
+            let from = interrupted.chain(animated).collect::<BTreeSet<_>>().into_iter().filter_map(|(node, property)| Some(FadedValue { node, property, transform: *transforms.get(nodes[node]).ok()? }));
+            // Sans fondu, il se termine dès ce pas.
+            player.fading = Some(Fading { elapsed: 0.0, from: from.collect() });
+            (player.posed, player.changed) = (index, false);
         }
-        let Some(index) = index else {
-            player.finished = !player.looping;
-            continue;
-        };
-        player.advance(step.unwrap_or_default().as_secs_f32(), animations[index].duration);
-        for track in &animations[index].tracks {
+
+        // Ce que la nouvelle animation n'anime pas doit revenir comme dans le fichier : un bras levé ne reste pas en l'air.
+        for value in player.fading.iter().flat_map(|fading| &fading.from) {
+            if let Ok(mut transform) = transforms.get_mut(nodes[value.node]) {
+                value.property.copy(model.rest_transform(value.node), &mut transform);
+            }
+        }
+        match index {
+            Some(index) => player.advance(step, animations[index].duration),
+            None => player.finished = !player.looping,
+        }
+        for track in tracks(index) {
             // Le jeu a pu détruire un nœud.
             if let Ok(mut transform) = transforms.get_mut(nodes[track.node]) {
                 track.apply(player.time, &mut transform);
+            }
+        }
+
+        // La pose voulue est en place. Pendant un fondu, il reste une part de l'ancienne.
+        let fade = if player.started { player.fade } else { 0.0 };
+        player.started = true;
+        if let Some(mut fading) = player.fading.take() {
+            if !player.paused {
+                fading.elapsed += step;
+            }
+            if fading.elapsed < fade {
+                let share = fading.share(fade);
+                for value in &fading.from {
+                    if let Ok(mut transform) = transforms.get_mut(nodes[value.node]) {
+                        value.property.approach(&value.transform, &mut transform, share);
+                    }
+                }
+                player.fading = Some(fading);
             }
         }
     }

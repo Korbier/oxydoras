@@ -110,7 +110,24 @@ pub struct EntityView {
     pub transform: Option<Transform>,
     pub appearance: Option<Appearance>,
     pub light: Option<Light>,
+    /// Seulement sur la racine d'un [modèle](crate::scene::Model) animé.
+    pub animation: Option<AnimationView>,
 
     /// Cachée elle-même. Elle peut aussi l'être par un de ses parents.
     pub hidden: bool,
+}
+
+/// Les animations d'un modèle, et ce qu'en fait son [`AnimationPlayer`](crate::scene::AnimationPlayer).
+#[derive(Debug, Clone, PartialEq)]
+pub struct AnimationView {
+    /// Celles du modèle, dans l'ordre du fichier.
+    pub names: Vec<String>,
+
+    /// Celle qui est jouée. Vide si le modèle n'a pas encore d'`AnimationPlayer`.
+    pub name: String,
+    /// En secondes. La durée vaut 0 si le modèle n'a pas cette animation.
+    pub time: f32,
+    pub duration: f32,
+    pub speed: f32,
+    pub paused: bool,
 }

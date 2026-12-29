@@ -210,7 +210,11 @@ fn update_enemies(stats: &StatService) {
 
 Pour une lumière, il règle la couleur, l'intensité, la portée et le cône, en degrés : le premier nombre est l'angle où la lumière commence à faiblir, le second le bord. Rien n'est enregistré : recopie les valeurs qui te plaisent dans ton [fichier de scène](05-scene.md#scenefile), qui a les mêmes unités.
 
-Il ne montre que les composants du moteur. Si un système change la même valeur à chaque pas, c'est lui qui gagne. L'exemple [`1014_scene_inspector`](../../oxydoras-example/examples/1014_scene_inspector/main.rs) est complet, et [`1020_night_scene`](../../oxydoras-example/examples/1020_night_scene/main.rs) a des lumières à régler.
+![L'inspecteur et l'animation d'un personnage, dans l'exemple 1032](images/animation-inspector.png)
+
+Sur la racine d'un [modèle animé](13-modeles.md#les-animations), il permet de choisir l'animation, de la ralentir et de la figer. En pause, faire glisser « instant » la montre image par image.
+
+Il ne montre que les composants du moteur. Si un système change la même valeur à chaque pas, c'est lui qui gagne. L'exemple [`1014_scene_inspector`](../../oxydoras-example/examples/1014_scene_inspector/main.rs) est complet, et [`1020_night_scene`](../../oxydoras-example/examples/1020_night_scene/main.rs) a des lumières à régler. Dans [`1032_character`](../../oxydoras-example/examples/1032_character/main.rs), un personnage attend qu'on change son animation.
 
 ## Suivre un chargement
 

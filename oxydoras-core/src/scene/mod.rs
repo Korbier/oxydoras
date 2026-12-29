@@ -37,7 +37,7 @@ pub use loading_group::LoadingGroup;
 pub use model::{Model, ModelFile, ModelProblem};
 pub use projection::Projection;
 pub use scene_file::{SceneFile, SceneProblem, SpawnedScene};
-pub use scene_view::{AwaitedModelView, EntityView, JointRange, ObjectView, SceneView};
+pub use scene_view::{AnimationView, AwaitedModelView, EntityView, JointRange, ObjectView, SceneView};
 pub use skeleton::{Joint, Skeleton};
 pub use tone_mapping::{ToneCurve, ToneMapping};
 pub use transform::{PreviousTransform, RenderMatrix, Transform};

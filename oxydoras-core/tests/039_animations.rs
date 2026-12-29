@@ -192,7 +192,7 @@ fn another_animation_starts_from_the_rest_pose() -> Result<(), CoreError> {
 
     // Un nom inconnu ne bloque pas un jeu qui attend la fin.
     stage.player().play_once("fly");
-    stage.wait(0.1);
+    stage.wait(0.3);
     assert!(stage.player().is_finished());
     assert_eq!(stage.transform("hand").translation.x, 2.0);
     Ok(())

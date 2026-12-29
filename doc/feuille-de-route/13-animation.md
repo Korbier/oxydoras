@@ -2,7 +2,7 @@
 
 [Sommaire](README.md) · Précédent : [imgui](12-imgui.md) · Suivant : [Dessin indirect](14-dessin-indirect.md)
 
-> **Où on en est** : jouer une animation et déformer une peau sont faits, avec `AnimationPlayer` et `Skeleton`. Reste le fondu entre deux animations. Voir [la documentation](../oxydoras-core/13-modeles.md#les-animations) et le [programme](programme.md#j10--du-mouvement). La suite de cette fiche date d'avant : les noms ont pu changer.
+> **Où on en est** : tout est fait, avec `AnimationPlayer`, son fondu, et `Skeleton`. Voir [la documentation](../oxydoras-core/13-modeles.md#les-animations) et le [programme](programme.md#j10--du-mouvement-fait). Cette fiche date d'avant : les noms ont pu changer.
 
 ## But
 
