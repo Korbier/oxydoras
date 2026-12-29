@@ -6,7 +6,7 @@
 - le langage est celui de [Strudel](https://strudel.cc), un outil de *live coding* (de la musique programmée en direct), dont ce crate lit une partie ;
 - tous les sons sont **calculés**, batterie comprise. Il n'y a aucun fichier audio.
 
-Il ne connaît ni Vulkan, ni le moteur, ni la carte son. Dans un jeu, tu ne t'en sers pas directement : [`core::audio`](../oxydoras-core/12-audio.md) charge les fichiers `.strudel` et envoie le son aux haut-parleurs. Tu as alors surtout besoin des pages 1 et 2.
+Il ne connaît ni Vulkan, ni le moteur, ni la carte son. Dans un jeu, tu ne t'en sers pas directement : [`core::audio`](../oxydoras-core/12-audio.md) charge les fichiers `.strudel` et envoie le son aux haut-parleurs. Tu as alors surtout besoin des pages 1 et 2. Les pages 3 et 4 servent à utiliser le crate seul, ou à le modifier.
 
 ## Sommaire
 

@@ -6,15 +6,24 @@ Ce qu'on fait ensuite, dans l'ordre, et ce qu'on reprend de l'ancien moteur (bra
 
 ## Où on en est
 
-Les jalons J1 à J10 sont finis. Le dernier, [les squelettes et les animations](#j10--du-mouvement-fait), est plus bas. Reste J11, [beaucoup d'objets](14-dessin-indirect.md). La musique, qui n'était pas prévue, a sa [fiche](16-musique.md), et elle est faite aussi.
+Au 29 décembre 2026, les jalons J1 à J10 sont finis. **Il reste J11**, [beaucoup d'objets](#ensuite).
 
-J1 : erreurs, configuration, entrées, horloge à pas fixe, pile d'états, fenêtre, boucle et présentation, avec l'exemple `1002_triangle_core`.
+| Jalon | À l'écran |
+| --- | --- |
+| J1. Le squelette | Une fenêtre, une boucle à pas fixe, un triangle : exemple `1002_triangle_core` |
+| [J2. Un monde en 3D](#j2--un-monde-en-3d-fait) | Des cubes et une caméra libre |
+| [J3. Une scène](#j3--une-scène-fait) | Des entités qui se suivent, ou décrites dans un fichier |
+| [J4. Des objets](#j4--des-objets-fait) | Des meshes, des matériaux et des textures |
+| [J9. Plusieurs passes](#j9--plusieurs-passes-fait), avancé avant J5 | Un render graph, du HDR et des effets |
+| [J5. Un tableau de bord](#j5--un-tableau-de-bord-fait) | Des panneaux de réglage et des mesures de temps |
+| [J6. La lumière](#j6--la-lumière-fait) | Des lumières et du relief |
+| [J7. Les vrais modèles](#j7--les-vrais-modèles-fait) | Des modèles de Blender, du verre |
+| [J8. Sans accroc](#j8--sans-accroc-fait) | Un chargement qui n'arrête pas le jeu |
+| [J10. Du mouvement](#j10--du-mouvement-fait) | Un personnage qui marche, court et salue |
 
-J2 : un `GameState` remplit une `SceneView`, que le `Renderer` reçoit avec chaque frame. La scène peut avoir plusieurs caméras, dont une principale. Le `Renderer` écrit ce qui change à chaque frame dans une `FrameArena`, et reçoit une image de profondeur. L'exemple `1003_cubes` réunit le tout.
+Hors programme, et finis aussi : [la musique et les bruitages](16-musique.md), et une quarantaine d'[effets](../oxydoras-core/14-galerie-effets.md).
 
-J3 : les entités du jeu sont dans une `Scene`, avec bevy_ecs. Elles peuvent avoir un parent et le suivre, et se décrire dans un fichier TOML. Les exemples `1004_solar_system` et `1005_scene_file` le montrent.
-
-J4, des objets, est fini : voir [plus bas](#j4--des-objets-fait). J9, [plusieurs passes](#j9--plusieurs-passes-fait), a été avancé et il est fini aussi. J5, [le tableau de bord](#j5--un-tableau-de-bord-fait), est fini lui aussi. J6, [la lumière](#j6--la-lumière-fait), et J7, [les vrais modèles](#j7--les-vrais-modèles-fait), aussi. J8, [le chargement sans accroc](#j8--sans-accroc-fait), l'est maintenant.
+Les sections suivantes gardent, jalon par jalon, ce qui a été repris de l'ancien moteur et les choix faits, avec leurs raisons. Pour savoir comment le moteur marche aujourd'hui, lis plutôt sa [documentation](../README.md).
 
 ## J2 : un monde en 3D (fait)
 
@@ -48,8 +57,6 @@ Trois morceaux, chacun dans sa PR, avec ses tests.
 | **3. Fichier de scène** (fait) | `SceneFile`, qui lit une scène en TOML, et l'exemple `1005_scene_file` : un mech | `SceneFile`, `SceneLoader` | Une entité peut avoir un nom et citer son parent. Toutes partent d'une racine : la détruire quitte la scène. Une erreur dit quoi corriger, et où |
 
 Les morceaux 1 et 3 se testent sans GPU. Les exemples ont besoin de Windows.
-
-**Attendent leur jalon** : les lumières (J6), les modèles et leurs matériaux (J7), les animations (J10). Avec elles, l'inspecteur montrera les lumières et changera d'animation. C'est fait depuis.
 
 **Corrigé au passage**, vu en lisant l'ancien code :
 
@@ -218,15 +225,9 @@ Décidé par Stéphane le 29 décembre 2026 :
 
 ## Ensuite
 
-| Jalon | Ce que l'ancien moteur apporte | Ce qui est à écrire ou à revoir |
-| --- | --- | --- |
-| **J9. Plusieurs passes** (fait) | Render graph, barrières calculées | HDR et tone mapping |
-| **J5. Un tableau de bord** (fait) | Passe imgui, inspecteurs, mesures de temps | La capture des entrées, le texte tapé, le coût des statistiques |
-| **J6. La lumière** (fait) | Blinn-Phong, trois sortes de lumières, normal maps | Peu de chose |
-| **J7. De vrais modèles** (fait) | Lecture glTF, mipmaps sur le CPU | Les `.glb` et les images embarquées |
-| **J8. Sans accroc** (fait) | Thread de chargement, file d'envoi | Un budget en octets, au lieu d'un nombre de demandes |
-| **J10. Du mouvement** (fait) | Squelettes, animations, skinning | Peu de chose |
-| **J11. Beaucoup d'objets** | | Le culling |
+**J11, beaucoup d'objets.** Le but : 10 000 objets à l'écran sans ralentir. Le dessin indirect, qui en est la base, est fait depuis J4. Reste le *culling* : ne pas envoyer au GPU ce que la caméra ne voit pas. La [fiche 14](14-dessin-indirect.md) explique comment.
+
+**Sans jalon ni date** : les ombres, une interface pour le joueur, la libération automatique de ce qui ne sert plus. La liste de ce qui manque aujourd'hui est dans [Les limites actuelles](../oxydoras-core/02-a-savoir.md#les-limites-actuelles), et la [fiche 15](15-ensuite.md) donne des pistes.
 
 ## Où reviennent les modules de l'ancien moteur
 
@@ -248,12 +249,6 @@ Les services de l'ancien moteur faisaient chacun plusieurs métiers. Le programm
 | `gpu_resource_manager` : `UploadContext` et sa file | RAM vers GPU, quelques morceaux par frame | `Staging`, et un budget en octets, `renderer.upload_budget` | J8 (fait) |
 | `render_graph` | Enchaîner les passes | `RenderGraph` | J9 (fait) |
 
-## À décider, et quand
+## Décidé dès le départ
 
-Décidé le 26 décembre 2026 : une géométrie partagée, pour le dessin indirect, et pas de tri des passes du render graph.
-
-Chaque question attend son jalon.
-
-| Avant | Question | Ancien moteur | Mon conseil |
-| --- | --- | --- | --- |
-| J5 | Quel crate imgui ? | `imgui` 0.12 | `dear-imgui-rs`, car `imgui` n'est presque plus entretenu. Choisi par Stéphane le 26 décembre 2026 |
+Le 26 décembre 2026 : une géométrie partagée, pour le dessin indirect ; pas de tri des passes du render graph ; `dear-imgui-rs` plutôt qu'`imgui`, qui n'est presque plus entretenu.

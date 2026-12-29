@@ -2,7 +2,11 @@
 
 [Sommaire](README.md) · Précédent : [À savoir](02-a-savoir.md) · Suivant : [Boucle, états et entrées](04-boucle-et-etats.md)
 
+Cette page présente `Application` et `EngineConfig`. Pour construire un jeu entier pas à pas, suis plutôt [Ton premier jeu](../premier-jeu.md).
+
 ## Préparer son crate
+
+Un jeu est un crate du workspace, à côté du moteur : `cargo new my-game --vcs none`, depuis la racine du dépôt. Ses dépendances :
 
 ```toml
 [dependencies]
@@ -90,7 +94,7 @@ fn main() -> Result<(), ErrorReport> {
 }
 ```
 
-**La suite** : pour dessiner de vrais objets, pars d'[`oxydoras-alpha`](../../oxydoras-alpha/src/main.rs). Ses dossiers `src/rendering` et `res/shaders` se copient tels quels dans un autre jeu. Il ne reste qu'à remplir la [scène](05-scene.md). Pour des lumières, du relief ou du verre, pars plutôt de l'exemple [`1024_transparency`](../../oxydoras-example/examples/1024_transparency/main.rs) : son vertex shader est celui de `1021_normal_maps`.
+**La suite** : pour dessiner de vrais objets, copie `renderer.rs`, `scene_pass.rs` et `shaders` de l'exemple [`1033_first_game`](../../oxydoras-example/examples/1033_first_game/main.rs). Il y a deux chemins à adapter, et le score à remplacer par ce que ton jeu affiche : le [tutoriel](../premier-jeu.md#2-copier-laffichage) le montre. Il ne reste ensuite qu'à remplir la [scène](05-scene.md).
 
 ## Application
 
