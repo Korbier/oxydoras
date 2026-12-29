@@ -7,6 +7,7 @@
 //! **Les entités** viennent de `bevy_ecs`, que le jeu utilise directement. Il l'ajoute à ses dépendances avec `bevy_ecs.workspace = true`,
 //! pour avoir la même version que le moteur. `#[derive(Component)]` ne marche pas sans cela.
 
+mod animation;
 mod appearance;
 mod camera;
 mod cameras;
@@ -23,6 +24,7 @@ mod scene_view;
 mod tone_mapping;
 mod transform;
 
+pub use animation::{Animation, AnimationPlayer};
 pub use appearance::{Appearance, Hidden};
 pub use camera::Camera;
 pub use cameras::{CameraId, Cameras};
@@ -44,6 +46,7 @@ use bevy_ecs::schedule::{LogLevel, ScheduleBuildSettings};
 use bevy_ecs::system::ScheduleSystem;
 use glam::Mat4;
 use crate::rendering::asset::{Assets, Priority};
+use crate::scene::animation::AnimationState;
 use crate::scene::model::AwaitedModel;
 
 /// La durée du pas de simulation en cours. Un système la demande avec `Res<SimulationStep>`.
@@ -104,6 +107,7 @@ pub struct Scene {
     roots: QueryState<Entity, RootFilter>,
     nodes: QueryState<Node>,
     awaited_models: QueryState<(Entity, &'static AwaitedModel)>,
+    animations: AnimationState,
 
     /// Ce qu'il reste à parcourir dans `build_view`. Vide entre deux appels, mais garde sa mémoire.
     stack: Vec<Pending>,
@@ -142,6 +146,7 @@ impl Scene {
             roots: world.query_filtered(),
             nodes: world.query(),
             awaited_models: world.query(),
+            animations: AnimationState::new(&mut world),
             world,
             systems,
             stack: Vec::new(),
@@ -164,12 +169,14 @@ impl Scene {
         self
     }
 
-    /// Avance d'un pas de simulation : complète les [modèles](Model) qui viennent d'être lus, retient où est chaque entité, puis lance les systèmes.
+    /// Avance d'un pas de simulation : complète les [modèles](Model) qui viennent d'être lus, retient où est chaque entité, fait avancer les
+    /// [animations](AnimationPlayer), puis lance les systèmes du jeu, qui ont ainsi le dernier mot sur chaque nœud.
     pub fn update(&mut self, step: Duration) {
         model::fill_awaited_models(&mut self.world, &mut self.awaited_models);
         for (transform, mut previous) in self.moving.iter_mut(&mut self.world) {
             previous.0 = Some(*transform);
         }
+        animation::play_animations(&mut self.world, &mut self.animations, Some(step));
         self.world.insert_resource(SimulationStep(step));
         self.systems.run(&mut self.world);
     }
@@ -180,6 +187,7 @@ impl Scene {
         self.world.flush();
         // Ici aussi : un jeu en pause ou un écran de chargement dessine sans simuler.
         model::fill_awaited_models(&mut self.world, &mut self.awaited_models);
+        animation::play_animations(&mut self.world, &mut self.animations, None);
         self.stack.extend(self.roots.iter(&self.world).map(|entity| Pending { entity, world_from_parent: Mat4::IDENTITY, hidden: false }));
 
         // Du parent vers les enfants. Chacun est interpolé par rapport à son parent : une lune reste ainsi sur son orbite entre deux pas, au

@@ -2,6 +2,8 @@
 
 [Sommaire](README.md) · Précédent : [imgui](12-imgui.md) · Suivant : [Dessin indirect](14-dessin-indirect.md)
 
+> **Où on en est** : jouer une animation est fait, avec `AnimationPlayer`. Voir [la documentation](../oxydoras-core/13-modeles.md#les-animations) et le [programme](programme.md#j10--du-mouvement). La suite de cette fiche date d'avant : les noms ont pu changer.
+
 ## But
 
 Faire marcher un personnage : lire ses animations dans le glTF, faire bouger son squelette, et déformer son mesh.
