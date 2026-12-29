@@ -3,7 +3,7 @@ use bevy_ecs::prelude::Entity;
 use dear_imgui_rs::{ColorDataType, Condition, StyleColor, TreeNodeId, Ui};
 use glam::{EulerRot, Quat, Vec3};
 use crate::rendering::asset::{Handle, Material};
-use crate::scene::{EntityView, Light, LightKind, SceneEdit, SceneView};
+use crate::scene::{AnimationView, EntityView, Light, LightKind, SceneEdit, SceneView};
 
 /// Une fenêtre avec l'arbre des entités. Un clic sur une entité montre ses composants, à modifier en faisant glisser les nombres, ou en tapant
 /// dedans après un Ctrl+clic.
@@ -57,7 +57,9 @@ impl SceneInspector {
             ui.text(format!("Entités : {}, objets dessinés : {}, lumières : {}", entities.len(), view.objects.len(), view.lights.len()));
             let selected = entities.iter().find(|entity| Some(entity.entity) == self.selected);
             // L'arbre a sa propre barre de défilement : les composants restent visibles dessous.
-            let components = if selected.is_some_and(|entity| entity.light.is_some()) { 295.0 } else { 175.0 };
+            let light = if selected.is_some_and(|entity| entity.light.is_some()) { 120.0 } else { 0.0 };
+            let animation = if selected.is_some_and(|entity| entity.animation.is_some()) { 95.0 } else { 0.0 };
+            let components = 175.0 + light + animation;
             let height = (ui.content_region_avail()[1] - components).max(80.0);
             ui.child_window("arbre").size([0.0, height]).border(true).build(|| {
                 let mut rest = &entities[..];
@@ -137,6 +139,12 @@ impl SceneInspector {
         {
             edit = Some(SceneEdit::SetLight(entity, light));
         }
+
+        if let Some(animation) = &view.animation
+            && let Some(change) = edit_animation(ui, entity, animation)
+        {
+            edit = Some(change);
+        }
         edit
     }
 
@@ -196,6 +204,31 @@ fn edit_light(ui: &Ui, mut light: Light) -> Option<Light> {
         }
     }
     changed.then_some(light)
+}
+
+/// Le choix de l'animation. Une fois lancée : son avancement, à faire glisser, sa vitesse et la pause.
+fn edit_animation(ui: &Ui, entity: Entity, view: &AnimationView) -> Option<SceneEdit> {
+    let mut edit = None;
+    if let Some(_combo) = ui.begin_combo("animation", if view.name.is_empty() { "aucune" } else { &view.name }) {
+        for name in &view.names {
+            if ui.selectable_config(name).selected(*name == view.name).build() {
+                edit = Some(SceneEdit::PlayAnimation(entity, name.clone()));
+            }
+        }
+    }
+    if view.duration > 0.0 {
+        let (mut time, mut speed, mut paused) = (view.time, view.speed, view.paused);
+        if ui.slider_config("instant", 0.0, view.duration).build(&mut time) {
+            edit = Some(SceneEdit::SeekAnimation(entity, time));
+        }
+        if ui.drag_float_config("vitesse").speed(0.01).build(&mut speed) {
+            edit = Some(SceneEdit::SetAnimationSpeed(entity, speed));
+        }
+        if ui.checkbox("en pause", &mut paused) {
+            edit = Some(SceneEdit::SetAnimationPaused(entity, paused));
+        }
+    }
+    edit
 }
 
 /// Les matériaux portés dans la scène. Ils n'ont pas de nom : chacun est montré avec une des entités qui le portent.

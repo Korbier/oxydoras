@@ -67,6 +67,7 @@ fn lists_the_hierarchy() {
             transform: Some(place),
             appearance: None,
             light: None,
+            animation: None,
             hidden: false
         }
     );

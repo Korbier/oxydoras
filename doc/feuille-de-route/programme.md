@@ -6,7 +6,7 @@ Ce qu'on fait ensuite, dans l'ordre, et ce qu'on reprend de l'ancien moteur (bra
 
 ## Où on en est
 
-Les jalons J1 à J9 sont finis. En cours : J10, les squelettes et les animations. Voir [plus bas](#j10--du-mouvement). La musique, qui n'était pas prévue, a sa [fiche](16-musique.md), et elle est faite aussi.
+Les jalons J1 à J10 sont finis. Le dernier, [les squelettes et les animations](#j10--du-mouvement-fait), est plus bas. Reste J11, [beaucoup d'objets](14-dessin-indirect.md). La musique, qui n'était pas prévue, a sa [fiche](16-musique.md), et elle est faite aussi.
 
 J1 : erreurs, configuration, entrées, horloge à pas fixe, pile d'états, fenêtre, boucle et présentation, avec l'exemple `1002_triangle_core`.
 
@@ -49,7 +49,7 @@ Trois morceaux, chacun dans sa PR, avec ses tests.
 
 Les morceaux 1 et 3 se testent sans GPU. Les exemples ont besoin de Windows.
 
-**Attendent leur jalon** : les lumières (J6), les modèles et leurs matériaux (J7), les animations (J10). Avec elles, l'inspecteur montrera les lumières et changera d'animation. D'ici là, une entité montre une des formes de base.
+**Attendent leur jalon** : les lumières (J6), les modèles et leurs matériaux (J7), les animations (J10). Avec elles, l'inspecteur montrera les lumières et changera d'animation. C'est fait depuis.
 
 **Corrigé au passage**, vu en lisant l'ancien code :
 
@@ -202,13 +202,13 @@ Et pour les demandes, toujours le même jour :
 
 Pas encore fait : libérer tout seul ce qui ne sert plus. Le jeu le fait toujours à la main, avec `remove`.
 
-## J10 : du mouvement
+## J10 : du mouvement (fait)
 
 | Morceau | Ce qu'on ajoute | Repris de l'ancien moteur | Ce qui change |
 | --- | --- | --- | --- |
 | **1. Jouer une animation** (fait) | `Animation`, `AnimationPlayer` et l'exemple `1030_animations` | Les trois interpolations, l'avance à pas fixe | L'animation écrit dans le `Transform` des entités, au lieu de matrices à part dans `AnimationPlayerComponent` |
 | **2. Le squelette** (fait) | `Skeleton`, `skinning.glsl` et l'exemple `1031_skinning` : les os, leurs poids, et la peau déformée dans le vertex shader | `Skin`, `JointUniform` : les os de tous les personnages dans un seul buffer | Les os et les poids dans un buffer à part, au lieu de `Vertex` |
-| **3. Le fondu** | Passer d'une animation à l'autre sans saut, et en changer dans l'inspecteur | L'inspecteur changeait déjà d'animation | Le fondu est nouveau |
+| **3. Le fondu** (fait) | `AnimationPlayer::fade` et l'exemple `1032_character` : passer d'une animation à l'autre sans saut, et en changer dans l'inspecteur | L'inspecteur changeait déjà d'animation | Le fondu est nouveau |
 
 Décidé par Stéphane le 29 décembre 2026 :
 
@@ -225,7 +225,7 @@ Décidé par Stéphane le 29 décembre 2026 :
 | **J6. La lumière** (fait) | Blinn-Phong, trois sortes de lumières, normal maps | Peu de chose |
 | **J7. De vrais modèles** (fait) | Lecture glTF, mipmaps sur le CPU | Les `.glb` et les images embarquées |
 | **J8. Sans accroc** (fait) | Thread de chargement, file d'envoi | Un budget en octets, au lieu d'un nombre de demandes |
-| **J10. Du mouvement** (en cours) | Squelettes, animations, skinning | Peu de chose |
+| **J10. Du mouvement** (fait) | Squelettes, animations, skinning | Peu de chose |
 | **J11. Beaucoup d'objets** | | Le culling |
 
 ## Où reviennent les modules de l'ancien moteur

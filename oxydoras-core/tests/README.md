@@ -45,6 +45,7 @@ Chaque test est aussi un exemple : il montre comment se servir d'une partie du m
 | `038_stats_with_f1.rs` | Ouvrir la fenêtre des mesures avec F1, avec ou sans render graph |
 | `039_animations.rs` | Jouer les animations d'un modèle glTF, en changer, et corriger un nœud après elles |
 | `040_skeletons.rs` | Déformer un mesh avec un squelette, écrit par le jeu ou lu dans un modèle glTF |
+| `041_animation_fade.rs` | Passer d'une animation à l'autre sans saut, et en changer depuis l'inspecteur |
 
 Les numéros vont du plus simple au plus évolué. Un nouveau fichier prend le numéro suivant.
 
