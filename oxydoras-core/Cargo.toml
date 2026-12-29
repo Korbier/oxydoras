@@ -2,6 +2,7 @@
 name = "oxydoras-core"
 version = "0.1.0"
 edition = "2024"
+license.workspace = true
 description = "Le moteur, bâti sur toolkit : fenêtre et boucle de jeu, scène, ressources, rendu, effets, son et outils de débogage"
 publish = false
 

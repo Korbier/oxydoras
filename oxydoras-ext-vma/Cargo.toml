@@ -2,6 +2,7 @@
 name = "oxydoras-ext-vma"
 version = "0.1.0"
 edition = "2024"
+license.workspace = true
 description = "Binding écrit à la main de Vulkan Memory Allocator (VMA), sans dépendre d'un binding Vulkan particulier"
 publish = false
 

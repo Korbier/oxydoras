@@ -2,6 +2,7 @@
 name = "oxydoras-ext-vulkan"
 version = "0.1.0"
 edition = "2024"
+license.workspace = true
 
 [features]
 # Rend `wrappers` public. Pour les tests de ce crate : les autres crates passent par `toolkit`.

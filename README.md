@@ -54,3 +54,14 @@ cargo test --workspace
 ```
 
 Les tests demandent les validation layers, fournies par le [SDK Vulkan](https://vulkan.lunarg.com/). Leur [mode d'emploi](oxydoras-ext-vulkan/tests/README.md) détaille l'installation, y compris sans GPU. Les actions GitHub refont ces vérifications. Les règles du projet sont dans [Développer le moteur](doc/developper-le-moteur.md#les-règles-du-projet).
+
+## Licence
+
+Oxydoras est sous [licence MIT](LICENSE) : chacun peut l'utiliser, le modifier et le redistribuer, même dans un jeu vendu, à condition de garder le texte de la licence.
+
+Le code repris d'autres projets garde la sienne :
+
+| Code | Origine | Licence |
+| --- | --- | --- |
+| `oxydoras-ext-vma/vendor` | Vulkan Memory Allocator et les en-têtes de Vulkan | [MIT, et Apache 2.0 ou MIT](oxydoras-ext-vma/vendor/README.md) |
+| La fonction `neutral` de [`tone_mapping.frag`](oxydoras-core/src/rendering/passes/shaders/tone_mapping.frag) | [Khronos PBR Neutral](https://github.com/KhronosGroup/ToneMapping), modifiée | [Apache 2.0](oxydoras-core/licenses/Apache-2.0.txt) |

@@ -2,6 +2,7 @@
 name = "verif-binding"
 version = "0.1.0"
 edition = "2024"
+license = "MIT"
 publish = false
 description = "Compare le binding Vulkan écrit à la main au registre officiel de Khronos (vk.xml)"
 

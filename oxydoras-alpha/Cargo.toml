@@ -2,6 +2,7 @@
 name = "oxydoras-alpha"
 version = "0.1.0"
 edition = "2024"
+license.workspace = true
 description = "Le premier jeu fait avec le moteur : un casse-briques"
 publish = false
 

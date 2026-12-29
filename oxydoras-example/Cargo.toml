@@ -2,6 +2,7 @@
 name = "oxydoras-example"
 version = "0.1.0"
 edition = "2024"
+license.workspace = true
 description = "Les exemples du moteur : un par fonctionnalité, du plus simple au plus évolué"
 publish = false
 
