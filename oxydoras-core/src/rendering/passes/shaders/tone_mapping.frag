@@ -24,6 +24,7 @@ vec3 aces(vec3 color) {
 }
 
 // « PBR Neutral », du groupe Khronos : https://github.com/KhronosGroup/ToneMapping
+// Cette fonction vient de leur code, sous licence Apache 2.0 (`oxydoras-core/licenses/Apache-2.0.txt`). Modifiée : noms et commentaires.
 vec3 neutral(vec3 color) {
     // En dessous, la couleur ne change plus.
     const float compression_start = 0.8 - 0.04;

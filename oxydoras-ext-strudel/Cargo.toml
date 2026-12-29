@@ -2,6 +2,7 @@
 name = "oxydoras-ext-strudel"
 version = "0.1.0"
 edition = "2024"
+license.workspace = true
 description = "La musique programmée, dans un langage inspiré de Strudel. Ne dépend ni de Vulkan ni du moteur"
 publish = false
 
