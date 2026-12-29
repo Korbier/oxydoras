@@ -7,9 +7,11 @@
 //!
 //! Rien ici ne touche au GPU. Pour dessiner un mesh, le donner à [`Meshes`](crate::rendering::asset::Meshes).
 
+mod joints;
 mod shapes;
 mod tangents;
 
+pub use joints::VertexJoints;
 pub use shapes::Shape;
 
 use bytemuck::{Pod, Zeroable};
@@ -24,12 +26,21 @@ pub struct Mesh {
     /// Trois par triangle : chacun est la place d'un sommet dans `vertices`. Vus de devant, les trois sommets tournent dans le sens inverse
     /// des aiguilles d'une montre. Par défaut, un pipeline ne dessine que ce côté.
     pub indices: Vec<u32>,
+
+    /// Les os que suit chaque sommet, dans le même ordre que `vertices`. Vide pour un mesh rigide, soit presque tous : finir par
+    /// `..Default::default()`. L'entité qui montre ce mesh porte alors aussi un [`Skeleton`](crate::scene::Skeleton).
+    pub joints: Vec<VertexJoints>,
 }
 
 impl Mesh {
     /// La place qu'il prend sur le GPU, en octets.
     pub(crate) fn size(&self) -> u64 {
-        (size_of_val(&self.vertices[..]) + size_of_val(&self.indices[..])) as u64
+        (size_of_val(&self.vertices[..]) + size_of_val(&self.indices[..]) + size_of_val(&self.joints[..])) as u64
+    }
+
+    /// Le nombre d'os que son squelette doit avoir, au moins.
+    pub(crate) fn joint_count(&self) -> u32 {
+        self.joints.iter().flat_map(VertexJoints::joints).max().map_or(0, |last| u32::from(last) + 1)
     }
 
     /// Refuse un mesh que le GPU ne pourrait pas dessiner. [`Meshes::add`](crate::rendering::asset::Meshes::add) l'appelle.
@@ -40,6 +51,9 @@ impl Mesh {
         }
         if !self.indices.len().is_multiple_of(3) {
             return invalid(format!("{} indices : il en faut trois par triangle", self.indices.len()));
+        }
+        if !self.joints.is_empty() && self.joints.len() != self.vertices.len() {
+            return invalid(format!("les os de {} sommets sur {}", self.joints.len(), self.vertices.len()));
         }
         match self.indices.iter().find(|index| **index as usize >= self.vertices.len()) {
             Some(index) => invalid(format!("l'indice {index} dépasse les {} sommets, numérotés à partir de 0", self.vertices.len())),

@@ -207,14 +207,14 @@ Pas encore fait : libérer tout seul ce qui ne sert plus. Le jeu le fait toujour
 | Morceau | Ce qu'on ajoute | Repris de l'ancien moteur | Ce qui change |
 | --- | --- | --- | --- |
 | **1. Jouer une animation** (fait) | `Animation`, `AnimationPlayer` et l'exemple `1030_animations` | Les trois interpolations, l'avance à pas fixe | L'animation écrit dans le `Transform` des entités, au lieu de matrices à part dans `AnimationPlayerComponent` |
-| **2. Le squelette** | Les os, leurs poids, et la peau déformée dans le vertex shader | `Skin`, `JointUniform` : les os de tous les personnages dans un seul buffer | Les os et les poids dans un buffer à part, au lieu de `Vertex` |
+| **2. Le squelette** (fait) | `Skeleton`, `skinning.glsl` et l'exemple `1031_skinning` : les os, leurs poids, et la peau déformée dans le vertex shader | `Skin`, `JointUniform` : les os de tous les personnages dans un seul buffer | Les os et les poids dans un buffer à part, au lieu de `Vertex` |
 | **3. Le fondu** | Passer d'une animation à l'autre sans saut, et en changer dans l'inspecteur | L'inspecteur changeait déjà d'animation | Le fondu est nouveau |
 
 Décidé par Stéphane le 29 décembre 2026 :
 
 - **Une animation** est désignée par son nom, au lieu de `clip_index` : un numéro peut changer quand on exporte de nouveau le modèle.
 - **Le jeu a le dernier mot** sur chaque nœud : l'animation passe avant ses systèmes.
-- **Les os et les poids** iront dans un buffer réservé aux meshes qui ont un squelette.
+- **Les os et les poids** sont dans un buffer réservé aux meshes qui ont un squelette, que le vertex shader lit lui-même. Un seul pipeline dessine donc les murs et les personnages.
 
 ## Ensuite
 

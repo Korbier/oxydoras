@@ -21,6 +21,7 @@ mod model;
 mod projection;
 mod scene_file;
 mod scene_view;
+mod skeleton;
 mod tone_mapping;
 mod transform;
 
@@ -36,10 +37,13 @@ pub use loading_group::LoadingGroup;
 pub use model::{Model, ModelFile, ModelProblem};
 pub use projection::Projection;
 pub use scene_file::{SceneFile, SceneProblem, SpawnedScene};
-pub use scene_view::{AwaitedModelView, EntityView, ObjectView, SceneView};
+pub use scene_view::{AwaitedModelView, EntityView, JointRange, ObjectView, SceneView};
+pub use skeleton::{Joint, Skeleton};
 pub use tone_mapping::{ToneCurve, ToneMapping};
 pub use transform::{PreviousTransform, RenderMatrix, Transform};
 
+use std::collections::HashMap;
+use std::sync::Arc;
 use std::time::Duration;
 use bevy_ecs::prelude::{ChildOf, Children, Entity, Has, IntoScheduleConfigs, Or, QueryState, Resource, Schedule, With, Without, World};
 use bevy_ecs::schedule::{LogLevel, ScheduleBuildSettings};
@@ -115,7 +119,7 @@ pub struct Scene {
 
 /// Le haut de chaque hiérarchie. Il peut n'être qu'un groupe, sans `Transform`.
 type RootFilter = (Without<ChildOf>, Or<(With<Transform>, With<Children>)>);
-type Node = (Option<(&'static Transform, &'static PreviousTransform, &'static mut RenderMatrix)>, Option<&'static Appearance>, Option<&'static Light>, Has<Hidden>, Option<&'static AwaitedModel>, Option<&'static Children>);
+type Node = (Option<(&'static Transform, &'static PreviousTransform, &'static mut RenderMatrix)>, Option<&'static Appearance>, Option<&'static Light>, Has<Hidden>, Option<&'static AwaitedModel>, Has<Skeleton>, Option<&'static Children>);
 
 /// Une entité à parcourir, avec ce qu'elle tient de son parent.
 struct Pending {
@@ -192,9 +196,10 @@ impl Scene {
 
         // Du parent vers les enfants. Chacun est interpolé par rapport à son parent : une lune reste ainsi sur son orbite entre deux pas, au
         // lieu de couper tout droit.
+        let mut skinned = Vec::new();
         let mut nodes = self.nodes.query_mut(&mut self.world);
         while let Some(Pending { entity, world_from_parent, hidden }) = self.stack.pop() {
-            let Ok((place, appearance, light, hidden_itself, awaited_model, children)) = nodes.get_mut(entity) else {
+            let Ok((place, appearance, light, hidden_itself, awaited_model, has_skeleton, children)) = nodes.get_mut(entity) else {
                 continue;
             };
             let hidden = hidden || hidden_itself;
@@ -208,7 +213,10 @@ impl Scene {
             if let Some(&Appearance { mesh, material }) = appearance
                 && !hidden
             {
-                view.objects.push(ObjectView { world_from_object: world_from_entity, mesh, material });
+                if has_skeleton {
+                    skinned.push((view.objects.len(), entity));
+                }
+                view.objects.push(ObjectView::new(world_from_entity, mesh, material));
             }
             if let Some(&light) = light
                 && !hidden
@@ -221,6 +229,29 @@ impl Scene {
                 view.awaited_models.push(AwaitedModelView { model: model.clone(), position: world_from_entity.w_axis.truncate() });
             }
             self.stack.extend(children.into_iter().flatten().map(|&entity| Pending { entity, world_from_parent: world_from_entity, hidden }));
+        }
+        self.view_joints(&skinned, view);
+    }
+
+    /// Calcule la place des os. À la fin, car un os peut être n'importe où dans la hiérarchie. `skinned` : des places dans `view.objects`, et leur entité.
+    fn view_joints(&self, skinned: &[(usize, Entity)], view: &mut SceneView) {
+        // Les morceaux d'un même personnage, un par matériau, partagent leur squelette : il n'est envoyé qu'une fois.
+        let mut ranges = HashMap::new();
+        for &(object, entity) in skinned {
+            let Some(Skeleton(joints)) = self.world.get::<Skeleton>(entity) else { continue };
+            let object = &mut view.objects[object];
+            let range = *ranges.entry(Arc::as_ptr(joints)).or_insert_with(|| {
+                let first = view.joint_matrices.len() as u32;
+                view.joint_matrices.extend(joints.iter().map(|joint| {
+                    // La place du mesh lui-même ne compte pas, comme le demande glTF : il suit ses os. Elle ne sert que si le jeu a détruit l'os.
+                    self.world.get::<RenderMatrix>(joint.entity).map_or(object.world_from_object, |world_from_joint| world_from_joint.0 * joint.joint_from_mesh)
+                }));
+                JointRange { first, count: joints.len() as u32 }
+            });
+            if range.count > 0 {
+                object.joints = Some(range);
+                object.world_from_object = view.joint_matrices[range.first as usize];
+            }
         }
     }
 

@@ -65,7 +65,7 @@ Chaque domaine a son module à la racine de `core`. Un nouveau fichier va dans l
 ```text
 oxydoras-core/
 ├── Cargo.toml
-├── shaders/                  lighting.glsl, material.glsl et surface.glsl, à inclure dans les shaders du jeu
+├── shaders/                  lighting.glsl, material.glsl, skinning.glsl et surface.glsl, à inclure dans les shaders du jeu
 ├── src/
 │   ├── lib.rs
 │   ├── documentation.rs      fait compiler les exemples de ces pages par cargo test

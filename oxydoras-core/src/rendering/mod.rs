@@ -20,7 +20,7 @@ pub mod mesh;
 pub mod passes;
 
 pub use frame::{FrameArena, FrameSlice, Presenter, PresenterDescription};
-pub use gpu::{GpuMaterials, GpuMeshes, GpuTextures, MeshRange, SortedObjects, Staging, push_lighting};
+pub use gpu::{GpuMaterials, GpuMeshes, GpuTextures, MeshRange, Skin, SortedObjects, Staging, push_lighting};
 
 use oxydoras_ext_vulkan::toolkit::command::command_buffer::CommandBuffer;
 use oxydoras_ext_vulkan::toolkit::context::device::Device;

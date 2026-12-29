@@ -34,6 +34,9 @@ impl Mesh {
                 let copy = Vertex { tangent, ..*vertex };
                 *index = *copies.entry((*index, tangent.to_array().map(f32::to_bits))).or_insert_with(|| {
                     self.vertices.push(copy);
+                    if !self.joints.is_empty() {
+                        self.joints.push(self.joints[*index as usize]);
+                    }
                     self.vertices.len() as u32 - 1
                 });
             }

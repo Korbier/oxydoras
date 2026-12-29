@@ -65,6 +65,7 @@ fn column(index: u32) -> Mesh {
     Mesh {
         vertices: vec![vertex(left, -1.0), vertex(right, -1.0), vertex(right, 1.0), vertex(left, 1.0)],
         indices: vec![0, 1, 2, 2, 3, 0, 0, 2, 1, 2, 0, 3],
+        ..Default::default()
     } // visible des deux côtés
 }
 
@@ -138,7 +139,7 @@ fn rows_after(play: impl FnOnce(&Materials, Draw) -> Result<(), CoreError>) -> R
     draw_picture(DeviceDescription { prefer_draw_indirect: true, use_bindless_descriptor: true, ..Default::default() }, (COLUMNS, ROWS), MaterialRenderer::new, |assets, draw| {
         let meshes = (0..COLUMNS).map(|index| assets.meshes.add(column(index))).collect::<Result<Vec<_>, _>>()?;
         play(&assets.materials, &mut |materials| {
-            let objects: Vec<_> = meshes.iter().zip(materials).map(|(&mesh, material)| ObjectView { world_from_object: Mat4::IDENTITY, mesh, material }).collect();
+            let objects: Vec<_> = meshes.iter().zip(materials).map(|(&mesh, material)| ObjectView::new(Mat4::IDENTITY, mesh, material)).collect();
             draw(&objects)
         })
     })

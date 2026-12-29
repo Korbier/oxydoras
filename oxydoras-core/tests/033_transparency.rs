@@ -128,7 +128,7 @@ fn picture_of(camera_z: f32, objects: impl FnOnce(&Assets) -> Result<Vec<ObjectV
 fn in_column(assets: &Assets, column: u32, material: Handle<Material>, transform: Mat4) -> ObjectView {
     let width = 2.0 / COLUMNS as f32;
     let place = Mat4::from_translation(Vec3::X * ((column as f32 + 0.5) * width - 1.0)) * Mat4::from_scale(Vec3::new(width, 2.0, 1.0));
-    ObjectView { world_from_object: place * transform, mesh: assets.meshes.shape(Shape::Square), material }
+    ObjectView::new(place * transform, assets.meshes.shape(Shape::Square), material)
 }
 
 #[test]

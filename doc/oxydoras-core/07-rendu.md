@@ -115,7 +115,7 @@ Pour ce qui reste sur le GPU. `GpuMeshes`, `GpuTextures` et `GpuMaterials` s'en 
 
 ## GpuMeshes
 
-Tous les meshes sont dans deux grands buffers, un pour les sommets et un pour les indices. Les lier une seule fois suffit pour dessiner n'importe quel mesh.
+Tous les meshes sont dans deux grands buffers, un pour les sommets et un pour les indices. Un troisième ne sert qu'aux [personnages](#la-peau-des-personnages). Les lier une seule fois suffit pour dessiner n'importe quel mesh.
 
 `draw` dessine un objet par mesh de la liste. Si le GPU le permet, **une seule commande** dessine le tout : c'est le dessin indirect. Le shader retrouve l'objet par son numéro, `gl_InstanceIndex` :
 
@@ -138,6 +138,44 @@ void main() {
 La liste des objets envoyée au shader et celle donnée à `draw` doivent donc être **dans le même ordre**. Trie-les par mesh : ceux qui partagent le même se dessinent ensemble.
 
 Pour des objets avec un matériau, préfère `draw_objects` : il laisse de côté ceux qui attendent encore une texture. `draw` ne connaît que les meshes, et montrerait ces objets en blanc.
+
+## La peau des personnages
+
+Un [personnage](13-modeles.md#les-personnages) a des os qui bougent à chaque image. Le vertex shader place chaque sommet d'après les siens : c'est le *skinning*. Trois choses arrivent au shader :
+
+| Quoi | D'où | Quand |
+| --- | --- | --- |
+| Les matrices des os de tous les personnages, bout à bout | `frame.view.joint_matrices`, avec `frame.arena.push` | À chaque frame |
+| Les os et les poids de chaque sommet, 16 octets | `meshes.vertex_joints()` | Déjà sur le GPU, à lier à chaque frame |
+| Pour chaque objet, où trouver les siens : un `Skin`, 8 octets | `meshes.skin(object)` | À chaque frame, dans la liste des objets |
+
+Côté shader, `skinning.glsl` fait le reste :
+
+```glsl
+#extension GL_GOOGLE_include_directive : require
+#define JOINT_MATRICES_BINDING 4
+#define VERTEX_JOINTS_BINDING 5
+#include "skinning.glsl"
+
+struct Object {
+    mat4 world_from_object;
+    uint material;
+    Skin skin;
+};
+
+void main() {
+    Object object = objects[gl_InstanceIndex];
+    mat4 world_from_mesh = world_from_vertex(object.skin, object.world_from_object);
+    gl_Position = clip_from_world * world_from_mesh * vec4(position, 1.0);
+    // La normale et la tangente suivent la même matrice.
+}
+```
+
+- **Un seul pipeline suffit.** Pour un mur, `skin` vaut `Skin::RIGID`, et `world_from_vertex` rend la matrice de l'objet. Murs et personnages partent donc dans le même dessin indirect.
+- **`Vertex` garde ses 48 octets** : les poids sont à part, et un décor n'en paie pas le prix.
+- **Un `Renderer` sans `skinning.glsl`** montre le personnage au bon endroit, mais raide.
+
+La passe complète est dans l'exemple [`1031_skinning`](../../oxydoras-example/examples/1031_skinning/scene_pass.rs), prête à copier. Son shader se compile avec [l'option `-I`](../../oxydoras-example/README.md#ajouter-un-exemple).
 
 ## SortedObjects
 

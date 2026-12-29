@@ -10,7 +10,7 @@ use crate::error::{CoreError, ErrorReport};
 use crate::rendering::asset::{AssetState, Assets, Handle, LoadingProgress, Material, Priority, Texture, catch_panic};
 use crate::rendering::mesh::Mesh;
 use crate::scene::animation::AnimatedModel;
-use crate::scene::{Animation, Appearance, SpawnedScene, Transform, gltf_reader};
+use crate::scene::{Animation, Appearance, Joint, Skeleton, SpawnedScene, Transform, gltf_reader};
 
 /// Un modèle lu dans un fichier glTF, `.gltf` ou `.glb`, et encore en mémoire : ni le GPU, ni la scène ne le connaissent.
 ///
@@ -47,13 +47,14 @@ use crate::scene::{Animation, Appearance, SpawnedScene, Transform, gltf_reader};
 /// Ses [animations](Animation) sont jouées par un [`AnimationPlayer`](crate::scene::AnimationPlayer).
 ///
 /// Un fichier abîmé, ou qui demande une extension inconnue, est refusé. Une image illisible devient magenta, avec un avertissement. Ce que le moteur
-/// ne sait pas encore montrer, comme les squelettes, est ignoré, avec un avertissement aussi.
+/// ne sait pas encore montrer, comme les couleurs des sommets, est ignoré, avec un avertissement aussi.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ModelFile {
     /// Le nom du fichier, sans son extension.
     pub(super) name: String,
     /// Un parent est toujours avant ses enfants.
     pub(super) nodes: Vec<ModelNode>,
+    pub(super) skins: Vec<Vec<ModelJoint>>,
     pub(super) meshes: Vec<Mesh>,
     pub(super) textures: Vec<Texture>,
     pub(super) materials: Vec<FileMaterial>,
@@ -69,11 +70,21 @@ pub(super) struct ModelNode {
     pub parts: Vec<Part>,
 }
 
+/// Un os, dans un squelette du fichier.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(super) struct ModelJoint {
+    /// Sa place dans la liste des nœuds.
+    pub node: usize,
+    pub joint_from_mesh: Mat4,
+}
+
 /// Un morceau de nœud, fait d'une seule matière : une « primitive » de glTF. Contient des places dans `ModelFile`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) struct Part {
     pub mesh: usize,
     pub material: usize,
+    /// Son squelette. `None` si ses sommets ne suivent aucun os.
+    pub skin: Option<usize>,
 }
 
 /// Un matériau dont les textures n'ont pas encore de handle.
@@ -109,14 +120,26 @@ impl ModelFile {
     /// Tous les sommets sont parcourus, dans la pose de départ : un bras levé par une animation peut dépasser.
     pub fn bounds(&self) -> Option<(Vec3, Vec3)> {
         let mut matrices: Vec<Mat4> = Vec::with_capacity(self.nodes.len());
-        let mut bounds = None;
         for node in &self.nodes {
-            let matrix = node.parent.map_or(Mat4::IDENTITY, |parent| matrices[parent]) * node.transform.matrix();
-            matrices.push(matrix);
-            for vertex in node.parts.iter().flat_map(|part| &self.meshes[part.mesh].vertices) {
-                let position = matrix.transform_point3(vertex.position);
-                let (min, max) = bounds.unwrap_or((position, position));
-                bounds = Some((min.min(position), max.max(position)));
+            matrices.push(node.parent.map_or(Mat4::IDENTITY, |parent| matrices[parent]) * node.transform.matrix());
+        }
+
+        let mut bounds = None;
+        for (node, matrix) in self.nodes.iter().zip(&matrices) {
+            for part in &node.parts {
+                let mesh = &self.meshes[part.mesh];
+                let joints: Vec<_> = part.skin.iter().flat_map(|skin| &self.skins[*skin]).map(|joint| matrices[joint.node] * joint.joint_from_mesh).collect();
+                for (index, vertex) in mesh.vertices.iter().enumerate() {
+                    let position = if joints.is_empty() {
+                        matrix.transform_point3(vertex.position)
+                    } else {
+                        // Le même calcul que `skinning.glsl`.
+                        let followed = mesh.joints[index];
+                        followed.joints().iter().zip(followed.weights()).map(|(joint, weight)| joints[usize::from(*joint)].transform_point3(vertex.position) * weight).sum()
+                    };
+                    let (min, max) = bounds.unwrap_or((position, position));
+                    bounds = Some((min.min(position), max.max(position)));
+                }
             }
         }
         bounds
@@ -147,7 +170,7 @@ impl ModelFile {
                 })
             })
             .collect();
-        Ok(ModelContent { nodes: self.nodes, animations: self.animations, meshes, textures, materials })
+        Ok(ModelContent { nodes: self.nodes, skins: self.skins, animations: self.animations, meshes, textures, materials })
     }
 }
 
@@ -195,6 +218,7 @@ struct Shared {
 #[derive(Debug)]
 struct ModelContent {
     nodes: Vec<ModelNode>,
+    skins: Vec<Vec<ModelJoint>>,
     animations: Vec<Animation>,
     meshes: Vec<Handle<Mesh>>,
     textures: Vec<Handle<Texture>>,
@@ -333,9 +357,10 @@ impl Model {
             AssetState::Removed => return true, // plus rien à attendre
             _ => return false,
         }
-        let Some(ModelContent { nodes, meshes, materials, .. }) = self.0.content.get() else { return false };
+        let Some(ModelContent { nodes, skins, meshes, materials, .. }) = self.0.content.get() else { return false };
         let mut entities = Vec::with_capacity(nodes.len());
         let mut names = HashMap::new();
+        let mut skinned = Vec::new();
         for node in nodes {
             let parent = node.parent.map_or(root, |parent| entities[parent]);
             let entity = world.spawn((node.transform, ChildOf(parent))).id();
@@ -349,11 +374,20 @@ impl Model {
             match node.parts.as_slice() {
                 [part] => {
                     world.entity_mut(entity).insert(appearance(part));
+                    skinned.push((entity, part.skin));
                 }
                 // Une entité n'a qu'un mesh et qu'un matériau : il en faut une par morceau.
                 parts => parts.iter().for_each(|part| {
-                    world.spawn((appearance(part), ChildOf(entity)));
+                    let entity = world.spawn((appearance(part), ChildOf(entity))).id();
+                    skinned.push((entity, part.skin));
                 }),
+            }
+        }
+        // À la fin : un os peut venir après le mesh qui le suit.
+        let skeletons: Vec<_> = skins.iter().map(|joints| Skeleton::new(joints.iter().map(|joint| Joint { entity: entities[joint.node], joint_from_mesh: joint.joint_from_mesh }))).collect();
+        for (entity, skin) in skinned {
+            if let Some(skin) = skin {
+                world.entity_mut(entity).insert(skeletons[skin].clone());
             }
         }
         world.entity_mut(root).insert((SpawnedScene { root, names }, AnimatedModel { model: self.clone(), nodes: entities }));
@@ -419,6 +453,10 @@ pub enum ModelProblem {
         mesh: String,
         reason: String,
     },
+    InvalidSkeleton {
+        skeleton: String,
+        reason: String,
+    },
     InvalidAnimation {
         animation: String,
         reason: String,
@@ -438,6 +476,7 @@ impl Display for ModelProblem {
             ModelProblem::NotATree { node } => write!(f, "{node} a deux parents, ou descend de lui-même"),
             ModelProblem::InvalidNode { node, reason } => write!(f, "{node} : {reason}"),
             ModelProblem::InvalidMesh { mesh, reason } => write!(f, "{mesh} : {reason}"),
+            ModelProblem::InvalidSkeleton { skeleton, reason } => write!(f, "{skeleton} : {reason}"),
             ModelProblem::InvalidAnimation { animation, reason } => write!(f, "{animation} : {reason}"),
             ModelProblem::BufferTooShort { buffer, expected, actual } => write!(f, "données n° {buffer} : {actual} octets au lieu de {expected}"),
         }

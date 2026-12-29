@@ -101,11 +101,15 @@ fn pixel() -> Texture {
 /// Couvre toute l'image, vu des deux côtés.
 fn full_screen() -> Mesh {
     let corner = |x: f32, y: f32| Vertex { position: Vec3::new(x, y, 0.0), normal: Vec3::Z, tangent: Vec3::X.extend(1.0), ..Default::default() };
-    Mesh { vertices: vec![corner(-1.0, -1.0), corner(3.0, -1.0), corner(-1.0, 3.0)], indices: vec![0, 1, 2, 0, 2, 1] }
+    Mesh {
+        vertices: vec![corner(-1.0, -1.0), corner(3.0, -1.0), corner(-1.0, 3.0)],
+        indices: vec![0, 1, 2, 0, 2, 1],
+        ..Default::default()
+    }
 }
 
 fn object(x: f32, mesh: Handle<Mesh>, material: Handle<Material>) -> ObjectView {
-    ObjectView { world_from_object: Mat4::from_translation(Vec3::X * x), mesh, material }
+    ObjectView::new(Mat4::from_translation(Vec3::X * x), mesh, material)
 }
 
 #[test]

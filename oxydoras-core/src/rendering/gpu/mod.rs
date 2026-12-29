@@ -12,7 +12,7 @@ mod sorted_objects;
 mod staging;
 
 pub use gpu_materials::GpuMaterials;
-pub use gpu_meshes::{GpuMeshes, MeshRange};
+pub use gpu_meshes::{GpuMeshes, MeshRange, Skin};
 pub use gpu_textures::GpuTextures;
 pub use lighting::push_lighting;
 pub use sorted_objects::SortedObjects;

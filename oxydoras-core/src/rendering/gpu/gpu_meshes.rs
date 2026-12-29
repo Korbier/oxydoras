@@ -1,21 +1,22 @@
 use std::collections::VecDeque;
 use std::ops::Range;
-use bytemuck::NoUninit;
+use bytemuck::{NoUninit, Pod, Zeroable};
 use glam::Vec3;
 use oxydoras_ext_vulkan::errors::vk_error::VkError;
 use oxydoras_ext_vulkan::toolkit::buffer::Buffer;
 use oxydoras_ext_vulkan::toolkit::command::command_buffer::CommandBuffer;
 use oxydoras_ext_vulkan::toolkit::vk::{VkAccessFlags, VkBufferUsageFlags, VkIndexType, VkPipelineStageFlags};
 use crate::rendering::asset::{Handle, MeshUpdate, MeshUpdates};
-use crate::rendering::mesh::{Mesh, Vertex};
+use crate::rendering::mesh::{Mesh, Vertex, VertexJoints};
 use crate::rendering::gpu::draw_list::DrawList;
 use crate::rendering::gpu::shared_buffer::{Access, SharedBuffer};
 use crate::rendering::{GpuMaterials, RenderContext, RenderFrame};
 use crate::scene::{ObjectView, SceneView};
 
-/// Tous les meshes, dans deux grands buffers sur le GPU : un pour les sommets, un pour les indices.
+/// Tous les meshes, dans deux grands buffers sur le GPU : un pour les sommets, un pour les indices. Un troisième contient les os que suivent les sommets
+/// des personnages : voir [`skin`](Self::skin).
 ///
-/// Les lier une fois suffit pour dessiner n'importe quel mesh. C'est aussi la condition du dessin indirect, où une seule commande dessine des
+/// Lier les deux premiers une fois suffit pour dessiner n'importe quel mesh. C'est aussi la condition du dessin indirect, où une seule commande dessine des
 /// objets différents : elle ne peut pas changer de buffer en route.
 ///
 /// ```no_run
@@ -51,6 +52,8 @@ pub struct GpuMeshes {
     uploads: VecDeque<MeshUpload>,
     vertices: SharedBuffer,
     indices: SharedBuffer,
+    /// Réservé aux meshes qui ont un squelette.
+    joints: SharedBuffer,
 
     /// Les buffers remplacés par de plus grands. Chacun attend que la frame qui l'a remplacé soit finie, donc le retour du même
     /// `RenderFrame::index`.
@@ -71,9 +74,33 @@ pub struct MeshRange {
 struct PlacedMesh {
     vertices: Range<u32>,
     indices: Range<u32>,
+    /// `None` pour un mesh rigide.
+    joints: Option<PlacedJoints>,
     middle: Vec3,
     /// Entièrement copié : il peut être dessiné.
     is_ready: bool,
+}
+
+#[derive(Debug)]
+struct PlacedJoints {
+    range: Range<u32>,
+    /// Le nombre d'os que le squelette doit avoir, au moins.
+    count: u32,
+}
+
+/// Comment le vertex shader déforme un objet. À mettre dans ce que le jeu lui envoie pour chaque objet, puis à donner à `world_from_vertex`, de
+/// `skinning.glsl`.
+#[repr(C)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Pod, Zeroable)]
+pub struct Skin {
+    /// Son premier os dans `SceneView::joint_matrices`, ou `u32::MAX` pour un objet rigide.
+    first_joint: u32,
+    /// À ajouter au numéro d'un sommet pour trouver ses os.
+    vertex_to_joints: u32,
+}
+
+impl Skin {
+    pub const RIGID: Self = Self { first_joint: u32::MAX, vertex_to_joints: 0 };
 }
 
 /// Un mesh en cours de copie, repris à chaque frame là où il s'était arrêté.
@@ -81,18 +108,24 @@ struct PlacedMesh {
 struct MeshUpload {
     handle: Handle<Mesh>,
     mesh: Mesh,
-    /// Le nombre de sommets et d'indices déjà partis.
+    /// Le nombre de sommets, d'indices et de sommets avec leurs os déjà partis.
     sent_vertices: usize,
     sent_indices: usize,
+    sent_joints: usize,
 }
 
 /// Le dessin lit les sommets et les indices à la même étape.
 const DRAW_READ: Access = (VkPipelineStageFlags::VK_PIPELINE_STAGE_VERTEX_INPUT_BIT, VkAccessFlags::from_bits_retain(VkAccessFlags::VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT.bits() | VkAccessFlags::VK_ACCESS_INDEX_READ_BIT.bits()));
 
+/// Les os, c'est le vertex shader lui-même qui va les chercher.
+const SHADER_READ: Access = (VkPipelineStageFlags::VK_PIPELINE_STAGE_VERTEX_SHADER_BIT, VkAccessFlags::VK_ACCESS_SHADER_READ_BIT);
+
 impl GpuMeshes {
-    /// Les deux buffers grandissent seuls. Au départ, de quoi ranger une centaine de formes simples.
+    /// Les buffers grandissent seuls. Au départ, de quoi ranger une centaine de formes simples.
     const INITIAL_VERTICES: u32 = 32 * 1024;
     const INITIAL_INDICES: u32 = 128 * 1024;
+    /// Peu : beaucoup de jeux n'ont aucun personnage.
+    const INITIAL_JOINTS: u32 = 4 * 1024;
 
     pub fn new(context: &RenderContext, updates: MeshUpdates) -> Result<Self, VkError> {
         Ok(Self {
@@ -101,6 +134,7 @@ impl GpuMeshes {
             uploads: VecDeque::new(),
             vertices: SharedBuffer::new(context.device, VkBufferUsageFlags::VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, DRAW_READ, size_of::<Vertex>(), Self::INITIAL_VERTICES)?,
             indices: SharedBuffer::new(context.device, VkBufferUsageFlags::VK_BUFFER_USAGE_INDEX_BUFFER_BIT, DRAW_READ, size_of::<u32>(), Self::INITIAL_INDICES)?,
+            joints: SharedBuffer::new(context.device, VkBufferUsageFlags::VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, SHADER_READ, size_of::<VertexJoints>(), Self::INITIAL_JOINTS)?,
             retired: (0..context.frames_in_flight).map(|_| Vec::new()).collect(),
         })
     }
@@ -116,7 +150,7 @@ impl GpuMeshes {
             match update {
                 MeshUpdate::Add(handle, mesh) => {
                     self.place(handle, &mesh);
-                    self.uploads.push_back(MeshUpload { handle, mesh, sent_vertices: 0, sent_indices: 0 });
+                    self.uploads.push_back(MeshUpload { handle, mesh, sent_vertices: 0, sent_indices: 0, sent_joints: 0 });
                 }
                 MeshUpdate::Remove(handle) => {
                     self.uploads.retain(|upload| upload.handle != handle);
@@ -125,6 +159,9 @@ impl GpuMeshes {
                     if let Some(mesh) = self.placed.get_mut(handle.index()).and_then(Option::take) {
                         self.vertices.allocator.free(mesh.vertices);
                         self.indices.allocator.free(mesh.indices);
+                        if let Some(joints) = mesh.joints {
+                            self.joints.allocator.free(joints.range);
+                        }
                     }
                 }
             }
@@ -140,13 +177,17 @@ impl GpuMeshes {
         let retired = &mut self.retired[frame.index];
         self.vertices.begin_copies(frame, retired)?;
         self.indices.begin_copies(frame, retired)?;
-        while let Some(MeshUpload { handle, mesh, sent_vertices, sent_indices }) = self.uploads.front_mut() {
+        self.joints.begin_copies(frame, retired)?;
+        while let Some(MeshUpload { handle, mesh, sent_vertices, sent_indices, sent_joints }) = self.uploads.front_mut() {
             let placed = self.placed[handle.index()].as_mut().expect("un mesh enlevé n'est plus dans la file");
-            let bytes = copy_part(&self.vertices, frame, &mesh.vertices, sent_vertices, placed.vertices.start)? + copy_part(&self.indices, frame, &mesh.indices, sent_indices, placed.indices.start)?;
+            let mut bytes = copy_part(&self.vertices, frame, &mesh.vertices, sent_vertices, placed.vertices.start)? + copy_part(&self.indices, frame, &mesh.indices, sent_indices, placed.indices.start)?;
+            if let Some(joints) = &placed.joints {
+                bytes += copy_part(&self.joints, frame, &mesh.joints, sent_joints, joints.range.start)?;
+            }
             if bytes > 0 {
                 self.updates.tracker.advance(handle.index(), bytes);
             }
-            if *sent_vertices < mesh.vertices.len() || *sent_indices < mesh.indices.len() {
+            if *sent_vertices < mesh.vertices.len() || *sent_indices < mesh.indices.len() || *sent_joints < mesh.joints.len() {
                 break; // le budget est épuisé
             }
             placed.is_ready = true;
@@ -155,6 +196,7 @@ impl GpuMeshes {
         }
         self.vertices.end_copies(frame.commands);
         self.indices.end_copies(frame.commands);
+        self.joints.end_copies(frame.commands);
         Ok(())
     }
 
@@ -216,6 +258,47 @@ impl GpuMeshes {
         })
     }
 
+    /// Les os que suivent les sommets, à donner à `skinning.glsl`. À lier à chaque frame, après [`update`](Self::update) : le buffer est remplacé quand il
+    /// devient trop petit.
+    pub fn vertex_joints(&self) -> &Buffer {
+        &self.joints.buffer
+    }
+
+    /// Comment déformer cet objet. [`Skin::RIGID`] s'il n'a pas de squelette, ou si son mesh cite un os que ce squelette n'a pas : le shader lirait
+    /// ceux d'un autre personnage.
+    ///
+    /// ```no_run
+    /// use bytemuck::NoUninit;
+    /// use oxydoras_core::glam::Mat4;
+    /// use oxydoras_core::rendering::{GpuMeshes, Skin};
+    /// use oxydoras_core::scene::ObjectView;
+    ///
+    /// /// Dans le shader : `mat4 world_from_object; uint material; Skin skin;`.
+    /// #[repr(C)]
+    /// #[derive(Clone, Copy, NoUninit)]
+    /// struct Object {
+    ///     world_from_object: Mat4,
+    ///     material: u32,
+    ///     skin: Skin,
+    ///     padding: u32,
+    /// }
+    ///
+    /// fn describe(object: &ObjectView, material: u32, meshes: &GpuMeshes) -> Object {
+    ///     Object { world_from_object: object.world_from_object, material, skin: meshes.skin(object), padding: 0 }
+    /// }
+    /// ```
+    pub fn skin(&self, object: &ObjectView) -> Skin {
+        let placed = self.placed.get(object.mesh.index()).and_then(Option::as_ref);
+        match (object.joints, placed.and_then(|placed| Some((placed, placed.joints.as_ref()?)))) {
+            (Some(bones), Some((placed, joints))) if joints.count <= bones.count => Skin {
+                first_joint: bones.first,
+                // Le shader compte les sommets depuis le début de leur buffer. Le résultat peut être négatif : l'addition du shader repasse alors par 0.
+                vertex_to_joints: joints.range.start.wrapping_sub(placed.vertices.start),
+            },
+            _ => Skin::RIGID,
+        }
+    }
+
     /// Le milieu de la boîte qui contient le mesh, dans son repère. Zéro s'il a été enlevé.
     pub(in crate::rendering) fn middle(&self, mesh: Handle<Mesh>) -> Vec3 {
         self.placed.get(mesh.index()).and_then(Option::as_ref).map_or(Vec3::ZERO, |placed| placed.middle)
@@ -228,6 +311,7 @@ impl GpuMeshes {
             middle: min.zip(max).map_or(Vec3::ZERO, |(min, max)| min.midpoint(max)),
             vertices: self.vertices.allocator.allocate(mesh.vertices.len() as u32),
             indices: self.indices.allocator.allocate(mesh.indices.len() as u32),
+            joints: (!mesh.joints.is_empty()).then(|| PlacedJoints { range: self.joints.allocator.allocate(mesh.joints.len() as u32), count: mesh.joint_count() }),
             is_ready: false,
         };
         // Avec plusieurs threads, les numéros peuvent arriver un peu dans le désordre.

@@ -76,7 +76,7 @@ fn column(index: u32, color: Vec3, padding: usize) -> Mesh {
     let vertex = |x, y| Vertex { position: Vec3::new(x, y, 0.0), normal: color, uv: Vec2::ZERO, ..Default::default() };
     let mut vertices = vec![vertex(left, -1.0), vertex(left + 0.5, -1.0), vertex(left + 0.5, 1.0), vertex(left, 1.0)];
     vertices.resize(4 + padding, vertex(0.0, 0.0));
-    Mesh { vertices, indices: vec![0, 1, 2, 2, 3, 0, 0, 2, 1, 2, 0, 3] } // visible des deux côtés
+    Mesh { vertices, indices: vec![0, 1, 2, 2, 3, 0, 0, 2, 1, 2, 0, 3], ..Default::default() } // visible des deux côtés
 }
 
 struct MeshRenderer {
@@ -137,7 +137,7 @@ fn columns_after(play: impl FnOnce(&Meshes, &mut dyn FnMut(&[ObjectView]) -> Res
 
 /// Ces tests ne regardent pas le matériau.
 fn object(mesh: Handle<Mesh>) -> ObjectView {
-    ObjectView { world_from_object: Mat4::IDENTITY, mesh, material: Materials::new().0.color(Vec3::ONE) }
+    ObjectView::new(Mat4::IDENTITY, mesh, Materials::new().0.color(Vec3::ONE))
 }
 
 #[test]
