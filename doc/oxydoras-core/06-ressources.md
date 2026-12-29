@@ -205,6 +205,7 @@ fn create_panel(assets: &Assets, width: f32, height: f32) -> Result<Handle<Mesh>
     let mesh = Mesh {
         vertices: vec![vertex(0.0, 0.0), vertex(1.0, 0.0), vertex(1.0, 1.0), vertex(0.0, 1.0)],
         indices: vec![0, 1, 2, 2, 3, 0], // dans le sens inverse des aiguilles d'une montre
+        ..Default::default()
     };
     assets.meshes.add(mesh)
 }

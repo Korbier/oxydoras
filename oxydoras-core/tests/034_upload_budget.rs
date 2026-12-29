@@ -37,6 +37,7 @@ fn full_screen(cells: u32) -> Mesh {
     Mesh {
         vertices: vertices.map(|uv| Vertex { position: (uv * 2.0 - 1.0).extend(0.0), normal: Vec3::Z, uv, tangent: Vec3::X.extend(1.0) }).collect(),
         indices: (0..cells).flat_map(|y| (0..cells).flat_map(move |x| cell(x, y))).collect(),
+        ..Default::default()
     }
 }
 
@@ -46,7 +47,7 @@ fn gradient(blue: u8) -> Texture {
 }
 
 fn object(mesh: Handle<Mesh>, material: Handle<Material>) -> ObjectView {
-    ObjectView { world_from_object: Mat4::IDENTITY, mesh, material }
+    ObjectView::new(Mat4::IDENTITY, mesh, material)
 }
 
 fn sent(state: AssetState) -> u64 {

@@ -148,6 +148,21 @@ fn turn_torsos(mut torsos: Query<(&Aim, &mut Transform)>) {
 
 Le système le refait à chaque pas, car l'animation remplace la rotation au pas suivant. Écris une rotation complète, comme ici, plutôt que d'ajouter à celle du `Transform` : sur un nœud que l'animation courante ne touche pas, elle s'ajouterait à chaque pas.
 
+## Les personnages
+
+![Un personnage qui marche, son squelette, puis sa course, dans l'exemple 1031](images/skinning.png)
+
+Le bras d'un robot est fait de deux pièces rigides. Celui d'un personnage est d'un seul tenant, et sa **peau** se plie au coude. Pour cela, le fichier contient un **squelette**, et chaque sommet cite jusqu'à quatre os, avec un poids pour chacun. Près du coude, un sommet suit à moitié le bras et à moitié l'avant-bras.
+
+Pour le jeu, rien ne change : `spawn` pose le personnage, et `AnimationPlayer` l'anime. **Un os est un nœud comme un autre**, donc une entité : on y accroche une épée, ou on tourne la tête vers le joueur, comme plus haut.
+
+Il faut en revanche que le `Renderer` sache [déformer la peau](07-rendu.md#la-peau-des-personnages). Sinon, le personnage reste raide.
+
+- L'entité qui montre la peau porte un composant [`Skeleton`](../../oxydoras-core/src/scene/skeleton.rs) : la liste de ses os. Le jeu peut aussi l'écrire lui-même, avec `Mesh::joints`, pour une créature qu'il fabrique.
+- **La place de cette entité ne compte pas** : la peau est là où sont ses os. Pour déplacer le personnage, déplace la racine du modèle.
+- **Détruire un os** ne casse rien, mais la peau qu'il tenait part ailleurs. Pour faire disparaître un bras, réduis plutôt son os avec `scale`.
+- Un clic ou une collision ne voit pas la peau : seul le GPU connaît la place des sommets déformés.
+
 ## Les matériaux
 
 Chaque matériau du fichier devient un [`Material`](06-ressources.md#material), avec toutes ses textures, sa [transparence](06-ressources.md#la-transparence) et ses faces. glTF range l'occlusion d'un côté, le métal et la rugosité de l'autre, parfois dans deux images. `load` les réunit alors en une seule [texture de surface](06-ressources.md#la-texture-de-surface), à la taille de la plus grande : le shader n'en lit qu'une par pixel.
@@ -165,6 +180,8 @@ Rien n'oblige un modèle à mesurer une taille raisonnable. `ModelFile::bounds` 
 | Données abîmées, indice trop grand, boucle de nœuds | Refusé : `ModelInvalidGltf` ou `ModelInvalidContent`, et la cause dit où |
 | Extension obligatoire (`extensionsRequired`) | Refusé, avec son nom |
 | Clés d'animation dans le désordre, ou en nombre incorrect | Refusé |
+| Squelette dont il manque un os, un poids ou une matrice | Refusé |
+| Plus de quatre os par sommet | Les quatre premiers sont gardés, et un avertissement |
 | Points, lignes, ou triangles en bande | Refusé |
 | Couleur dont l'image est illisible | Magenta, et un avertissement. Le reste s'affiche |
 | Image de métal et de rugosité illisible | Pas de métal, et un avertissement |
@@ -175,7 +192,6 @@ Rien n'oblige un modèle à mesurer une taille raisonnable. `ModelFile::bounds` 
 
 ## Ce qui n'est pas encore lu
 
-- Les squelettes : un personnage dont la peau suit des os garde sa forme de départ, même si ses os bougent. Les modèles en pièces rigides, comme un robot, sont complets.
 - Les déformations (« morph targets »), animées ou non.
 - Les secondes coordonnées de texture. Une occlusion qui s'en sert est ignorée, car ses ombres tomberaient au mauvais endroit.
 - Les caméras et les lumières du fichier, les couleurs des sommets, et les réglages de lecture des textures : une texture se répète toujours, et ses pixels sont toujours lissés.
@@ -189,6 +205,7 @@ Rien n'oblige un modèle à mesurer une taille raisonnable. `ModelFile::bounds` 
 - L'exemple [`1022_models`](../../oxydoras-example/examples/1022_models/main.rs), qui ouvre n'importe quel modèle. Khronos en propose [des dizaines](https://github.com/KhronosGroup/glTF-Sample-Assets).
 - L'exemple [`1026_endless_world`](../../oxydoras-example/examples/1026_endless_world/main.rs), qui pose des robots avant d'avoir lu leur fichier.
 - L'exemple [`1030_animations`](../../oxydoras-example/examples/1030_animations/main.rs), où des robots marchent, saluent et sautent.
-- Le test [`039_animations.rs`](../../oxydoras-core/tests/039_animations.rs).
+- L'exemple [`1031_skinning`](../../oxydoras-example/examples/1031_skinning/main.rs) : un personnage, ses os, et une foule de 100. Il ouvre aussi un autre modèle, comme [le renard de Khronos](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Fox).
+- Les tests [`039_animations.rs`](../../oxydoras-core/tests/039_animations.rs) et [`040_skeletons.rs`](../../oxydoras-core/tests/040_skeletons.rs).
 - Les tests [`031_models.rs`](../../oxydoras-core/tests/031_models.rs) et [`035_loading_thread.rs`](../../oxydoras-core/tests/035_loading_thread.rs).
 - La [fiche glTF](../feuille-de-route/09-gltf.md), pour ce qui reste à faire.

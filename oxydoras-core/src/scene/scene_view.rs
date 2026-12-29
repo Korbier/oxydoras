@@ -18,6 +18,10 @@ pub struct SceneView {
     /// Ce qu'il y a à dessiner, dans un ordre quelconque. Rempli par [`Scene::build_view`](crate::scene::Scene::build_view).
     pub objects: Vec<ObjectView>,
 
+    /// Les os de tous les personnages, bout à bout : chaque objet animé y a une [partie](ObjectView::joints). À envoyer au GPU pour `skinning.glsl`, avec
+    /// `frame.arena.push(&view.joint_matrices)`. Rempli par [`Scene::build_view`](crate::scene::Scene::build_view).
+    pub joint_matrices: Vec<Mat4>,
+
     /// Les modèles posés, mais pas encore lus. Le `Renderer` ne les dessine pas : [`GpuMeshes::update`](crate::rendering::GpuMeshes::update) s'en sert pour
     /// lire d'abord les plus proches. Rempli par [`Scene::build_view`](crate::scene::Scene::build_view).
     pub awaited_models: Vec<AwaitedModelView>,
@@ -63,13 +67,28 @@ pub struct AwaitedModelView {
 /// Un objet à dessiner.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ObjectView {
-    /// Du repère du mesh vers le monde.
+    /// Du repère du mesh vers le monde. Pour un objet à squelette, c'est la matrice de son premier os : un shader sans `skinning.glsl` le montre au bon
+    /// endroit, mais rigide.
     pub world_from_object: Mat4,
     pub mesh: Handle<Mesh>,
     pub material: Handle<Material>,
+    /// `None` pour un objet rigide.
+    pub joints: Option<JointRange>,
+}
+
+/// Les os d'un objet, dans [`SceneView::joint_matrices`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct JointRange {
+    pub first: u32,
+    pub count: u32,
 }
 
 impl ObjectView {
+    /// Un objet rigide.
+    pub fn new(world_from_object: Mat4, mesh: Handle<Mesh>, material: Handle<Material>) -> Self {
+        Self { world_from_object, mesh, material, joints: None }
+    }
+
     /// L'origine du mesh, dans le monde.
     pub(crate) fn position(&self) -> Vec3 {
         self.world_from_object.w_axis.truncate()

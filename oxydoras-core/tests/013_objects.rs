@@ -57,14 +57,14 @@ fn shows_the_entities_with_an_appearance() {
     world.spawn((Transform::from_translation(Vec3::Y).with_scale(Vec3::splat(3.0)), appearance(Shape::Sphere, RED), ChildOf(mount)));
 
     let world_from_object = Mat4::from_translation(Vec3::new(2.0, 1.0, 0.0)) * Mat4::from_scale(Vec3::splat(3.0));
-    assert_eq!(view_of(&mut scene).objects, [ObjectView { world_from_object, mesh: mesh(Shape::Sphere), material: material(RED) }]);
+    assert_eq!(view_of(&mut scene).objects, [ObjectView::new(world_from_object, mesh(Shape::Sphere), material(RED))]);
 }
 
 #[test]
 fn an_appearance_alone_is_at_the_origin() {
     let mut scene = Scene::new();
     scene.world_mut().spawn(appearance(Shape::Cube, RED));
-    assert_eq!(view_of(&mut scene).objects, [ObjectView { world_from_object: Mat4::IDENTITY, mesh: mesh(Shape::Cube), material: material(RED) }]);
+    assert_eq!(view_of(&mut scene).objects, [ObjectView::new(Mat4::IDENTITY, mesh(Shape::Cube), material(RED))]);
 }
 
 #[test]

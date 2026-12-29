@@ -265,7 +265,11 @@ fn the_game_can_leave_during_a_reading() {
 /// Couvre toute l'image, vu des deux côtés.
 fn full_screen() -> Mesh {
     let corner = |x: f32, y: f32| Vertex { position: Vec3::new(x, y, 0.0), normal: Vec3::Z, tangent: Vec3::X.extend(1.0), ..Default::default() };
-    Mesh { vertices: vec![corner(-1.0, -1.0), corner(3.0, -1.0), corner(-1.0, 3.0)], indices: vec![0, 1, 2, 0, 2, 1] }
+    Mesh {
+        vertices: vec![corner(-1.0, -1.0), corner(3.0, -1.0), corner(-1.0, 3.0)],
+        indices: vec![0, 1, 2, 0, 2, 1],
+        ..Default::default()
+    }
 }
 
 #[test]
@@ -283,7 +287,7 @@ fn an_unreadable_texture_is_magenta_until_it_is_repaired() -> Result<(), CoreErr
             assets.textures.request(texture);
             assets.meshes.request(mesh);
             assets.meshes.request(failing);
-            let objects = [failing, mesh].map(|mesh| ObjectView { world_from_object: Mat4::IDENTITY, mesh, material });
+            let objects = [failing, mesh].map(|mesh| ObjectView::new(Mat4::IDENTITY, mesh, material));
             let start = Instant::now();
             while !assets.progress().is_complete() && start.elapsed() < Duration::from_secs(30) {
                 draw(&objects)?;

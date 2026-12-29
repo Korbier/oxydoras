@@ -9,7 +9,7 @@
 use std::collections::{BTreeSet, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
-use glam::{Quat, Vec2, Vec3, Vec4};
+use glam::{Mat4, Quat, Vec2, Vec3, Vec4};
 use gltf::accessor::{DataType, Dimensions};
 use gltf::animation::Property;
 use gltf::animation::util::ReadOutputs;
@@ -24,9 +24,9 @@ use image::{Rgba, RgbaImage};
 use tracing::warn;
 use crate::error::CoreError;
 use crate::rendering::asset::{Material, Texture, TextureKind, Transparency};
-use crate::rendering::mesh::{Mesh, Vertex};
+use crate::rendering::mesh::{Mesh, Vertex, VertexJoints};
 use crate::scene::animation::{Animation, Interpolation, Keys, Track, TrackValues};
-use crate::scene::model::{FileMaterial, ModelFile, ModelNode, ModelProblem, Part, file_name};
+use crate::scene::model::{FileMaterial, ModelFile, ModelJoint, ModelNode, ModelProblem, Part, file_name};
 use crate::scene::Transform;
 
 pub(super) fn read(path: &Path) -> Result<ModelFile, CoreError> {
@@ -76,6 +76,7 @@ pub(super) fn read(path: &Path) -> Result<ModelFile, CoreError> {
         buffers: read_buffers(path, folder, &document, blob)?,
         file: ModelFile::empty(path),
         meshes: HashMap::new(),
+        skins: HashMap::new(),
         materials: HashMap::new(),
         textures: HashMap::new(),
         surface_textures: HashMap::new(),
@@ -92,6 +93,7 @@ impl ModelFile {
         Self {
             name: file_name(path),
             nodes: Vec::new(),
+            skins: Vec::new(),
             meshes: Vec::new(),
             textures: Vec::new(),
             materials: Vec::new(),
@@ -130,6 +132,7 @@ struct Reader<'a> {
 
     // Du numéro dans le fichier à la place dans `file`.
     meshes: HashMap<usize, Vec<Part>>,
+    skins: HashMap<usize, usize>,
     /// `None` pour les primitives sans matériau.
     materials: HashMap<Option<usize>, usize>,
     /// Une même image peut servir de couleur et de donnée : il en faut alors deux.
@@ -161,16 +164,66 @@ impl Reader<'_> {
                 return Err(ModelProblem::NotATree { node: label });
             }
             let transform = read_transform(&node).ok_or_else(|| ModelProblem::InvalidNode { node: label, reason: "sa place n'est pas faite de vrais nombres".to_string() })?;
-            let parts = match node.mesh() {
+            let mut parts = match node.mesh() {
                 Some(mesh) => self.read_mesh(&mesh)?,
                 None => Vec::new(),
             };
+            if let Some(skin) = node.skin() {
+                self.attach_skin(&skin, &mut parts)?;
+            }
             self.file.nodes.push(ModelNode { name: node.name().map(str::to_string), parent, transform, parts });
             // À l'envers : le dernier empilé est lu en premier.
             let children: Vec<_> = node.children().map(|child| (child, Some(place))).collect();
             stack.extend(children.into_iter().rev());
         }
+        self.read_skins(document, &places)?;
         Ok(places)
+    }
+
+    /// Le squelette n'est lu qu'ensuite : tous ses os ne sont pas encore connus.
+    fn attach_skin(&mut self, skin: &gltf::Skin, parts: &mut [Part]) -> Result<(), ModelProblem> {
+        let joint_count = skin.joints().count() as u32;
+        for part in parts {
+            let needed = self.file.meshes[part.mesh].joint_count();
+            if needed > joint_count {
+                let reason = format!("un sommet suit l'os n° {}, mais il n'y en a que {joint_count}", needed - 1);
+                return Err(ModelProblem::InvalidSkeleton { skeleton: label("squelette", skin.name(), skin.index()), reason });
+            }
+            if needed > 0 {
+                let next = self.skins.len();
+                part.skin = Some(*self.skins.entry(skin.index()).or_insert(next));
+            }
+        }
+        Ok(())
+    }
+
+    /// Ceux qu'un mesh utilise.
+    fn read_skins(&mut self, document: &gltf::Document, places: &[Option<usize>]) -> Result<(), ModelProblem> {
+        self.file.skins = vec![Vec::new(); self.skins.len()];
+        for skin in document.skins() {
+            let Some(&place) = self.skins.get(&skin.index()) else { continue };
+            self.file.skins[place] = self.read_skin(&skin, places).map_err(|reason| ModelProblem::InvalidSkeleton { skeleton: label("squelette", skin.name(), skin.index()), reason })?;
+        }
+        Ok(())
+    }
+
+    fn read_skin(&self, skin: &gltf::Skin, places: &[Option<usize>]) -> Result<Vec<ModelJoint>, String> {
+        let nodes = skin.joints().map(|joint| places[joint.index()].ok_or_else(|| format!("{} n'est pas dans la scène", label("nœud", joint.name(), joint.index())))).collect::<Result<Vec<_>, _>>()?;
+        // Sans matrices, la peau a été dessinée dans le repère de chaque os.
+        let mut matrices = vec![Mat4::IDENTITY; nodes.len()];
+        if let Some(accessor) = skin.inverse_bind_matrices() {
+            check_accessor(&accessor, Dimensions::Mat4, &[DataType::F32], &self.buffers).map_err(|reason| format!("matrices des os, {reason}"))?;
+            let reader = skin.reader(|buffer| self.buffers.get(buffer.index()).map(Vec::as_slice));
+            let read: Vec<_> = reader.read_inverse_bind_matrices().ok_or("aucune matrice")?.map(|matrix| Mat4::from_cols_array_2d(&matrix)).collect();
+            if read.len() < nodes.len() {
+                return Err(format!("il manque des matrices : {} pour {} os", read.len(), nodes.len()));
+            }
+            matrices = read;
+        }
+        if matrices.iter().any(|matrix| !matrix.is_finite()) {
+            return Err("une matrice n'est pas faite de vrais nombres".to_string());
+        }
+        Ok(nodes.into_iter().zip(matrices).map(|(node, joint_from_mesh)| ModelJoint { node, joint_from_mesh }).collect())
     }
 
     fn read_animations(&mut self, document: &gltf::Document, places: &[Option<usize>]) -> Result<(), ModelProblem> {
@@ -227,7 +280,7 @@ impl Reader<'_> {
         for primitive in mesh.primitives() {
             let read = self.read_primitive(&primitive).map_err(|reason| ModelProblem::InvalidMesh { mesh: label("mesh", mesh.name(), mesh.index()), reason })?;
             self.file.meshes.push(read);
-            parts.push(Part { mesh: self.file.meshes.len() - 1, material: self.read_material(&primitive.material()) });
+            parts.push(Part { mesh: self.file.meshes.len() - 1, material: self.read_material(&primitive.material()), skin: None });
         }
         self.meshes.insert(mesh.index(), parts.clone());
         Ok(parts)
@@ -242,6 +295,12 @@ impl Reader<'_> {
                 Semantic::Positions | Semantic::Normals => (Dimensions::Vec3, &[DataType::F32]),
                 Semantic::Tangents => (Dimensions::Vec4, &[DataType::F32]),
                 Semantic::TexCoords(0) => (Dimensions::Vec2, &[DataType::F32, DataType::U8, DataType::U16]),
+                Semantic::Joints(0) => (Dimensions::Vec4, &[DataType::U8, DataType::U16]),
+                Semantic::Weights(0) => (Dimensions::Vec4, &[DataType::F32, DataType::U8, DataType::U16]),
+                Semantic::Joints(_) | Semantic::Weights(_) => {
+                    self.ignored.insert("plus de quatre os par sommet");
+                    continue;
+                }
                 Semantic::Colors(_) => {
                     self.ignored.insert("couleurs des sommets");
                     continue;
@@ -262,6 +321,17 @@ impl Reader<'_> {
         let normals: Option<Vec<_>> = reader.read_normals().map(|normals| normals.map(Vec3::from).collect());
         let uvs: Option<Vec<_>> = reader.read_tex_coords(0).map(|uvs| uvs.into_f32().map(Vec2::from).collect());
         let tangents: Option<Vec<_>> = reader.read_tangents().map(|tangents| tangents.map(Vec4::from).collect());
+        let joints = match (reader.read_joints(0), reader.read_weights(0)) {
+            (Some(joints), Some(weights)) => {
+                let (joints, weights): (Vec<_>, Vec<_>) = (joints.into_u16().collect(), weights.into_f32().collect());
+                if joints.len() != weights.len() {
+                    return Err(format!("{} sommets avec des os, mais {} avec des poids", joints.len(), weights.len()));
+                }
+                joints.into_iter().zip(weights).map(|(joints, weights)| VertexJoints::new(joints, weights)).collect()
+            }
+            (None, None) => Vec::new(),
+            _ => return Err("des os sans poids, ou des poids sans os".to_string()),
+        };
         // Sans indices, les sommets se suivent.
         let indices = reader.read_indices().map_or_else(|| (0..positions.len() as u32).collect(), |indices| indices.into_u32().collect());
 
@@ -279,7 +349,7 @@ impl Reader<'_> {
                 tangent: tangents.as_ref().map_or(Vec4::ZERO, |tangents| read_tangent(tangents[index])),
             })
             .collect();
-        let mesh = Mesh { vertices, indices };
+        let mesh = Mesh { vertices, indices, joints };
         if mesh.vertices.iter().any(|vertex| !vertex.position.is_finite() || !vertex.uv.is_finite()) {
             return Err("un sommet n'est pas fait de vrais nombres".to_string());
         }
@@ -432,9 +502,6 @@ impl Reader<'_> {
 
     /// Un seul message, pour ne pas noyer les autres.
     fn warn_about_ignored(&mut self, document: &gltf::Document) {
-        if document.skins().len() > 0 {
-            self.ignored.insert("squelettes");
-        }
         let ignored: Vec<_> = self.ignored.iter().copied().chain(document.extensions_used()).collect();
         if !ignored.is_empty() {
             warn!("[Model] {} : pas encore géré, donc ignoré : {}", self.path.display(), ignored.join(", "));
@@ -511,7 +578,12 @@ fn with_flat_normals(mesh: &Mesh) -> Mesh {
             corners.map(|corner| Vertex { normal, tangent: Vec4::ZERO, ..corner })
         })
         .collect();
-    Mesh { indices: (0..vertices.len() as u32).collect(), vertices }
+    let joints = if mesh.joints.is_empty() {
+        Vec::new()
+    } else {
+        mesh.indices.iter().map(|index| mesh.joints[*index as usize]).collect()
+    };
+    Mesh { indices: (0..vertices.len() as u32).collect(), vertices, joints }
 }
 
 /// Un « accessor » décrit une liste de nombres : leur type, leur place et leur quantité. Refuse ceux que le crate ne pourrait pas lire sans paniquer.

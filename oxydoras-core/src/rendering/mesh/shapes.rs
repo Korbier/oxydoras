@@ -32,7 +32,11 @@ impl Mesh {
     /// Un triangle d'un mètre de large et de haut, tourné vers +Z. Ses sommets, dans l'ordre : en haut, à gauche, à droite.
     pub fn triangle() -> Self {
         let vertex = |x, y| Vertex { position: Vec3::new(x, y, 0.0), normal: Vec3::Z, uv: Vec2::new(x + 0.5, 0.5 - y), ..Default::default() };
-        Self { vertices: vec![vertex(0.0, 0.5), vertex(-0.5, -0.5), vertex(0.5, -0.5)], indices: vec![0, 1, 2] }
+        Self {
+            vertices: vec![vertex(0.0, 0.5), vertex(-0.5, -0.5), vertex(0.5, -0.5)],
+            indices: vec![0, 1, 2],
+            ..Default::default()
+        }
     }
 
     /// Un carré d'un mètre de côté, tourné vers +Z.

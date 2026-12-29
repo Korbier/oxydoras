@@ -78,6 +78,7 @@ fn a_mirrored_texture_splits_the_shared_vertices() {
     let mut mesh = Mesh {
         vertices: vec![vertex(-1.0, 0.0), vertex(0.0, 0.0), vertex(1.0, 0.0), vertex(1.0, 1.0), vertex(0.0, 1.0), vertex(-1.0, 1.0)],
         indices: vec![0, 1, 4, 4, 5, 0, 1, 2, 3, 3, 4, 1],
+        ..Default::default()
     };
     let corners = |mesh: &Mesh| mesh.indices.iter().map(|index| mesh.vertices[*index as usize].position).collect::<Vec<_>>();
     let before = corners(&mesh);
@@ -106,9 +107,10 @@ fn every_vertex_gets_a_usable_tangent() {
         Mesh {
             vertices: [Vec3::ZERO, Vec3::NEG_Z, Vec3::Y].map(|position| vertex(position, Vec3::X)).to_vec(),
             indices: vec![0, 1, 2],
+            ..Default::default()
         },
-        Mesh { vertices: vec![vertex(Vec3::ZERO, Vec3::Y); 4], indices: vec![0, 1, 2] }, // le dernier sommet ne sert à rien
-        Mesh { vertices: vec![vertex(Vec3::ZERO, Vec3::ZERO); 3], indices: vec![0, 1, 2] },
+        Mesh { vertices: vec![vertex(Vec3::ZERO, Vec3::Y); 4], indices: vec![0, 1, 2], ..Default::default() }, // le dernier sommet ne sert à rien
+        Mesh { vertices: vec![vertex(Vec3::ZERO, Vec3::ZERO); 3], indices: vec![0, 1, 2], ..Default::default() },
     ];
     for mesh in &mut meshes {
         mesh.compute_tangents();
@@ -231,7 +233,7 @@ fn normals<const N: usize>(columns: impl FnOnce(&Assets) -> Result<[(Mesh, Handl
             for vertex in &mut mesh.vertices {
                 vertex.position = Vec3::new(left + (vertex.position.x + 0.5) * 2.0 / N as f32, vertex.position.y * -2.0, 0.0);
             }
-            view.objects.push(ObjectView { mesh: assets.meshes.add(mesh)?, material, world_from_object: Mat4::IDENTITY });
+            view.objects.push(ObjectView::new(Mat4::IDENTITY, assets.meshes.add(mesh)?, material));
         }
         draw(&view)
     })?;

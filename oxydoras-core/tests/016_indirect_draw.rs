@@ -36,7 +36,7 @@ fn column(index: u32) -> Mesh {
     let vertex = |x, y| Vertex { position: Vec3::new(x, y, 0.0), normal: Vec3::Z, uv: Vec2::ZERO, ..Default::default() };
     let mut vertices = vec![vertex(x(index), -1.0), vertex(x(index + 1), -1.0), vertex(x(index + 1), 1.0), vertex(x(index), 1.0)];
     vertices.resize(4 + index as usize, vertex(0.0, 0.0));
-    Mesh { vertices, indices: vec![0, 1, 2, 2, 3, 0, 0, 2, 1, 2, 0, 3] } // visible des deux côtés
+    Mesh { vertices, indices: vec![0, 1, 2, 2, 3, 0, 0, 2, 1, 2, 0, 3], ..Default::default() } // visible des deux côtés
 }
 
 /// Une couleur différente pour chaque objet, selon son numéro.
@@ -105,7 +105,7 @@ fn draw_columns(device: DeviceDescription) -> Result<Option<Vec<[u8; 4]>>, CoreE
     draw_picture(device, (COLUMNS, 1), ColumnsRenderer::new, |assets, draw| {
         let meshes = (0..COLUMNS).map(|index| assets.meshes.add(column(index))).collect::<Result<Vec<_>, _>>()?;
         let material = Materials::new().0.color(Vec3::ONE); // pas utilisé ici
-        let views: Vec<_> = objects().map(|column| ObjectView { world_from_object: Mat4::IDENTITY, mesh: meshes[column as usize], material }).collect();
+        let views: Vec<_> = objects().map(|column| ObjectView::new(Mat4::IDENTITY, meshes[column as usize], material)).collect();
         draw(&views)?;
         for column in (0..COLUMNS).filter(|column| is_removed(*column)) {
             assets.meshes.remove(meshes[column as usize]);
